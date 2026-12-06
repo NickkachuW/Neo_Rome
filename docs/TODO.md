@@ -25,6 +25,10 @@
     stronger at night; it flickers a little and arcs now and then, most in low-power mode by day (flicker driven by
     hash2 of time, never Math.random). A ring of huge high-voltage transformers at the foot of the shaft hums, glows
     and is where the heat and arcing come from (real neon tubes run fairly cool).
+  - Decided (6 Dec): piers line up through all levels; taller sections can be either a full sector or a smaller
+    block breaking through the deck above; the summit is a temple to the Roman god of lightning standing on top of
+    the neon core. Three summit concepts sketched (tholos of Jupiter with the light as cult image; temple on a podium
+    bridging the shaft; open ring of Summanus with a beam to the sky and a hung bronze thunderbolt); not chosen yet.
   - Watch the frame rate: interiors of 8 levels are a lot of geometry; keep them simpler than the street-level city.
 
 ## Design notes for the city builder (not for Neo Rome as it is)
@@ -36,6 +40,8 @@ the Roman city builder; the visuals above can be built now.
 - **Give the cost a payoff.** The core's light and heat make the inner sectors usable. In winter the waste heat warms
   the levels (a bonus); in summer it is a burden (extra cooling, more power). Turning the core down is a real choice:
   darker, colder inner sectors against a lower bill.
+- **Sacred equipment.** The light and the transformers powering it are holy to the god of lightning; the city will
+  not permit them to be changed or upgraded, so the drain is a fixed constraint the player plans around.
 - **Seasons and day/night** drive demand, so the player has to prepare for several kinds of stress at once.
 - Reference: difficulty in the spirit of Timberborn (droughts and badtides force stockpiling), but with more
   variables (power, heat, light, season, time of day), forcing diversified preparedness rather than one stockpile.
