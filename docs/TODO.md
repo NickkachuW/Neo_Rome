@@ -8,6 +8,38 @@
 - **Phase 3 of the restructure:** split src/js/04-world/materials.js and src/js/07-buildings/60-landmarks.js further;
   brief template for subagents.
 
+- **Imperial megastructure redesign** (user's sketch, 6 Dec 2026). Concept sketches first, then build.
+  - A stack of levels instead of the flared cone. Each level is a ring of open Roman brick arches about 80 m tall,
+    topped by a brick ring beam a few metres high and about 15 m deep that carries the steel beams of the next deck.
+    The arches are open and purely structural.
+  - Profile: top levels almost vertical, lower levels slightly wider; the flare grows exponentially toward the
+    bottom but at half the strength of the current one. Keep the diameter near 480 m (the map is 1600 m).
+  - Number of levels is a setting the player can change (remove levels). Default 8 (about 640 m), range 1 to ~12.
+    30 levels (2.4 km) was considered and dropped as too dominant for a city builder.
+  - Each level is a full town: an irregular street grid across the whole disc, with an internal skyline of buildings
+    lower than the 80 m ceiling, sized by function (shops, offices, factory halls). Steel columns or trusses from
+    deck to deck along the sector spokes carry the span.
+  - Each level is split into wedge sectors; the number of sectors varies per level (hash2). Four sections are taller
+    than one level (multi-level halls, possibly doubling as light wells).
+  - Central light shaft through all levels, with one enormous dim neon light in Italian-sunset red-orange. Dim by day,
+    stronger at night; it flickers a little and arcs now and then, most in low-power mode by day (flicker driven by
+    hash2 of time, never Math.random). A ring of huge high-voltage transformers at the foot of the shaft hums, glows
+    and is where the heat and arcing come from (real neon tubes run fairly cool).
+  - Watch the frame rate: interiors of 8 levels are a lot of geometry; keep them simpler than the street-level city.
+
+## Design notes for the city builder (not for Neo Rome as it is)
+Neo Rome has time of day but no seasons, power or economy. These mechanics need a simulation layer and belong to
+the Roman city builder; the visuals above can be built now.
+- **Megastructure core power and heat.** The neon core draws a huge amount of electricity and makes heat: a constant
+  drain. In summer (Italian heat, made worse by climate change) the core warms further and power demand for cooling
+  surges. Low-power mode by day saves power but makes the light flicker and arc more.
+- **Give the cost a payoff.** The core's light and heat make the inner sectors usable. In winter the waste heat warms
+  the levels (a bonus); in summer it is a burden (extra cooling, more power). Turning the core down is a real choice:
+  darker, colder inner sectors against a lower bill.
+- **Seasons and day/night** drive demand, so the player has to prepare for several kinds of stress at once.
+- Reference: difficulty in the spirit of Timberborn (droughts and badtides force stockpiling), but with more
+  variables (power, heat, light, season, time of day), forcing diversified preparedness rather than one stockpile.
+
 ## Known issues
 - Overlap at 1079.8 1020.4 30.9 -2.17 0.45 24 (overlap-1079 view): small solids at 6-10 m inside a stacked insula,
   a roof shack against a neighbour.
