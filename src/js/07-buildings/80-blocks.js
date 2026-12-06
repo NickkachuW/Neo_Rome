@@ -1,195 +1,929 @@
   const romeBlock = (b, yF, y0, pole) => {
-    const age = ageAt(pole.x, pole.y), rb = 2 + Math.round(3 * age), t = b.type;
-    let per = 0; for (let i = 0; i < b.outer.length; i++) { const q = b.outer[i], r2 = b.outer[(i + 1) % b.outer.length]; per += Math.hypot(r2[0] - q[0], r2[1] - q[1]); }
-    const plain = (fl, key, roof) => { const yTop = yF + 4.8 + (fl - 1) * 3.3; addSolid(b.outer, b.holes, y0, yTop, key, roof, yF); edgeDoors(b.outer, yF, 8, 2.2, 3.3, 'arcDoor', 0); if (roof === 'garden') roofKitPoly(b.outer, yTop, b.seed); };
+    const age = ageAt(pole.x, pole.y),
+      rb = 2 + Math.round(3 * age),
+      t = b.type;
+    let per = 0;
+    for (let i = 0; i < b.outer.length; i++) {
+      const q = b.outer[i],
+        r2 = b.outer[(i + 1) % b.outer.length];
+      per += Math.hypot(r2[0] - q[0], r2[1] - q[1]);
+    }
+    const plain = (fl, key, roof) => {
+      const yTop = yF + 4.8 + (fl - 1) * 3.3;
+      addSolid(b.outer, b.holes, y0, yTop, key, roof, yF);
+      edgeDoors(b.outer, yF, 8, 2.2, 3.3, "arcDoor", 0);
+      if (roof === "garden") roofKitPoly(b.outer, yTop, b.seed);
+    };
     if (t === ZT.PARK) {
       /* a formal garden: gravel walks on a grid, box-hedged parterres, cypresses where the walks cross, a fountain or a tholos in the middle.
          Gardens on a river bank, very small or very large ones stay as they are. */
       const area = Math.abs(polyArea(b.outer));
-      if (area < 1800 || area > 90000 || pole.r < 12 || b.outer.some(q => hAt(q[0], q[1]) < SHORE + 1.2)) return;
-      const ang = longestEdgeAngle(b.outer), G = frame(pole.x, pole.y, ang), cell = 16, half = Math.ceil(Math.sqrt(area) / cell) + 2;
-      const inside = q => pointInPoly(q[0], q[1], b.outer) && distToPoly(q[0], q[1], b.outer) > 2.5 && !b.holes.some(h => pointInPoly(q[0], q[1], h)) && M.open[Math.min(ZN - 1, (q[1] / ZC) | 0) * ZN + Math.min(ZN - 1, (q[0] / ZC) | 0)];
-      const cyp = new Set(), mark = q => { for (let dz = -8; dz <= 8; dz += 2) for (let dx = -8; dx <= 8; dx += 2) { const x = q[0] + dx, z = q[1] + dz; if (x > 0 && z > 0 && x < WORLD && z < WORLD) W3.formal[((z / ZC) | 0) * ZN + ((x / ZC) | 0)] = 1; } };
+      if (
+        area < 1800 ||
+        area > 90000 ||
+        pole.r < 12 ||
+        b.outer.some((q) => hAt(q[0], q[1]) < SHORE + 1.2)
+      )
+        return;
+      const ang = longestEdgeAngle(b.outer),
+        G = frame(pole.x, pole.y, ang),
+        cell = 16,
+        half = Math.ceil(Math.sqrt(area) / cell) + 2;
+      const inside = (q) =>
+        pointInPoly(q[0], q[1], b.outer) &&
+        distToPoly(q[0], q[1], b.outer) > 2.5 &&
+        !b.holes.some((h) => pointInPoly(q[0], q[1], h)) &&
+        M.open[
+          Math.min(ZN - 1, (q[1] / ZC) | 0) * ZN +
+            Math.min(ZN - 1, (q[0] / ZC) | 0)
+        ];
+      const cyp = new Set(),
+        mark = (q) => {
+          for (let dz = -8; dz <= 8; dz += 2)
+            for (let dx = -8; dx <= 8; dx += 2) {
+              const x = q[0] + dx,
+                z = q[1] + dz;
+              if (x > 0 && z > 0 && x < WORLD && z < WORLD)
+                W3.formal[((z / ZC) | 0) * ZN + ((x / ZC) | 0)] = 1;
+            }
+        };
       let cells = 0;
-      for (let i = -half; i <= half; i++) for (let j = -half; j <= half; j++) {
-        const u0 = i * cell - cell / 2, v0 = j * cell - cell / 2, C = [G(u0, v0), G(u0 + cell, v0), G(u0 + cell, v0 + cell), G(u0, v0 + cell)];
-        if (!C.every(inside) || Math.hypot(u0 + cell / 2, v0 + cell / 2) < 9) continue;
-        cells++; const c = G(u0 + cell / 2, v0 + cell / 2), y = hAt(c[0], c[1]); mark(c);
-        flat('gravel', C, y + 0.04);
-        const a = 2.2, P = (u, v) => G(u, v), u1 = u0 + cell, v1 = v0 + cell;
-        for (const [ua, ub, va, vb] of [[u0 + a, u1 - a, v0 + a, v0 + a + 0.7], [u0 + a, u1 - a, v1 - a - 0.7, v1 - a], [u0 + a, u0 + a + 0.7, v0 + a, v1 - a], [u1 - a - 0.7, u1 - a, v0 + a, v1 - a]]) box('hedge', P, ua, ub, va, vb, y, y + 0.85, 'hedgeTop');
-        flat('garden', [P(u0 + a + 0.7, v0 + a + 0.7), P(u1 - a - 0.7, v0 + a + 0.7), P(u1 - a - 0.7, v1 - a - 0.7), P(u0 + a + 0.7, v1 - a - 0.7)], y + 0.08);
-        if ((i + j) % 2 === 0) box('pot', P, u0 + cell / 2 - 0.6, u0 + cell / 2 + 0.6, v0 + cell / 2 - 0.6, v0 + cell / 2 + 0.6, y, y + 0.7, hash2(i, j) > 0.5 ? 'flowerR' : 'flowerW');
-        for (const [cu, cv] of [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) cyp.add(cu + ',' + cv);
-      }
+      for (let i = -half; i <= half; i++)
+        for (let j = -half; j <= half; j++) {
+          const u0 = i * cell - cell / 2,
+            v0 = j * cell - cell / 2,
+            C = [
+              G(u0, v0),
+              G(u0 + cell, v0),
+              G(u0 + cell, v0 + cell),
+              G(u0, v0 + cell),
+            ];
+          if (!C.every(inside) || Math.hypot(u0 + cell / 2, v0 + cell / 2) < 9)
+            continue;
+          cells++;
+          const c = G(u0 + cell / 2, v0 + cell / 2),
+            y = hAt(c[0], c[1]);
+          mark(c);
+          flat("gravel", C, y + 0.04);
+          const a = 2.2,
+            P = (u, v) => G(u, v),
+            u1 = u0 + cell,
+            v1 = v0 + cell;
+          for (const [ua, ub, va, vb] of [
+            [u0 + a, u1 - a, v0 + a, v0 + a + 0.7],
+            [u0 + a, u1 - a, v1 - a - 0.7, v1 - a],
+            [u0 + a, u0 + a + 0.7, v0 + a, v1 - a],
+            [u1 - a - 0.7, u1 - a, v0 + a, v1 - a],
+          ])
+            box("hedge", P, ua, ub, va, vb, y, y + 0.85, "hedgeTop");
+          flat(
+            "garden",
+            [
+              P(u0 + a + 0.7, v0 + a + 0.7),
+              P(u1 - a - 0.7, v0 + a + 0.7),
+              P(u1 - a - 0.7, v1 - a - 0.7),
+              P(u0 + a + 0.7, v1 - a - 0.7),
+            ],
+            y + 0.08,
+          );
+          if ((i + j) % 2 === 0)
+            box(
+              "pot",
+              P,
+              u0 + cell / 2 - 0.6,
+              u0 + cell / 2 + 0.6,
+              v0 + cell / 2 - 0.6,
+              v0 + cell / 2 + 0.6,
+              y,
+              y + 0.7,
+              hash2(i, j) > 0.5 ? "flowerR" : "flowerW",
+            );
+          for (const [cu, cv] of [
+            [u0, v0],
+            [u1, v0],
+            [u1, v1],
+            [u0, v1],
+          ])
+            cyp.add(cu + "," + cv);
+        }
       if (cells < 3) return;
       for (const key of cyp) {
-        const [cu, cv] = key.split(',').map(Number), q = G(cu, cv); if (!inside(q) || Math.hypot(cu, cv) < 9) continue;
-        const y = hAt(q[0], q[1]), R = (r, yy) => ring(G, cu, cv, r, 7, yy);
-        loft([R(0.85, y + 1.2), R(0.95, y + 3.2), R(0.6, y + 6.2), R(0.05, y + 8.4)], 'hedge', 'hedgeTop', y + 1.2, true); box('bronzeP', G, cu - 0.15, cu + 0.15, cv - 0.15, cv + 0.15, y, y + 1.2, null);
+        const [cu, cv] = key.split(",").map(Number),
+          q = G(cu, cv);
+        if (!inside(q) || Math.hypot(cu, cv) < 9) continue;
+        const y = hAt(q[0], q[1]),
+          R = (r, yy) => ring(G, cu, cv, r, 7, yy);
+        loft(
+          [
+            R(0.85, y + 1.2),
+            R(0.95, y + 3.2),
+            R(0.6, y + 6.2),
+            R(0.05, y + 8.4),
+          ],
+          "hedge",
+          "hedgeTop",
+          y + 1.2,
+          true,
+        );
+        box(
+          "bronzeP",
+          G,
+          cu - 0.15,
+          cu + 0.15,
+          cv - 0.15,
+          cv + 0.15,
+          y,
+          y + 1.2,
+          null,
+        );
       }
-      const y0g = hAt(pole.x, pole.y); mark([pole.x, pole.y]); flat('gravel', [G(-9, -9), G(9, -9), G(9, 9), G(-9, 9)], y0g + 0.04);
+      const y0g = hAt(pole.x, pole.y);
+      mark([pole.x, pole.y]);
+      flat("gravel", [G(-9, -9), G(9, -9), G(9, 9), G(-9, 9)], y0g + 0.04);
       if (pole.r > 28 && cells > 10) tholos(G, 0, 0, 5.2, y0g);
-      else { loft([ring(G, 0, 0, 5, 20, y0g), ring(G, 0, 0, 5, 20, y0g + 0.7)], 'marble', 'travRoof', y0g, true); flat('waterR', ring(G, 0, 0, 4.6, 20, 0).map(q => [q[0], q[2]]), y0g + 0.72); box('marble', G, -0.6, 0.6, -0.6, 0.6, y0g + 0.7, y0g + 3.4, 'travRoof'); box('bronzeP', G, -0.35, 0.35, -0.35, 0.35, y0g + 3.4, y0g + 5, 'bronzeR'); }
+      else {
+        loft(
+          [ring(G, 0, 0, 5, 20, y0g), ring(G, 0, 0, 5, 20, y0g + 0.7)],
+          "marble",
+          "travRoof",
+          y0g,
+          true,
+        );
+        flat(
+          "waterR",
+          ring(G, 0, 0, 4.6, 20, 0).map((q) => [q[0], q[2]]),
+          y0g + 0.72,
+        );
+        box(
+          "marble",
+          G,
+          -0.6,
+          0.6,
+          -0.6,
+          0.6,
+          y0g + 0.7,
+          y0g + 3.4,
+          "travRoof",
+        );
+        box(
+          "bronzeP",
+          G,
+          -0.35,
+          0.35,
+          -0.35,
+          0.35,
+          y0g + 3.4,
+          y0g + 5,
+          "bronzeR",
+        );
+      }
       return;
     }
     if (t === ZT.HOUSES) {
-      const ho = { depth: Math.min(11, pole.r - 2), lotW: 9, FH: 3.2, GF: 3.4, step: 3, houses: true, romeVilla: true, gaps: pole.r > 26 };
+      const ho = {
+        depth: Math.min(11, pole.r - 2),
+        lotW: 9,
+        FH: 3.2,
+        GF: 3.4,
+        step: 3,
+        houses: true,
+        romeVilla: true,
+        gaps: pole.r > 26,
+      };
       ho.avoid = b.holes;
-      if (pole.r >= 7 && frontLots({ outer: b.outer, holes: [], floors: b.floors, seed: b.seed }, yF, y0, ho)) { infill(b, pole, ho); return; }
-      addSolid(b.outer, b.holes, y0, yF + b.floors * 3.2 + 0.6, 'ochreR', 'tile', yF); return;
+      if (
+        pole.r >= 7 &&
+        frontLots(
+          { outer: b.outer, holes: [], floors: b.floors, seed: b.seed },
+          yF,
+          y0,
+          ho,
+        )
+      ) {
+        infill(b, pole, ho);
+        return;
+      }
+      addSolid(
+        b.outer,
+        b.holes,
+        y0,
+        yF + b.floors * 3.2 + 0.6,
+        "ochreR",
+        "tile",
+        yF,
+      );
+      return;
     }
     if (t === ZT.SETBACK || t === ZT.OLD || t === ZT.PARIS) {
-      const kind = t === ZT.SETBACK ? 'step' : t === ZT.OLD ? 'stack' : 'twin';
-      const o = { depth: Math.min(kind === 'step' ? 18 : kind === 'stack' ? 14 : 12, pole.r - 2), lotW: kind === 'step' ? 13 + 6 * b.seed : kind === 'stack' ? 11 : 8.5, FH: 3.3, GF: 4.8, step: 3.5, rome: kind, romeBase: rb, gaps: kind === 'twin' ? pole.r > 22 : pole.r > 32 };
+      const kind = t === ZT.SETBACK ? "step" : t === ZT.OLD ? "stack" : "twin";
+      const o = {
+        depth: Math.min(
+          kind === "step" ? 18 : kind === "stack" ? 14 : 12,
+          pole.r - 2,
+        ),
+        lotW: kind === "step" ? 13 + 6 * b.seed : kind === "stack" ? 11 : 8.5,
+        FH: 3.3,
+        GF: 4.8,
+        step: 3.5,
+        rome: kind,
+        romeBase: rb,
+        gaps: kind === "twin" ? pole.r > 22 : pole.r > 32,
+      };
       o.avoid = b.holes;
-      if (pole.r >= 8 && frontLots({ outer: b.outer, holes: [], floors: b.floors, seed: b.seed }, yF, y0, o)) { infill(b, pole, o); return; }
-      plain(Math.min(b.floors, rb + 4), kind === 'step' ? 'brickR' : pick(['brickArch', 'ochreArch', 'travArch'], b.seed), 'garden'); return;
+      if (
+        pole.r >= 8 &&
+        frontLots(
+          { outer: b.outer, holes: [], floors: b.floors, seed: b.seed },
+          yF,
+          y0,
+          o,
+        )
+      ) {
+        infill(b, pole, o);
+        return;
+      }
+      plain(
+        Math.min(b.floors, rb + 4),
+        kind === "step"
+          ? "brickR"
+          : pick(["brickArch", "ochreArch", "travArch"], b.seed),
+        "garden",
+      );
+      return;
     }
     if (t === ZT.SKY) {
       // stepped insulae along the streets; on every wide frontage a skyline tower
-      const out = [], o = { depth: Math.min(18, pole.r - 2), lotW: 14 + 4 * b.seed, FH: 3.3, GF: 4.8, step: 3.5, rome: 'step', formal: true, romeBase: rb, gaps: pole.r > 32, out, skyline: true, tower: { n: clamp(Math.round(per / 95), 1, 6), floors: b.floors } };
-      const bw = { outer: b.outer, holes: [], floors: 8 + Math.round(4 * age), seed: b.seed }; o.avoid = b.holes.slice();
-      if (pole.r >= 8 && frontLots(bw, yF, y0, o)) { infill(bw, pole, Object.assign({}, o, { tower: null, out: null, skyline: false, avoid: out.concat(b.holes) })); return; }
-      plain(12, 'travArch', 'garden'); return;
+      const out = [],
+        o = {
+          depth: Math.min(18, pole.r - 2),
+          lotW: 14 + 4 * b.seed,
+          FH: 3.3,
+          GF: 4.8,
+          step: 3.5,
+          rome: "step",
+          formal: true,
+          romeBase: rb,
+          gaps: pole.r > 32,
+          out,
+          skyline: true,
+          tower: { n: clamp(Math.round(per / 95), 1, 6), floors: b.floors },
+        };
+      const bw = {
+        outer: b.outer,
+        holes: [],
+        floors: 8 + Math.round(4 * age),
+        seed: b.seed,
+      };
+      o.avoid = b.holes.slice();
+      if (pole.r >= 8 && frontLots(bw, yF, y0, o)) {
+        infill(
+          bw,
+          pole,
+          Object.assign({}, o, {
+            tower: null,
+            out: null,
+            skyline: false,
+            avoid: out.concat(b.holes),
+          }),
+        );
+        return;
+      }
+      plain(12, "travArch", "garden");
+      return;
     }
     if (t === ZT.TOWERS || t === ZT.PDOWN || t === ZT.DECK) {
       // stepped insulae along the street, temple-corporations on the widest plots
-      let Fw = 10 + Math.round(4 * age), nT = clamp(Math.round(per / 150), 1, 4), peak = b.floors, pB = t === ZT.DECK ? 0.85 : 0.35;
+      let Fw = 10 + Math.round(4 * age),
+        nT = clamp(Math.round(per / 150), 1, 4),
+        peak = b.floors,
+        pB = t === ZT.DECK ? 0.85 : 0.35;
       if (t === ZT.PDOWN) {
-        const tt = (W3.pdDepth || (W3.pdDepth = zoneDepth(ZT.PDOWN)))(pole.x, pole.y), core = clamp((tt - 0.3) / 0.7, 0, 1), hb2 = hash2(b.seed * 57, 3);
-        Fw = Math.round(8 + 6 * smooth01(tt / 0.55)); nT = hb2 < core * 1.3 ? (core > 0.65 && per > 260 ? 2 : 1) : 0;
-        peak = b.floors * (0.35 + 0.65 * Math.pow(core, 1.3)) * (0.85 + 0.3 * hash2(b.seed * 13, 5)); pB = core > 0.6 ? 0.55 : 0.12;
+        const tt = (W3.pdDepth || (W3.pdDepth = zoneDepth(ZT.PDOWN)))(
+            pole.x,
+            pole.y,
+          ),
+          core = clamp((tt - 0.3) / 0.7, 0, 1),
+          hb2 = hash2(b.seed * 57, 3);
+        Fw = Math.round(8 + 6 * smooth01(tt / 0.55));
+        nT = hb2 < core * 1.3 ? (core > 0.65 && per > 260 ? 2 : 1) : 0;
+        peak =
+          b.floors *
+          (0.35 + 0.65 * Math.pow(core, 1.3)) *
+          (0.85 + 0.3 * hash2(b.seed * 13, 5));
+        pB = core > 0.6 ? 0.55 : 0.12;
       }
-      const out = [], o = { depth: Math.min(18, pole.r - 2), lotW: 14 + 4 * b.seed, FH: 3.3, GF: 4.8, step: 3.5, rome: 'step', formal: true, romeBase: rb, gaps: pole.r > 32, out, tower: nT ? { n: nT, floors: peak, pB, sky: t === ZT.PDOWN && peak > 40 } : null };
+      const out = [],
+        o = {
+          depth: Math.min(18, pole.r - 2),
+          lotW: 14 + 4 * b.seed,
+          FH: 3.3,
+          GF: 4.8,
+          step: 3.5,
+          rome: "step",
+          formal: true,
+          romeBase: rb,
+          gaps: pole.r > 32,
+          out,
+          tower: nT
+            ? { n: nT, floors: peak, pB, sky: t === ZT.PDOWN && peak > 40 }
+            : null,
+        };
       const bw = { outer: b.outer, holes: [], floors: Fw, seed: b.seed };
       o.avoid = b.holes.slice();
-      if (pole.r >= 8 && frontLots(bw, yF, y0, o)) { infill(bw, pole, Object.assign({}, o, { tower: null, out: null, avoid: out.concat(b.holes) })); return; }
-      plain(Math.min(Fw, rb + 4), 'brickR', 'garden'); return;
+      if (pole.r >= 8 && frontLots(bw, yF, y0, o)) {
+        infill(
+          bw,
+          pole,
+          Object.assign({}, o, {
+            tower: null,
+            out: null,
+            avoid: out.concat(b.holes),
+          }),
+        );
+        return;
+      }
+      plain(Math.min(Fw, rb + 4), "brickR", "garden");
+      return;
     }
     if (t === ZT.DECK) {
       // giant-order temples standing free on travertine paving
-      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-      for (const q of b.outer) { if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < z0) z0 = q[1]; if (q[1] > z1) z1 = q[1]; }
-      const cands = [];
-      for (let y = z0 + 4; y < z1; y += 8) for (let x = x0 + 4; x < x1; x += 8) {
-        if (!pointInPoly(x, y, b.outer)) continue; let r = distToPoly(x, y, b.outer) - 4, ok = true;
-        for (const h of b.holes) { if (pointInPoly(x, y, h)) { ok = false; break; } r = Math.min(r, distToPoly(x, y, h)); }
-        if (ok && r >= 14) cands.push({ x, y, r });
+      let x0 = Infinity,
+        x1 = -Infinity,
+        z0 = Infinity,
+        z1 = -Infinity;
+      for (const q of b.outer) {
+        if (q[0] < x0) x0 = q[0];
+        if (q[0] > x1) x1 = q[0];
+        if (q[1] < z0) z0 = q[1];
+        if (q[1] > z1) z1 = q[1];
       }
+      const cands = [];
+      for (let y = z0 + 4; y < z1; y += 8)
+        for (let x = x0 + 4; x < x1; x += 8) {
+          if (!pointInPoly(x, y, b.outer)) continue;
+          let r = distToPoly(x, y, b.outer) - 4,
+            ok = true;
+          for (const h of b.holes) {
+            if (pointInPoly(x, y, h)) {
+              ok = false;
+              break;
+            }
+            r = Math.min(r, distToPoly(x, y, h));
+          }
+          if (ok && r >= 14) cands.push({ x, y, r });
+        }
       cands.sort((p, q) => q.r - p.r);
       const chosen = [];
-      for (const c of cands) { c.size = Math.min(c.r * 0.72, 16 + 8 * hash2(c.x * 1.9, c.y * 2.3)); if (chosen.every(o => Math.hypot(c.x - o.x, c.y - o.y) > (o.size + c.size) * 1.5 + 18)) chosen.push(c); if (chosen.length >= 4) break; }
+      for (const c of cands) {
+        c.size = Math.min(c.r * 0.72, 16 + 8 * hash2(c.x * 1.9, c.y * 2.3));
+        if (
+          chosen.every(
+            (o) =>
+              Math.hypot(c.x - o.x, c.y - o.y) > (o.size + c.size) * 1.5 + 18,
+          )
+        )
+          chosen.push(c);
+        if (chosen.length >= 4) break;
+      }
       const ang = longestEdgeAngle(b.outer);
       chosen.forEach((c, i) => {
-        const a = c.size * 0.85, bb = c.size * 1.15, gy = hAt(c.x, c.y), hh = hash2(c.x * 1.3 + 5, c.y * 2.9), H = clamp(b.floors * 3.6 * (i ? 0.55 + 0.35 * hh : 1), 45, 2 * Math.min(a, bb) * 7.5);
-        templeTower(hh > 0.82 ? 'A' : 'B', frame(c.x, c.y, ang), -a, a, -bb, bb, gy, gy - 1.5, H, hash2(c.x * 3.1, c.y * 7.7), hash2(c.y * 1.7, c.x * 5.3));
+        const a = c.size * 0.85,
+          bb = c.size * 1.15,
+          gy = hAt(c.x, c.y),
+          hh = hash2(c.x * 1.3 + 5, c.y * 2.9),
+          H = clamp(
+            b.floors * 3.6 * (i ? 0.55 + 0.35 * hh : 1),
+            45,
+            2 * Math.min(a, bb) * 7.5,
+          );
+        templeTower(
+          hh > 0.82 ? "A" : "B",
+          frame(c.x, c.y, ang),
+          -a,
+          a,
+          -bb,
+          bb,
+          gy,
+          gy - 1.5,
+          H,
+          hash2(c.x * 3.1, c.y * 7.7),
+          hash2(c.y * 1.7, c.x * 5.3),
+        );
       });
     }
   };
 
   for (const b of blocks) {
-    let gmin = Infinity, gs = 0; for (const q of b.outer) { const h = hAt(q[0], q[1]); if (h < gmin) gmin = h; gs += h; }
-    const yF = gs / b.outer.length, y0 = gmin - 2, pole = polePoint(b.outer, b.holes), sd = b.seed;
-    if (ROME) { romeBlock(b, yF, y0, pole); continue; }
+    let gmin = Infinity,
+      gs = 0;
+    for (const q of b.outer) {
+      const h = hAt(q[0], q[1]);
+      if (h < gmin) gmin = h;
+      gs += h;
+    }
+    const yF = gs / b.outer.length,
+      y0 = gmin - 2,
+      pole = polePoint(b.outer, b.holes),
+      sd = b.seed;
+    if (ROME) {
+      romeBlock(b, yF, y0, pole);
+      continue;
+    }
     if (b.type === ZT.OLD) {
-      const oo = { depth: Math.min(9, pole.r - 2), lotW: 9, FH: 3.2, GF: 3.4, step: 3, old: true, gaps: pole.r > 21 };
-      if (!b.holes.length && pole.r >= 6.5 && frontLots(b, yF, y0, oo)) { infill(b, pole, oo); continue; }
-      addSolid(b.outer, b.holes, y0, yF + b.floors * 3.2 + 0.6, 'timber', 'glazed', yF); continue;
+      const oo = {
+        depth: Math.min(9, pole.r - 2),
+        lotW: 9,
+        FH: 3.2,
+        GF: 3.4,
+        step: 3,
+        old: true,
+        gaps: pole.r > 21,
+      };
+      if (!b.holes.length && pole.r >= 6.5 && frontLots(b, yF, y0, oo)) {
+        infill(b, pole, oo);
+        continue;
+      }
+      addSolid(
+        b.outer,
+        b.holes,
+        y0,
+        yF + b.floors * 3.2 + 0.6,
+        "timber",
+        "glazed",
+        yF,
+      );
+      continue;
     }
     if (b.type === ZT.PDOWN) {
       // the street wall grows from six floors at the edge of the district to ten in its middle; only the core carries towers, and not every block
-      const tt = (W3.pdDepth || (W3.pdDepth = zoneDepth(ZT.PDOWN)))(pole.x, pole.y), Fw = Math.round(6 + 4 * smooth01(tt / 0.55)), hb2 = hash2(b.seed * 57, 3);
-      let per = 0; for (let i = 0; i < b.outer.length; i++) { const q = b.outer[i], r2 = b.outer[(i + 1) % b.outer.length]; per += Math.hypot(r2[0] - q[0], r2[1] - q[1]); }
-      const core = clamp((tt - 0.35) / 0.65, 0, 1), nT = hb2 < core * 1.25 ? (core > 0.7 && per > 260 ? 2 : 1) : 0, peak = b.floors * (0.3 + 0.7 * Math.pow(core, 1.4)) * (0.85 + 0.3 * hash2(b.seed * 13, 5)), out = [];
-      const po = { depth: Math.min(13, pole.r - 2), lotW: 15.6, FH: 3.3, GF: 4.2, step: 3.2, paris: true, gaps: pole.r > 29, out, tower: nT ? { n: nT, floors: peak } : null };
+      const tt = (W3.pdDepth || (W3.pdDepth = zoneDepth(ZT.PDOWN)))(
+          pole.x,
+          pole.y,
+        ),
+        Fw = Math.round(6 + 4 * smooth01(tt / 0.55)),
+        hb2 = hash2(b.seed * 57, 3);
+      let per = 0;
+      for (let i = 0; i < b.outer.length; i++) {
+        const q = b.outer[i],
+          r2 = b.outer[(i + 1) % b.outer.length];
+        per += Math.hypot(r2[0] - q[0], r2[1] - q[1]);
+      }
+      const core = clamp((tt - 0.35) / 0.65, 0, 1),
+        nT = hb2 < core * 1.25 ? (core > 0.7 && per > 260 ? 2 : 1) : 0,
+        peak =
+          b.floors *
+          (0.3 + 0.7 * Math.pow(core, 1.4)) *
+          (0.85 + 0.3 * hash2(b.seed * 13, 5)),
+        out = [];
+      const po = {
+        depth: Math.min(13, pole.r - 2),
+        lotW: 15.6,
+        FH: 3.3,
+        GF: 4.2,
+        step: 3.2,
+        paris: true,
+        gaps: pole.r > 29,
+        out,
+        tower: nT ? { n: nT, floors: peak } : null,
+      };
       const bw = { outer: b.outer, holes: [], floors: Fw, seed: b.seed };
-      if (!b.holes.length && pole.r >= 8 && frontLots(bw, yF, y0, po)) { infill(bw, pole, Object.assign({}, po, { tower: null, out: null, avoid: out })); continue; }
-      addSolid(b.outer, b.holes, y0, yF + 4.2 + (Fw - 1) * 3.3, 'lutece', 'zincTop', yF); edgeDoors(b.outer, yF, 8, 2.3, 3.5, 'porteBlue', 0); continue;
+      if (!b.holes.length && pole.r >= 8 && frontLots(bw, yF, y0, po)) {
+        infill(
+          bw,
+          pole,
+          Object.assign({}, po, { tower: null, out: null, avoid: out }),
+        );
+        continue;
+      }
+      addSolid(
+        b.outer,
+        b.holes,
+        y0,
+        yF + 4.2 + (Fw - 1) * 3.3,
+        "lutece",
+        "zincTop",
+        yF,
+      );
+      edgeDoors(b.outer, yF, 8, 2.3, 3.5, "porteBlue", 0);
+      continue;
     }
     if (b.type === ZT.PARIS) {
-      const po = { depth: Math.min(13, pole.r - 2), lotW: 15.6, FH: 3.3, GF: 4.2, step: 3.2, paris: true, gaps: pole.r > 29 };
-      if (!b.holes.length && pole.r >= 8 && frontLots(b, yF, y0, po)) { infill(b, pole, po); continue; }
-      addSolid(b.outer, b.holes, y0, yF + 4.2 + (b.floors - 1) * 3.3, 'lutece', 'zincTop', yF); edgeDoors(b.outer, yF, 8, 2.3, 3.5, 'porteBlue', 0); continue;
+      const po = {
+        depth: Math.min(13, pole.r - 2),
+        lotW: 15.6,
+        FH: 3.3,
+        GF: 4.2,
+        step: 3.2,
+        paris: true,
+        gaps: pole.r > 29,
+      };
+      if (!b.holes.length && pole.r >= 8 && frontLots(b, yF, y0, po)) {
+        infill(b, pole, po);
+        continue;
+      }
+      addSolid(
+        b.outer,
+        b.holes,
+        y0,
+        yF + 4.2 + (b.floors - 1) * 3.3,
+        "lutece",
+        "zincTop",
+        yF,
+      );
+      edgeDoors(b.outer, yF, 8, 2.3, 3.5, "porteBlue", 0);
+      continue;
     }
     if (b.type === ZT.HOUSES) {
-      const ho = { depth: Math.min(10, pole.r - 2), lotW: 7, FH: 3.1, GF: 3.1, step: 3, houses: true, gaps: pole.r > 28 };
-      if (!b.holes.length && pole.r >= 7 && frontLots(b, yF, y0, ho)) { infill(b, pole, ho); continue; }
-      let holes = b.holes; if (pole.r > 15 && !holes.length) { const inner = insetOrShrink(b.outer, pole, 10); if (inner) holes = [inner]; }
-      addSolid(b.outer, holes, y0, yF + b.floors * 3.1 + 0.6, sd > 0.5 ? 'house' : 'housePale', 'tile', yF); edgeDoors(b.outer, yF, 6, 1.15, 2.35, 'door', 0);
+      const ho = {
+        depth: Math.min(10, pole.r - 2),
+        lotW: 7,
+        FH: 3.1,
+        GF: 3.1,
+        step: 3,
+        houses: true,
+        gaps: pole.r > 28,
+      };
+      if (!b.holes.length && pole.r >= 7 && frontLots(b, yF, y0, ho)) {
+        infill(b, pole, ho);
+        continue;
+      }
+      let holes = b.holes;
+      if (pole.r > 15 && !holes.length) {
+        const inner = insetOrShrink(b.outer, pole, 10);
+        if (inner) holes = [inner];
+      }
+      addSolid(
+        b.outer,
+        holes,
+        y0,
+        yF + b.floors * 3.1 + 0.6,
+        sd > 0.5 ? "house" : "housePale",
+        "tile",
+        yF,
+      );
+      edgeDoors(b.outer, yF, 6, 1.15, 2.35, "door", 0);
     } else if (b.type === ZT.SETBACK) {
       const F = b.floors;
-      const so = { depth: Math.min(15, pole.r - 2), lotW: 9 + Math.min(F, 12) * 1.1, FH: 3.3, GF: 3.6, step: 3.2, gaps: pole.r > 31 };
-      if (!b.holes.length && pole.r >= 8 && frontLots(b, yF, y0, so)) { infill(b, pole, so); continue; }
-      const FH = 3.3, wallKey = pick(['stone', 'plaster', 'brick', 'sand'], sd), roof = sd > 0.6 ? 'light' : 'grey';
-      let holes = b.holes; if (pole.r > 24 && !holes.length) { const court = insetOrShrink(b.outer, pole, 15); if (court) holes = [court]; }
-      const f1 = F <= 4 ? F : Math.max(3, Math.round(F * 0.6)), f2 = F <= 4 ? F : (F >= 8 ? Math.round(F * 0.85) : F), tiers = [[0, f1], [f1, f2], [f2, F]];
+      const so = {
+        depth: Math.min(15, pole.r - 2),
+        lotW: 9 + Math.min(F, 12) * 1.1,
+        FH: 3.3,
+        GF: 3.6,
+        step: 3.2,
+        gaps: pole.r > 31,
+      };
+      if (!b.holes.length && pole.r >= 8 && frontLots(b, yF, y0, so)) {
+        infill(b, pole, so);
+        continue;
+      }
+      const FH = 3.3,
+        wallKey = pick(["stone", "plaster", "brick", "sand"], sd),
+        roof = sd > 0.6 ? "light" : "grey";
+      let holes = b.holes;
+      if (pole.r > 24 && !holes.length) {
+        const court = insetOrShrink(b.outer, pole, 15);
+        if (court) holes = [court];
+      }
+      const f1 = F <= 4 ? F : Math.max(3, Math.round(F * 0.6)),
+        f2 = F <= 4 ? F : F >= 8 ? Math.round(F * 0.85) : F,
+        tiers = [
+          [0, f1],
+          [f1, f2],
+          [f2, F],
+        ];
       let poly = b.outer;
       tiers.forEach((tr, k) => {
         if (tr[1] <= tr[0]) return;
-        if (k > 0) { const tp = insetOrShrink(b.outer, pole, 3.2 * k); if (tp && holes.every(h => h.every(q => pointInPoly(q[0], q[1], tp)))) poly = tp; }
-        addSolid(poly, holes, k === 0 ? y0 : yF + tr[0] * FH, yF + tr[1] * FH + (tr[1] === F ? 0.8 : 0), k === 0 ? wallKey : 'pale', roof, yF);
+        if (k > 0) {
+          const tp = insetOrShrink(b.outer, pole, 3.2 * k);
+          if (
+            tp &&
+            holes.every((h) => h.every((q) => pointInPoly(q[0], q[1], tp)))
+          )
+            poly = tp;
+        }
+        addSolid(
+          poly,
+          holes,
+          k === 0 ? y0 : yF + tr[0] * FH,
+          yF + tr[1] * FH + (tr[1] === F ? 0.8 : 0),
+          k === 0 ? wallKey : "pale",
+          roof,
+          yF,
+        );
       });
-      edgeDoors(b.outer, yF, 8, 2.6, 3.0, 'entrance', 0.9);
+      edgeDoors(b.outer, yF, 8, 2.6, 3.0, "entrance", 0.9);
     } else {
       // Skyscrapers: shops along the street where the block is deep enough, towers on the ground behind them.
       // Plaza towers: no street buildings at all; fewer, broader towers standing free on open paving.
-      const FH = 3.8, deck = b.type === ZT.DECK, slender = deck ? 4.6 : 7.5;
-      const glass = deck ? ['glassA', 'glassB', 'slab', 'glassA', 'ribs', 'stoneGrid', 'glassC', 'bronze', 'slab', 'glassB'] : ['glassA', 'glassB', 'glassC', 'slab', 'goldGlass', 'greenGlass', 'bronze', 'stoneGrid', 'masonry', 'ribs', 'stoneGrid', 'goldGlass'];
+      const FH = 3.8,
+        deck = b.type === ZT.DECK,
+        slender = deck ? 4.6 : 7.5;
+      const glass = deck
+        ? [
+            "glassA",
+            "glassB",
+            "slab",
+            "glassA",
+            "ribs",
+            "stoneGrid",
+            "glassC",
+            "bronze",
+            "slab",
+            "glassB",
+          ]
+        : [
+            "glassA",
+            "glassB",
+            "glassC",
+            "slab",
+            "goldGlass",
+            "greenGlass",
+            "bronze",
+            "stoneGrid",
+            "masonry",
+            "ribs",
+            "stoneGrid",
+            "goldGlass",
+          ];
       if (pole.r < 9) {
         if (deck) continue;
-        addSolid(b.outer, b.holes, y0, yF + Math.min(b.floors * FH * 0.7, 2 * pole.r * 6), pick(glass, sd), 'dark', yF); edgeDoors(b.outer, yF, 8, 3.2, 3.6, 'entrance', 1.2); continue;
+        addSolid(
+          b.outer,
+          b.holes,
+          y0,
+          yF + Math.min(b.floors * FH * 0.7, 2 * pole.r * 6),
+          pick(glass, sd),
+          "dark",
+          yF,
+        );
+        edgeDoors(b.outer, yF, 8, 3.2, 3.6, "entrance", 1.2);
+        continue;
       }
       if (!deck && !b.holes.length && pole.r >= 11) {
         // street buildings all round; towers take the widest plots, corners first; a tower in the court only where the block is very deep
-        let per = 0; for (let i = 0; i < b.outer.length; i++) { const q = b.outer[i], r2 = b.outer[(i + 1) % b.outer.length]; per += Math.hypot(r2[0] - q[0], r2[1] - q[1]); }
-        const out = [], sdT = hash2(b.seed * 31, 7);
-        if (frontLots({ outer: b.outer, holes: [], floors: 5, seed: b.seed }, yF, y0, { depth: Math.min(12, pole.r - 2), lotW: 13 + sdT * 8, FH: 3.3, GF: 3.6, step: 3.2, shops: true, gaps: true, out, tower: { n: clamp(Math.round(per / 130), 1, 4), floors: b.floors, keys: glass } })) {
-          if (pole.r >= 46 && !out.some(r => pointInPoly(pole.x, pole.y, r) || distToPoly(pole.x, pole.y, r) < 28)) {
-            const sz = Math.min((pole.r - 18) * 0.7, 20), gy = hAt(pole.x, pole.y), ang = longestEdgeAngle(b.outer), hsC = hash2(pole.x * 3.1, pole.y * 7.7), ux = Math.cos(ang), uy = Math.sin(ang);
-            tower(pole, ang, sz * 1.3, sz * 0.8, gy - 1.5, gy + Math.min(b.floors * 0.6 * FH, 2 * sz * 0.8 * slender), gy, pick(glass, hsC), hsC, hash2(pole.y, pole.x));
-            door([pole.x - ux * sz * 0.6 + uy * (sz * 0.8 + 0.05), pole.y - uy * sz * 0.6 - ux * (sz * 0.8 + 0.05)], [pole.x + ux * sz * 0.6 + uy * (sz * 0.8 + 0.05), pole.y + uy * sz * 0.6 - ux * (sz * 0.8 + 0.05)], [uy, -ux], gy, 2.6, 3.0, 'entrance', 0.9);
+        let per = 0;
+        for (let i = 0; i < b.outer.length; i++) {
+          const q = b.outer[i],
+            r2 = b.outer[(i + 1) % b.outer.length];
+          per += Math.hypot(r2[0] - q[0], r2[1] - q[1]);
+        }
+        const out = [],
+          sdT = hash2(b.seed * 31, 7);
+        if (
+          frontLots(
+            { outer: b.outer, holes: [], floors: 5, seed: b.seed },
+            yF,
+            y0,
+            {
+              depth: Math.min(12, pole.r - 2),
+              lotW: 13 + sdT * 8,
+              FH: 3.3,
+              GF: 3.6,
+              step: 3.2,
+              shops: true,
+              gaps: true,
+              out,
+              tower: {
+                n: clamp(Math.round(per / 130), 1, 4),
+                floors: b.floors,
+                keys: glass,
+              },
+            },
+          )
+        ) {
+          if (
+            pole.r >= 46 &&
+            !out.some(
+              (r) =>
+                pointInPoly(pole.x, pole.y, r) ||
+                distToPoly(pole.x, pole.y, r) < 28,
+            )
+          ) {
+            const sz = Math.min((pole.r - 18) * 0.7, 20),
+              gy = hAt(pole.x, pole.y),
+              ang = longestEdgeAngle(b.outer),
+              hsC = hash2(pole.x * 3.1, pole.y * 7.7),
+              ux = Math.cos(ang),
+              uy = Math.sin(ang);
+            tower(
+              pole,
+              ang,
+              sz * 1.3,
+              sz * 0.8,
+              gy - 1.5,
+              gy + Math.min(b.floors * 0.6 * FH, 2 * sz * 0.8 * slender),
+              gy,
+              pick(glass, hsC),
+              hsC,
+              hash2(pole.y, pole.x),
+            );
+            door(
+              [
+                pole.x - ux * sz * 0.6 + uy * (sz * 0.8 + 0.05),
+                pole.y - uy * sz * 0.6 - ux * (sz * 0.8 + 0.05),
+              ],
+              [
+                pole.x + ux * sz * 0.6 + uy * (sz * 0.8 + 0.05),
+                pole.y + uy * sz * 0.6 - ux * (sz * 0.8 + 0.05),
+              ],
+              [uy, -ux],
+              gy,
+              2.6,
+              3.0,
+              "entrance",
+              0.9,
+            );
           }
           continue;
         }
       }
-      const ringD = 0, sd2 = hash2(b.seed * 31, 7);
-      const ring = !b.holes.length && ringD > 0 && frontLots({ outer: b.outer, holes: [], floors: 3 + Math.round(sd2 * 3), seed: b.seed }, yF, y0, { depth: ringD, lotW: 13 + sd2 * 8, FH: 3.3, GF: 3.6, step: 3.2, shops: true, gaps: true });
-      const margin = ring ? ringD + 3 : deck ? 3 : 1.5, inner = ring ? (fieldLoops(polyField(b.outer), ringD + 1.5, 60)[0] || b.outer) : b.outer;
-      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-      for (const q of b.outer) { if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < z0) z0 = q[1]; if (q[1] > z1) z1 = q[1]; }
+      const ringD = 0,
+        sd2 = hash2(b.seed * 31, 7);
+      const ring =
+        !b.holes.length &&
+        ringD > 0 &&
+        frontLots(
+          {
+            outer: b.outer,
+            holes: [],
+            floors: 3 + Math.round(sd2 * 3),
+            seed: b.seed,
+          },
+          yF,
+          y0,
+          {
+            depth: ringD,
+            lotW: 13 + sd2 * 8,
+            FH: 3.3,
+            GF: 3.6,
+            step: 3.2,
+            shops: true,
+            gaps: true,
+          },
+        );
+      const margin = ring ? ringD + 3 : deck ? 3 : 1.5,
+        inner = ring
+          ? fieldLoops(polyField(b.outer), ringD + 1.5, 60)[0] || b.outer
+          : b.outer;
+      let x0 = Infinity,
+        x1 = -Infinity,
+        z0 = Infinity,
+        z1 = -Infinity;
+      for (const q of b.outer) {
+        if (q[0] < x0) x0 = q[0];
+        if (q[0] > x1) x1 = q[0];
+        if (q[1] < z0) z0 = q[1];
+        if (q[1] > z1) z1 = q[1];
+      }
       const cands = [];
-      for (let y = z0 + 3.5; y < z1; y += 7) for (let x = x0 + 3.5; x < x1; x += 7) {
-        if (!pointInPoly(x, y, b.outer)) continue; let r = distToPoly(x, y, b.outer) - margin, ok = true;
-        for (const h of b.holes) { if (pointInPoly(x, y, h)) { ok = false; break; } r = Math.min(r, distToPoly(x, y, h)); }
-        if (ok && r >= 8.5) cands.push({ x, y, r });
-      }
+      for (let y = z0 + 3.5; y < z1; y += 7)
+        for (let x = x0 + 3.5; x < x1; x += 7) {
+          if (!pointInPoly(x, y, b.outer)) continue;
+          let r = distToPoly(x, y, b.outer) - margin,
+            ok = true;
+          for (const h of b.holes) {
+            if (pointInPoly(x, y, h)) {
+              ok = false;
+              break;
+            }
+            r = Math.min(r, distToPoly(x, y, h));
+          }
+          if (ok && r >= 8.5) cands.push({ x, y, r });
+        }
       cands.sort((p, q) => q.r - p.r);
-      const chosen = [], maxN = deck ? 5 : 8;
+      const chosen = [],
+        maxN = deck ? 5 : 8;
       for (const c of cands) {
-        const hq = hash2(c.x * 1.9, c.y * 2.3); c.size = deck ? Math.min(c.r * 0.8, 16 + 10 * hq) : Math.min(c.r * 0.8, 14 + 12 * hq);
-        if (chosen.every(o => Math.hypot(c.x - o.x, c.y - o.y) > (o.size + c.size) * (deck ? 1.45 : 1.3) + (deck ? 18 : 9))) chosen.push(c); if (chosen.length >= maxN) break;
+        const hq = hash2(c.x * 1.9, c.y * 2.3);
+        c.size = deck
+          ? Math.min(c.r * 0.8, 16 + 10 * hq)
+          : Math.min(c.r * 0.8, 14 + 12 * hq);
+        if (
+          chosen.every(
+            (o) =>
+              Math.hypot(c.x - o.x, c.y - o.y) >
+              (o.size + c.size) * (deck ? 1.45 : 1.3) + (deck ? 18 : 9),
+          )
+        )
+          chosen.push(c);
+        if (chosen.length >= maxN) break;
       }
-      if (!chosen.length) chosen.push({ x: pole.x, y: pole.y, r: pole.r - margin, size: Math.min((pole.r - margin) * 0.78, 24) });
+      if (!chosen.length)
+        chosen.push({
+          x: pole.x,
+          y: pole.y,
+          r: pole.r - margin,
+          size: Math.min((pole.r - margin) * 0.78, 24),
+        });
       const ang = longestEdgeAngle(b.outer);
       chosen.forEach((c, i) => {
-        let hs = hash2(c.x * 3.1, c.y * 7.7); const hs2 = hash2(c.y * 1.7, c.x * 5.3), hh = hash2(c.x * 1.3 + 5, c.y * 2.9);
-        const F = b.floors * (i === 0 ? 1 : deck ? 0.5 + 0.45 * hh : hh > 0.92 ? 1.15 : 0.34 + 0.52 * hh * hh);
-        let a = c.size, bb = c.size;
-        for (const f of deck ? [1.6, 1.35, 1.15] : [1.5, 1.25]) if (rectInside(c.x, c.y, ang, c.size * f, c.size * 0.8, inner, b.holes)) { a = c.size * f; bb = c.size * 0.8; break; }
-        const H = Math.min(Math.max(deck ? 24 : 40, F * FH), 2 * Math.min(a, bb) * slender);       // never taller than its width can carry
-        if (deck) hs = pick([0.4, 0.45, 0.25, 0.84, 0.5, 0.9, 0.4, 0.97, 0.77, 0.36], hs);       // plain boxes, drums and stacks rather than spires
-        const gy = hAt(c.x, c.y), ux = Math.cos(ang), uy = Math.sin(ang), pt = (u, v) => [c.x + ux * u - uy * v, c.y + uy * u + ux * v];
+        let hs = hash2(c.x * 3.1, c.y * 7.7);
+        const hs2 = hash2(c.y * 1.7, c.x * 5.3),
+          hh = hash2(c.x * 1.3 + 5, c.y * 2.9);
+        const F =
+          b.floors *
+          (i === 0
+            ? 1
+            : deck
+              ? 0.5 + 0.45 * hh
+              : hh > 0.92
+                ? 1.15
+                : 0.34 + 0.52 * hh * hh);
+        let a = c.size,
+          bb = c.size;
+        for (const f of deck ? [1.6, 1.35, 1.15] : [1.5, 1.25])
+          if (
+            rectInside(c.x, c.y, ang, c.size * f, c.size * 0.8, inner, b.holes)
+          ) {
+            a = c.size * f;
+            bb = c.size * 0.8;
+            break;
+          }
+        const H = Math.min(
+          Math.max(deck ? 24 : 40, F * FH),
+          2 * Math.min(a, bb) * slender,
+        ); // never taller than its width can carry
+        if (deck)
+          hs = pick(
+            [0.4, 0.45, 0.25, 0.84, 0.5, 0.9, 0.4, 0.97, 0.77, 0.36],
+            hs,
+          ); // plain boxes, drums and stacks rather than spires
+        const gy = hAt(c.x, c.y),
+          ux = Math.cos(ang),
+          uy = Math.sin(ang),
+          pt = (u, v) => [c.x + ux * u - uy * v, c.y + uy * u + ux * v];
         tower(c, ang, a, bb, gy - 1.5, gy + H, gy, pick(glass, hs2), hs, hs2);
         // lobby: a glazed base a little wider than the shaft, under a canopy, with doors on the long sides
-        const la = a * 1.12, lb = bb * 1.12, lh = hs2 > 0.4 || deck ? 7.2 : 3.6;
+        const la = a * 1.12,
+          lb = bb * 1.12,
+          lh = hs2 > 0.4 || deck ? 7.2 : 3.6;
         if (rectInside(c.x, c.y, ang, la + 1.2, lb + 1.2, inner, b.holes)) {
-          const cs = box(hs2 > 0.5 ? 'shopA' : 'shopB', pt, -la, la, -lb, lb, gy, gy + lh, null); wall('plinth', cs[0], cs[1], gy - 2, gy, gy); wall('plinth', cs[1], cs[2], gy - 2, gy, gy); wall('plinth', cs[2], cs[3], gy - 2, gy, gy); wall('plinth', cs[3], cs[0], gy - 2, gy, gy);
-          box('trim', pt, -la - 1.2, la + 1.2, -lb - 1.2, lb + 1.2, gy + lh, gy + lh + 0.45, 'light'); flat('trim', [pt(-la - 1.2, -lb - 1.2), pt(la + 1.2, -lb - 1.2), pt(la + 1.2, lb + 1.2), pt(-la - 1.2, lb + 1.2)], gy + lh);
+          const cs = box(
+            hs2 > 0.5 ? "shopA" : "shopB",
+            pt,
+            -la,
+            la,
+            -lb,
+            lb,
+            gy,
+            gy + lh,
+            null,
+          );
+          wall("plinth", cs[0], cs[1], gy - 2, gy, gy);
+          wall("plinth", cs[1], cs[2], gy - 2, gy, gy);
+          wall("plinth", cs[2], cs[3], gy - 2, gy, gy);
+          wall("plinth", cs[3], cs[0], gy - 2, gy, gy);
+          box(
+            "trim",
+            pt,
+            -la - 1.2,
+            la + 1.2,
+            -lb - 1.2,
+            lb + 1.2,
+            gy + lh,
+            gy + lh + 0.45,
+            "light",
+          );
+          flat(
+            "trim",
+            [
+              pt(-la - 1.2, -lb - 1.2),
+              pt(la + 1.2, -lb - 1.2),
+              pt(la + 1.2, lb + 1.2),
+              pt(-la - 1.2, lb + 1.2),
+            ],
+            gy + lh,
+          );
           solid(cs, gy - 2, gy + lh);
-          door(cs[0], cs[1], [uy, -ux], gy, 2.6, 3.0, 'entrance', 0); door(cs[2], cs[3], [-uy, ux], gy, 2.6, 3.0, 'entrance', 0);
-        } else { door(pt(-a * 0.5, -bb - 0.05), pt(a * 0.5, -bb - 0.05), [uy, -ux], gy, 2.6, 3.0, 'entrance', 0.9); door(pt(a * 0.5, bb + 0.05), pt(-a * 0.5, bb + 0.05), [-uy, ux], gy, 2.6, 3.0, 'entrance', 0.9); }
+          door(cs[0], cs[1], [uy, -ux], gy, 2.6, 3.0, "entrance", 0);
+          door(cs[2], cs[3], [-uy, ux], gy, 2.6, 3.0, "entrance", 0);
+        } else {
+          door(
+            pt(-a * 0.5, -bb - 0.05),
+            pt(a * 0.5, -bb - 0.05),
+            [uy, -ux],
+            gy,
+            2.6,
+            3.0,
+            "entrance",
+            0.9,
+          );
+          door(
+            pt(a * 0.5, bb + 0.05),
+            pt(-a * 0.5, bb + 0.05),
+            [-uy, ux],
+            gy,
+            2.6,
+            3.0,
+            "entrance",
+            0.9,
+          );
+        }
       });
     }
   }
-  if (ROME) { skybridges(); infra(); }
+  if (ROME) {
+    skybridges();
+    infra();
+  }

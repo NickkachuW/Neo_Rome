@@ -1,18 +1,61 @@
-function gfxScenePass(scene, camera, o) {   // the class is made here, not at load, so a missing three.js cannot break the page
+function gfxScenePass(scene, camera, o) {
+  // the class is made here, not at load, so a missing three.js cannot break the page
   class GfxScenePass extends THREE.Pass {
-  constructor(scene, camera, o) {
-    super(); this.sceneRef = scene; this.cam = camera; this.o = o; this.needsSwap = true; this.ao = !!o.depth;
-    const p = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: o.type, depthBuffer: true, stencilBuffer: false };
-    this.rt = o.samples ? new THREE.WebGLMultisampleRenderTarget(1, 1, p) : new THREE.WebGLRenderTarget(1, 1, p);
-    if (o.samples) this.rt.samples = o.samples;
-    if (this.ao) { const d = this.rt.depthTexture = new THREE.DepthTexture(1, 1); d.format = THREE.DepthFormat; d.type = THREE.UnsignedIntType; }
-    const q = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, depthBuffer: false, stencilBuffer: false };
-    this.aoA = new THREE.WebGLRenderTarget(1, 1, q); this.aoB = new THREE.WebGLRenderTarget(1, 1, q);
-    const dep = () => ({ tDepth: { value: this.ao ? this.rt.depthTexture : null }, cNear: { value: 0.3 }, cFar: { value: 14000 }, pTan: { value: new THREE.Vector2(1, 1) } });
-    this.aoMat = new THREE.ShaderMaterial({
-      uniforms: Object.assign(dep(), { texel: { value: new THREE.Vector2() }, radius: { value: 1.5 }, intensity: { value: 1 }, bias: { value: 0.02 }, maxPx: { value: 64 }, pxPerM: { value: 500 }, fadeFar: { value: 500 }, fogNear: { value: 1e5 }, fogFar: { value: 2e5 } }),
-      vertexShader: GFX_VS, depthTest: false, depthWrite: false,
-      fragmentShader: `#include <packing>
+    constructor(scene, camera, o) {
+      super();
+      this.sceneRef = scene;
+      this.cam = camera;
+      this.o = o;
+      this.needsSwap = true;
+      this.ao = !!o.depth;
+      const p = {
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        format: THREE.RGBAFormat,
+        type: o.type,
+        depthBuffer: true,
+        stencilBuffer: false,
+      };
+      this.rt = o.samples
+        ? new THREE.WebGLMultisampleRenderTarget(1, 1, p)
+        : new THREE.WebGLRenderTarget(1, 1, p);
+      if (o.samples) this.rt.samples = o.samples;
+      if (this.ao) {
+        const d = (this.rt.depthTexture = new THREE.DepthTexture(1, 1));
+        d.format = THREE.DepthFormat;
+        d.type = THREE.UnsignedIntType;
+      }
+      const q = {
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        format: THREE.RGBAFormat,
+        depthBuffer: false,
+        stencilBuffer: false,
+      };
+      this.aoA = new THREE.WebGLRenderTarget(1, 1, q);
+      this.aoB = new THREE.WebGLRenderTarget(1, 1, q);
+      const dep = () => ({
+        tDepth: { value: this.ao ? this.rt.depthTexture : null },
+        cNear: { value: 0.3 },
+        cFar: { value: 14000 },
+        pTan: { value: new THREE.Vector2(1, 1) },
+      });
+      this.aoMat = new THREE.ShaderMaterial({
+        uniforms: Object.assign(dep(), {
+          texel: { value: new THREE.Vector2() },
+          radius: { value: 1.5 },
+          intensity: { value: 1 },
+          bias: { value: 0.02 },
+          maxPx: { value: 64 },
+          pxPerM: { value: 500 },
+          fadeFar: { value: 500 },
+          fogNear: { value: 1e5 },
+          fogFar: { value: 2e5 },
+        }),
+        vertexShader: GFX_VS,
+        depthTest: false,
+        depthWrite: false,
+        fragmentShader: `#include <packing>
         ${GFX_DEPTH}
         uniform vec2 texel; uniform float radius, intensity, bias, maxPx, pxPerM, fadeFar, fogNear, fogFar; varying vec2 vUv;
         #define NS 14
@@ -44,12 +87,17 @@ function gfxScenePass(scene, camera, o) {   // the class is made here, not at lo
           if (isnan(ao) || isinf(ao)) ao = 1.0;      // a degenerate normal must not blacken the pixel and its blurred neighbours
           #endif
           gl_FragColor = vec4(vec3(mix(1.0, ao, fade)), 1.0);
-        }`
-    });
-    this.blurMat = new THREE.ShaderMaterial({
-      uniforms: Object.assign(dep(), { tAO: { value: null }, dir: { value: new THREE.Vector2() } }),
-      vertexShader: GFX_VS, depthTest: false, depthWrite: false,
-      fragmentShader: `#include <packing>
+        }`,
+      });
+      this.blurMat = new THREE.ShaderMaterial({
+        uniforms: Object.assign(dep(), {
+          tAO: { value: null },
+          dir: { value: new THREE.Vector2() },
+        }),
+        vertexShader: GFX_VS,
+        depthTest: false,
+        depthWrite: false,
+        fragmentShader: `#include <packing>
         ${GFX_DEPTH}
         uniform sampler2D tAO; uniform vec2 dir; varying vec2 vUv;
         void main() {
@@ -60,14 +108,22 @@ function gfxScenePass(scene, camera, o) {   // the class is made here, not at lo
             s += texture2D(tAO, uv).r * k; w += k;
           }
           gl_FragColor = vec4(vec3(w > 0.0 ? s / w : 1.0), 1.0);
-        }`
-    });
-    // light shafts: from each pixel, march towards the sun on screen and count how much open sky lies along the way;
-    // worked out at half size into the spare AO target, and weighted by how much air lies in front of the pixel
-    this.shaftMat = new THREE.ShaderMaterial({
-      uniforms: Object.assign(dep(), { sunUV: { value: new THREE.Vector2() }, aspect: { value: 1 }, reach: { value: 0.85 }, spread: { value: 0.3 }, airLen: { value: 250 } }),
-      vertexShader: GFX_VS, depthTest: false, depthWrite: false,
-      fragmentShader: `#include <packing>
+        }`,
+      });
+      // light shafts: from each pixel, march towards the sun on screen and count how much open sky lies along the way;
+      // worked out at half size into the spare AO target, and weighted by how much air lies in front of the pixel
+      this.shaftMat = new THREE.ShaderMaterial({
+        uniforms: Object.assign(dep(), {
+          sunUV: { value: new THREE.Vector2() },
+          aspect: { value: 1 },
+          reach: { value: 0.85 },
+          spread: { value: 0.3 },
+          airLen: { value: 250 },
+        }),
+        vertexShader: GFX_VS,
+        depthTest: false,
+        depthWrite: false,
+        fragmentShader: `#include <packing>
         ${GFX_DEPTH}
         uniform vec2 sunUV; uniform float aspect, reach, spread, airLen; varying vec2 vUv;
         #define NS 36
@@ -83,15 +139,36 @@ function gfxScenePass(scene, camera, o) {   // the class is made here, not at lo
           }
           float z = texture2D(tDepth, vUv).x >= 0.99999 ? 1e4 : -vz(vUv);
           gl_FragColor = vec4(vec3(acc / float(NS) * (1.0 - exp(-z / airLen))), 1.0);
-        }`
-    });
-    this.compMat = new THREE.ShaderMaterial({
-      uniforms: { tColor: { value: this.rt.texture }, tAO: { value: null }, tDepth: { value: this.ao ? this.rt.depthTexture : null }, strength: { value: 0.8 }, useAO: { value: this.ao ? 1 : 0 }, showAO: { value: 0 },
-        tShaft: { value: null }, shaftCol: { value: new THREE.Vector3() }, useShaft: { value: 0 },
-        cNear: { value: 0.3 }, cFar: { value: 14000 }, pTan: { value: new THREE.Vector2(1, 1) }, camRot: { value: new THREE.Matrix3() }, camY: { value: 0 }, fogNear: { value: 1e5 }, fogFar: { value: 2e5 },
-        fogColor: { value: new THREE.Color() }, fogVol: { value: W3.fogVol }, fogTint: { value: W3.fogTint }, fogSunCol: { value: W3.fogSunCol }, fogSunDir: { value: W3.fogSunDir } },
-      vertexShader: GFX_VS, depthTest: false, depthWrite: false,
-      fragmentShader: `#include <packing>
+        }`,
+      });
+      this.compMat = new THREE.ShaderMaterial({
+        uniforms: {
+          tColor: { value: this.rt.texture },
+          tAO: { value: null },
+          tDepth: { value: this.ao ? this.rt.depthTexture : null },
+          strength: { value: 0.8 },
+          useAO: { value: this.ao ? 1 : 0 },
+          showAO: { value: 0 },
+          tShaft: { value: null },
+          shaftCol: { value: new THREE.Vector3() },
+          useShaft: { value: 0 },
+          cNear: { value: 0.3 },
+          cFar: { value: 14000 },
+          pTan: { value: new THREE.Vector2(1, 1) },
+          camRot: { value: new THREE.Matrix3() },
+          camY: { value: 0 },
+          fogNear: { value: 1e5 },
+          fogFar: { value: 2e5 },
+          fogColor: { value: new THREE.Color() },
+          fogVol: { value: W3.fogVol },
+          fogTint: { value: W3.fogTint },
+          fogSunCol: { value: W3.fogSunCol },
+          fogSunDir: { value: W3.fogSunDir },
+        },
+        vertexShader: GFX_VS,
+        depthTest: false,
+        depthWrite: false,
+        fragmentShader: `#include <packing>
         uniform sampler2D tColor, tAO, tDepth, tShaft; uniform float strength, useAO, showAO, useShaft, cNear, cFar, camY, fogNear, fogFar; uniform vec2 pTan; uniform mat3 camRot; uniform vec3 shaftCol, fogColor;
         uniform vec4 fogVol, fogTint, fogSunCol, fogSunDir; varying vec2 vUv;
         ${FOG_GLSL}
@@ -117,50 +194,121 @@ function gfxScenePass(scene, camera, o) {   // the class is made here, not at lo
           if (any(isnan(c.rgb)) || any(isinf(c.rgb))) c.rgb = c0;
           #endif
           gl_FragColor = vec4(clamp(c.rgb, 0.0, 64.0), 1.0);
-        }`
-    });
-    this.fsq = new THREE.FullScreenQuad(null);
-  }
-  setSize(w, h) {
-    this.rt.setSize(w, h); const hw = Math.max(1, Math.round(w / 2)), hh = Math.max(1, Math.round(h / 2));
-    this.aoA.setSize(hw, hh); this.aoB.setSize(hw, hh); this.w = w; this.h = h;
-    this.aoMat.uniforms.texel.value.set(1 / w, 1 / h);
-  }
-  render(renderer, writeBuffer) {
-    const cam = this.cam, c = this.o.cfg;
-    renderer.setRenderTarget(this.rt); renderer.clear(); renderer.render(this.sceneRef, cam);
-    if (this.ao && c.aoStrength > 0) {
-      for (const m of [this.aoMat, this.blurMat]) { const u = m.uniforms; u.cNear.value = cam.near; u.cFar.value = cam.far; u.pTan.value.set(1 / cam.projectionMatrix.elements[0], 1 / cam.projectionMatrix.elements[5]); }
-      const u = this.aoMat.uniforms, fog = this.sceneRef.fog;
-      u.radius.value = c.aoRadius; u.intensity.value = c.aoIntensity; u.bias.value = c.aoBias; u.maxPx.value = c.aoMaxPx * this.h / 1080; u.fadeFar.value = c.aoFadeFar;
-      u.pxPerM.value = cam.projectionMatrix.elements[5] * this.h / 2;
-      u.fogNear.value = fog ? fog.near : 1e5; u.fogFar.value = fog ? Math.max(fog.far, fog.near + 1) : 2e5;
-      this.fsq.material = this.aoMat; renderer.setRenderTarget(this.aoA); this.fsq.render(renderer);
-      const b = this.blurMat.uniforms;
-      b.tAO.value = this.aoA.texture; b.dir.value.set(2 / this.w, 0); this.fsq.material = this.blurMat; renderer.setRenderTarget(this.aoB); this.fsq.render(renderer);
-      b.tAO.value = this.aoB.texture; b.dir.value.set(0, 2 / this.h); renderer.setRenderTarget(this.aoA); this.fsq.render(renderer);
-      const k = this.compMat.uniforms; k.useAO.value = 1; k.strength.value = lerp(c.aoStrength, c.aoNight, W3.night || 0);
-      k.cNear.value = cam.near; k.cFar.value = cam.far; k.pTan.value.copy(u.pTan.value || this.aoMat.uniforms.pTan.value); k.camRot.value.setFromMatrix4(cam.matrixWorld); k.camY.value = cam.position.y;
-      k.fogNear.value = u.fogNear.value; k.fogFar.value = u.fogFar.value; if (fog) k.fogColor.value.copy(fog.color);
-    } else this.compMat.uniforms.useAO.value = 0;
-    // light shafts, only by day, in haze, with the sun ahead
-    const sh = GFX.shaft; this.compMat.uniforms.useShaft.value = 0;
-    if (this.ao && sh && sh.k > 0.002) {
-      const m = this.shaftMat.uniforms; m.cNear.value = cam.near; m.cFar.value = cam.far; m.pTan.value.set(1 / cam.projectionMatrix.elements[0], 1 / cam.projectionMatrix.elements[5]);
-      m.sunUV.value.copy(sh.uv); m.aspect.value = this.w / Math.max(1, this.h); m.reach.value = c.shaftReach; m.spread.value = c.shaftSpread; m.airLen.value = c.shaftAir;
-      this.fsq.material = this.shaftMat; renderer.setRenderTarget(this.aoB); this.fsq.render(renderer);
-      const k = this.compMat.uniforms; k.useShaft.value = 1; k.tShaft.value = this.aoB.texture; k.shaftCol.value.set(sh.col.r * sh.k, sh.col.g * sh.k, sh.col.b * sh.k);
+        }`,
+      });
+      this.fsq = new THREE.FullScreenQuad(null);
     }
-    this.compMat.uniforms.tAO.value = this.aoA.texture; this.compMat.uniforms.showAO.value = c.aoShow ? 1 : 0;
-    this.fsq.material = this.compMat; renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.fsq.render(renderer);
+    setSize(w, h) {
+      this.rt.setSize(w, h);
+      const hw = Math.max(1, Math.round(w / 2)),
+        hh = Math.max(1, Math.round(h / 2));
+      this.aoA.setSize(hw, hh);
+      this.aoB.setSize(hw, hh);
+      this.w = w;
+      this.h = h;
+      this.aoMat.uniforms.texel.value.set(1 / w, 1 / h);
+    }
+    render(renderer, writeBuffer) {
+      const cam = this.cam,
+        c = this.o.cfg;
+      renderer.setRenderTarget(this.rt);
+      renderer.clear();
+      renderer.render(this.sceneRef, cam);
+      if (this.ao && c.aoStrength > 0) {
+        for (const m of [this.aoMat, this.blurMat]) {
+          const u = m.uniforms;
+          u.cNear.value = cam.near;
+          u.cFar.value = cam.far;
+          u.pTan.value.set(
+            1 / cam.projectionMatrix.elements[0],
+            1 / cam.projectionMatrix.elements[5],
+          );
+        }
+        const u = this.aoMat.uniforms,
+          fog = this.sceneRef.fog;
+        u.radius.value = c.aoRadius;
+        u.intensity.value = c.aoIntensity;
+        u.bias.value = c.aoBias;
+        u.maxPx.value = (c.aoMaxPx * this.h) / 1080;
+        u.fadeFar.value = c.aoFadeFar;
+        u.pxPerM.value = (cam.projectionMatrix.elements[5] * this.h) / 2;
+        u.fogNear.value = fog ? fog.near : 1e5;
+        u.fogFar.value = fog ? Math.max(fog.far, fog.near + 1) : 2e5;
+        this.fsq.material = this.aoMat;
+        renderer.setRenderTarget(this.aoA);
+        this.fsq.render(renderer);
+        const b = this.blurMat.uniforms;
+        b.tAO.value = this.aoA.texture;
+        b.dir.value.set(2 / this.w, 0);
+        this.fsq.material = this.blurMat;
+        renderer.setRenderTarget(this.aoB);
+        this.fsq.render(renderer);
+        b.tAO.value = this.aoB.texture;
+        b.dir.value.set(0, 2 / this.h);
+        renderer.setRenderTarget(this.aoA);
+        this.fsq.render(renderer);
+        const k = this.compMat.uniforms;
+        k.useAO.value = 1;
+        k.strength.value = lerp(c.aoStrength, c.aoNight, W3.night || 0);
+        k.cNear.value = cam.near;
+        k.cFar.value = cam.far;
+        k.pTan.value.copy(u.pTan.value || this.aoMat.uniforms.pTan.value);
+        k.camRot.value.setFromMatrix4(cam.matrixWorld);
+        k.camY.value = cam.position.y;
+        k.fogNear.value = u.fogNear.value;
+        k.fogFar.value = u.fogFar.value;
+        if (fog) k.fogColor.value.copy(fog.color);
+      } else this.compMat.uniforms.useAO.value = 0;
+      // light shafts, only by day, in haze, with the sun ahead
+      const sh = GFX.shaft;
+      this.compMat.uniforms.useShaft.value = 0;
+      if (this.ao && sh && sh.k > 0.002) {
+        const m = this.shaftMat.uniforms;
+        m.cNear.value = cam.near;
+        m.cFar.value = cam.far;
+        m.pTan.value.set(
+          1 / cam.projectionMatrix.elements[0],
+          1 / cam.projectionMatrix.elements[5],
+        );
+        m.sunUV.value.copy(sh.uv);
+        m.aspect.value = this.w / Math.max(1, this.h);
+        m.reach.value = c.shaftReach;
+        m.spread.value = c.shaftSpread;
+        m.airLen.value = c.shaftAir;
+        this.fsq.material = this.shaftMat;
+        renderer.setRenderTarget(this.aoB);
+        this.fsq.render(renderer);
+        const k = this.compMat.uniforms;
+        k.useShaft.value = 1;
+        k.tShaft.value = this.aoB.texture;
+        k.shaftCol.value.set(sh.col.r * sh.k, sh.col.g * sh.k, sh.col.b * sh.k);
+      }
+      this.compMat.uniforms.tAO.value = this.aoA.texture;
+      this.compMat.uniforms.showAO.value = c.aoShow ? 1 : 0;
+      this.fsq.material = this.compMat;
+      renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
+      this.fsq.render(renderer);
+    }
+    dispose() {
+      for (const t of [this.rt, this.aoA, this.aoB]) t.dispose();
+      if (this.rt.depthTexture) this.rt.depthTexture.dispose();
+      for (const m of [this.aoMat, this.blurMat, this.shaftMat, this.compMat])
+        m.dispose();
+    }
   }
-  dispose() { for (const t of [this.rt, this.aoA, this.aoB]) t.dispose(); if (this.rt.depthTexture) this.rt.depthTexture.dispose(); for (const m of [this.aoMat, this.blurMat, this.shaftMat, this.compMat]) m.dispose(); }
-}
   return new GfxScenePass(scene, camera, o);
 }
 /* the last pass: exposure, a warm or cool grade, ACES filmic, vignette, sRGB and a touch of dither against banding */
 const GfxGradeShader = {
-  uniforms: { tDiffuse: { value: null }, exposure: { value: 1 }, warm: { value: 0 }, night: { value: 0 }, vignette: { value: 0.25 }, aspect: { value: 1 }, hueKeep: { value: 0.6 } },
+  uniforms: {
+    tDiffuse: { value: null },
+    exposure: { value: 1 },
+    warm: { value: 0 },
+    night: { value: 0 },
+    vignette: { value: 0.25 },
+    aspect: { value: 1 },
+    hueKeep: { value: 0.6 },
+  },
   vertexShader: GFX_VS,
   fragmentShader: `uniform sampler2D tDiffuse; uniform float exposure, warm, night, vignette, aspect, hueKeep; varying vec2 vUv;
     vec3 RRTAndODTFit(vec3 v) { vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
@@ -188,7 +336,7 @@ const GfxGradeShader = {
       c = toSRGB(c);
       c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
       gl_FragColor = vec4(c, 1.0);
-    }`
+    }`,
 };
 /* FXAA, only used where the GPU has no multisampled render targets (WebGL 1) */
 const GfxFxaaShader = {
@@ -206,70 +354,172 @@ const GfxFxaaShader = {
       vec3 a = 0.5 * (t(d * (1.0 / 3.0 - 0.5)) + t(d * (2.0 / 3.0 - 0.5)));
       vec3 b = a * 0.5 + 0.25 * (t(d * -0.5) + t(d * 0.5));
       float lb = lu(b); gl_FragColor = vec4((lb < lMin || lb > lMax) ? a : b, 1.0);
-    }`
+    }`,
 };
 function gfxBuild() {
-  if (GFX.comp) return true; if (GFX.failed) return false;
+  if (GFX.comp) return true;
+  if (GFX.failed) return false;
   try {
-    const r = W3.renderer, gl = r.getContext(), cap = r.capabilities, ex = r.extensions;
-    const half = cap.isWebGL2 ? ex.has('EXT_color_buffer_float') || ex.has('EXT_color_buffer_half_float') : ex.has('OES_texture_half_float') && ex.has('EXT_color_buffer_half_float');
+    const r = W3.renderer,
+      gl = r.getContext(),
+      cap = r.capabilities,
+      ex = r.extensions;
+    const half = cap.isWebGL2
+      ? ex.has("EXT_color_buffer_float") ||
+        ex.has("EXT_color_buffer_half_float")
+      : ex.has("OES_texture_half_float") &&
+        ex.has("EXT_color_buffer_half_float");
     const type = half ? THREE.HalfFloatType : THREE.UnsignedByteType;
-    const depth = cap.isWebGL2 || ex.has('WEBGL_depth_texture'), samples = cap.isWebGL2 ? Math.min(4, cap.maxSamples || 0) : 0;
+    const depth = cap.isWebGL2 || ex.has("WEBGL_depth_texture"),
+      samples = cap.isWebGL2 ? Math.min(4, cap.maxSamples || 0) : 0;
     THREE.UnrealBloomPassType = type;
-    const size = r.getDrawingBufferSize(new THREE.Vector2());     // whole device pixels: a fractional size would blur every pass by half a pixel
-    const base = new THREE.WebGLRenderTarget(Math.max(1, size.x), Math.max(1, size.y), { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type, depthBuffer: false, stencilBuffer: false });
+    const size = r.getDrawingBufferSize(new THREE.Vector2()); // whole device pixels: a fractional size would blur every pass by half a pixel
+    const base = new THREE.WebGLRenderTarget(
+      Math.max(1, size.x),
+      Math.max(1, size.y),
+      {
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        format: THREE.RGBAFormat,
+        type,
+        depthBuffer: false,
+        stencilBuffer: false,
+      },
+    );
     const comp = new THREE.EffectComposer(r, base);
-    GFX.scene = gfxScenePass(W3.scene, W3.camera, { type, depth, samples, cfg: GFX.cfg }); comp.addPass(GFX.scene);
-    GFX.bloom = new THREE.UnrealBloomPass(size.clone(), 0.3, 0.4, 1.0); comp.addPass(GFX.bloom);
-    GFX.grade = new THREE.ShaderPass(GfxGradeShader); comp.addPass(GFX.grade);
-    if (!samples) { GFX.fxaa = new THREE.ShaderPass(GfxFxaaShader); GFX.fxaa.uniforms.texel.value = new THREE.Vector2(); comp.addPass(GFX.fxaa); }
-    GFX.comp = comp; GFX.info = { half, depth, samples, webgl2: cap.isWebGL2 };
-    void gl; return true;
-  } catch (e) { console.warn('High graphics could not start; using Low.', e); GFX.failed = true; gfxDispose(); return false; }
+    GFX.scene = gfxScenePass(W3.scene, W3.camera, {
+      type,
+      depth,
+      samples,
+      cfg: GFX.cfg,
+    });
+    comp.addPass(GFX.scene);
+    GFX.bloom = new THREE.UnrealBloomPass(size.clone(), 0.3, 0.4, 1.0);
+    comp.addPass(GFX.bloom);
+    GFX.grade = new THREE.ShaderPass(GfxGradeShader);
+    comp.addPass(GFX.grade);
+    if (!samples) {
+      GFX.fxaa = new THREE.ShaderPass(GfxFxaaShader);
+      GFX.fxaa.uniforms.texel.value = new THREE.Vector2();
+      comp.addPass(GFX.fxaa);
+    }
+    GFX.comp = comp;
+    GFX.info = { half, depth, samples, webgl2: cap.isWebGL2 };
+    void gl;
+    return true;
+  } catch (e) {
+    console.warn("High graphics could not start; using Low.", e);
+    GFX.failed = true;
+    gfxDispose();
+    return false;
+  }
 }
 function gfxDispose() {
-  if (GFX.scene) GFX.scene.dispose(); if (GFX.bloom) GFX.bloom.dispose();
-  if (GFX.comp) { GFX.comp.renderTarget1.dispose(); GFX.comp.renderTarget2.dispose(); }
+  if (GFX.scene) GFX.scene.dispose();
+  if (GFX.bloom) GFX.bloom.dispose();
+  if (GFX.comp) {
+    GFX.comp.renderTarget1.dispose();
+    GFX.comp.renderTarget2.dispose();
+  }
   GFX.comp = GFX.scene = GFX.bloom = GFX.grade = GFX.fxaa = null;
 }
 function setGfx(v) {
-  GFX.level = v = v === 'low' ? 'low' : 'high';
-  const el = $('in-gfx'); if (el) el.value = v;
+  GFX.level = v = v === "low" ? "low" : "high";
+  const el = $("in-gfx");
+  if (el) el.value = v;
   if (!W3.renderer || !W3.sun) return;
-  const hi = W3.gfxHigh = v === 'high' && gfxBuild();
+  const hi = (W3.gfxHigh = v === "high" && gfxBuild());
   if (!hi) gfxDispose();
-  const c = GFX.cfg, sz = hi ? c.shadowSize : 2048, half = hi ? c.shadowHalf : 280, sh = W3.sun.shadow;
-  if (sh.mapSize.x !== sz) { sh.mapSize.set(sz, sz); if (sh.map) { sh.map.dispose(); sh.map = null; } }
-  sh.camera.left = sh.camera.bottom = -half; sh.camera.right = sh.camera.top = half; sh.camera.updateProjectionMatrix();
+  const c = GFX.cfg,
+    sz = hi ? c.shadowSize : 2048,
+    half = hi ? c.shadowHalf : 280,
+    sh = W3.sun.shadow;
+  if (sh.mapSize.x !== sz) {
+    sh.mapSize.set(sz, sz);
+    if (sh.map) {
+      sh.map.dispose();
+      sh.map = null;
+    }
+  }
+  sh.camera.left = sh.camera.bottom = -half;
+  sh.camera.right = sh.camera.top = half;
+  sh.camera.updateProjectionMatrix();
   sh.normalBias = hi ? c.normalBias : 0.5;
   W3.sky.material.uniforms.linOut.value = hi ? 1 : 0;
-  gfxResize(); gfxSun();
+  gfxResize();
+  gfxSun();
 }
 function gfxResize() {
-  if (!GFX.comp) return; const s = W3.renderer.getDrawingBufferSize(new THREE.Vector2());   // the canvas's own pixels (CSS size x pixel ratio, rounded)
-  GFX.comp.setPixelRatio(1); GFX.comp.setSize(Math.max(1, s.x), Math.max(1, s.y));
+  if (!GFX.comp) return;
+  const s = W3.renderer.getDrawingBufferSize(new THREE.Vector2()); // the canvas's own pixels (CSS size x pixel ratio, rounded)
+  GFX.comp.setPixelRatio(1);
+  GFX.comp.setSize(Math.max(1, s.x), Math.max(1, s.y));
   GFX.grade.uniforms.aspect.value = s.x / Math.max(1, s.y);
-  if (GFX.fxaa) GFX.fxaa.uniforms.texel.value.set(1 / Math.max(1, s.x), 1 / Math.max(1, s.y));
+  if (GFX.fxaa)
+    GFX.fxaa.uniforms.texel.value.set(
+      1 / Math.max(1, s.x),
+      1 / Math.max(1, s.y),
+    );
 }
 /* bloom and grade follow the time of day and the haze: barely any bloom at noon, a lot at night and in mist */
 function gfxSun() {
-  if (!GFX.comp) return; const c = GFX.cfg, nf = W3.night || 0, hz = (W3.haze || 0) / 100;
+  if (!GFX.comp) return;
+  const c = GFX.cfg,
+    nf = W3.night || 0,
+    hz = (W3.haze || 0) / 100;
   // in mist, lights get wider, softer halos: mostly at night, so noon does not glow all over
-  GFX.bloom.strength = lerp(c.bloomDay, c.bloomNight, nf) * (1 + lerp(c.bloomHaze, c.bloomHazeNight, nf) * hz);
-  GFX.bloom.threshold = Math.exp(lerp(Math.log(c.thrDay), Math.log(c.thrNight), nf)) * (1 - c.thrHaze * hz * nf);
-  GFX.bloom.radius = Math.min(1, lerp(c.radDay, c.radNight, nf) + c.radHaze * hz);
-  const u = GFX.grade.uniforms; u.exposure.value = lerp(c.expDay, c.expNight, nf); u.warm.value = c.warm * (W3.warm || 0) * (1 - nf); u.night.value = c.cool * nf; u.vignette.value = c.vignette; u.hueKeep.value = c.hueKeep;
+  GFX.bloom.strength =
+    lerp(c.bloomDay, c.bloomNight, nf) *
+    (1 + lerp(c.bloomHaze, c.bloomHazeNight, nf) * hz);
+  GFX.bloom.threshold =
+    Math.exp(lerp(Math.log(c.thrDay), Math.log(c.thrNight), nf)) *
+    (1 - c.thrHaze * hz * nf);
+  GFX.bloom.radius = Math.min(
+    1,
+    lerp(c.radDay, c.radNight, nf) + c.radHaze * hz,
+  );
+  const u = GFX.grade.uniforms;
+  u.exposure.value = lerp(c.expDay, c.expNight, nf);
+  u.warm.value = c.warm * (W3.warm || 0) * (1 - nf);
+  u.night.value = c.cool * nf;
+  u.vignette.value = c.vignette;
+  u.hueKeep.value = c.hueKeep;
 }
 /* where the sun is on screen, and how strong its shafts are: none at night, none below about 20 haze, none with the sun behind */
 function gfxShaft() {
-  const c = GFX.cfg, cam = W3.camera, sh = GFX.shaft || (GFX.shaft = { uv: new THREE.Vector2(), col: new THREE.Color(), k: 0, v: new THREE.Vector3(), f: new THREE.Vector3() });
-  const nf = W3.night || 0, hz = (W3.haze || 0) / 100; sh.k = 0;
-  const amt = c.shaft * smooth01((hz - 0.2) / 0.35) * Math.pow(1 - nf, 2); if (amt <= 0 || !W3.sunDir) return;
-  cam.getWorldDirection(sh.f); const ahead = sh.f.dot(W3.sunDir); if (ahead <= 0.05) return;
+  const c = GFX.cfg,
+    cam = W3.camera,
+    sh =
+      GFX.shaft ||
+      (GFX.shaft = {
+        uv: new THREE.Vector2(),
+        col: new THREE.Color(),
+        k: 0,
+        v: new THREE.Vector3(),
+        f: new THREE.Vector3(),
+      });
+  const nf = W3.night || 0,
+    hz = (W3.haze || 0) / 100;
+  sh.k = 0;
+  const amt = c.shaft * smooth01((hz - 0.2) / 0.35) * Math.pow(1 - nf, 2);
+  if (amt <= 0 || !W3.sunDir) return;
+  cam.getWorldDirection(sh.f);
+  const ahead = sh.f.dot(W3.sunDir);
+  if (ahead <= 0.05) return;
   sh.v.copy(W3.sunDir).multiplyScalar(1000).add(cam.position).project(cam);
   sh.uv.set(sh.v.x * 0.5 + 0.5, sh.v.y * 0.5 + 0.5);
-  const off = Math.max(0, Math.max(Math.abs(sh.v.x), Math.abs(sh.v.y)) - 1);   // fade as the sun leaves the screen
-  sh.k = amt * smooth01((ahead - 0.05) / 0.35) * (1 - smooth01(off / 0.6)) * lerp(1, 1.5, W3.warm || 0);
+  const off = Math.max(0, Math.max(Math.abs(sh.v.x), Math.abs(sh.v.y)) - 1); // fade as the sun leaves the screen
+  sh.k =
+    amt *
+    smooth01((ahead - 0.05) / 0.35) *
+    (1 - smooth01(off / 0.6)) *
+    lerp(1, 1.5, W3.warm || 0);
   sh.col.copy(W3.sun.color);
 }
-function renderView() { W3.fogSunCol.w = W3.camera.position.y; if (W3.gfxHigh && GFX.comp) { gfxShaft(); GFX.comp.render(); } else W3.renderer.render(W3.scene, W3.camera); }
+function renderView() {
+  W3.fogSunCol.w = W3.camera.position.y;
+  if (W3.gfxHigh && GFX.comp) {
+    gfxShaft();
+    GFX.comp.render();
+  } else W3.renderer.render(W3.scene, W3.camera);
+}

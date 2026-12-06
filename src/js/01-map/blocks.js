@@ -1,79 +1,245 @@
 function extractBlocks() {
   ensureMasks();
-  const label = new Int32Array(ZN * ZN), stack = new Int32Array(ZN * ZN), blocks = [];
+  const label = new Int32Array(ZN * ZN),
+    stack = new Int32Array(ZN * ZN),
+    blocks = [];
   /* A street that stops a cell or two short of the road it runs to leaves a thin strip of open land between them. Flooding through that strip
      would join the blocks on either side into one, with the side streets inside it. So cells pinched between road or water on both sides
      (within NECK_R cells along a row, a column or a diagonal) do not carry the flood; afterwards a pinched strip joins the one block it touches,
      or is a block of its own if it touches none, and is left out only where it would join two different blocks. */
-  const NECK_R = 2, neck = new Uint8Array(ZN * ZN), shut = (i, j) => i >= 0 && j >= 0 && i < ZN && j < ZN && !M.open[j * ZN + i];
-  for (let j = 0; j < ZN; j++) for (let i = 0; i < ZN; i++) {
-    const k = j * ZN + i; if (!M.open[k] || !S.zone[k]) continue;
-    for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
-      let a = false, b = false; for (let s2 = 1; s2 <= NECK_R; s2++) { if (!a && shut(i + dx * s2, j + dy * s2)) a = true; if (!b && shut(i - dx * s2, j - dy * s2)) b = true; }
-      if (a && b) { neck[k] = 1; break; }
+  const NECK_R = 2,
+    neck = new Uint8Array(ZN * ZN),
+    shut = (i, j) =>
+      i >= 0 && j >= 0 && i < ZN && j < ZN && !M.open[j * ZN + i];
+  for (let j = 0; j < ZN; j++)
+    for (let i = 0; i < ZN; i++) {
+      const k = j * ZN + i;
+      if (!M.open[k] || !S.zone[k]) continue;
+      for (const [dx, dy] of [
+        [1, 0],
+        [0, 1],
+        [1, 1],
+        [1, -1],
+      ]) {
+        let a = false,
+          b = false;
+        for (let s2 = 1; s2 <= NECK_R; s2++) {
+          if (!a && shut(i + dx * s2, j + dy * s2)) a = true;
+          if (!b && shut(i - dx * s2, j - dy * s2)) b = true;
+        }
+        if (a && b) {
+          neck[k] = 1;
+          break;
+        }
+      }
     }
-  }
   let L = 0;
-  const flood = (start, L, pass) => {     // pass 0: open land that is not pinched; pass 1: one pinched strip
-    const zb = S.zone[start]; let sp = 0; stack[sp++] = start; label[start] = L; const cells = [start];
+  const flood = (start, L, pass) => {
+    // pass 0: open land that is not pinched; pass 1: one pinched strip
+    const zb = S.zone[start];
+    let sp = 0;
+    stack[sp++] = start;
+    label[start] = L;
+    const cells = [start];
     while (sp) {
-      const c = stack[--sp], cx = c % ZN;
-      for (const n of [cx > 0 ? c - 1 : -1, cx < ZN - 1 ? c + 1 : -1, c - ZN, c + ZN]) {
-        if (n < 0 || n >= ZN * ZN || label[n] || !M.open[n] || S.zone[n] !== zb || neck[n] !== pass) continue;
-        label[n] = L; stack[sp++] = n; if (pass) cells.push(n);
+      const c = stack[--sp],
+        cx = c % ZN;
+      for (const n of [
+        cx > 0 ? c - 1 : -1,
+        cx < ZN - 1 ? c + 1 : -1,
+        c - ZN,
+        c + ZN,
+      ]) {
+        if (
+          n < 0 ||
+          n >= ZN * ZN ||
+          label[n] ||
+          !M.open[n] ||
+          S.zone[n] !== zb ||
+          neck[n] !== pass
+        )
+          continue;
+        label[n] = L;
+        stack[sp++] = n;
+        if (pass) cells.push(n);
       }
     }
     return cells;
   };
-  for (let start = 0; start < ZN * ZN; start++) if (S.zone[start] && M.open[start] && !label[start] && !neck[start]) flood(start, ++L, 0);
+  for (let start = 0; start < ZN * ZN; start++)
+    if (S.zone[start] && M.open[start] && !label[start] && !neck[start])
+      flood(start, ++L, 0);
   const first = new Int32Array(ZN * ZN + 1).fill(-1);
   for (let start = 0; start < ZN * ZN; start++) {
-    if (!S.zone[start] || !M.open[start] || label[start] || !neck[start]) continue;
-    const zb = S.zone[start], cells = flood(start, -1, 1), touch = new Set();
-    for (const c of cells) { const cx = c % ZN; for (const n of [cx > 0 ? c - 1 : -1, cx < ZN - 1 ? c + 1 : -1, c - ZN, c + ZN]) if (n >= 0 && n < ZN * ZN && label[n] > 0 && S.zone[n] === zb) touch.add(label[n]); }
-    const to = touch.size === 1 ? [...touch][0] : touch.size ? 0 : ++L;     // 0: it would join two blocks, so it stays open ground
+    if (!S.zone[start] || !M.open[start] || label[start] || !neck[start])
+      continue;
+    const zb = S.zone[start],
+      cells = flood(start, -1, 1),
+      touch = new Set();
+    for (const c of cells) {
+      const cx = c % ZN;
+      for (const n of [
+        cx > 0 ? c - 1 : -1,
+        cx < ZN - 1 ? c + 1 : -1,
+        c - ZN,
+        c + ZN,
+      ])
+        if (n >= 0 && n < ZN * ZN && label[n] > 0 && S.zone[n] === zb)
+          touch.add(label[n]);
+    }
+    const to = touch.size === 1 ? [...touch][0] : touch.size ? 0 : ++L; // 0: it would join two blocks, so it stays open ground
     for (const c of cells) label[c] = to;
   }
   // per block: cell count and bounds, then the blocks in the order a plain flood over the map would have found them
-  const cnt = new Int32Array(L + 1), bx0 = new Int32Array(L + 1).fill(ZN), bx1 = new Int32Array(L + 1), by0 = new Int32Array(L + 1).fill(ZN), by1 = new Int32Array(L + 1);
+  const cnt = new Int32Array(L + 1),
+    bx0 = new Int32Array(L + 1).fill(ZN),
+    bx1 = new Int32Array(L + 1),
+    by0 = new Int32Array(L + 1).fill(ZN),
+    by1 = new Int32Array(L + 1);
   for (let k = 0; k < ZN * ZN; k++) {
-    const l = label[k]; if (l <= 0) continue; const cx = k % ZN, cy = (k / ZN) | 0;
-    cnt[l]++; if (first[l] < 0) first[l] = k; if (cx < bx0[l]) bx0[l] = cx; if (cx > bx1[l]) bx1[l] = cx; if (cy < by0[l]) by0[l] = cy; if (cy > by1[l]) by1[l] = cy;
+    const l = label[k];
+    if (l <= 0) continue;
+    const cx = k % ZN,
+      cy = (k / ZN) | 0;
+    cnt[l]++;
+    if (first[l] < 0) first[l] = k;
+    if (cx < bx0[l]) bx0[l] = cx;
+    if (cx > bx1[l]) bx1[l] = cx;
+    if (cy < by0[l]) by0[l] = cy;
+    if (cy > by1[l]) by1[l] = cy;
   }
-  const order = []; for (let l = 1; l <= L; l++) if (cnt[l]) order.push(l); order.sort((p, q) => first[p] - first[q]);
+  const order = [];
+  for (let l = 1; l <= L; l++) if (cnt[l]) order.push(l);
+  order.sort((p, q) => first[p] - first[q]);
   // a block split off at a pinch keeps the seed of the whole patch it was cut from, so its houses keep their widths and colours
-  const whole = new Int32Array(ZN * ZN), wseed = [0]; let W = 0;
+  const whole = new Int32Array(ZN * ZN),
+    wseed = [0];
+  let W = 0;
   for (let start = 0; start < ZN * ZN; start++) {
-    const zb = S.zone[start]; if (!zb || !M.open[start] || whole[start]) continue;
-    W++; let sp = 0, x0 = ZN, x1 = 0, y0 = ZN, y1 = 0; stack[sp++] = start; whole[start] = W;
+    const zb = S.zone[start];
+    if (!zb || !M.open[start] || whole[start]) continue;
+    W++;
+    let sp = 0,
+      x0 = ZN,
+      x1 = 0,
+      y0 = ZN,
+      y1 = 0;
+    stack[sp++] = start;
+    whole[start] = W;
     while (sp) {
-      const c = stack[--sp], cx = c % ZN, cy = (c / ZN) | 0;
-      if (cx < x0) x0 = cx; if (cx > x1) x1 = cx; if (cy < y0) y0 = cy; if (cy > y1) y1 = cy;
-      for (const n of [cx > 0 ? c - 1 : -1, cx < ZN - 1 ? c + 1 : -1, c - ZN, c + ZN]) if (n >= 0 && n < ZN * ZN && !whole[n] && M.open[n] && S.zone[n] === zb) { whole[n] = W; stack[sp++] = n; }
+      const c = stack[--sp],
+        cx = c % ZN,
+        cy = (c / ZN) | 0;
+      if (cx < x0) x0 = cx;
+      if (cx > x1) x1 = cx;
+      if (cy < y0) y0 = cy;
+      if (cy > y1) y1 = cy;
+      for (const n of [
+        cx > 0 ? c - 1 : -1,
+        cx < ZN - 1 ? c + 1 : -1,
+        c - ZN,
+        c + ZN,
+      ])
+        if (
+          n >= 0 &&
+          n < ZN * ZN &&
+          !whole[n] &&
+          M.open[n] &&
+          S.zone[n] === zb
+        ) {
+          whole[n] = W;
+          stack[sp++] = n;
+        }
     }
     wseed[W] = hash2(x0 * 7 + y0, y1 * 13 + x1);
   }
   for (const L of order) {
-    const zb = S.zone[first[L]], count = cnt[L], x0 = bx0[L], x1 = bx1[L], y0 = by0[L], y1 = by1[L];
+    const zb = S.zone[first[L]],
+      count = cnt[L],
+      x0 = bx0[L],
+      x1 = bx1[L],
+      y0 = by0[L],
+      y1 = by1[L];
     const type = zoneType(zb);
-    if (type < ZT.HOUSES && !(isRome() && type === ZT.PARK)) continue;   // only built zones need outlines (and Rome's formal gardens)
+    if (type < ZT.HOUSES && !(isRome() && type === ZT.PARK)) continue; // only built zones need outlines (and Rome's formal gardens)
     if (count * ZC * ZC < 60) continue;
-    const loops = contourLoops(label, L, x0, y0, x1, y1).map(l => simplifyClosed(l, 0.45)).filter(l => l.length >= 3);
+    const loops = contourLoops(label, L, x0, y0, x1, y1)
+      .map((l) => simplifyClosed(l, 0.45))
+      .filter((l) => l.length >= 3);
     if (!loops.length) continue;
-    let oi = 0, oa = 0, areas = loops.map(polyArea);
-    areas.forEach((a, i) => { if (Math.abs(a) > oa) { oa = Math.abs(a); oi = i; } });
+    let oi = 0,
+      oa = 0,
+      areas = loops.map(polyArea);
+    areas.forEach((a, i) => {
+      if (Math.abs(a) > oa) {
+        oa = Math.abs(a);
+        oi = i;
+      }
+    });
     // on long curved blocks the smooth outline can fall apart into slivers; trace the exact cell edges instead
-    const lb = loops[oi], lw = Math.max(...lb.map(q => q[0])) - Math.min(...lb.map(q => q[0])), lh = Math.max(...lb.map(q => q[1])) - Math.min(...lb.map(q => q[1]));
-    if (oa < count * ZC * ZC * 0.8 || oa > count * ZC * ZC * 1.35 + 200 || lw < (x1 - x0 + 1) * ZC * 0.85 || lh < (y1 - y0 + 1) * ZC * 0.85) { const px = pixelLoops(label, L, x0, y0, x1, y1).map(l => simplifyClosed(l, 1.0)).filter(l => l.length >= 3); if (px.length) { const pa = px.map(polyArea), big = Math.max(...pa.map(Math.abs)), real = count * ZC * ZC; if (big > real * 0.85 && big < real * 1.2) { loops.length = 0; loops.push(...px); areas = pa; oa = 0; areas.forEach((a, i) => { if (Math.abs(a) > oa) { oa = Math.abs(a); oi = i; } }); } } }
+    const lb = loops[oi],
+      lw = Math.max(...lb.map((q) => q[0])) - Math.min(...lb.map((q) => q[0])),
+      lh = Math.max(...lb.map((q) => q[1])) - Math.min(...lb.map((q) => q[1]));
+    if (
+      oa < count * ZC * ZC * 0.8 ||
+      oa > count * ZC * ZC * 1.35 + 200 ||
+      lw < (x1 - x0 + 1) * ZC * 0.85 ||
+      lh < (y1 - y0 + 1) * ZC * 0.85
+    ) {
+      const px = pixelLoops(label, L, x0, y0, x1, y1)
+        .map((l) => simplifyClosed(l, 1.0))
+        .filter((l) => l.length >= 3);
+      if (px.length) {
+        const pa = px.map(polyArea),
+          big = Math.max(...pa.map(Math.abs)),
+          real = count * ZC * ZC;
+        if (big > real * 0.85 && big < real * 1.2) {
+          loops.length = 0;
+          loops.push(...px);
+          areas = pa;
+          oa = 0;
+          areas.forEach((a, i) => {
+            if (Math.abs(a) > oa) {
+              oa = Math.abs(a);
+              oi = i;
+            }
+          });
+        }
+      }
+    }
     // an outline much bigger than the land it traces has gone round something else: leave the block out rather than build across streets
     if (oa > count * ZC * ZC * 1.35 + 200) continue;
     if (oa < 60) continue;
-    const holes = loops.filter((l, i) => i !== oi && Math.abs(areas[i]) > 6 && (areas[i] > 0) !== (areas[oi] > 0) && pointInPoly(l[0][0], l[0][1], loops[oi]));
-    blocks.push({ zb, type, floors: zoneFloors(zb), outer: loops[oi], holes, area: oa, seed: wseed[whole[first[L]]] });
+    const holes = loops.filter(
+      (l, i) =>
+        i !== oi &&
+        Math.abs(areas[i]) > 6 &&
+        areas[i] > 0 !== areas[oi] > 0 &&
+        pointInPoly(l[0][0], l[0][1], loops[oi]),
+    );
+    blocks.push({
+      zb,
+      type,
+      floors: zoneFloors(zb),
+      outer: loops[oi],
+      holes,
+      area: oa,
+      seed: wseed[whole[first[L]]],
+    });
   }
   return blocks;
 }
 
 /* ================= serialisation ================= */
-function b64FromBytes(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
-function bytesFromB64(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+function b64FromBytes(u8) {
+  let s = "";
+  for (let i = 0; i < u8.length; i += 0x8000)
+    s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function bytesFromB64(b) {
+  const s = atob(b),
+    u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  return u;
+}
