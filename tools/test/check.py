@@ -1,4 +1,4 @@
-"""Build check (about 20-30 s): builds the page, builds the showcase and example cities without drawing them, and
+"""Build check (about 20-30 s): builds the page, builds the showcase, example and megastructure cities without drawing them, and
 compares errors, triangles per material, draw calls, collision solids and a geometry hash against tests/baseline/.
 
   python3 tools/test/check.py            compare against the baseline
@@ -30,7 +30,7 @@ async def main():
     accept = '--accept' in sys.argv; T = time.time(); page = build_page(); bad = False
     os.makedirs(os.path.join(ROOT, 'tests/baseline'), exist_ok=True)
     async with async_playwright() as pw:
-        for city in ['show', 'example']:
+        for city in ['show', 'example', 'mega']:
             b, pg, errs = await open_page(pw, 640, 400)
             await pg.goto('file://' + page); await pg.wait_for_function('() => typeof replaceCity === "function"')
             r = await pg.evaluate(FP, CITIES[city]); await b.close()

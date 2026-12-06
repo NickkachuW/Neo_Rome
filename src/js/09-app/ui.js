@@ -128,6 +128,9 @@ $('mi-hill').addEventListener('click', () => replaceCity(hillCity, 'Hill city lo
 $('mi-show').addEventListener('click', () =>
   replaceCity(showcaseCity, 'Showcase city loaded. Open Walk and pick a place from Viewpoints, top left.')
 );
+$('mi-mega').addEventListener('click', () =>
+  replaceCity(megaCity, 'Megastructure city loaded. Open Walk and pick a place from Viewpoints, top left.')
+);
 $('mi-rome').addEventListener('click', () =>
   replaceCity(romeCity, 'Example city loaded. Open Walk, or Ride train to ride the aqueducts.')
 );
@@ -456,8 +459,10 @@ function goToPos(p) {
   if (!p || !isFinite(p.x) || !isFinite(p.z)) return false;
   P.x = clamp(p.x, 0.5, WORLD - 0.5);
   P.z = clamp(p.z, 0.5, WORLD - 0.5);
-  const ground = surfaceAt(P.x, P.z, 1e6);
-  if (p.y != null && isFinite(p.y) && p.y > ground + 0.3) {
+  // the surface under the saved height, so a view inside a building or under a deck stays there
+  const hasY = p.y != null && isFinite(p.y),
+    ground = surfaceAt(P.x, P.z, hasY ? p.y + 1 : 1e6);
+  if (hasY && p.y > ground + 0.3) {
     P.y = p.y;
     P.flying = true;
   } else {

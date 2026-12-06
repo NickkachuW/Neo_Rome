@@ -8,33 +8,26 @@
 - **Phase 3 of the restructure:** split src/js/04-world/materials.js and src/js/07-buildings/60-landmarks.js further;
   brief template for subagents.
 
-- **Imperial megastructure redesign** (user's sketch, 6 Dec 2026). Concept sketches first, then build.
-  - A stack of levels instead of the flared cone. Each level is a ring of open Roman brick arches about 80 m tall,
-    topped by a brick ring beam a few metres high and about 15 m deep that carries the steel beams of the next deck.
-    The arches are open and purely structural.
-  - Profile: top levels almost vertical, lower levels slightly wider; the flare grows exponentially toward the
-    bottom but at half the strength of the current one. Keep the diameter near 480 m (the map is 1600 m).
-  - Number of levels is a setting the player can change (remove levels). Default 8 (about 640 m), range 1 to ~12.
-    30 levels (2.4 km) was considered and dropped as too dominant for a city builder.
-  - Each level is a full town: an irregular street grid across the whole disc, with an internal skyline of buildings
-    lower than the 80 m ceiling, sized by function (shops, offices, factory halls). Steel columns or trusses from
-    deck to deck along the sector spokes carry the span.
-  - Each level is split into wedge sectors; the number of sectors varies per level (hash2). Four sections are taller
-    than one level (multi-level halls, possibly doubling as light wells).
-  - Central light shaft through all levels, with one enormous dim neon light in Italian-sunset red-orange. Dim by day,
-    stronger at night; it flickers a little and arcs now and then, most in low-power mode by day (flicker driven by
-    hash2 of time, never Math.random). A ring of huge high-voltage transformers at the foot of the shaft hums, glows
-    and is where the heat and arcing come from (real neon tubes run fairly cool).
-  - Decided (6 Dec): piers line up through all levels; taller sections can be either a full sector or a smaller
-    block breaking through the deck above; the summit is a temple to the Roman god of lightning standing on top of
-    the neon core. Three summit concepts sketched (tholos of Jupiter with the light as cult image; temple on a podium
-    bridging the shaft; open ring of Summanus with a beam to the sky and a hung bronze thunderbolt); not chosen yet.
-  - Decided (6 Dec, later): the top is open (no roof); the highest level is a town in the open air, and the steel
-    frame of the summit stands on its floor. The tower grew in campaigns: each new set of levels thickened the ones
-    below (rings of newer brick inside the old arches, then buttresses), spreading upward; finally brick was piled on
-    as a gentle smooth skirt over the lowest four levels (radius about 258 m at the ground, stepping returns above
-    ~400 m). Brick colour differs per campaign. Lowest levels: deep tunnel arches, little daylight.
-  - Watch the frame rate: interiors of 8 levels are a lot of geometry; keep them simpler than the street-level city.
+- **Imperial megastructure: follow-ups** (built 6 Dec 2026 in `07-buildings/61-megastructure.js`, growth rules
+  `megaGrowth(n)` in `00-core/constants.js`, the new built-in "megastructure city" in `02-cities/mega-city.js`).
+  - **Lifts between levels** (user's choice over ramps): lifts in the steel columns or the ring wall. Not built yet,
+    so on foot you can only fly between levels.
+  - Trains running through the levels (an elevated line passing through the arches of a lower level).
+  - The four tall halls are plain boxes with a small tholos on top; they could become basilicas or temple towers.
+  - The summit is hard to read at night from far away (the temple is only faintly lit).
+  - Level count: 1 to 12 with the slider in the Landmark panel; above about 10 the base flares a lot.
+- **Design of the megastructure, as agreed** (sketches 6 Dec 2026):
+  - Levels of open Roman brick arches, about 80 m each, piers lined up; a brick ring beam on each carries the steel
+    deck of the next level. The arches are open and only structural. Top level open to the sky.
+  - Thickening follows from the number of levels: rings of newer brick inside the old arches, then buttresses, then a
+    gentle brick skirt over the lowest levels (radius about 258 m at the ground for 8 levels) with deep tunnel arches;
+    brick colour per building campaign.
+  - A town on every level: two ring avenues and a radial avenue per sector, long slots in the decks above the ring
+    avenues for light and air, steel columns on the spokes, sectors varying per level, four halls rising through two
+    levels. Lowest levels factories and stores, middle offices and housing, the open top housing and gardens.
+  - The core: sunset red-orange neon hanging from the dome the full height, dim by day, flickering, arcing now and
+    then (steady in test renders). Summit: steel lattice frame on the top floor, the inverted red marble dome (the
+    electrical equipment) under its platform, a tholos with a patina dome on top.
 
 ## Design notes for the city builder (not for Neo Rome as it is)
 Neo Rome has time of day but no seasons, power or economy. These mechanics need a simulation layer and belong to

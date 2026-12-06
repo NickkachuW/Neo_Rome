@@ -51,7 +51,7 @@
   };
   // a tower shaft in three setbacks, each with a travertine cornice, ending in a bronze pyramid and a spire
   /* a round temple like the tholos at Delphi: steps, a ring of columns, a low cone of tiles over them, a drum, a steeper cone */
-  const tholos = (pt, uc, vc, R, y, gold) => {
+  const tholos = (pt, uc, vc, R, y, gold, domeKey) => {
     const C = (r, yy, n) => ring(pt, uc, vc, r, n || 24, yy);
     for (let k = 0; k < 3; k++)
       loft(
@@ -76,8 +76,8 @@
     loft([C(R * 0.68, yD), C(R * 0.68, yD + 0.5)], 'marble', 'travRoof', yD, true);
     loft(
       [C(R * 0.7, yD + 0.5), C(0.08, yD + 0.5 + R * 0.45)],
-      gold ? 'goldR' : 'tileC',
-      gold ? 'glazedGold' : 'travRoof',
+      gold ? 'goldR' : domeKey || 'tileC',
+      gold ? 'glazedGold' : domeKey || 'travRoof',
       yD + 0.5
     );
     box('goldR', pt, uc - 0.2, uc + 0.2, vc - 0.2, vc + 0.2, yD + 0.4 + R * 0.45, yD + 1.6 + R * 0.45, 'glazedGold');

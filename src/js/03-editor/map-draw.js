@@ -219,10 +219,13 @@ function drawMarks(px) {
     ctx.beginPath();
     const k = Math.max(1, (5 * px) / 7);
     if (m.t === 'mega') {
+      const G = megaGrowth(m.n);
       ctx.globalAlpha = 0.55;
-      ctx.arc(0, 0, 218, 0, 7);
-      ctx.moveTo(92, 0);
-      ctx.arc(0, 0, 92, 0, 7);
+      ctx.arc(0, 0, G.r0, 0, 7);
+      ctx.moveTo(MEGA_RT - 15, 0);
+      ctx.arc(0, 0, MEGA_RT - 15, 0, 7);
+      ctx.moveTo(25, 0);
+      ctx.arc(0, 0, 25, 0, 7);
     } else if (m.t === 'amph') {
       ctx.globalAlpha = 0.7;
       ctx.ellipse(0, 0, 80, 66, 0, 0, 7);

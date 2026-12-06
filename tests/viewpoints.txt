@@ -26,3 +26,12 @@ show-saved-4        | show | saved 4
 show-saved-5        | show | saved 5
 show-saved-6        | show | saved 6
 show-saved-7        | show | saved 7
+mega-via            | mega | saved 0
+mega-foot-tunnel    | mega | saved 1
+mega-level-0        | mega | saved 2
+mega-level-4-slots  | mega | saved 3
+mega-level-night    | mega | saved 4
+mega-open-top       | mega | saved 5
+mega-dome-night     | mega | saved 6
+mega-night-ne       | mega | saved 7
+mega-morning-hill   | mega | saved 8

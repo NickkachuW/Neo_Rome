@@ -87,6 +87,7 @@ const ED = {
   },
   stationCover: false,
   markType: 'pagoda',
+  megaLevels: 8,
   terr: { mode: 'raise', size: 80, strength: 8, target: 0 }
 };
 const HINTS = {

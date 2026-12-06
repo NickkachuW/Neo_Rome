@@ -29,6 +29,8 @@ function buildWorld() {
   // tests only: W3.testRegion = { x, z, r } builds just the blocks near one spot, for quick looks (tools/test/spot.py)
   const R = W3.testRegion,
     near = b => !R || b.outer.some(q => Math.hypot(q[0] - R.x, q[1] - R.z) < R.r);
+  W3.megaCores = [];
+  W3.megaArcs = [];
   buildBuildings(city, extractBlocks().filter(near));
   buildRomeStreets(city, profiles);
   buildColumns(city);
@@ -39,10 +41,35 @@ function buildWorld() {
   city.add(moving);
   buildTrains(moving, profiles);
   W3.movers = [];
+  if (W3.megaCores.length) W3.movers.push(megaCoreFlicker);
   buildMovers(moving, profiles);
   // three r128 culls instanced meshes by the bounds of one copy at the origin; keep them all drawn
   city.traverse(o => {
     if (o.isInstancedMesh) o.frustumCulled = false;
   });
   W3.builtVersion = cityVersion;
+}
+
+/* The neon of the megastructure's core: low power by day, a constant shimmer, now and then a stutter and a crackle of
+   arcs at the dome. Steady while the test tools hide everything that moves, so their renders compare cleanly. */
+function megaCoreFlicker(dt) {
+  const mt = W3.mats.wall.neonCore,
+    nf = W3.night || 0,
+    lvl = 0.5 + 0.5 * nf;
+  if (W3.moving && !W3.moving.visible) {
+    mt.color.copy(mt.userData.neon).multiplyScalar(lvl);
+    for (const a of W3.megaArcs) a.visible = false;
+    return;
+  }
+  const t = (W3.coreT = (W3.coreT || 0) + dt),
+    k = Math.floor(t * 14),
+    f1 = hash2(k, 7.3),
+    f2 = hash2(Math.floor(t * 0.8), 2.1);
+  let fl = 1 - 0.07 * f1;
+  if (f2 > 0.8 && f1 > 0.5) fl *= 0.5 + 0.3 * hash2(k, 1.1);
+  if (nf < 0.5 && f2 > 0.6 && f1 > 0.82) fl *= 0.55;
+  mt.color.copy(mt.userData.neon).multiplyScalar(lvl * fl);
+  W3.mats.megaGlow.opacity = 0.16 * lvl * fl;
+  const on = f2 > 0.86 && hash2(k, 3.3) > 0.55;
+  for (const a of W3.megaArcs) a.visible = on;
 }

@@ -1001,6 +1001,108 @@ function makeMaterials() {
   });
   m.wall.goldR.userData.lit = 0.35;
   m.roof.loggiaDark = new L({ color: lin(0x2a2320) });
+  // the imperial megastructure: brick of its four building campaigns, steel decks with lamps under them, the red
+  // marble dome that holds the electrical equipment, a patinated temple dome, and the sunset neon of the core
+  const megaBrick = (base, dark, seed) =>
+    canvasTex(
+      256,
+      256,
+      g => {
+        g.fillStyle = base;
+        g.fillRect(0, 0, 256, 256);
+        for (let r = 0; r < 32; r++) {
+          const y = r * 8;
+          for (let x = (r % 2) * 12 - 12; x < 256; x += 24) {
+            g.fillStyle = 'rgba(' + dark + ',' + (0.06 + 0.18 * hash2(x + seed, r * 3 + seed)).toFixed(3) + ')';
+            g.fillRect(x + 1, y + 1, 22, 6);
+          }
+          g.fillStyle = 'rgba(232,218,192,.32)';
+          g.fillRect(0, y + 7, 256, 1);
+        }
+        speckle(g, 256, 256, 900, 0.08);
+      },
+      1 / 6,
+      1 / 6
+    );
+  [
+    ['#9a5636', '70,30,16'],
+    ['#c47c4c', '96,44,20'],
+    ['#d8b07a', '120,80,40'],
+    ['#bfa685', '96,76,52']
+  ].forEach(([c, d], i) => {
+    m.wall['megaB' + (i + 1)] = m.roof['megaB' + (i + 1)] = new L({ map: megaBrick(c, d, i * 11 + 3) });
+  });
+  m.wall.megaSteel = m.roof.megaSteel = new L({ color: lin(0x4c535a) });
+  m.roof.megaDeck = new L({ color: lin(0xb3a58b) });
+  // the travertine band on top of every level, lit from below at night: rings of light round the megastructure
+  m.wall.megaBand = new L({ color: lin(0xd9cdb3), emissive: 0xffa060, emissiveIntensity: 0 });
+  m.wall.megaBand.userData.lit = 0.55;
+  m.roof.megaRoad = new L({ color: lin(0x5f5b55) });
+  {
+    const paint = lamp => g => {
+      g.fillStyle = lamp ? '#000' : '#3a3f45';
+      g.fillRect(0, 0, 64, 64);
+      if (!lamp) {
+        g.fillStyle = '#2a2e33';
+        g.fillRect(0, 30, 64, 4);
+        g.fillRect(30, 0, 4, 64);
+      }
+      g.fillStyle = lamp ? '#ffd6a0' : '#8a8478';
+      g.fillRect(12, 12, 10, 10);
+      g.fillRect(42, 42, 10, 10);
+    };
+    m.wall.megaCeil = new L({
+      map: canvasTex(64, 64, paint(false), 1 / 16, 1 / 16),
+      emissive: 0xffc890,
+      emissiveMap: canvasTex(64, 64, paint(true), 1 / 16, 1 / 16),
+      emissiveIntensity: 0
+    });
+    m.wall.megaCeil.userData.lit = 1.1;
+  }
+  m.wall.redMarble = m.roof.redMarble = new L({
+    map: canvasTex(
+      512,
+      512,
+      g => {
+        g.fillStyle = '#8a2a28';
+        g.fillRect(0, 0, 512, 512);
+        speckle(g, 512, 512, 3000, 0.12);
+        for (let k = 0; k < 26; k++) {
+          let x = hash2(k, 1) * 512,
+            y = hash2(k, 2) * 512;
+          g.strokeStyle =
+            'rgba(' + (k % 3 ? '236,196,180' : '60,14,14') + ',' + (0.12 + 0.2 * hash2(k, 3)).toFixed(2) + ')';
+          g.lineWidth = 0.6 + 2.2 * hash2(k, 4);
+          g.beginPath();
+          g.moveTo(x, y);
+          for (let j = 0; j < 9; j++) {
+            x += (hash2(k, j + 5) - 0.3) * 70;
+            y += (hash2(j, k + 9) - 0.5) * 60;
+            g.lineTo(x, y);
+          }
+          g.stroke();
+        }
+      },
+      1 / 30,
+      1 / 30
+    )
+  });
+  m.wall.redMarble.emissive = new THREE.Color(0xff6a30);
+  m.wall.redMarble.emissiveIntensity = 0;
+  m.wall.redMarble.userData.lit = 0.22; // lit from below by the neon it holds
+  m.wall.patina = m.roof.patina = new L({ color: lin(0x77806a), emissive: 0xffc890, emissiveIntensity: 0 });
+  m.wall.patina.userData.lit = 0.12;
+  m.wall.neonCore = m.roof.neonCore = new THREE.MeshBasicMaterial({ color: 0xff6428 });
+  m.wall.neonCore.userData.neon = new THREE.Color(0xff6428);
+  m.megaGlow = new THREE.MeshBasicMaterial({
+    color: 0xff6428,
+    transparent: true,
+    opacity: 0.16,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  m.megaArc = new THREE.MeshBasicMaterial({ color: 0xe8f2ff, side: THREE.DoubleSide });
   for (const [k, c] of [
     ['flowerR', 0xc8324a],
     ['flowerP', 0xe8789a],

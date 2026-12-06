@@ -83,7 +83,11 @@ function packMeta() {
       +v.pitch.toFixed(2),
       +(+v.t).toFixed(2)
     ]),
-    marks: S.marks.map(q => [Math.round(q.x * 10) / 10, Math.round(q.y * 10) / 10, q.t, Math.round(q.a * 100) / 100]),
+    marks: S.marks.map(q => {
+      const o = [Math.round(q.x * 10) / 10, Math.round(q.y * 10) / 10, q.t, Math.round(q.a * 100) / 100];
+      if (q.n) o.push(q.n);
+      return o;
+    }),
     spawn: { x: S.spawn.x, y: S.spawn.y, a: S.spawn.a },
     sun: S.sun,
     style: MODE.cur
@@ -106,7 +110,11 @@ function applyCity(c) {
     .map(q => ({ x: +q[0], y: +q[1], cover: q[2] ? 1 : 0 }));
   S.marks = (Array.isArray(c.meta.marks) ? c.meta.marks : [])
     .filter(q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1]) && MARKS[q[2]])
-    .map(q => ({ x: +q[0], y: +q[1], t: q[2], a: +q[3] || 0 }));
+    .map(q => {
+      const m = { x: +q[0], y: +q[1], t: q[2], a: +q[3] || 0 };
+      if (isFinite(q[4]) && +q[4] > 0) m.n = Math.max(1, Math.min(12, Math.round(+q[4])));
+      return m;
+    });
   S.views = (Array.isArray(c.meta.views) ? c.meta.views : [])
     .filter(v => Array.isArray(v) && v.length >= 7 && v.slice(1).every(isFinite))
     .map(v => ({

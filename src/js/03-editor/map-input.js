@@ -165,6 +165,7 @@ cv.addEventListener('pointerdown', e => {
       commit({ paths: 1 });
     } else if (w.x >= 0 && w.y >= 0 && w.x <= WORLD && w.y <= WORLD) {
       const m = { x: w.x, y: w.y, t: ED.markType, a: 0 };
+      if (m.t === 'mega') m.n = ED.megaLevels;
       S.marks.push(m);
       dirty.roads = true;
       ED.drag = { type: 'mark', m };
@@ -476,6 +477,14 @@ $('in-snap').addEventListener('change', e => {
   ED.snap = e.target.checked;
   requestDraw();
 });
+$('in-mega').addEventListener('input', e => {
+  ED.megaLevels = +e.target.value;
+  for (const m of S.marks) if (m.t === 'mega') m.n = ED.megaLevels;
+  dirty.roads = true;
+  syncUI();
+  requestDraw();
+});
+$('in-mega').addEventListener('change', () => commit({ paths: 1 }));
 $('in-floors').addEventListener('input', e => {
   ED.zone.floors[ED.zone.type] = +e.target.value;
   syncUI();
@@ -623,6 +632,9 @@ function syncUI() {
     $('out-floors').textContent = zoneFloors(zoneByte(zt, ED.zone.floors[zt])) + ' floors';
     $('floor-ramp').style.background = 'linear-gradient(90deg,' + rgb(z.light) + ',' + rgb(z.dark) + ')';
   }
+  $('row-mega').hidden = ED.markType !== 'mega';
+  $('in-mega').value = ED.megaLevels;
+  $('out-mega').textContent = ED.megaLevels + (ED.megaLevels === 1 ? ' level' : ' levels');
   $('row-zsize').hidden = ED.zone.mode !== 'brush';
   $('in-zsize').value = ED.zone.size;
   $('out-zsize').textContent = ED.zone.size + ' m';

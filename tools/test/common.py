@@ -3,7 +3,7 @@ import os, subprocess, json
 from playwright.async_api import async_playwright
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'test-out')
-CITIES = {'show': 'showcaseCity', 'example': 'exampleCity', 'hill': 'hillCity', 'rome': 'romeCity'}
+CITIES = {'show': 'showcaseCity', 'example': 'exampleCity', 'hill': 'hillCity', 'rome': 'romeCity', 'mega': 'megaCity'}
 
 def build_page():
     """Run the build, then write test-out/page.html that loads three.js from node_modules instead of the CDN."""

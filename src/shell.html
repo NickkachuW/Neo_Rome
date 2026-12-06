@@ -31,6 +31,7 @@
           <button type="button" id="mi-hill" hidden>Load the hill city example</button>
           <button type="button" id="mi-rome">Load the example city</button>
           <button type="button" id="mi-show">Load the showcase city</button>
+          <button type="button" id="mi-mega">Load the megastructure city</button>
           <hr>
           <button type="button" id="mi-download" hidden>Download city file</button>
           <button type="button" id="mi-copy">Copy city as text</button>
@@ -191,6 +192,11 @@
             <button type="button" data-v="strand" title="Three glass shafts on splayed white fins, open at street level">Strand towers</button>
             <button type="button" data-v="mast">TV tower</button>
           </div>
+        </div>
+        <div class="field" id="row-mega" hidden>
+          <label class="label" for="in-mega">Levels</label>
+          <div class="range"><input type="range" id="in-mega" min="1" max="12" step="1" value="8"><output id="out-mega" for="in-mega">8</output></div>
+          <p class="help">Each level is 80 m. Adding levels makes the old ones below thicker. Applies to the megastructures on the map and the next one you place.</p>
         </div>
         <p class="help" id="mark-help">Click the map to place it and drag to turn it. Click a landmark to remove it. Buildings around it make room, so you can set one down in the middle of a block of towers.</p>
       </section>

@@ -200,6 +200,50 @@ const STATIONES = [
   'VIA · APPIA'
 ];
 /* the ground a landmark really stands on, as a polygon in map metres (reserved land, lot checks) */
+/* The imperial megastructure grows in campaigns: every level added makes the ones below carry more. First rings of
+   newer brick are set inside the old arches, then buttresses go up in front of the piers, and in the end brick is simply
+   piled on as a smooth skirt over the lowest levels. Everything follows from the number of levels. */
+const MEGA_LH = 80,
+  MEGA_RT = 225;
+function megaGrowth(n) {
+  n = Math.max(1, Math.min(12, Math.round(n || 8)));
+  const lv = [];
+  for (let k = 0; k < n; k++) {
+    const above = n - 1 - k,
+      camp = k < 3 ? 0 : k < 5 ? 1 : k < 8 ? 2 : 3,
+      rings = above >= 6 ? 3 : above >= 4 ? 2 : above >= 2 ? 1 : 0,
+      fr = [0.74],
+      cols = [camp];
+    for (let i = 0; i < rings; i++) {
+      fr.push(0.74 - 0.08 * (i + 1));
+      cols.push(Math.min(3, camp + i + 1));
+    }
+    lv.push({
+      r: MEGA_RT + 19 * Math.pow(above / 7, 1.6),
+      fr,
+      cols,
+      camp,
+      but: above >= 5 ? Math.min(22, 3.5 * (above - 3)) : n >= 8 && above === 3 ? 7 : 0
+    });
+  }
+  let skirt = null,
+    nsk = 0,
+    r0 = lv[0].r + lv[0].but * 0.6;
+  if (n >= 7) {
+    // the skirt: brick piled on over the lowest levels, a gentle slope that meets the old face higher up
+    nsk = n - 4;
+    const H = (nsk + 1) * MEGA_LH,
+      rEnd = lv[nsk].r - 0.5,
+      S0 = lv[0].r + Math.min(30, 7 * (n - 6));
+    skirt = y => (y < H ? rEnd + (S0 - rEnd) * Math.pow(Math.max(0, 1 - y / H), 1.4) : 0);
+    for (let k = 0; k < nsk; k++) {
+      lv[k].fs = Math.min(0.62, 0.34 + 0.07 * k);
+      if (k < nsk - 2) lv[k].but = 0; // buried for good under the skirt
+    }
+    r0 = Math.max(r0, S0);
+  }
+  return { n, lv, skirt, nsk, r0 };
+}
 function markShape(m) {
   const P = (cx, cy, a) => (u, v) => [cx + Math.cos(a) * u - Math.sin(a) * v, cy + Math.sin(a) * u + Math.cos(a) * v];
   const rect = (u0, u1, v0, v1, a) => {
@@ -243,7 +287,7 @@ function markShape(m) {
     case 'obelisk':
       return rect(-4.5, 4.5, -4.5, 4.5);
     case 'mega':
-      return oval(226, 226, 72);
+      return oval(megaGrowth(m.n).r0 + 3, megaGrowth(m.n).r0 + 3, 72);
     case 'rotunda':
       return oval(29.5, 29.5, 24);
     case 'basilica': {
