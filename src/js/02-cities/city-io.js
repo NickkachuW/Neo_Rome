@@ -1,0 +1,64 @@
+function packPaths() {
+  return S.paths.map(p => ({ id: p.id, k: p.kind, l: p.level, h: p.h, c: p.closed ? 1 : 0, w: p.water ? 1 : 0, p: p.pts.flatMap(q => [Math.round(q.x * 10) / 10, Math.round(q.y * 10) / 10, q.c ? 1 : 0]) }));
+}
+function unpackPaths(arr) {
+  const out = [];
+  for (const a of arr || []) {
+    if (!KINDS[a.k] || !Array.isArray(a.p)) continue;
+    const pts = []; for (let i = 0; i + 2 < a.p.length; i += 3) pts.push({ x: +a.p[i], y: +a.p[i + 1], c: a.p[i + 2] ? 1 : 0 });
+    if (pts.length < 2) continue;
+    out.push({ id: nextId++, kind: a.k, level: ['ground', 'bridge', 'elev', 'flat'].includes(a.l) ? a.l : 'ground', h: clamp(+a.h || 8, 3, 60), closed: !!a.c, water: !!a.w, pts });
+  }
+  return out;
+}
+function packTerrain() {
+  const q = new Int16Array(HV * HV); for (let i = 0; i < q.length; i++) q[i] = Math.round(S.hm[i] * 20);
+  return { v: 1, n: HN, data: b64FromBytes(new Uint8Array(q.buffer)) };
+}
+function unpackTerrain(t) {
+  if (!t || t.n !== HN || typeof t.data !== 'string') return false;
+  const u = bytesFromB64(t.data); if (u.length !== HV * HV * 2) return false;
+  const q = new Int16Array(u.buffer); for (let i = 0; i < q.length; i++) S.hm[i] = q[i] / 20;
+  return true;
+}
+function packZones() {
+  const out = []; let i = 0; const z = S.zone, n = z.length;
+  while (i < n) { const v = z[i]; let run = 1; while (i + run < n && z[i + run] === v && run < 0xffffff) run++; out.push(v, run & 255, (run >> 8) & 255, (run >> 16) & 255); i += run; }
+  return { v: 1, n: ZN, rle: b64FromBytes(new Uint8Array(out)) };
+}
+function unpackZones(zd) {
+  if (!zd || zd.n !== ZN || typeof zd.rle !== 'string') return false;
+  const u = bytesFromB64(zd.rle); let k = 0; S.zone.fill(0);
+  for (let i = 0; i + 3 < u.length; i += 4) { const run = u[i + 1] | (u[i + 2] << 8) | (u[i + 3] << 16); if (k + run > S.zone.length) return false; S.zone.fill(u[i], k, k + run); k += run; }
+  return true;
+}
+function packMeta() { return { v: SAVE_VERSION, savedAt: Date.now(), paths: packPaths(), stations: S.stations.map(q => [Math.round(q.x * 10) / 10, Math.round(q.y * 10) / 10, q.cover ? 1 : 0]), views: (S.views || []).map(v => [String(v.n).slice(0, 60), +v.x.toFixed(1), +v.z.toFixed(1), +v.y.toFixed(1), +v.yaw.toFixed(2), +v.pitch.toFixed(2), +(+v.t).toFixed(2)]), marks: S.marks.map(q => [Math.round(q.x * 10) / 10, Math.round(q.y * 10) / 10, q.t, Math.round(q.a * 100) / 100]), spawn: { x: S.spawn.x, y: S.spawn.y, a: S.spawn.a }, sun: S.sun, style: MODE.cur }; }
+function applyCity(c) {
+  if (!c || !c.meta) return false;
+  c = migrateCity(c); if (!c) return false;
+  const hm = S.hm.slice(), zone = S.zone.slice();
+  if (!unpackTerrain(c.terrain) || !unpackZones(c.zones)) { S.hm.set(hm); S.zone.set(zone); return false; }
+  S.paths = unpackPaths(c.meta.paths);
+  S.stations = (Array.isArray(c.meta.stations) ? c.meta.stations : []).filter(q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1])).map(q => ({ x: +q[0], y: +q[1], cover: q[2] ? 1 : 0 }));
+  S.marks = (Array.isArray(c.meta.marks) ? c.meta.marks : []).filter(q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1]) && MARKS[q[2]]).map(q => ({ x: +q[0], y: +q[1], t: q[2], a: +q[3] || 0 }));
+  S.views = (Array.isArray(c.meta.views) ? c.meta.views : []).filter(v => Array.isArray(v) && v.length >= 7 && v.slice(1).every(isFinite)).map(v => ({ n: String(v[0]), x: +v[1], z: +v[2], y: +v[3], yaw: +v[4], pitch: +v[5], t: +v[6] }));
+  const sp = c.meta.spawn || {};
+  S.spawn = { x: clamp(+sp.x || 800, 0, WORLD), y: clamp(+sp.y || 800, 0, WORLD), a: +sp.a || 0 };
+  S.sun = clamp(isFinite(+c.meta.sun) ? +c.meta.sun : 9, 0, 24);
+  if (typeof syncViews === 'function' && $('pos-views')) syncViews();
+  dirty.heights = dirty.roads = dirty.terrainLayer = dirty.zoneLayer = true; cityVersion++;
+  return true;
+}
+/* saves carry a version; older ones are brought forward here, one step at a time */
+function migrateCity(c) {
+  const v = +(c.meta.v || 1); if (v > SAVE_VERSION) return null;
+  // v1 -> v2: cities from the Walkable City Designer's Rome mode; nothing in them changes
+  c.meta.v = SAVE_VERSION; return c;
+}
+function packCity() { return { format: 'walkable-city', meta: packMeta(), terrain: packTerrain(), zones: packZones() }; }
+
+/* ================= starting maps ================= */
+function blankCity() {
+  S.paths = []; S.stations = []; S.marks = []; S.views = []; S.hm.fill(4); S.zone.fill(0); S.spawn = { x: 800, y: 800, a: 0 }; S.sun = 9;
+  dirty.heights = dirty.roads = dirty.terrainLayer = dirty.zoneLayer = true; cityVersion++;
+}

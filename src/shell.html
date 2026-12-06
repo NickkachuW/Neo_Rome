@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neo Rome</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/*@style*/
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="bar">
+    <div class="brand"><span class="mark" aria-hidden="true"></span><h1>Neo Rome</h1></div>
+    <nav class="views" aria-label="View">
+      <button type="button" id="view-map" class="on" title="Bird's-eye map (M)">Map</button>
+      <button type="button" id="view-walk" title="Walk through the city in 3D">Walk</button>
+      <button type="button" id="view-train" title="Ride a train along a rail line">Ride train</button>
+    </nav>
+    <div class="bar-right">
+      <span id="save-state" class="save-state" role="status">Starting</span>
+      <button type="button" id="btn-shot" class="ghost" title="Save a picture of what you see, with its position written on it (K)">Screenshot</button>
+      <button type="button" id="btn-undo" class="ghost" title="Undo (Ctrl+Z)">Undo</button>
+      <button type="button" id="btn-redo" class="ghost" title="Redo (Ctrl+Shift+Z)">Redo</button>
+      <div class="menu-wrap">
+        <button type="button" id="btn-menu" class="ghost" aria-haspopup="true" aria-expanded="false">City</button>
+        <div id="menu" class="menu" hidden>
+          <button type="button" id="mi-blank">New blank map</button>
+          <button type="button" id="mi-example" hidden>Load the example city</button>
+          <button type="button" id="mi-hill" hidden>Load the hill city example</button>
+          <button type="button" id="mi-rome">Load the example city</button>
+          <button type="button" id="mi-show">Load the showcase city</button>
+          <hr>
+          <button type="button" id="mi-download" hidden>Download city file</button>
+          <button type="button" id="mi-copy">Copy city as text</button>
+          <button type="button" id="mi-shots" hidden>Take a shot list</button>
+          <button type="button" id="mi-import">Open a saved city</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="map-view">
+    <aside class="tools" aria-label="Tools">
+      <button type="button" class="tool on" data-tool="select"><b>Select</b><kbd>V</kbd></button>
+      <button type="button" class="tool" data-tool="road"><b>Road</b><kbd>R</kbd></button>
+      <button type="button" class="tool" data-tool="rail"><b id="rail-tool-label">Rail</b><kbd>T</kbd></button>
+      <button type="button" class="tool" data-tool="station"><b>Station</b><kbd>S</kbd></button>
+      <button type="button" class="tool" data-tool="mark"><b>Landmark</b><kbd>L</kbd></button>
+      <button type="button" class="tool" data-tool="zone"><b>Shade</b><kbd>Z</kbd></button>
+      <button type="button" class="tool" data-tool="terrain"><b>Terrain</b><kbd>E</kbd></button>
+      <button type="button" class="tool" data-tool="spawn"><b>Start</b><kbd>P</kbd></button>
+    </aside>
+
+    <section class="stage" id="stage">
+      <canvas id="map" tabindex="0" aria-label="City map"></canvas>
+      <div class="stage-ui">
+        <div class="zoom">
+          <button type="button" id="btn-zoom-in" title="Zoom in">+</button>
+          <button type="button" id="btn-zoom-out" title="Zoom out">&minus;</button>
+          <button type="button" id="btn-fit" title="Show the whole map">Fit</button>
+        </div>
+        <div class="readout" id="readout">Move over the map to read heights</div>
+        <div class="scalebar"><span id="scale-line"></span><span id="scale-label">100 m</span></div>
+        <div class="hint" id="hint"></div>
+      </div>
+    </section>
+
+    <aside class="inspector" id="inspector">
+      <section id="panel-select" class="panel">
+        <h2>Select</h2>
+        <p class="help">Click a road or rail line to select it. Drag its points to reshape it. Double-click the line to add a point; double-click a point to switch it between a smooth curve and a sharp corner. Delete removes the selected point or line.</p>
+        <p class="help">Drag empty map to move around. Scroll to zoom.</p>
+      </section>
+
+      <section id="panel-path" class="panel" hidden>
+        <h2 id="path-title">Road</h2>
+        <div class="field" id="row-kind">
+          <span class="label">Type</span>
+          <div class="seg wrap" id="g-kind">
+            <button type="button" data-v="street">Street</button>
+            <button type="button" data-v="avenue">Avenue</button>
+            <button type="button" data-v="alley">Alley</button>
+            <button type="button" data-v="foot" title="A path for walking only">Walkway</button>
+            <button type="button" data-v="escal" title="Carries you from its first point to its last">Escalator</button>
+            <button type="button" data-v="trench" class="rome-only" title="The old street level dug out below the new one: shops and bars down in the trench, stairs and bridges">Excavated via</button>
+            <button type="button" data-v="glassvia" class="rome-only" title="Walk on glass over the excavated ruins of the old street">Glass-deck via</button>
+            <button type="button" data-v="triumph" class="rome-only" title="A processional way: giant columns and statues on pedestals in turn, braziers at their feet">Via triumphalis</button>
+            <button type="button" data-v="gstair" class="rome-only" title="Draw it up a slope: broad steps with a glowing cascade down the middle">Grand stairway</button>
+            <button type="button" data-v="quay" class="rome-only" title="Draw along a river bank: a stone quay wall with a lower walk by the water, stairs down to it every so often">Embankment</button>
+            <button type="button" data-v="crypto" class="rome-only" title="A vaulted passage under the street, frescoed and lamplit, with stairs down from the pavement">Cryptoporticus</button>
+          </div>
+        </div>
+        <div class="field" id="row-line">
+          <span class="label">Line <kbd>C</kbd></span>
+          <div class="seg" id="g-line">
+            <button type="button" data-v="curved">Curved</button>
+            <button type="button" data-v="straight">Straight</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">Level</span>
+          <div class="seg wrap" id="g-level">
+            <button type="button" data-v="ground" title="Follows the land. Becomes a bridge over water.">Ground</button>
+            <button type="button" data-v="bridge" title="Runs level between its two ends, spanning valleys.">Bridge</button>
+            <button type="button" data-v="elev" title="Carried above the land on piers.">Elevated</button>
+            <button type="button" data-v="flat" title="Stays at the height of its higher end and runs out level over lower ground.">Skywalk</button>
+          </div>
+        </div>
+        <div class="field" id="row-height">
+          <label class="label" for="in-height">Height above ground</label>
+          <div class="range"><input type="range" id="in-height" min="4" max="60" step="1" value="9"><output id="out-height" for="in-height">9 m</output></div>
+        </div>
+        <div class="field" id="row-water">
+          <label class="check"><input type="checkbox" id="in-water"> Carry glowing water, with waterfalls through the arches</label>
+        </div>
+        <div class="field" id="row-snap">
+          <label class="check"><input type="checkbox" id="in-snap"> Snap to a 10 m grid <kbd>G</kbd></label>
+        </div>
+        <div class="actions" id="path-actions">
+          <button type="button" id="btn-all-smooth">Make all points smooth</button>
+          <button type="button" id="btn-all-straight">Make all points corners</button>
+          <button type="button" id="btn-close-loop">Close into a loop</button>
+          <button type="button" id="btn-delete-path" class="danger">Delete this line</button>
+        </div>
+        <p class="help" id="path-help"></p>
+      </section>
+
+      <section id="panel-zone" class="panel" hidden>
+        <h2>Shade blocks</h2>
+        <div class="zone-list" id="zone-list" role="radiogroup" aria-label="What to build"></div>
+        <div class="field" id="row-floors">
+          <label class="label" for="in-floors">Floors (darker shade is taller)</label>
+          <div class="range"><input type="range" id="in-floors" min="3" max="20" step="1" value="5"><output id="out-floors" for="in-floors">5</output></div>
+          <div class="ramp" id="floor-ramp" aria-hidden="true"></div>
+        </div>
+        <div class="field">
+          <span class="label">Apply with</span>
+          <div class="seg" id="g-zonemode">
+            <button type="button" data-v="fill">Fill block</button>
+            <button type="button" data-v="brush">Brush</button>
+          </div>
+        </div>
+        <div class="field" id="row-zsize">
+          <label class="label" for="in-zsize">Brush size</label>
+          <div class="range"><input type="range" id="in-zsize" min="4" max="120" step="2" value="24"><output id="out-zsize" for="in-zsize">24 m</output></div>
+        </div>
+        <p class="help">Fill shades the whole patch enclosed by roads, water and other shades. Roads always cut through, so one shaded area becomes several city blocks.</p>
+      </section>
+
+      <section id="panel-terrain" class="panel" hidden>
+        <h2>Terrain</h2>
+        <div class="field">
+          <span class="label">Brush</span>
+          <div class="seg wrap" id="g-terrain">
+            <button type="button" data-v="raise">Raise</button>
+            <button type="button" data-v="lower">Lower</button>
+            <button type="button" data-v="level" title="Pull the land to the height where you start dragging">Level</button>
+            <button type="button" data-v="smooth">Smooth</button>
+            <button type="button" data-v="water" title="Dig below sea level">Water</button>
+            <button type="button" data-v="terrace" title="Pull a slope onto flat steps 8 m apart">Terrace</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="in-tsize">Brush size</label>
+          <div class="range"><input type="range" id="in-tsize" min="16" max="320" step="4" value="80"><output id="out-tsize" for="in-tsize">80 m</output></div>
+        </div>
+        <div class="field">
+          <label class="label" for="in-tstrength">Strength</label>
+          <div class="range"><input type="range" id="in-tstrength" min="1" max="30" step="1" value="8"><output id="out-tstrength" for="in-tstrength">8 m/s</output></div>
+        </div>
+        <p class="help">Hold the mouse down to keep shaping. Sea level is 0 m: anything lower fills with water, and roads crossing it become bridges. Contour lines are 5 m apart.</p>
+      </section>
+
+      <section id="panel-station" class="panel" hidden>
+        <h2>Station</h2>
+        <p class="help">Click on a rail line to put a station there. Click a station to remove it.</p>
+        <label class="check"><input type="checkbox" id="in-cover"> Build a tower over new stations, so the train runs through it</label>
+        <p class="help">A station is 110 m of platforms under an arched glass shell. On an elevated line it stands on a row of arches you can walk through. Trains stop at every station, and nearby blocks make room for it.</p>
+      </section>
+
+      <section id="panel-mark" class="panel" hidden>
+        <h2>Landmark</h2>
+        <div class="field">
+          <span class="label">Place a</span>
+          <div class="seg wrap" id="g-mark">
+            <button type="button" data-v="pagoda">Pagoda</button>
+            <button type="button" data-v="temple">Temple</button>
+            <button type="button" data-v="gate">Gate</button>
+            <button type="button" data-v="strand" title="Three glass shafts on splayed white fins, open at street level">Strand towers</button>
+            <button type="button" data-v="mast">TV tower</button>
+          </div>
+        </div>
+        <p class="help" id="mark-help">Click the map to place it and drag to turn it. Click a landmark to remove it. Buildings around it make room, so you can set one down in the middle of a block of towers.</p>
+      </section>
+
+      <section id="panel-spawn" class="panel" hidden>
+        <h2>Start point</h2>
+        <p class="help">Click where you want to stand when you start walking. Drag to choose the direction you face. If the spot is on a bridge you start on the bridge.</p>
+      </section>
+
+      <section class="panel legend">
+        <h2>Map key</h2>
+        <ul>
+          <li><i class="k-road"></i>Road</li>
+          <li><i class="k-elev"></i>Bridge or elevated road</li>
+          <li><i class="k-rail"></i>Rail</li>
+          <li><i class="k-walk"></i>Walkway</li>
+          <li><i class="k-escal"></i>Escalator</li>
+          <li><i class="k-station"></i>Station</li>
+          <li><i class="k-mark"></i>Landmark</li>
+          <li><i class="k-water"></i>Water</li>
+          <li><i class="k-start"></i>Start point</li>
+        </ul>
+      </section>
+    </aside>
+  </main>
+
+  <main id="world-view" hidden>
+    <canvas id="gl" tabindex="0" aria-label="3D city"></canvas>
+    <div id="world-msg" class="world-msg" hidden></div>
+    <div class="pos-panel" id="pos-panel">
+      <output id="pos-out">x 0  z 0  y 0</output>
+      <button type="button" id="pos-copy" title="Copy where you are, to paste into a message">Copy position</button>
+      <input type="text" id="pos-in" placeholder="Paste a position, then Go" spellcheck="false" aria-label="Position to go to">
+      <button type="button" id="pos-go">Go</button>
+      <select id="pos-views" aria-label="Saved viewpoints"><option value="">Viewpoints</option></select>
+      <button type="button" id="pos-save" title="Save where you are as a viewpoint. Type a name in the box first, or leave it empty">Save view</button>
+      <button type="button" id="pos-del" title="Remove the chosen viewpoint" hidden>Remove</button>
+      <span id="pos-msg" class="err" role="status"></span>
+    </div>
+    <div class="hud">
+      <div class="hud-help" id="hud-help"></div>
+      <div class="hud-controls">
+        <div class="hud-field">
+          <label for="in-sun">Time of day</label>
+          <input type="range" id="in-sun" min="0" max="24" step="0.25" value="9"><output id="out-sun" for="in-sun">09:00</output>
+        </div>
+        <div class="hud-field">
+          <label for="in-haze">Haze</label>
+          <input type="range" id="in-haze" min="0" max="100" step="1" value="15"><output id="out-haze" for="in-haze">15%</output>
+        </div>
+        <div class="hud-field" title="High adds shading in corners, glow on lights, film-like colour and sharper shadows. Low is lighter on the computer">
+          <label for="in-gfx">Graphics</label>
+          <select id="in-gfx"><option value="high">High</option><option value="low">Low</option></select>
+        </div>
+        <div class="hud-field" id="row-speed">
+          <label for="in-speed">Train speed</label>
+          <input type="range" id="in-speed" min="10" max="160" step="5" value="70"><output id="out-speed" for="in-speed">70 km/h</output>
+        </div>
+        <button type="button" id="btn-next-line" hidden>Next line</button>
+      </div>
+    </div>
+  </main>
+
+  <div id="shots-dialog" class="dialog" hidden>
+    <div class="dialog-box" role="dialog" aria-modal="true" aria-labelledby="shots-title">
+      <h2 id="shots-title">Take a shot list</h2>
+      <p>Paste one viewpoint per line: name, x, z, height, heading, tilt, time of day. The camera visits each one and all the pictures are saved together as one zip file.</p>
+      <textarea id="in-shots" rows="8" placeholder="forum_day 820 760 12 -1.57 0.1 16" spellcheck="false"></textarea>
+      <p id="shots-error" class="error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" id="shots-cancel" class="ghost">Cancel</button>
+        <button type="button" id="shots-ok" class="primary">Take pictures</button>
+      </div>
+    </div>
+  </div>
+  <div id="dialog" class="dialog" hidden>
+    <div class="dialog-box" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+      <h2 id="dialog-title">Open a saved city</h2>
+      <p id="dialog-text">Choose a city file, or paste city text below. This replaces the map you have open.</p>
+      <input type="file" id="in-file" accept=".json,.txt,application/json,text/plain">
+      <textarea id="in-paste" rows="5" placeholder="Paste city text here" spellcheck="false"></textarea>
+      <p id="dialog-error" class="error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" id="dialog-cancel" class="ghost">Cancel</button>
+        <button type="button" id="dialog-ok" class="primary">Open</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/*@vendor*/
+</script>
+<script>
+/*@main*/
+</script>
+</body>
+</html>

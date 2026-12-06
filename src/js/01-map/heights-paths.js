@@ -1,0 +1,169 @@
+function hAt(x, y) {
+  const gx = clamp(x / HC, 0, HN - 1e-6), gy = clamp(y / HC, 0, HN - 1e-6);
+  const i = gx | 0, j = gy | 0, u = gx - i, v = gy - j, k = j * HV + i, hm = S.hm;
+  const a = hm[k], b = hm[k + 1], c = hm[k + HV], d = hm[k + HV + 1];
+  return u + v <= 1 ? a + u * (b - a) + v * (c - a) : d + (1 - u) * (c - d) + (1 - v) * (b - d);
+}
+
+/* ================= path sampling ================= */
+function crPoint(p0, p1, p2, p3, t, out) {
+  const d01 = Math.pow((p1.x - p0.x) ** 2 + (p1.y - p0.y) ** 2, 0.25) || 1e-3;
+  const d12 = Math.pow((p2.x - p1.x) ** 2 + (p2.y - p1.y) ** 2, 0.25) || 1e-3;
+  const d23 = Math.pow((p3.x - p2.x) ** 2 + (p3.y - p2.y) ** 2, 0.25) || 1e-3;
+  const t1 = d01, t2 = t1 + d12, t3 = t2 + d23, tt = t1 + (t2 - t1) * t;
+  const a1x = (p0.x * (t1 - tt) + p1.x * tt) / t1, a1y = (p0.y * (t1 - tt) + p1.y * tt) / t1;
+  const a2x = (p1.x * (t2 - tt) + p2.x * (tt - t1)) / (t2 - t1), a2y = (p1.y * (t2 - tt) + p2.y * (tt - t1)) / (t2 - t1);
+  const a3x = (p2.x * (t3 - tt) + p3.x * (tt - t2)) / (t3 - t2), a3y = (p2.y * (t3 - tt) + p3.y * (tt - t2)) / (t3 - t2);
+  const b1x = (a1x * (t2 - tt) + a2x * tt) / t2, b1y = (a1y * (t2 - tt) + a2y * tt) / t2;
+  const b2x = (a2x * (t3 - tt) + a3x * (tt - t1)) / (t3 - t1), b2y = (a2y * (t3 - tt) + a3y * (tt - t1)) / (t3 - t1);
+  out.x = (b1x * (t2 - tt) + b2x * (tt - t1)) / (t2 - t1);
+  out.y = (b1y * (t2 - tt) + b2y * (tt - t1)) / (t2 - t1);
+}
+
+/* Sample a path into a dense polyline. Points flagged c:1 are corners; the rest are smooth. */
+function buildSamples(pts, closed, step) {
+  const P = [];
+  for (const q of pts) { const l = P[P.length - 1]; if (!l || Math.hypot(q.x - l.x, q.y - l.y) > 0.05) P.push(q); }
+  if (closed && P.length > 2 && Math.hypot(P[0].x - P[P.length - 1].x, P[0].y - P[P.length - 1].y) <= 0.05) P.pop();
+  const n = P.length;
+  if (n < 2) return { n: 0, len: 0, x: [], y: [], s: [], nx: [], ny: [], ms: [], closed: false };
+  closed = closed && n > 2;
+  const xs = [], ys = [], sg = [], segs = closed ? n : n - 1, tmp = { x: 0, y: 0 };
+  const get = i => closed ? P[((i % n) + n) % n] : P[i];
+  for (let i = 0; i < segs; i++) {
+    const p1 = get(i), p2 = get(i + 1);
+    let p0 = (!p1.c && (closed || i > 0)) ? get(i - 1) : null;
+    let p3 = (!p2.c && (closed || i + 2 < n)) ? get(i + 2) : null;
+    if (!p0) p0 = { x: 2 * p1.x - p2.x, y: 2 * p1.y - p2.y };
+    if (!p3) p3 = { x: 2 * p2.x - p1.x, y: 2 * p2.y - p1.y };
+    const chord = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    const m = Math.max(1, Math.ceil(chord * 1.12 / step));
+    for (let k = 0; k < m; k++) {
+      sg.push(i);
+      if (k === 0) { xs.push(p1.x); ys.push(p1.y); continue; }
+      crPoint(p0, p1, p2, p3, k / m, tmp); xs.push(tmp.x); ys.push(tmp.y);
+    }
+  }
+  const last = closed ? P[0] : P[n - 1];
+  xs.push(last.x); ys.push(last.y); sg.push(segs - 1);
+  const N = xs.length, ss = new Float32Array(N), nx = new Float32Array(N), ny = new Float32Array(N), ms = new Float32Array(N);
+  for (let i = 1; i < N; i++) ss[i] = ss[i - 1] + Math.hypot(xs[i] - xs[i - 1], ys[i] - ys[i - 1]);
+  for (let i = 0; i < N; i++) {
+    let ia = i - 1, ib = i + 1;
+    if (closed) { if (ia < 0) ia = N - 2; if (ib >= N) ib = 1; }
+    let ax = 0, ay = 0, bx = 0, by = 0;
+    if (ia >= 0) { ax = xs[i] - xs[ia]; ay = ys[i] - ys[ia]; const l = Math.hypot(ax, ay) || 1; ax /= l; ay /= l; }
+    if (ib < N) { bx = xs[ib] - xs[i]; by = ys[ib] - ys[i]; const l = Math.hypot(bx, by) || 1; bx /= l; by /= l; }
+    if (ia < 0) { ax = bx; ay = by; } if (ib >= N) { bx = ax; by = ay; }
+    let tx = ax + bx, ty = ay + by; const l = Math.hypot(tx, ty);
+    if (l < 1e-4) { tx = ax; ty = ay; } else { tx /= l; ty /= l; }
+    nx[i] = -ty; ny[i] = tx;
+    ms[i] = 1 / Math.max(0.5, tx * ax + ty * ay);
+  }
+  return { n: N, len: ss[N - 1], x: xs, y: ys, s: ss, nx, ny, ms, seg: sg, closed };
+}
+function samplePath(p) {
+  if (!p._s) Object.defineProperty(p, '_s', { value: buildSamples(p.pts, p.closed, 2), writable: true, enumerable: false, configurable: true });
+  return p._s;
+}
+function touchPath(p) { if (p._s) p._s = null; dirty.roads = true; }
+
+/* position along a sampled path at arc length s */
+function pathAt(sm, s, out) {
+  s = clamp(s, 0, sm.len);
+  let lo = 0, hi = sm.n - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (sm.s[mid] <= s) lo = mid; else hi = mid; }
+  const seg = sm.s[hi] - sm.s[lo] || 1, t = (s - sm.s[lo]) / seg;
+  out.x = lerp(sm.x[lo], sm.x[hi], t); out.y = lerp(sm.y[lo], sm.y[hi], t);
+  out.i = lo; out.t = t;
+  const dx = sm.x[hi] - sm.x[lo], dy = sm.y[hi] - sm.y[lo], l = Math.hypot(dx, dy) || 1;
+  out.tx = dx / l; out.ty = dy / l;
+  return out;
+}
+
+/* a station sits on the nearest rail line and takes up a stretch of it */
+function stationSpan(st) {
+  let best = null, bd = 16;
+  for (const p of S.paths) {
+    if (p.kind !== 'rail') continue; const sm = samplePath(p);
+    for (let i = 0; i < sm.n; i++) { const d = Math.hypot(sm.x[i] - st.x, sm.y[i] - st.y); if (d < bd) { bd = d; best = { p, sm, i }; } }
+  }
+  if (!best) return null;
+  const sm = best.sm, s0 = sm.s[best.i];
+  return { p: best.p, sm, s0, sa: Math.max(0, s0 - STATION.len / 2), sb: Math.min(sm.len, s0 + STATION.len / 2), cx: sm.x[best.i], cy: sm.y[best.i] };
+}
+
+/* ================= raster masks ================= */
+const M = {
+  h: new Float32Array(ZN * ZN),     // ground height at each zone cell
+  roadA: new Uint8Array(ZN * ZN),   // coverage by full road corridors
+  carA: new Uint8Array(ZN * ZN),    // coverage by carriageways only
+  base: new Float32Array(ZN * ZN),  // 1 = free buildable land, 0 = road or water
+  open: new Uint8Array(ZN * ZN)
+};
+let maskCanvas = null, maskCtx = null;
+function rasterPaths(widthFn, target, withStations) {
+  if (!maskCanvas) { maskCanvas = document.createElement('canvas'); maskCanvas.width = maskCanvas.height = ZN; maskCtx = maskCanvas.getContext('2d', { willReadFrequently: true }); }
+  const c = maskCtx; c.clearRect(0, 0, ZN, ZN); c.strokeStyle = '#000'; c.fillStyle = '#000'; c.lineJoin = 'round';
+  for (const p of S.paths) {
+    const s = samplePath(p); if (s.n < 2) continue;
+    c.lineWidth = widthFn(p) / ZC; c.lineCap = p.kind === 'rail' ? 'butt' : 'round';
+    c.beginPath(); c.moveTo(s.x[0] / ZC, s.y[0] / ZC);
+    for (let i = 1; i < s.n; i++) c.lineTo(s.x[i] / ZC, s.y[i] / ZC);
+    c.stroke();
+  }
+  if (withStations) for (const st of S.stations) {
+    const sp = stationSpan(st); if (!sp) continue;
+    c.lineWidth = (STATION.half * 2 + (isRome() ? 11 : 3)) / ZC; c.lineCap = 'butt'; c.beginPath(); let on = false;
+    const ext = isRome() ? 62 : 0;
+    for (let i = 0; i < sp.sm.n; i++) { if (sp.sm.s[i] < sp.sa - ext || sp.sm.s[i] > sp.sb + ext) continue; if (on) c.lineTo(sp.sm.x[i] / ZC, sp.sm.y[i] / ZC); else { c.moveTo(sp.sm.x[i] / ZC, sp.sm.y[i] / ZC); on = true; } }
+    c.stroke();
+  }
+  if (withStations) for (const m of S.marks) { const sh = markShape(m); c.beginPath(); sh.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](q[0] / ZC, q[1] / ZC)); c.closePath(); c.fill(); }
+  const d = c.getImageData(0, 0, ZN, ZN).data;
+  for (let i = 0, k = 3; i < ZN * ZN; i++, k += 4) target[i] = d[k];
+}
+function ensureMasks() {
+  if (!dirty.heights && !dirty.roads) return;
+  if (dirty.heights) {
+    for (let j = 0, k = 0; j < ZN; j++) { const y = (j + 0.5) * ZC; for (let i = 0; i < ZN; i++, k++) M.h[k] = hAt((i + 0.5) * ZC, y); }
+  }
+  if (dirty.roads) {
+    rasterPaths(totalWidth, M.roadA, true);
+    rasterPaths(p => KINDS[p.kind].road, M.carA);
+  }
+  for (let k = 0; k < ZN * ZN; k++) {
+    const land = clamp(0.5 + (M.h[k] - SHORE) * 0.7, 0, 1);
+    const b = Math.min(1 - M.roadA[k] / 255, land);
+    M.base[k] = b; M.open[k] = b > 0.5 ? 1 : 0;
+  }
+  dirty.heights = dirty.roads = false;
+}
+
+/* flood-fill the block under (x,y) with a zone byte. Returns number of cells changed. */
+function fillBlock(x, y, zb) {
+  ensureMasks();
+  const cx = clamp(Math.floor(x / ZC), 0, ZN - 1), cy = clamp(Math.floor(y / ZC), 0, ZN - 1), start = cy * ZN + cx;
+  if (!M.open[start]) return -1;
+  const from = S.zone[start]; if (from === zb) return 0;
+  const stack = new Int32Array(ZN * ZN); let sp = 0, count = 0;
+  stack[sp++] = start; S.zone[start] = zb;
+  while (sp) {
+    const c = stack[--sp], i = c % ZN; count++;
+    if (i > 0 && M.open[c - 1] && S.zone[c - 1] === from) { S.zone[c - 1] = zb; stack[sp++] = c - 1; }
+    if (i < ZN - 1 && M.open[c + 1] && S.zone[c + 1] === from) { S.zone[c + 1] = zb; stack[sp++] = c + 1; }
+    if (c >= ZN && M.open[c - ZN] && S.zone[c - ZN] === from) { S.zone[c - ZN] = zb; stack[sp++] = c - ZN; }
+    if (c < ZN * (ZN - 1) && M.open[c + ZN] && S.zone[c + ZN] === from) { S.zone[c + ZN] = zb; stack[sp++] = c + ZN; }
+  }
+  return count;
+}
+function paintZone(x, y, r, zb) {
+  const x0 = clamp(Math.floor((x - r) / ZC), 0, ZN - 1), x1 = clamp(Math.floor((x + r) / ZC), 0, ZN - 1);
+  const y0 = clamp(Math.floor((y - r) / ZC), 0, ZN - 1), y1 = clamp(Math.floor((y + r) / ZC), 0, ZN - 1), r2 = r * r;
+  for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
+    const dx = (i + 0.5) * ZC - x, dy = (j + 0.5) * ZC - y;
+    if (dx * dx + dy * dy <= r2) S.zone[j * ZN + i] = zb;
+  }
+}
+
+/* ================= polygon tools ================= */

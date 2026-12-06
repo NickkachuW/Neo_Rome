@@ -1,0 +1,127 @@
+/* ---------- trains ---------- */
+function buildTrains(city, profiles) {
+  const M3 = W3.mats, box = (w, h, d, mat, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.y = y; m.castShadow = true; return m; };
+  for (const o of profiles) {
+    if (o.p.kind !== 'rail' || o.pr.sm.len < 30) continue;
+    const len = o.pr.sm.len, nCars = len > 170 ? 3 : len > 90 ? 2 : 1, cars = [];
+    for (let k = 0; k < nCars; k++) {
+      const g = new THREE.Group(); g.rotation.order = 'YZX';
+      const R = isRome();
+      g.add(box(18, 2.9, 2.9, R ? M3.mBody : M3.trainBody, 2.35), box(18.04, R ? 0.18 : 0.4, 2.94, R ? M3.mStripe : M3.trainStripe, 1.5), box(16.4, 0.95, 2.96, R ? M3.mDark : M3.trainWin, 2.95), box(17.4, 0.3, 2.5, R ? M3.mRoof : M3.trainRoof, 3.95), box(16, 0.7, 2.3, R ? M3.mStripe : M3.trainDark, 0.55));
+      city.add(g); cars.push(g);
+    }
+    const half = nCars * 19 / 2;
+    const stops = (W3.stationSpans || []).filter(q => q.o === o).map(q => q.s0);
+    W3.trains.push({ pr: o.pr, sm: o.pr.sm, len, cars, half, stops, pos: Math.min(len / 2, half + 1), dir: 1, v: 0, wait: 1, closed: o.pr.sm.closed });
+  }
+}
+const _pa = {};
+function stepTrain(t, dt, vmax) {
+  if (!t.closed && t.len <= t.half * 2 + 4) t.pos = t.len / 2;
+  else if (t.wait > 0) t.wait -= dt;
+  else {
+    let dist = Infinity, isEnd = false;
+    if (t.closed) { for (const s of t.stops) { const d = (((s - t.pos) % t.len) + t.len) % t.len; if (d > 1.5 && d < dist) dist = d; } }
+    else {
+      dist = ((t.dir > 0 ? t.len - t.half - 1 : t.half + 1) - t.pos) * t.dir; isEnd = true;
+      for (const s of t.stops) { const d = (s - t.pos) * t.dir; if (d > 1.5 && d < dist) { dist = d; isEnd = false; } }
+    }
+    t.v = Math.min(vmax, t.v + 2.2 * dt, Math.sqrt(Math.max(0, 2 * 1.4 * dist)) + 0.5);
+    t.pos += (t.closed ? 1 : t.dir) * t.v * dt; if (t.closed) t.pos = ((t.pos % t.len) + t.len) % t.len;
+    if (dist <= 0.4) { if (isEnd) t.dir = -t.dir; t.wait = isEnd ? 2.5 : 6; t.v = 0; }
+  }
+  t.cars.forEach((g, k) => {
+    let s = t.pos + (k - (t.cars.length - 1) / 2) * 19; if (t.closed) s = ((s % t.len) + t.len) % t.len;
+    pathAt(t.sm, s, _pa); const y = profileY(t.pr, s), y2 = profileY(t.pr, s + 4), y1 = profileY(t.pr, s - 4);
+    g.position.set(_pa.x, y + 0.32, _pa.y); g.rotation.y = -Math.atan2(_pa.ty, _pa.tx); g.rotation.z = Math.atan2(y2 - y1, 8);
+  });
+}
+
+/* a road that keeps level across its width: remember where to cut the ground, where to build walls, and the height to walk on */
+function levelRoad(p, pr, sm, n, tot) {
+  const onRoad = (x, z) => { if (x < 0 || z < 0 || x >= WORLD || z >= WORLD) return true; return M.roadA[Math.min(ZN - 1, (z / ZC) | 0) * ZN + Math.min(ZN - 1, (x / ZC) | 0)] > 128; };
+  const E = (i, v) => [sm.x[i] + sm.nx[i] * v * sm.ms[i], sm.y[i] + sm.ny[i] * v * sm.ms[i]];
+  for (let i = 0; i < n; i++) {
+    if (pr.e[i] > 0.3) continue;
+    const o = { x: sm.x[i], z: sm.y[i], y: pr.t[i], r: tot + 0.25 }, cx = (o.x / 12) | 0, cz = (o.z / 12) | 0;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = (cx + a) * 1024 + cz + b; let l = W3.levelGrid.get(k); if (!l) W3.levelGrid.set(k, l = []); l.push(o); }
+    if (i === n - 1 || pr.e[i + 1] > 0.3) continue;
+    W3.cutQuads.push([E(i, -tot - 0.2), E(i + 1, -tot - 0.2), E(i + 1, tot + 0.2), E(i, tot + 0.2)]);
+    for (const sg of [-1, 1]) {
+      const g0 = hAt(...E(i, sg * (tot + 0.8))), g1 = hAt(...E(i + 1, sg * (tot + 0.8))), y0 = pr.t[i], y1 = pr.t[i + 1];
+      if (Math.abs(g0 - y0) < 0.06 && Math.abs(g1 - y1) < 0.06) continue;
+      const pr2 = E(i, sg * (tot + 1.8)), pr3 = E(i + 1, sg * (tot + 1.8)); if (onRoad(...pr2) || onRoad(...pr3)) continue;
+      W3.retain.push({ a: E(i, sg * (tot + 0.15)), b: E(i + 1, sg * (tot + 0.15)), ya: y0, yb: y1, ga: g0, gb: g1, sg });
+    }
+  }
+}
+
+/* ---------- movers: trams in the processional ways, flying craft in sky lanes over the avenues, airships circling ----------
+   Every mover is a function of dt kept in W3.movers; the frame loop steps them all. */
+function buildMovers(city, profiles) {
+  if (!isRome()) return;
+  const M3 = W3.mats, B = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x || 0, y || 0, z || 0); return m; };
+  const _p = { x: 0, y: 0, tx: 1, ty: 0 };
+  const at = (sm, pr, s, off, dy) => { s = clamp(s, 0, sm.len); pathAt(sm, s, _p); return [_p.x - _p.ty * off, profileY(pr, s) + (dy || 0), _p.y + _p.tx * off]; };
+  // a racetrack along a path: out on one side, back on the other, a narrow turn at each end
+  const loop = (sm, pr, off, turn, hOut, hBack) => {
+    const L = sm.len, T = Math.min(turn, L / 3), P = u => {
+      u = ((u % (2 * L)) + 2 * L) % (2 * L); const back = u >= L, s = back ? 2 * L - u : u, e = Math.min(s, L - s);
+      const w = e < T ? 0.5 + 0.5 * Math.cos(Math.PI * (1 - e / T)) : 1, side = back ? -1 : 1, h = back ? hBack : hOut, hm = (hOut + hBack) / 2;
+      return at(sm, pr, s, side * off * w, lerp(hm, h, w));
+    };
+    return { L, P };
+  };
+  const place = (g, P, u) => { const a = P(u), b = P(u + 1.5); g.position.set(a[0], a[1], a[2]); g.rotation.y = -Math.atan2(b[2] - a[2], b[0] - a[0]); g.rotation.z = Math.atan2(b[1] - a[1], 1.5); };
+  const ribbon = (pts, w, mat) => { const pos = [], idx = []; pts.forEach((q, i) => { const r = pts[Math.min(pts.length - 1, i + 1)], l = pts[Math.max(0, i - 1)], dx = r[0] - l[0], dz = r[2] - l[2], d = Math.hypot(dx, dz) || 1, nx = -dz / d * w / 2, nz = dx / d * w / 2; pos.push(q[0] + nx, q[1], q[2] + nz, q[0] - nx, q[1], q[2] - nz); if (i) idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i); }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; city.add(m); };
+  let nCraft = 0;
+  for (const o of profiles) {
+    const p = o.p, sm = o.pr.sm, pr = o.pr;
+    const wide = p.kind === 'avenue' || p.kind === 'triumph';
+    // trams on the wide ways at street level: rails, an overhead wire, two cars per tram, one tram each way
+    if (wide && p.level === 'ground' && sm.len > 140) {
+      for (const sg of [-1, 1]) {
+        // no rails and no overhead wire: the tram follows a neon guide line set into the paving, in a dark stone channel
+        const lane = []; for (let s = 0; s <= sm.len; s += 1.5) { const q = at(sm, pr, s, sg * 5.4, 0.04), sf = surfaceAt(q[0], q[2]); q[1] += 0.32; if (sf > q[1] - 0.6 && sf < q[1] + 1.5) q[1] = Math.max(q[1], sf + 0.3); lane.push(q); }   // above the paving and the lamp pools
+        ribbon(lane, 0.9, M3.guideSlot || (M3.guideSlot = new THREE.MeshLambertMaterial({ color: 0x1a1c20, side: THREE.DoubleSide }))); ribbon(lane.map(q => [q[0], q[1] + 0.02, q[2]]), 0.28, M3.guideNeon || (M3.guideNeon = new THREE.MeshBasicMaterial({ color: 0x2fe2ff, side: THREE.DoubleSide })));
+      }
+      const { L, P } = loop(sm, pr, 5.4, 9, 0.4, 0.4), trams = [];
+      for (let k = 0; k < 2; k++) {
+        const cars = [0, 1].map(c => { const g = new THREE.Group(); g.rotation.order = 'YZX';
+          g.add(B(10.6, 2.6, 2.5, M3.tramBody, 0, 1.75), B(10.62, 0.22, 2.52, M3.cyanB, 0, 1.0), B(9.6, 0.9, 2.54, M3.mDark, 0, 2.2), B(10.2, 0.25, 2.2, M3.mBody, 0, 3.15));
+          g.add(B(8.4, 0.06, 0.4, M3.cyanB, 0, 0.42));   // the guide shoe over the neon line
+          if (c === 0) g.add(B(0.1, 0.4, 1.6, M3.amberB, 5.32, 1.5));
+          g.add(B(0.1, 0.3, 1.4, M3.redB, -5.32, 1.5)); city.add(g); return g; });
+        trams.push({ cars, u: k * L + L * 0.3, wait: 0, nextStop: 0 });
+      }
+      W3.movers.push(dt => { for (const t of trams) {
+        if (t.wait > 0) { t.wait -= dt; } else { t.u += 8.5 * dt; t.nextStop -= 8.5 * dt; if (t.nextStop <= 0) { t.wait = 4; t.nextStop = 140; } }
+        t.cars.forEach((g, c) => place(g, P, t.u - c * 11)); } });
+    }
+    // flying craft: two sky lanes above every long avenue or street, one at each height
+    if ((wide || p.kind === 'street') && p.level === 'ground' && sm.len > 220 && nCraft < 46) {
+      const hs = [[48, 66], [82, 104]][(o.p.id || 0) % 2], { L, P } = loop(sm, pr, 9, 40, hs[0], hs[1]), n = wide ? 4 : 2, speed = wide ? 26 : 20;
+      const crafts = [];
+      for (let k = 0; k < n; k++) {
+        const g = new THREE.Group(); g.rotation.order = 'YZX'; const neon = (k + nCraft) % 2 ? M3.cyanB : M3.violetB;
+        g.add(B(6, 1.1, 2.6, M3.mBody, 0, 0), B(2.8, 0.8, 2.0, M3.mDark, 0.6, 0.85), B(0.2, 0.5, 2.4, neon, -3.05, 0.1), B(6.04, 0.12, 2.64, neon, 0, -0.35), B(0.1, 0.25, 0.8, M3.amberB, 3.02, 0.15));
+        for (const zz of [-1.7, 1.7]) g.add(B(2.4, 0.5, 0.9, M3.mBody, -0.5, -0.2, zz));
+        city.add(g); crafts.push({ g, u: k * 2 * L / n + (o.p.id || 0) * 37 });
+      }
+      nCraft += n;
+      W3.movers.push(dt => { for (const c of crafts) { c.u += speed * dt; place(c.g, P, c.u); } });
+    }
+  }
+  // airships: long envelopes with neon bands and screens on the flanks, a gondola underneath, circling slowly
+  const scr = k => M3.wall['scr' + k] || M3.mDark;
+  [[WORLD * 0.5, WORLD * 0.5, WORLD * 0.3, 215, 1, 0], [WORLD * 0.32, WORLD * 0.3, WORLD * 0.17, 170, -1, 1], [WORLD * 0.7, WORLD * 0.66, WORLD * 0.19, 250, 1, 2]].forEach(([cx, cz, R, H, dir, k]) => {
+    const g = new THREE.Group(), env = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 14), k === 1 ? M3.envelopeB : M3.envelope); env.scale.set(46, 11, 11); env.castShadow = true; g.add(env);
+    for (const x of [-28, -8, 12, 30]) { const r = 11 * Math.sqrt(1 - (x / 46) ** 2) + 0.12, t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.25, 6, 40), k === 1 ? M3.violetB : M3.cyanB); t.rotation.y = Math.PI / 2; t.position.x = x; g.add(t); }
+    for (const sd of [-1, 1]) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(24, 12), scr(k)); pl.position.set(2, 0.5, sd * 10.9); if (sd < 0) pl.rotation.y = Math.PI; g.add(pl); }
+    g.add(B(22, 3.4, 5.6, M3.mBody, 2, -12.5), B(20, 1.1, 5.7, M3.mDark, 2, -12.2), B(2, 2, 1.5, M3.mBody, 2, -10.5));
+    for (const [w, h, d, y] of [[11, 13, 0.5, 0], [11, 0.5, 26, 0]]) g.add(B(w, h, d, M3.mBody, -40, y));
+    for (const sd of [-1, 1]) g.add(B(0.4, 0.4, 0.4, sd < 0 ? M3.redB : M3.cyanB, 2, -12.5, sd * 3.1));
+    city.add(g); const st = { a: k * 2.1 };
+    W3.movers.push(dt => { st.a += dir * 9 / R * dt; const x = cx + R * Math.cos(st.a), z = cz + R * Math.sin(st.a); g.position.set(x, H + 6 * Math.sin(st.a * 3), z); g.rotation.y = -Math.atan2(dir * Math.cos(st.a), -dir * Math.sin(st.a)); });
+  });
+}
