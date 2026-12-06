@@ -29,6 +29,11 @@
     block breaking through the deck above; the summit is a temple to the Roman god of lightning standing on top of
     the neon core. Three summit concepts sketched (tholos of Jupiter with the light as cult image; temple on a podium
     bridging the shaft; open ring of Summanus with a beam to the sky and a hung bronze thunderbolt); not chosen yet.
+  - Decided (6 Dec, later): the top is open (no roof); the highest level is a town in the open air, and the steel
+    frame of the summit stands on its floor. The tower grew in campaigns: each new set of levels thickened the ones
+    below (rings of newer brick inside the old arches, then buttresses), spreading upward; finally brick was piled on
+    as a gentle smooth skirt over the lowest four levels (radius about 258 m at the ground, stepping returns above
+    ~400 m). Brick colour differs per campaign. Lowest levels: deep tunnel arches, little daylight.
   - Watch the frame rate: interiors of 8 levels are a lot of geometry; keep them simpler than the street-level city.
 
 ## Design notes for the city builder (not for Neo Rome as it is)
