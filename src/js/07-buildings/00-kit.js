@@ -8,12 +8,9 @@ function buildBuildings(city, blocks) {
   const B = {},
     BAY = W3.mats.bay,
     Z2 = [0, 0],
-    bk = (key) => B[key] || (B[key] = { pos: [], nor: [], uv: [] });
+    bk = key => B[key] || (B[key] = { pos: [], nor: [], uv: [] });
   const pick = (arr, r) => arr[Math.min(arr.length - 1, (r * arr.length) | 0)];
-  const lerp2 = (p, q, t) => [
-    p[0] + (q[0] - p[0]) * t,
-    p[1] + (q[1] - p[1]) * t,
-  ];
+  const lerp2 = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
   const tri3 = (k, a, b, c, ua, ub, uc) => {
     const ux = b[0] - a[0],
       uy = b[1] - a[1],
@@ -42,12 +39,12 @@ function buildBuildings(city, blocks) {
   const wall = (key, p, q, yb, yt, yRef) => {
     const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
     if (yt - yb < 0.05 || len < 0.05) return;
-    if (ROME && key.length === 6 && key.startsWith("party") && key[5] >= "3")
+    if (ROME && key.length === 6 && key.startsWith('party') && key[5] >= '3')
       return frescoWall(+key[5] - 3, p, q, yb, yt, yRef, len);
     const bay = BAY[key] || 0,
       u1 = bay ? Math.max(1, Math.round(len / bay)) * bay : len;
     quad(
-      "W:" + key,
+      'W:' + key,
       [p[0], yb, p[1]],
       [q[0], yb, q[1]],
       [q[0], yt, q[1]],
@@ -55,19 +52,19 @@ function buildBuildings(city, blocks) {
       [0, yb - yRef],
       [u1, yb - yRef],
       [u1, yt - yRef],
-      [0, yt - yRef],
+      [0, yt - yRef]
     );
   };
   /* a myth wall: the scenes are placed by the wall's own size, never cut at a corner. Low walls get one fitted fresco (two or three
      side by side on long walls), taller walls stacked registers with marble bands between, the tallest blank walls one giant neon mural. */
-  const MYNEON = ["neonC", "neonG", "neonC", "neonP", "neonK", "neonV"];
+  const MYNEON = ['neonC', 'neonG', 'neonC', 'neonP', 'neonK', 'neonV'];
   const frescoWall = (k, p, q, yb, yt, yRef, len) => {
     const part = (key, s0, s1, y0, y1, fit) => {
       if (s1 - s0 < 0.02 || y1 - y0 < 0.02) return;
       const A = lerp2(p, q, s0 / len),
         C = lerp2(p, q, s1 / len);
       quad(
-        "W:" + key,
+        'W:' + key,
         [A[0], y0, A[1]],
         [C[0], y0, C[1]],
         [C[0], y1, C[1]],
@@ -75,7 +72,7 @@ function buildBuildings(city, blocks) {
         fit ? [0, 0] : [s0, y0 - yRef],
         fit ? [1, 0] : [s1, y0 - yRef],
         fit ? [1, 1] : [s1, y1 - yRef],
-        fit ? [0, 1] : [s0, y1 - yRef],
+        fit ? [0, 1] : [s0, y1 - yRef]
       );
     };
     // fill [S0,S1] x [Y0,Y1] with the ground key, leaving panels at the columns x rows, each panel drawn with key(i, j)
@@ -101,7 +98,7 @@ function buildBuildings(city, blocks) {
       top = yt - 0.8,
       Hv = top - base;
     if (Hv < 3.2 || len < 4.5) {
-      part("frescoPl", 0, len, yb, yt);
+      part('frescoPl', 0, len, yb, yt);
       return;
     }
     const yk = Math.floor(Math.max(0, yb) / 6.5),
@@ -114,10 +111,10 @@ function buildBuildings(city, blocks) {
         Y1 = top - 0.6,
         b = 0.3,
         nk = MYNEON[k];
-      part("frescoPl", 0, len, yb, Y0);
-      part("frescoPl", 0, len, Y1, yt);
-      part("frescoPl", 0, S0, Y0, Y1);
-      part("frescoPl", S1, len, Y0, Y1);
+      part('frescoPl', 0, len, yb, Y0);
+      part('frescoPl', 0, len, Y1, yt);
+      part('frescoPl', 0, S0, Y0, Y1);
+      part('frescoPl', S1, len, Y0, Y1);
       part(nk, S0, S1, Y0, Y0 + b);
       part(nk, S0, S1, Y1 - b, Y1);
       part(nk, S0, S0 + b, Y0 + b, Y1 - b);
@@ -136,16 +133,7 @@ function buildBuildings(city, blocks) {
         const c = y0 + (H * (j + 0.5)) / n - sd / 2;
         rows.push([c, c + sd]);
       }
-      grid(
-        "muralDk",
-        s0,
-        s1,
-        y0,
-        y1,
-        [[s0 + (W - sd) / 2, s0 + (W + sd) / 2]],
-        rows,
-        (i, j) => "mural" + myth(0, j),
-      );
+      grid('muralDk', s0, s1, y0, y1, [[s0 + (W - sd) / 2, s0 + (W + sd) / 2]], rows, (i, j) => 'mural' + myth(0, j));
       return;
     }
     const AR = 1.28,
@@ -154,7 +142,7 @@ function buildBuildings(city, blocks) {
     const h = Math.min(n > 1 ? slot - 1.8 : Hv - 0.4, (len - 2) / AR, 11),
       w = h * AR;
     if (h < 2.4) {
-      part("frescoPl", 0, len, yb, yt);
+      part('frescoPl', 0, len, yb, yt);
       return;
     }
     const nc = Math.max(1, Math.min(3, Math.floor((len - 1) / (w + 3)))),
@@ -170,50 +158,24 @@ function buildBuildings(city, blocks) {
       rows.push([c, c + h]);
     }
     if (n === 1) {
-      grid(
-        "frescoPl",
-        0,
-        len,
-        yb,
-        yt,
-        cols,
-        rows,
-        (i, j) => "fresco" + myth(i, j),
-      );
+      grid('frescoPl', 0, len, yb, yt, cols, rows, (i, j) => 'fresco' + myth(i, j));
       return;
     }
     // registers: each its own stripe, a marble band at every boundary between them
     let y = yb;
     for (let j = 0; j < n; j++) {
       const yTop = j === n - 1 ? yt : base + slot * (j + 1) - 0.25;
-      grid(
-        "frescoPl",
-        0,
-        len,
-        y,
-        yTop,
-        cols,
-        [rows[j]],
-        (i) => "fresco" + myth(i, j),
-      );
+      grid('frescoPl', 0, len, y, yTop, cols, [rows[j]], i => 'fresco' + myth(i, j));
       if (j < n - 1) {
-        part("marble", 0, len, yTop, yTop + 0.5);
+        part('marble', 0, len, yTop, yTop + 0.5);
         y = yTop + 0.5;
       }
     }
   };
   const flat = (key, pts, y) => {
-    const k = bk("R:" + key);
+    const k = bk('R:' + key);
     for (let i = 1; i < pts.length - 1; i++)
-      tri3(
-        k,
-        [pts[0][0], y, pts[0][1]],
-        [pts[i][0], y, pts[i][1]],
-        [pts[i + 1][0], y, pts[i + 1][1]],
-        Z2,
-        Z2,
-        Z2,
-      );
+      tri3(k, [pts[0][0], y, pts[0][1]], [pts[i][0], y, pts[i][1]], [pts[i + 1][0], y, pts[i + 1][1]], Z2, Z2, Z2);
   };
   const solid = (outer, y0, y1, holes) => {
     const s = {
@@ -224,7 +186,7 @@ function buildBuildings(city, blocks) {
       x0: Infinity,
       x1: -Infinity,
       z0: Infinity,
-      z1: -Infinity,
+      z1: -Infinity
     };
     for (const q of outer) {
       if (q[0] < s.x0) s.x0 = q[0];
@@ -252,7 +214,7 @@ function buildBuildings(city, blocks) {
     const a = [mx - (tx * w) / 2, my - (ty * w) / 2],
       b = [mx + (tx * w) / 2, my + (ty * w) / 2];
     quad(
-      "W:" + key,
+      'W:' + key,
       [a[0], yF, a[1]],
       [b[0], yF, b[1]],
       [b[0], yF + h, b[1]],
@@ -260,7 +222,7 @@ function buildBuildings(city, blocks) {
       [0, 0],
       [1, 0],
       [1, 1],
-      [0, 1],
+      [0, 1]
     );
     if (canopy) {
       const e = 0.5,
@@ -268,9 +230,9 @@ function buildBuildings(city, blocks) {
         b0 = [b[0] + tx * e, b[1] + ty * e],
         a1 = [a0[0] + n[0] * canopy, a0[1] + n[1] * canopy],
         b1 = [b0[0] + n[0] * canopy, b0[1] + n[1] * canopy];
-      flat("trim", [a0, b0, b1, a1], yF + h + 0.12);
-      flat("trim", [a0, b0, b1, a1], yF + h + 0.32);
-      wall("trim", a1, b1, yF + h + 0.12, yF + h + 0.32, 0);
+      flat('trim', [a0, b0, b1, a1], yF + h + 0.12);
+      flat('trim', [a0, b0, b1, a1], yF + h + 0.32);
+      wall('trim', a1, b1, yF + h + 0.12, yF + h + 0.32, 0);
     }
   };
   // extruded outline, used for podiums and for blocks that cannot be cut into lots
@@ -307,12 +269,12 @@ function buildBuildings(city, blocks) {
         nz = -nz;
       }
       const o = (R, d) => [R[0] + nx * d, R[1] + nz * d];
-      wall("marble", o(P, 0.35), o(Q, 0.35), y1 - 0.05, y1 + 0.6, y1 - 0.05);
-      wall("marble", o(Q, 0.35), o(P, 0.35), y1 - 0.05, y1 + 0.6, y1 - 0.05);
-      wall("marble", o(P, 0.02), o(Q, 0.02), y1 - 0.05, y1 + 0.6, y1);
-      flat("travRoof", [P, Q, o(Q, 0.35), o(P, 0.35)], y1 + 0.6);
-      wall("marble", o(P, -0.25), o(Q, -0.25), y1, y1 + 1.4, y1);
-      wall("marble", o(Q, -0.25), o(P, -0.25), y1, y1 + 1.4, y1);
+      wall('marble', o(P, 0.35), o(Q, 0.35), y1 - 0.05, y1 + 0.6, y1 - 0.05);
+      wall('marble', o(Q, 0.35), o(P, 0.35), y1 - 0.05, y1 + 0.6, y1 - 0.05);
+      wall('marble', o(P, 0.02), o(Q, 0.02), y1 - 0.05, y1 + 0.6, y1);
+      flat('travRoof', [P, Q, o(Q, 0.35), o(P, 0.35)], y1 + 0.6);
+      wall('marble', o(P, -0.25), o(Q, -0.25), y1, y1 + 1.4, y1);
+      wall('marble', o(Q, -0.25), o(P, -0.25), y1, y1 + 1.4, y1);
     }
     const f0 = frame(cx, cz, ang),
       inside = (f, u0, u1, v0, v1) =>
@@ -320,12 +282,8 @@ function buildBuildings(city, blocks) {
           [u0, v0],
           [u1, v0],
           [u1, v1],
-          [u0, v1],
-        ].every(
-          ([u, v]) =>
-            pointInPoly(...f(u, v), outer) &&
-            distToPoly(...f(u, v), outer) > 1.2,
-        );
+          [u0, v1]
+        ].every(([u, v]) => pointInPoly(...f(u, v), outer) && distToPoly(...f(u, v), outer) > 1.2);
     const span = Math.max(8, longest - 6),
       nF = Math.max(1, Math.round(span / 17));
     for (let j = 0; j < nF; j++) {
@@ -345,153 +303,69 @@ function buildBuildings(city, blocks) {
           const h = 3.3 * (1 + (hk > 0.55 ? 1 : 0)),
             ya = y1 + 0.6;
           solid(
-            box(
-              pick(["travArch", "ochreArch", "brickArch"], hk * 5),
-              f,
-              -7,
-              7,
-              -d,
-              d,
-              ya,
-              ya + h,
-              "garden",
-            ),
+            box(pick(['travArch', 'ochreArch', 'brickArch'], hk * 5), f, -7, 7, -d, d, ya, ya + h, 'garden'),
             ya,
-            ya + h,
+            ya + h
           );
-          box(
-            "marble",
-            f,
-            -7.3,
-            7.3,
-            -d - 0.3,
-            d + 0.3,
-            ya + h,
-            ya + h + 0.5,
-            "garden",
-          );
-          flat(
-            "garden",
-            [f(-7, -d), f(7, -d), f(7, d), f(-7, d)],
-            ya + h + 0.52,
-          );
+          box('marble', f, -7.3, 7.3, -d - 0.3, d + 0.3, ya + h, ya + h + 0.5, 'garden');
+          flat('garden', [f(-7, -d), f(7, -d), f(7, d), f(-7, d)], ya + h + 0.52);
           continue;
         }
       }
       if (kind === 0 && inside(f, -3, 3, -2.2, 2.2)) {
-        box(
-          pick(["ochreR", "terraR", "travR"], hk * 7),
-          f,
-          -2.6,
-          2.6,
-          -1.9,
-          1.9,
-          y1,
-          y1 + 3.1,
-          "tile",
-        );
-        box("tile", f, -2.9, 2.9, -2.2, 2.2, y1 + 3.1, y1 + 3.35, "tile");
+        box(pick(['ochreR', 'terraR', 'travR'], hk * 7), f, -2.6, 2.6, -1.9, 1.9, y1, y1 + 3.1, 'tile');
+        box('tile', f, -2.9, 2.9, -2.2, 2.2, y1 + 3.1, y1 + 3.35, 'tile');
       } else if (kind === 1 && inside(f, -3.4, 3.4, -2, 2)) {
         for (const [u, v] of [
           [-3, -1.7],
           [3, -1.7],
           [-3, 1.7],
-          [3, 1.7],
+          [3, 1.7]
         ])
-          box(
-            "bronzeP",
-            f,
-            u - 0.1,
-            u + 0.1,
-            v - 0.1,
-            v + 0.1,
-            y1,
-            y1 + 2.6,
-            "bronzeR",
-          );
+          box('bronzeP', f, u - 0.1, u + 0.1, v - 0.1, v + 0.1, y1, y1 + 2.6, 'bronzeR');
         for (let u = -3; u <= 3.01; u += 1.2)
-          box(
-            "bronzeP",
-            f,
-            u - 0.05,
-            u + 0.05,
-            -1.9,
-            1.9,
-            y1 + 2.6,
-            y1 + 2.72,
-            "hedgeTop",
-          );
-        wall("vine", f(-3, 1.7), f(3, 1.7), y1 + 0.2, y1 + 2.6, y1 + 0.2);
-        box("marble", f, -2.4, 2.4, 1.0, 1.5, y1, y1 + 0.45, "travRoof");
+          box('bronzeP', f, u - 0.05, u + 0.05, -1.9, 1.9, y1 + 2.6, y1 + 2.72, 'hedgeTop');
+        wall('vine', f(-3, 1.7), f(3, 1.7), y1 + 0.2, y1 + 2.6, y1 + 0.2);
+        box('marble', f, -2.4, 2.4, 1.0, 1.5, y1, y1 + 0.45, 'travRoof');
       } else if (kind === 2 && inside(f, -4, 4, -1.5, 1.5)) {
         for (let u = -3.5; u <= 3.5; u += 1.75)
-          box(
-            "pot",
-            f,
-            u - 0.4,
-            u + 0.4,
-            -0.4,
-            0.4,
-            y1,
-            y1 + 0.55,
-            pick(["flowerR", "flowerP", "flowerW"], u + hk),
-          );
+          box('pot', f, u - 0.4, u + 0.4, -0.4, 0.4, y1, y1 + 0.55, pick(['flowerR', 'flowerP', 'flowerW'], u + hk));
         for (const u of [-3.5, 3.5]) {
           const g2 = (uu, vv) => f(u + uu, vv);
           loft(
-            [
-              ring(g2, 0, 0, 0.6, 8, y1 + 0.55),
-              ring(g2, 0, 0, 0.9, 8, y1 + 2),
-              ring(g2, 0, 0, 0.05, 8, y1 + 5),
-            ],
-            "hedge",
-            "hedgeTop",
+            [ring(g2, 0, 0, 0.6, 8, y1 + 0.55), ring(g2, 0, 0, 0.9, 8, y1 + 2), ring(g2, 0, 0, 0.05, 8, y1 + 5)],
+            'hedge',
+            'hedgeTop',
             y1,
-            false,
+            false
           );
         }
       } else if (inside(f, -1.5, 1.5, -1.5, 1.5)) {
         // a water cistern on legs and a pair of chimneys
         loft(
           [ring(f, 0, 0, 1.3, 12, y1 + 1.6), ring(f, 0, 0, 1.3, 12, y1 + 3.6)],
-          "bronzeP",
-          "bronzeR",
+          'bronzeP',
+          'bronzeR',
           y1 + 1.6,
-          true,
+          true
         );
         for (const [u, v] of [
           [-0.9, -0.9],
           [0.9, -0.9],
           [-0.9, 0.9],
-          [0.9, 0.9],
+          [0.9, 0.9]
         ])
-          box(
-            "bronzeP",
-            f,
-            u - 0.08,
-            u + 0.08,
-            v - 0.08,
-            v + 0.08,
-            y1,
-            y1 + 1.6,
-            "bronzeR",
-          );
+          box('bronzeP', f, u - 0.08, u + 0.08, v - 0.08, v + 0.08, y1, y1 + 1.6, 'bronzeR');
         for (const u of [-3, 3])
           if (inside(f, u - 0.5, u + 0.5, -0.5, 0.5))
-            box("brickR", f, u - 0.4, u + 0.4, -0.4, 0.4, y1, y1 + 2.2, "grey");
+            box('brickR', f, u - 0.4, u + 0.4, -0.4, 0.4, y1, y1 + 2.2, 'grey');
       }
     }
   };
   const addSolid = (outer, holes, y0, y1, wallKey, roofKey, yF) => {
     if (y1 - y0 < 0.5 || outer.length < 3) return;
-    const shape = new THREE.Shape(
-      outer.map((q) => new THREE.Vector2(q[0], -q[1])),
-    );
-    if (holes)
-      for (const h of holes)
-        shape.holes.push(
-          new THREE.Path(h.map((q) => new THREE.Vector2(q[0], -q[1]))),
-        );
+    const shape = new THREE.Shape(outer.map(q => new THREE.Vector2(q[0], -q[1])));
+    if (holes) for (const h of holes) shape.holes.push(new THREE.Path(h.map(q => new THREE.Vector2(q[0], -q[1]))));
     let geo;
     try {
       geo = new THREE.ExtrudeGeometry(shape, {
@@ -499,7 +373,7 @@ function buildBuildings(city, blocks) {
         bevelEnabled: false,
         steps: 1,
         curveSegments: 1,
-        UVGenerator: uvGen(y0 - yF),
+        UVGenerator: uvGen(y0 - yF)
       });
     } catch (e) {
       return;
@@ -508,7 +382,7 @@ function buildBuildings(city, blocks) {
       na = geo.attributes.normal.array,
       ua = geo.attributes.uv.array;
     for (const gr of geo.groups) {
-      const b = bk(gr.materialIndex === 0 ? "R:" + roofKey : "W:" + wallKey);
+      const b = bk(gr.materialIndex === 0 ? 'R:' + roofKey : 'W:' + wallKey);
       for (let i = gr.start; i < gr.start + gr.count; i++) {
         b.pos.push(pa[i * 3], pa[i * 3 + 2] + y0, -pa[i * 3 + 1]);
         b.nor.push(na[i * 3], na[i * 3 + 2], -na[i * 3 + 1]);
@@ -526,16 +400,7 @@ function buildBuildings(city, blocks) {
         q = s[(i + 1) % s.length],
         l = Math.hypot(q[0] - p[0], q[1] - p[1]);
       if (l < minLen) continue;
-      door(
-        p,
-        q,
-        [((q[1] - p[1]) / l) * sg, (-(q[0] - p[0]) / l) * sg],
-        yF,
-        w,
-        h,
-        key,
-        canopy,
-      );
+      door(p, q, [((q[1] - p[1]) / l) * sg, (-(q[0] - p[0]) / l) * sg], yF, w, h, key, canopy);
     }
   };
 
@@ -561,37 +426,19 @@ function buildBuildings(city, blocks) {
     const NU = 4,
       NW = 8,
       g = [],
-      prof = (w) => rise * Math.pow(1 - Math.abs(w), 1.6);
+      prof = w => rise * Math.pow(1 - Math.abs(w), 1.6);
     for (let i = 0; i <= NU; i++) {
       g.push([]);
       for (let j = 0; j <= NW; j++) {
         const fu = i / NU,
           w = (j / NW) * 2 - 1,
           edge = Math.pow(Math.abs(fu * 2 - 1), 3),
-          q = pt(
-            lerp(U0 - over, U1 + over, fu),
-            lerp(V0 - over, V1 + over, j / NW),
-          );
-        g[i].push([
-          q[0],
-          yE - 0.25 + prof(w) + (0.3 + 0.8 * w * w) * edge,
-          q[1],
-        ]);
+          q = pt(lerp(U0 - over, U1 + over, fu), lerp(V0 - over, V1 + over, j / NW));
+        g[i].push([q[0], yE - 0.25 + prof(w) + (0.3 + 0.8 * w * w) * edge, q[1]]);
       }
     }
     for (let i = 0; i < NU; i++)
-      for (let j = 0; j < NW; j++)
-        quad(
-          "R:" + key,
-          g[i][j],
-          g[i + 1][j],
-          g[i + 1][j + 1],
-          g[i][j + 1],
-          Z2,
-          Z2,
-          Z2,
-          Z2,
-        );
+      for (let j = 0; j < NW; j++) quad('R:' + key, g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1], Z2, Z2, Z2, Z2);
     if (gable)
       for (const U of [U0, U1])
         for (let j = 0; j < NW; j++) {
@@ -600,7 +447,7 @@ function buildBuildings(city, blocks) {
             wa = (j / NW) * 2 - 1,
             wb = ((j + 1) / NW) * 2 - 1;
           quad(
-            "W:" + gable,
+            'W:' + gable,
             [a[0], yE, a[1]],
             [c[0], yE, c[1]],
             [c[0], yE + prof(wb), c[1]],
@@ -608,7 +455,7 @@ function buildBuildings(city, blocks) {
             Z2,
             Z2,
             Z2,
-            Z2,
+            Z2
           );
         }
   };

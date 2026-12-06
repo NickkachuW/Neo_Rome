@@ -6,45 +6,18 @@
       romeMark(mk, g, pt);
       continue;
     }
-    if (mk.t === "temple") {
+    if (mk.t === 'temple') {
       const yB = g + 1.3,
         nv = [pt(0, 1)[0] - mk.x, pt(0, 1)[1] - mk.y];
-      solid(
-        box("ashlar", pt, -15.5, 15.5, -9.5, 9.5, g - 2, yB, "stone"),
-        g - 2,
-        yB,
-      );
-      solid(box("timber", pt, -12, 12, -6, 6, yB, yB + 5.6, null), yB, yB + 11);
-      curvedRoof(pt, -12, 12, -6, 6, yB + 5.6, 2.4, 2.6, "glazedGold", null);
-      box("timberB", pt, -8, 8, -3.6, 3.6, yB + 6.4, yB + 9.8, null);
-      curvedRoof(
-        pt,
-        -8,
-        8,
-        -3.6,
-        3.6,
-        yB + 9.8,
-        3.4,
-        2.2,
-        "glazedGold",
-        "redPlain",
-      );
-      door(pt(-12, 6), pt(12, 6), nv, yB, 3.4, 3.8, "doorRed", 0);
-    } else if (mk.t === "strand") {
-      strandTower(
-        mk.x,
-        mk.y,
-        mk.a,
-        30,
-        g,
-        235,
-        g,
-        "glassA",
-        hash2(mk.x, mk.y),
-        0.9,
-        16,
-      );
-    } else if (mk.t === "mast") {
+      solid(box('ashlar', pt, -15.5, 15.5, -9.5, 9.5, g - 2, yB, 'stone'), g - 2, yB);
+      solid(box('timber', pt, -12, 12, -6, 6, yB, yB + 5.6, null), yB, yB + 11);
+      curvedRoof(pt, -12, 12, -6, 6, yB + 5.6, 2.4, 2.6, 'glazedGold', null);
+      box('timberB', pt, -8, 8, -3.6, 3.6, yB + 6.4, yB + 9.8, null);
+      curvedRoof(pt, -8, 8, -3.6, 3.6, yB + 9.8, 3.4, 2.2, 'glazedGold', 'redPlain');
+      door(pt(-12, 6), pt(12, 6), nv, yB, 3.4, 3.8, 'doorRed', 0);
+    } else if (mk.t === 'strand') {
+      strandTower(mk.x, mk.y, mk.a, 30, g, 235, g, 'glassA', hash2(mk.x, mk.y), 0.9, 16);
+    } else if (mk.t === 'mast') {
       const circ = (R, y) => {
         const q = [];
         for (let k = 0; k < 16; k++) {
@@ -53,127 +26,57 @@
         }
         return q;
       };
+      loft([circ(7.5, g - 2), circ(4.4, g + 60), circ(3.1, g + 150), circ(2.3, g + 206)], 'party', 'dark', g);
       loft(
-        [
-          circ(7.5, g - 2),
-          circ(4.4, g + 60),
-          circ(3.1, g + 150),
-          circ(2.3, g + 206),
-        ],
-        "party",
-        "dark",
+        [circ(3.2, g + 150), circ(11, g + 156), circ(12.5, g + 162), circ(10, g + 168), circ(3, g + 172)],
+        'ribs',
+        'dark',
         g,
+        true
       );
-      loft(
-        [
-          circ(3.2, g + 150),
-          circ(11, g + 156),
-          circ(12.5, g + 162),
-          circ(10, g + 168),
-          circ(3, g + 172),
-        ],
-        "ribs",
-        "dark",
-        g,
-        true,
-      );
-      loft(
-        [
-          circ(3.6, g + 118),
-          circ(6.2, g + 122),
-          circ(6.6, g + 127),
-          circ(3.4, g + 131),
-        ],
-        "glassB",
-        "dark",
-        g,
-        true,
-      );
-      loft(
-        [circ(1.2, g + 206), circ(0.15, g + 264)],
-        "redPlain",
-        "dark",
-        g,
-        true,
-      );
-    } else if (mk.t === "gate") {
+      loft([circ(3.6, g + 118), circ(6.2, g + 122), circ(6.6, g + 127), circ(3.4, g + 131)], 'glassB', 'dark', g, true);
+      loft([circ(1.2, g + 206), circ(0.15, g + 264)], 'redPlain', 'dark', g, true);
+    } else if (mk.t === 'gate') {
       for (const u of [-7.4, -2.7, 2.7, 7.4])
-        box(
-          "redPlain",
-          pt,
-          u - 0.4,
-          u + 0.4,
-          -0.4,
-          0.4,
-          g - 1,
-          g + (Math.abs(u) < 3 ? 7.6 : 6.2),
-          "trim",
-        );
-      box("redPlain", pt, -7.8, 7.8, -0.3, 0.3, g + 5.0, g + 5.7, "trim");
-      box("redPlain", pt, -3.1, 3.1, -0.3, 0.3, g + 6.6, g + 7.3, "trim");
-      curvedRoof(pt, -3.4, 3.4, -0.6, 0.6, g + 7.6, 1.0, 0.9, "glazed", null);
-      curvedRoof(pt, -8, -2.9, -0.6, 0.6, g + 6.2, 0.8, 0.8, "glazed", null);
-      curvedRoof(pt, 2.9, 8, -0.6, 0.6, g + 6.2, 0.8, 0.8, "glazed", null);
+        box('redPlain', pt, u - 0.4, u + 0.4, -0.4, 0.4, g - 1, g + (Math.abs(u) < 3 ? 7.6 : 6.2), 'trim');
+      box('redPlain', pt, -7.8, 7.8, -0.3, 0.3, g + 5.0, g + 5.7, 'trim');
+      box('redPlain', pt, -3.1, 3.1, -0.3, 0.3, g + 6.6, g + 7.3, 'trim');
+      curvedRoof(pt, -3.4, 3.4, -0.6, 0.6, g + 7.6, 1.0, 0.9, 'glazed', null);
+      curvedRoof(pt, -8, -2.9, -0.6, 0.6, g + 6.2, 0.8, 0.8, 'glazed', null);
+      curvedRoof(pt, 2.9, 8, -0.6, 0.6, g + 6.2, 0.8, 0.8, 'glazed', null);
     } else {
       const oct = (R, y, lift) => {
         const p = [];
         for (let k = 0; k < 16; k++) {
           const a = mk.a + (k / 16) * 2 * Math.PI,
             rr = k % 2 ? R * 0.924 : R;
-          p.push([
-            mk.x + Math.cos(a) * rr,
-            y + (k % 2 ? 0 : lift),
-            mk.y + Math.sin(a) * rr,
-          ]);
+          p.push([mk.x + Math.cos(a) * rr, y + (k % 2 ? 0 : lift), mk.y + Math.sin(a) * rr]);
         }
         return p;
       };
-      loft([oct(7.6, g - 2, 0), oct(7.6, g + 1, 0)], "ashlar", "stone", g);
+      loft([oct(7.6, g - 2, 0), oct(7.6, g + 1, 0)], 'ashlar', 'stone', g);
       for (let k = 0; k < 7; k++) {
         const R = 5.4 - 0.5 * k,
           yb = g + 1 + k * 4.3,
           outer = oct(R + 2.3, yb + 2.9, 0.7),
           inner = oct(k < 6 ? R - 0.4 : 0.6, yb + (k < 6 ? 4.3 : 6.4), 0);
-        loft(
-          [oct(R, yb, 0), oct(R, yb + 3.2, 0)],
-          k % 2 ? "timberB" : "timber",
-          "glazed",
-          g,
-        );
+        loft([oct(R, yb, 0), oct(R, yb + 3.2, 0)], k % 2 ? 'timberB' : 'timber', 'glazed', g);
         for (let j = 0; j < 16; j++)
-          quad(
-            "R:glazed",
-            outer[j],
-            outer[(j + 1) % 16],
-            inner[(j + 1) % 16],
-            inner[j],
-            Z2,
-            Z2,
-            Z2,
-            Z2,
-          );
+          quad('R:glazed', outer[j], outer[(j + 1) % 16], inner[(j + 1) % 16], inner[j], Z2, Z2, Z2, Z2);
       }
-      loft(
-        [oct(0.5, g + 33.2, 0), oct(0.1, g + 38.5, 0)],
-        "trimGold",
-        "dark",
-        g,
-      );
+      loft([oct(0.5, g + 33.2, 0), oct(0.1, g + 38.5, 0)], 'trimGold', 'dark', g);
     }
   }
   for (const key in B) {
     const b = B[key];
     if (!b.pos.length) continue;
     const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(b.pos, 3));
-    g.setAttribute("normal", new THREE.Float32BufferAttribute(b.nor, 3));
-    g.setAttribute("uv", new THREE.Float32BufferAttribute(b.uv, 2));
-    const mat =
-        key[0] === "R"
-          ? W3.mats.roof[key.slice(2)]
-          : W3.mats.wall[key.slice(2)],
+    g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
+    const mat = key[0] === 'R' ? W3.mats.roof[key.slice(2)] : W3.mats.wall[key.slice(2)],
       m = new THREE.Mesh(g, mat || W3.mats.roof.grey);
-    if (!mat) console.warn("Neo Rome: no material for", key);
+    if (!mat) console.warn('Neo Rome: no material for', key);
     m.castShadow = m.receiveShadow = true;
     city.add(m);
   }

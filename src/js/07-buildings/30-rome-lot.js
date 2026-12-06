@@ -14,59 +14,35 @@
           n++;
         }
       }
-    return n
-      ? { x: (sx / n + 0.5) * ZC, y: (sy / n + 0.5) * ZC }
-      : { x: WORLD / 2, y: WORLD / 2 };
+    return n ? { x: (sx / n + 0.5) * ZC, y: (sy / n + 0.5) * ZC } : { x: WORLD / 2, y: WORLD / 2 };
   })();
-  const ageAt = (x, y) =>
-    clamp(1 - Math.hypot(x - AGE.x, y - AGE.y) / 750, 0, 1);
+  const ageAt = (x, y) => clamp(1 - Math.hypot(x - AGE.x, y - AGE.y) / 750, 0, 1);
   const P3 = (q, y) => [q[0], y, q[1]];
   const romeAttr = (h, corner, h2, h3, F, seed, o) => {
     const h4 = hash2(h * 313, seed + 17),
-      step = o.rome === "step";
+      step = o.rome === 'step';
     const floors = step
       ? clamp(
-          Math.round(F * (0.82 + 0.36 * h)) +
-            (corner ? Math.max(1, Math.round(F * 0.12)) : 0),
+          Math.round(F * (0.82 + 0.36 * h)) + (corner ? Math.max(1, Math.round(F * 0.12)) : 0),
           3,
-          Math.round(F * 1.35) + 1,
+          Math.round(F * 1.35) + 1
         )
       : clamp(Math.round(F * (0.65 + 0.7 * h)), 3, Math.round(F * 1.6) + 2);
-    const base = clamp(
-      o.romeBase + (h3 > 0.72 ? 1 : 0) - (h3 < 0.15 ? 1 : 0),
-      2,
-      floors,
-    );
+    const base = clamp(o.romeBase + (h3 > 0.72 ? 1 : 0) - (h3 < 0.15 ? 1 : 0), 2, floors);
     return {
       floors,
       jit: 0,
       base,
-      door: "arcDoor",
-      wall: pick(
-        ["brickR", "travR", "ochreR", "terraR", "brickR", "travR"],
-        h2,
-      ),
-      ground: pick(["arcR1", "arcR2", "arcR3", "arcR3", "arcR1", "arcR3"], h3),
+      door: 'arcDoor',
+      wall: pick(['brickR', 'travR', 'ochreR', 'terraR', 'brickR', 'travR'], h2),
+      ground: pick(['arcR1', 'arcR2', 'arcR3', 'arcR3', 'arcR1', 'arcR3'], h3),
       tier: step
-        ? pick(
-            [
-              "travArch",
-              "concR",
-              "brickArch",
-              "ochreArch",
-              "concR",
-              "travArch",
-            ],
-            h4,
-          )
-        : pick(["concR2", "concR2", "brickArch", "concR", "terraR"], h4),
-      party: "party" + ((hash2(h2 * 13, seed) * 9) | 0),
-      top: pick(["glassR", "glassRB", "concR", "glassR"], hash2(h4 * 7, seed)),
-      neon:
-        h4 < 0.4
-          ? pick(["neonP", "neonT", "neonG", "neonT", "neonC", "neonV"], h2)
-          : null,
-      band: h3 < 0.45 ? pick(["neonP", "neonT", "neonP", "neonV"], h4) : null,
+        ? pick(['travArch', 'concR', 'brickArch', 'ochreArch', 'concR', 'travArch'], h4)
+        : pick(['concR2', 'concR2', 'brickArch', 'concR', 'terraR'], h4),
+      party: 'party' + ((hash2(h2 * 13, seed) * 9) | 0),
+      top: pick(['glassR', 'glassRB', 'concR', 'glassR'], hash2(h4 * 7, seed)),
+      neon: h4 < 0.4 ? pick(['neonP', 'neonT', 'neonG', 'neonT', 'neonC', 'neonV'], h2) : null,
+      band: h3 < 0.45 ? pick(['neonP', 'neonT', 'neonP', 'neonV'], h4) : null
     };
   };
   // a flat picture on a wall at depth v, facing toward -v (or +v when facing is 1), always reading left to right
@@ -80,47 +56,12 @@
     const ok = (t[0] - o[0]) * -dz + (t[1] - o[1]) * dx >= 0,
       A = pt(ok ? ua : ub, v),
       B = pt(ok ? ub : ua, v);
-    quad(
-      "W:" + key,
-      P3(A, ya),
-      P3(B, ya),
-      P3(B, yb),
-      P3(A, yb),
-      [0, 0],
-      [1, 0],
-      [1, 1],
-      [0, 1],
-    );
+    quad('W:' + key, P3(A, ya), P3(B, ya), P3(B, yb), P3(A, yb), [0, 0], [1, 0], [1, 1], [0, 1]);
   };
-  const neonQuad = (key, p, q, ya, yb) =>
-    quad(
-      "W:" + key,
-      P3(p, ya),
-      P3(q, ya),
-      P3(q, yb),
-      P3(p, yb),
-      Z2,
-      Z2,
-      Z2,
-      Z2,
-    );
+  const neonQuad = (key, p, q, ya, yb) => quad('W:' + key, P3(p, ya), P3(q, ya), P3(q, yb), P3(p, yb), Z2, Z2, Z2, Z2);
   /* One Roman lot: an arcaded ground floor and a brick or travertine base, then whatever later ages put on top.
      pt(u, v): u along the street, v into the block. */
-  const romeLot = (
-    pt,
-    u0,
-    u1,
-    at,
-    trim0,
-    trim1,
-    open0,
-    open1,
-    D,
-    yF,
-    y0,
-    o,
-    maxT,
-  ) => {
+  const romeLot = (pt, u0, u1, at, trim0, trim1, open0, open1, D, yF, y0, o, maxT) => {
     const FH = o.FH,
       GF = o.GF,
       len = u1 - u0;
@@ -136,36 +77,22 @@
       yBase = yG + (base - 1) * FH;
     const e0 = trim0 ? 0.25 : 0,
       e1 = trim1 ? 0.25 : 0;
-    wall("plinth", F0, F1, y0, yF, yF);
+    wall('plinth', F0, F1, y0, yF, yF);
     wall(at.ground, F0, F1, yF, yG, yF);
     if (yBase > yG) wall(at.wall, F0, F1, yG, yBase, yG);
-    wall("plinth", K1, K0, y0, yF, yF);
+    wall('plinth', K1, K0, y0, yF, yF);
     wall(at.wall, K1, K0, yF, yBase, yF);
-    wall(
-      open1 ? at.wall : at.party,
-      pt(u1 - e1, 0),
-      pt(u1 - e1, D),
-      open1 ? yF : y0,
-      yBase,
-      yF,
-    );
-    wall(
-      open0 ? at.wall : at.party,
-      pt(u0 + e0, D),
-      pt(u0 + e0, 0),
-      open0 ? yF : y0,
-      yBase,
-      yF,
-    );
-    if (open1) wall("plinth", pt(u1, 0), pt(u1, D), y0, yF, yF);
-    if (open0) wall("plinth", pt(u0, D), pt(u0, 0), y0, yF, yF);
-    if (len > 5) door(F0, F1, nOut, yF, 2.2, 3.3, "arcDoor", 0);
+    wall(open1 ? at.wall : at.party, pt(u1 - e1, 0), pt(u1 - e1, D), open1 ? yF : y0, yBase, yF);
+    wall(open0 ? at.wall : at.party, pt(u0 + e0, D), pt(u0 + e0, 0), open0 ? yF : y0, yBase, yF);
+    if (open1) wall('plinth', pt(u1, 0), pt(u1, D), y0, yF, yF);
+    if (open0) wall('plinth', pt(u0, D), pt(u0, 0), y0, yF, yF);
+    if (len > 5) door(F0, F1, nOut, yF, 2.2, 3.3, 'arcDoor', 0);
     const cor = (y, d) => {
       const C0 = pt(u0, -d),
         C1 = pt(u1, -d);
-      wall("marble", C0, C1, y - 0.3, y + 0.3, 0);
-      flat("travRoof", [F0, F1, C1, C0], y + 0.3);
-      flat("travRoof", [F0, F1, C1, C0], y - 0.3);
+      wall('marble', C0, C1, y - 0.3, y + 0.3, 0);
+      flat('travRoof', [F0, F1, C1, C0], y + 0.3);
+      flat('travRoof', [F0, F1, C1, C0], y - 0.3);
     };
     cor(yG, 0.35);
     if (yBase > yG + 1) cor(yBase, 0.5);
@@ -174,30 +101,12 @@
       hv = hash2(F0[0] * 0.37 + u0, F0[1] * 0.91);
     for (let k = 1; k < nb; k++) {
       const u = u0 + k * bw;
-      box(
-        "marble",
-        pt,
-        u - 0.34,
-        u + 0.34,
-        -0.32,
-        0,
-        yF + 0.25,
-        yBase - 0.3,
-        "travRoof",
-      );
+      box('marble', pt, u - 0.34, u + 0.34, -0.32, 0, yF + 0.25, yBase - 0.3, 'travRoof');
       const hg = hash2(u * 3.1 + F0[0], F0[1] * 1.3 + k);
-      if (hg < (o.rome === "step" ? 0.1 : 0.22))
-        decal(
-          "gf" + (((hg * 40) | 0) % 4),
-          pt,
-          u - 0.3,
-          u + 0.3,
-          -0.35,
-          yF + 1.05,
-          yF + 1.65,
-        );
+      if (hg < (o.rome === 'step' ? 0.1 : 0.22))
+        decal('gf' + (((hg * 40) | 0) % 4), pt, u - 0.3, u + 0.3, -0.35, yF + 1.05, yF + 1.65);
     }
-    const dist = o.formal ? "f" : o.rome === "step" ? "m" : "s",
+    const dist = o.formal ? 'f' : o.rome === 'step' ? 'm' : 's',
       pool = TRADE_BY[dist];
     if (!o.inner && yBase - yG > 1.6)
       for (let k = 0; k < nb; k++) {
@@ -205,81 +114,34 @@
           ti = pool[(hf * pool.length) | 0],
           uc = u0 + (k + 0.5) * bw,
           hw = Math.min(bw - 0.9, 2.7) / 2;
-        if (hf < (dist === "s" ? 0.04 : 0.18) || hw < 0.6) continue;
+        if (hf < (dist === 's' ? 0.04 : 0.18) || hw < 0.6) continue;
         if (o.formal && hf > 0.62 && yBase - yG > 2.4) {
-          decal(
-            "banner",
-            pt,
-            uc - 0.75,
-            uc + 0.75,
-            -0.4,
-            yBase - 0.3 - Math.min(4.5, yBase - yG - 0.6),
-            yBase - 0.3,
-          );
-          box(
-            "goldR",
-            pt,
-            uc - 0.95,
-            uc + 0.95,
-            -0.5,
-            0,
-            yBase - 0.32,
-            yBase - 0.2,
-            null,
-          );
+          decal('banner', pt, uc - 0.75, uc + 0.75, -0.4, yBase - 0.3 - Math.min(4.5, yBase - yG - 0.6), yBase - 0.3);
+          box('goldR', pt, uc - 0.95, uc + 0.95, -0.5, 0, yBase - 0.32, yBase - 0.2, null);
           continue;
         }
         const ya = yG + 0.5;
-        decal("fr" + ti, pt, uc - hw, uc + hw, -0.06, ya, ya + hw);
+        decal('fr' + ti, pt, uc - hw, uc + hw, -0.06, ya, ya + hw);
       }
-    if (!o.inner && len > 5 && o.rome === "step") {
+    if (!o.inner && len > 5 && o.rome === 'step') {
       // portico: a colonnade over the pavement, tiled roof, ivy and jasmine hanging from the beam
       const pv = -2.3,
         yb2 = yG - 0.55;
-      for (let k = 0; k <= nb; k++)
-        column(
-          pt,
-          clamp(u0 + k * bw, u0 + 0.45, u1 - 0.45),
-          pv + 0.4,
-          yF,
-          yb2,
-          0.27,
-        );
-      wall("marble", pt(u0, pv), pt(u1, pv), yb2, yG + 0.3, 0);
-      wall("marble", pt(u0, pv), pt(u0, 0), yb2, yG + 0.3, 0);
-      wall("marble", pt(u1, 0), pt(u1, pv), yb2, yG + 0.3, 0);
-      flat("loggiaDark", [pt(u0, pv), pt(u1, pv), F1, F0], yb2);
-      flat(
-        "tile",
-        [pt(u0 - 0.1, pv - 0.25), pt(u1 + 0.1, pv - 0.25), F1, F0],
-        yG + 0.32,
-      );
+      for (let k = 0; k <= nb; k++) column(pt, clamp(u0 + k * bw, u0 + 0.45, u1 - 0.45), pv + 0.4, yF, yb2, 0.27);
+      wall('marble', pt(u0, pv), pt(u1, pv), yb2, yG + 0.3, 0);
+      wall('marble', pt(u0, pv), pt(u0, 0), yb2, yG + 0.3, 0);
+      wall('marble', pt(u1, 0), pt(u1, pv), yb2, yG + 0.3, 0);
+      flat('loggiaDark', [pt(u0, pv), pt(u1, pv), F1, F0], yb2);
+      flat('tile', [pt(u0 - 0.1, pv - 0.25), pt(u1 + 0.1, pv - 0.25), F1, F0], yG + 0.32);
       if (hv < 0.6)
-        wall(
-          "vine",
-          pt(u0 + 0.2, pv - 0.06),
-          pt(u1 - 0.2, pv - 0.06),
-          yG + 0.3 - 3.3,
-          yG + 0.3,
-          yG + 0.3 - 3.3,
-        );
+        wall('vine', pt(u0 + 0.2, pv - 0.06), pt(u1 - 0.2, pv - 0.06), yG + 0.3 - 3.3, yG + 0.3, yG + 0.3 - 3.3);
       if (hv > 0.7)
         for (let k = 0; k < nb; k++) {
           const u = u0 + (k + 0.5) * bw;
-          box(
-            "pot",
-            pt,
-            u - 0.3,
-            u + 0.3,
-            pv + 0.2,
-            pv + 0.8,
-            yG + 0.32,
-            yG + 0.82,
-            k % 2 ? "flowerR" : "flowerP",
-          );
+          box('pot', pt, u - 0.3, u + 0.3, pv + 0.2, pv + 0.8, yG + 0.32, yG + 0.82, k % 2 ? 'flowerR' : 'flowerP');
         }
     }
-    if (!o.inner && len > 4 && (o.rome === "stack" || o.rome === "twin")) {
+    if (!o.inner && len > 4 && (o.rome === 'stack' || o.rome === 'twin')) {
       // gallery arcade: brick arches at street level carrying a public walkway with an iron railing, vines and jasmine
       const gv = -2.4,
         ptL = (u, v) => pt(u0 + u, v),
@@ -303,24 +165,17 @@
         hp.lineTo(x0, 0);
         sh.holes.push(hp);
       }
-      extrudeV(sh, 0.55, ptL, gv, yF, "brickP");
-      flat("travRoof", [pt(u0, gv), pt(u1, gv), F1, F0], yG + 0.3);
-      flat("loggiaDark", [pt(u0, gv), pt(u1, gv), F1, F0], yG + 0.28);
-      wall("iron", pt(u0, gv), pt(u1, gv), yG + 0.3, yG + 1.35, yG + 0.3);
+      extrudeV(sh, 0.55, ptL, gv, yF, 'brickP');
+      flat('travRoof', [pt(u0, gv), pt(u1, gv), F1, F0], yG + 0.3);
+      flat('loggiaDark', [pt(u0, gv), pt(u1, gv), F1, F0], yG + 0.28);
+      wall('iron', pt(u0, gv), pt(u1, gv), yG + 0.3, yG + 1.35, yG + 0.3);
       if (hv < 0.65)
-        wall(
-          "vine",
-          pt(u0 + 0.2, gv - 0.06),
-          pt(u1 - 0.2, gv - 0.06),
-          yG + 1.2 - 3.3,
-          yG + 1.2,
-          yG + 1.2 - 3.3,
-        );
+        wall('vine', pt(u0 + 0.2, gv - 0.06), pt(u1 - 0.2, gv - 0.06), yG + 1.2 - 3.3, yG + 1.2, yG + 1.2 - 3.3);
       if (hv > 0.5)
         for (let k = 0; k < nb; k += 2) {
           const u = u0 + (k + 0.5) * bw;
           box(
-            "pot",
+            'pot',
             pt,
             u - 0.3,
             u + 0.3,
@@ -328,32 +183,27 @@
             gv + 0.75,
             yG + 0.3,
             yG + 0.8,
-            pick(["flowerR", "flowerP", "flowerW"], hash2(k, hv)),
+            pick(['flowerR', 'flowerP', 'flowerW'], hash2(k, hv))
           );
         }
     }
-    flat("travRoof", [F0, F1, K1, K0], yBase);
+    flat('travRoof', [F0, F1, K1, K0], yBase);
     solid([F0, F1, K1, K0], y0, yBase);
     let rem = at.floors - base,
       yb = yBase,
       top = yBase;
     const hz = hash2(u0 * 13.7 + F0[0], F0[1] * 3.1);
-    if (o.rome === "step") {
+    if (o.rome === 'step') {
       // terraces: the remaining floors are shared out evenly over the steps, each step back leaves a garden
-      const nT =
-        rem > 0 ? Math.min(maxT + 1, Math.max(1, Math.ceil(rem / 2))) : 0;
+      const nT = rem > 0 ? Math.min(maxT + 1, Math.max(1, Math.ceil(rem / 2))) : 0;
       // some blocks turn their upper tiers to an older grid, the same angle across a neighbourhood
       let TURN = 0;
       if (len >= 8 && D >= 9 && hash2(u0 * 3.3 + F0[0], F0[1] * 1.7) < 0.42) {
         const o0 = pt(0, 0),
           o1 = pt(1, 0),
           lotA = Math.atan2(o1[1] - o0[1], o1[0] - o0[0]),
-          psi =
-            (hash2(Math.floor(F0[0] / 260), Math.floor(F0[1] / 260) + 7) *
-              Math.PI) /
-            2;
-        let rel =
-          (((psi - lotA) % (Math.PI / 2)) + Math.PI * 2.5) % (Math.PI / 2);
+          psi = (hash2(Math.floor(F0[0] / 260), Math.floor(F0[1] / 260) + 7) * Math.PI) / 2;
+        let rel = (((psi - lotA) % (Math.PI / 2)) + Math.PI * 2.5) % (Math.PI / 2);
         if (rel > Math.PI / 4) rel -= Math.PI / 2;
         if (Math.abs(rel) < 0.14) rel = (rel < 0 ? -1 : 1) * 0.26;
         TURN = clamp(rel, -0.44, 0.44);
@@ -379,50 +229,32 @@
             Dd = D - v,
             c = Math.cos(TURN),
             sn = Math.abs(Math.sin(TURN)),
-            sc = Math.min(
-              1,
-              (W + 3) / (W * c + Dd * sn),
-              Dd / (W * sn + Dd * c),
-            );
+            sc = Math.min(1, (W + 3) / (W * c + Dd * sn), Dd / (W * sn + Dd * c));
           const cu = (a0 + a1) / 2,
             cv2 = (v + D) / 2,
             w2 = (W * sc) / 2,
             d2 = (Dd * sc) / 2,
             R = (x, y) =>
-              pt(
-                cu + x * Math.cos(TURN) - y * Math.sin(TURN),
-                cv2 + x * Math.sin(TURN) + y * Math.cos(TURN),
-              );
+              pt(cu + x * Math.cos(TURN) - y * Math.sin(TURN), cv2 + x * Math.sin(TURN) + y * Math.cos(TURN));
           const P = [R(-w2, -d2), R(w2, -d2), R(w2, d2), R(-w2, d2)];
           if (prevQ) {
-            flat("garden", prevQ, yb + 0.04);
+            flat('garden', prevQ, yb + 0.04);
             for (let j = 0; j < 4; j++)
               if (hash2(j * 3 + k, a0) > 0.4) {
                 const q = prevQ[j],
                   f = frame(q[0], q[1], 0);
-                box(
-                  "pot",
-                  f,
-                  -0.4,
-                  0.4,
-                  -0.4,
-                  0.4,
-                  yb,
-                  yb + 0.6,
-                  pick(["flowerR", "flowerP", "hedgeTop"], j + k),
-                );
+                box('pot', f, -0.4, 0.4, -0.4, 0.4, yb, yb + 0.6, pick(['flowerR', 'flowerP', 'hedgeTop'], j + k));
               }
           }
-          for (let j = 0; j < 4; j++)
-            wall(key, P[j], P[(j + 1) % 4], yb, yt, yb);
-          flat(last ? "garden" : "travRoof", P, yt);
+          for (let j = 0; j < 4; j++) wall(key, P[j], P[(j + 1) % 4], yb, yt, yb);
+          flat(last ? 'garden' : 'travRoof', P, yt);
           solid(P, yb, yt);
           if (last) roofKitPoly(P, yt, a0 + k);
           else
             for (let j = 0; j < 4; j++) {
               const a = P[j],
                 b2 = P[(j + 1) % 4];
-              wall("marble", a, b2, yt - 0.5, yt + 0.1, yt - 0.5);
+              wall('marble', a, b2, yt - 0.5, yt + 0.1, yt - 0.5);
             }
           prevQ = P;
           rem -= tf;
@@ -436,10 +268,7 @@
         wall(trim1 ? key : at.party, Bq, T1, yb, yt, yb);
         wall(trim0 ? key : at.party, T0, A, yb, yt, yb);
         // an open loggia of arches across one storey of a taller tier
-        const logF =
-          tf >= 3 && hash2(a0 * 2.3 + k, F0[0] * 0.7) < 0.55
-            ? 1 + ((hash2(k, a1) * (tf - 2)) | 0)
-            : -1;
+        const logF = tf >= 3 && hash2(a0 * 2.3 + k, F0[0] * 0.7) < 0.55 ? 1 + ((hash2(k, a1) * (tf - 2)) | 0) : -1;
         if (logF > 0 && a1 - a0 > 7) {
           const yL = yb + logF * FH,
             wL = a1 - a0,
@@ -465,61 +294,36 @@
             hp.lineTo(x0, 0.5);
             sh.holes.push(hp);
           }
-          extrudeV(sh, 0.45, (u, vv) => pt(a0 + u, vv), v - 0.5, yL, "marble");
-          wall(
-            "loggiaDark",
-            pt(a0 + 0.2, v - 0.03),
-            pt(a1 - 0.2, v - 0.03),
-            yL,
-            yL + FH,
-            yL,
-          );
+          extrudeV(sh, 0.45, (u, vv) => pt(a0 + u, vv), v - 0.5, yL, 'marble');
+          wall('loggiaDark', pt(a0 + 0.2, v - 0.03), pt(a1 - 0.2, v - 0.03), yL, yL + FH, yL);
         }
         if (a1 - a0 > 7) {
-          const glassy = key === "glassR" || key === "glassRB",
-            pk = glassy ? "bronzeP" : "marble",
+          const glassy = key === 'glassR' || key === 'glassRB',
+            pk = glassy ? 'bronzeP' : 'marble',
             np = Math.max(1, Math.round((a1 - a0) / 4.6)),
             pw = (a1 - a0) / np,
             hb = hash2(a0 * 3.7 + F0[0], k * 11 + F0[1]);
           for (let j = 0; j <= np; j++) {
             const u = a0 + j * pw;
-            box(
-              pk,
-              pt,
-              Math.max(a0, u - 0.3),
-              Math.min(a1, u + 0.3),
-              v - 0.3,
-              v,
-              yb,
-              yt - 0.5,
-              "travRoof",
-            );
+            box(pk, pt, Math.max(a0, u - 0.3), Math.min(a1, u + 0.3), v - 0.3, v, yb, yt - 0.5, 'travRoof');
           }
           if (!glassy && tf >= 2)
             for (let f = 1; f < tf; f++) {
-              if (((f + k) % 2 && hb < 0.6) || f === logF || f === logF + 1)
-                continue;
+              if (((f + k) % 2 && hb < 0.6) || f === logF || f === logF + 1) continue;
               const y = yb + f * FH - 0.05;
               for (let j = 0; j < np; j++) {
                 if (hash2(j * 5 + f, hb * 91) < 0.35) continue;
                 const ua = a0 + j * pw + 0.55,
                   ub = a0 + (j + 1) * pw - 0.55;
                 if (ub - ua < 1.6) continue;
-                box("marble", pt, ua, ub, v - 1.15, v, y - 0.22, y, "travRoof");
-                wall(
-                  "iron",
-                  pt(ua, v - 1.15),
-                  pt(ub, v - 1.15),
-                  y,
-                  y + 1.05,
-                  y,
-                );
-                wall("iron", pt(ua, v), pt(ua, v - 1.15), y, y + 1.05, y);
-                wall("iron", pt(ub, v - 1.15), pt(ub, v), y, y + 1.05, y);
+                box('marble', pt, ua, ub, v - 1.15, v, y - 0.22, y, 'travRoof');
+                wall('iron', pt(ua, v - 1.15), pt(ub, v - 1.15), y, y + 1.05, y);
+                wall('iron', pt(ua, v), pt(ua, v - 1.15), y, y + 1.05, y);
+                wall('iron', pt(ub, v - 1.15), pt(ub, v), y, y + 1.05, y);
                 const hf = hash2(j * 3 + f * 7, hb * 13 + k);
                 if (hf > 0.45) {
                   box(
-                    "pot",
+                    'pot',
                     pt,
                     ua + 0.15,
                     ua + 0.65,
@@ -527,74 +331,28 @@
                     v - 0.5,
                     y,
                     y + 0.42,
-                    hf > 0.75 ? "flowerR" : "flowerP",
+                    hf > 0.75 ? 'flowerR' : 'flowerP'
                   );
-                  if (hf > 0.7)
-                    box(
-                      "pot",
-                      pt,
-                      ub - 0.65,
-                      ub - 0.15,
-                      v - 1.0,
-                      v - 0.5,
-                      y,
-                      y + 0.42,
-                      "flowerW",
-                    );
+                  if (hf > 0.7) box('pot', pt, ub - 0.65, ub - 0.15, v - 1.0, v - 0.5, y, y + 0.42, 'flowerW');
                 }
-                if (hf < 0.2)
-                  wall(
-                    "vine",
-                    pt(ua, v - 1.2),
-                    pt(ub, v - 1.2),
-                    y + 1.05 - 3.3,
-                    y + 1.05,
-                    y + 1.05 - 3.3,
-                  );
+                if (hf < 0.2) wall('vine', pt(ua, v - 1.2), pt(ub, v - 1.2), y + 1.05 - 3.3, y + 1.05, y + 1.05 - 3.3);
               }
             }
           const C0 = pt(a0, v - 0.45),
             C1 = pt(a1, v - 0.45);
-          wall("marble", C0, C1, yt - 0.55, yt, 0);
-          flat("travRoof", [A, Bq, C1, C0], yt);
-          flat("travRoof", [A, Bq, C1, C0], yt - 0.55);
+          wall('marble', C0, C1, yt - 0.55, yt, 0);
+          flat('travRoof', [A, Bq, C1, C0], yt);
+          flat('travRoof', [A, Bq, C1, C0], yt - 0.55);
         }
         if (v > vp + 0.5) {
           const pa0 = u0 + (trim0 ? vp : 0),
             pa1 = u1 - (trim1 ? vp : 0);
-          flat(
-            "garden",
-            [
-              pt(pa0 + 0.2, vp + 0.2),
-              pt(pa1 - 0.2, vp + 0.2),
-              pt(a1, v),
-              pt(a0, v),
-            ],
-            yb + 0.05,
-          );
-          if (pa1 - pa0 > 3)
-            box(
-              "hedge",
-              pt,
-              pa0 + 0.5,
-              pa1 - 0.5,
-              vp + 0.3,
-              vp + 0.95,
-              yb,
-              yb + 0.9,
-              "hedge",
-            );
+          flat('garden', [pt(pa0 + 0.2, vp + 0.2), pt(pa1 - 0.2, vp + 0.2), pt(a1, v), pt(a0, v)], yb + 0.05);
+          if (pa1 - pa0 > 3) box('hedge', pt, pa0 + 0.5, pa1 - 0.5, vp + 0.3, vp + 0.95, yb, yb + 0.9, 'hedge');
           if (pa1 - pa0 > 3 && hash2(pa0 * 1.7 + k, vp * 3.1 + F0[1]) < 0.6)
-            wall(
-              "vine",
-              pt(pa0 + 0.4, vp - 0.05),
-              pt(pa1 - 0.4, vp - 0.05),
-              yb + 0.9 - 3.3,
-              yb + 0.9,
-              yb + 0.9 - 3.3,
-            );
+            wall('vine', pt(pa0 + 0.4, vp - 0.05), pt(pa1 - 0.4, vp - 0.05), yb + 0.9 - 3.3, yb + 0.9, yb + 0.9 - 3.3);
         }
-        flat(last ? "garden" : "travRoof", [A, Bq, T1, T0], yt);
+        flat(last ? 'garden' : 'travRoof', [A, Bq, T1, T0], yt);
         solid([A, Bq, T1, T0], yb, yt);
         if (last && a1 - a0 > 5 && D - v > 5) {
           const hk = hash2(a0 * 1.3 + F0[0], D * 2.1 + F0[1]),
@@ -603,16 +361,16 @@
             [a0 - c, a1 + c, v - c, v + 0.4],
             [a0 - c, a1 + c, D - 0.4, D + c],
             [a0 - c, a0 + 0.4, v, D],
-            [a1 - 0.4, a1 + c, v, D],
+            [a1 - 0.4, a1 + c, v, D]
           ])
-            box("marble", pt, p0, p1, q0, q1, yt - 0.02, yt + 0.6, "travRoof");
+            box('marble', pt, p0, p1, q0, q1, yt - 0.02, yt + 0.6, 'travRoof');
           for (const [P0, P1] of [
             [pt(a0 + 0.25, v + 0.25), pt(a1 - 0.25, v + 0.25)],
             [pt(a1 - 0.25, v + 0.25), pt(a1 - 0.25, D - 0.25)],
-            [pt(a0 + 0.25, D - 0.25), pt(a0 + 0.25, v + 0.25)],
+            [pt(a0 + 0.25, D - 0.25), pt(a0 + 0.25, v + 0.25)]
           ]) {
-            wall("marble", P0, P1, yt + 0.12, yt + 1.0, yt);
-            wall("marble", P1, P0, yt + 0.12, yt + 1.0, yt);
+            wall('marble', P0, P1, yt + 0.12, yt + 1.0, yt);
+            wall('marble', P1, P0, yt + 0.12, yt + 1.0, yt);
           }
           const W = a1 - a0,
             Dd = D - v;
@@ -621,28 +379,8 @@
             const w = Math.min(5.5, W * 0.4),
               d = Math.min(4.2, Dd * 0.45),
               pu = hk < 0.19 ? a1 - 1 - w : a0 + 1;
-            box(
-              pick(["ochreR", "terraR", "travR"], hk * 7),
-              pt,
-              pu,
-              pu + w,
-              D - 1 - d,
-              D - 1,
-              yt,
-              yt + 3.1,
-              "tile",
-            );
-            box(
-              "tile",
-              pt,
-              pu - 0.3,
-              pu + w + 0.3,
-              D - 1.3 - d,
-              D - 0.7,
-              yt + 3.1,
-              yt + 3.35,
-              "tile",
-            );
+            box(pick(['ochreR', 'terraR', 'travR'], hk * 7), pt, pu, pu + w, D - 1 - d, D - 1, yt, yt + 3.1, 'tile');
+            box('tile', pt, pu - 0.3, pu + w + 0.3, D - 1.3 - d, D - 0.7, yt + 3.1, yt + 3.35, 'tile');
             door(
               pt(pu + w * 0.3, D - 1 - d - 0.02),
               pt(pu + w * 0.7, D - 1 - d - 0.02),
@@ -650,8 +388,8 @@
               yt,
               1.2,
               2.2,
-              "arcDoor",
-              0,
+              'arcDoor',
+              0
             );
           } else if (hk < 0.75) {
             // a pergola with vines over a seat
@@ -663,55 +401,18 @@
               [pu, pv],
               [pu + w, pv],
               [pu, pv + d],
-              [pu + w, pv + d],
+              [pu + w, pv + d]
             ])
-              box(
-                "bronzeP",
-                pt,
-                u - 0.1,
-                u + 0.1,
-                vv - 0.1,
-                vv + 0.1,
-                yt,
-                yt + 2.6,
-                "bronzeR",
-              );
+              box('bronzeP', pt, u - 0.1, u + 0.1, vv - 0.1, vv + 0.1, yt, yt + 2.6, 'bronzeR');
             for (let u = pu; u <= pu + w + 0.01; u += 1.2)
-              box(
-                "bronzeP",
-                pt,
-                u - 0.05,
-                u + 0.05,
-                pv - 0.2,
-                pv + d + 0.2,
-                yt + 2.6,
-                yt + 2.72,
-                "hedgeTop",
-              );
-            wall(
-              "vine",
-              pt(pu, pv + d),
-              pt(pu + w, pv + d),
-              yt + 0.2,
-              yt + 2.6,
-              yt + 0.2,
-            );
-            box(
-              "marble",
-              pt,
-              pu + 0.6,
-              pu + w - 0.6,
-              pv + d - 0.6,
-              pv + d - 0.1,
-              yt,
-              yt + 0.45,
-              "travRoof",
-            );
+              box('bronzeP', pt, u - 0.05, u + 0.05, pv - 0.2, pv + d + 0.2, yt + 2.6, yt + 2.72, 'hedgeTop');
+            wall('vine', pt(pu, pv + d), pt(pu + w, pv + d), yt + 0.2, yt + 2.6, yt + 0.2);
+            box('marble', pt, pu + 0.6, pu + w - 0.6, pv + d - 0.6, pv + d - 0.1, yt, yt + 0.45, 'travRoof');
           } else {
             // planters and a pair of small trees
             for (let u = a0 + 1.5; u < a1 - 1; u += 2.2)
               box(
-                "pot",
+                'pot',
                 pt,
                 u - 0.35,
                 u + 0.35,
@@ -719,22 +420,18 @@
                 v + 1.2,
                 yt,
                 yt + 0.5,
-                pick(["flowerR", "flowerP", "flowerW"], u * 0.37 + hk),
+                pick(['flowerR', 'flowerP', 'flowerW'], u * 0.37 + hk)
               );
             for (const u of [a0 + 2, a1 - 2]) {
               const f = (uu, vv) => pt(u + uu, (v + D) / 2 + vv);
               loft(
-                [
-                  ring(f, 0, 0, 0.6, 8, yt),
-                  ring(f, 0, 0, 0.9, 8, yt + 1.5),
-                  ring(f, 0, 0, 0.05, 8, yt + 5),
-                ],
-                "hedge",
-                "hedgeTop",
+                [ring(f, 0, 0, 0.6, 8, yt), ring(f, 0, 0, 0.9, 8, yt + 1.5), ring(f, 0, 0, 0.05, 8, yt + 5)],
+                'hedge',
+                'hedgeTop',
                 yt,
-                false,
+                false
               );
-              box("pot", f, -0.6, 0.6, -0.6, 0.6, yt, yt + 0.6, "hedgeTop");
+              box('pot', f, -0.6, 0.6, -0.6, 0.6, yt, yt + 0.6, 'hedgeTop');
             }
           }
         }
@@ -747,21 +444,11 @@
           a0 = u0 + 1.5 + (trim0 ? v : 0),
           a1 = u1 - 1.5 - (trim1 ? v : 0);
         if (a1 - a0 > 4 && D - v > 5)
-          box(
-            "glassR",
-            pt,
-            a0,
-            a0 + Math.min(6, a1 - a0 - 1),
-            v,
-            Math.min(D - 1, v + 5),
-            top,
-            top + 3,
-            "tile",
-          );
+          box('glassR', pt, a0, a0 + Math.min(6, a1 - a0 - 1), v, Math.min(D - 1, v + 5), top, top + 3, 'tile');
       }
     } else if (rem > 0) {
       // stacked and twin insulae: straight up, balconies, AC boxes, shacks and masts on the roof
-      const v0 = o.rome === "twin" ? 0.6 : 0,
+      const v0 = o.rome === 'twin' ? 0.6 : 0,
         yt = yb + rem * FH;
       top = yt;
       const A = pt(u0 + (trim0 ? v0 : 0), v0),
@@ -770,7 +457,7 @@
       wall(at.tier, K1, K0, yb, yt, yb);
       wall(trim1 || open1 ? at.tier : at.party, Bq, K1, yb, yt, yb);
       wall(trim0 || open0 ? at.tier : at.party, K0, A, yb, yt, yb);
-      flat("grey", [A, Bq, K1, K0], yt);
+      flat('grey', [A, Bq, K1, K0], yt);
       solid([A, Bq, K1, K0], yb, yt);
       for (let f = 1; f < rem; f += 2) {
         const y = yb + f * FH,
@@ -779,20 +466,9 @@
         const ua = u0 + 0.8 + hb * len * 0.3,
           ub = Math.min(u1 - 0.8, ua + 2.5 + hb * 4);
         if (ub - ua < 1.5) continue;
-        box("concR", pt, ua, ub, v0 - 1.1, v0, y - 0.25, y, "grey");
-        wall("iron", pt(ua, v0 - 1.1), pt(ub, v0 - 1.1), y, y + 1, y);
-        if (hb > 0.8 && ub + 1.2 < u1)
-          box(
-            "metal",
-            pt,
-            ub + 0.3,
-            ub + 1.1,
-            v0 - 0.6,
-            v0,
-            y + 0.6,
-            y + 1.3,
-            "grey",
-          );
+        box('concR', pt, ua, ub, v0 - 1.1, v0, y - 0.25, y, 'grey');
+        wall('iron', pt(ua, v0 - 1.1), pt(ub, v0 - 1.1), y, y + 1, y);
+        if (hb > 0.8 && ub + 1.2 < u1) box('metal', pt, ub + 0.3, ub + 1.1, v0 - 0.6, v0, y + 0.6, y + 1.3, 'grey');
       }
       const nr = 1 + ((hz * 3) | 0);
       for (let r = 0; r < nr; r++) {
@@ -803,7 +479,7 @@
           va = v0 + 0.6 + (D - v0 - d - 1.2) * hash2(hr, r * 3.3);
         if (ua < u0 || va < v0 || len - w < 1.2) continue;
         box(
-          pick(["brickR", "concR2", "glassR", "terraR"], hr),
+          pick(['brickR', 'concR2', 'glassR', 'terraR'], hr),
           pt,
           ua,
           ua + w,
@@ -811,25 +487,15 @@
           va + d,
           yt,
           yt + 2.6 + hr * 2.5,
-          pick(["tile", "grey", "garden"], hash2(hr, 5)),
+          pick(['tile', 'grey', 'garden'], hash2(hr, 5))
         );
       }
       if (hz > 0.4) {
         const um = (u0 + u1) / 2,
           vm = (v0 + D) / 2;
-        box(
-          "metal",
-          pt,
-          um - 0.12,
-          um + 0.12,
-          vm - 0.12,
-          vm + 0.12,
-          yt,
-          yt + 6 + hz * 8,
-          "dark",
-        );
+        box('metal', pt, um - 0.12, um + 0.12, vm - 0.12, vm + 0.12, yt, yt + 6 + hz * 8, 'dark');
       }
-      if (o.rome === "twin") {
+      if (o.rome === 'twin') {
         const t1 = pt(1, 0);
         W3.rbr.push({
           c: pt((u0 + u1) / 2, v0),
@@ -838,73 +504,31 @@
           y0: yBase + FH,
           y1: yt - 3,
           yF: yG + 2,
-          used: 0,
+          used: 0
         });
       }
     }
     // a blade sign standing out from the front, the trade's name in neon letters
-    const signP = dist === "s" ? 0.85 : dist === "m" ? 0.45 : 0.3;
-    if (
-      !o.inner &&
-      len > 5 &&
-      top - yG > 6 &&
-      hash2(u1 * 1.7 + F0[1], F0[0] * 0.3) < signP
-    ) {
+    const signP = dist === 's' ? 0.85 : dist === 'm' ? 0.45 : 0.3;
+    if (!o.inner && len > 5 && top - yG > 6 && hash2(u1 * 1.7 + F0[1], F0[0] * 0.3) < signP) {
       const ti = pool[(hash2(F0[0] * 9.1, u0 * 3.3) * pool.length) | 0],
         us = u0 + 0.7,
         ys0 = yG + 1.4,
         ys1 = ys0 + Math.min(5.2, top - yG - 2),
-        sv0 = o.rome === "step" ? -2.7 : -0.45,
+        sv0 = o.rome === 'step' ? -2.7 : -0.45,
         sv1 = sv0 - 1.3;
       const A = pt(us, sv0),
         B = pt(us, sv1),
         A2 = pt(us + 0.14, sv0),
         B2 = pt(us + 0.14, sv1);
-      quad(
-        "W:sg" + ti,
-        P3(A, ys0),
-        P3(B, ys0),
-        P3(B, ys1),
-        P3(A, ys1),
-        [1, 0],
-        [0, 0],
-        [0, 1],
-        [1, 1],
-      );
-      quad(
-        "W:sg" + ti,
-        P3(B2, ys0),
-        P3(A2, ys0),
-        P3(A2, ys1),
-        P3(B2, ys1),
-        [1, 0],
-        [0, 0],
-        [0, 1],
-        [1, 1],
-      );
-      wall("metal", B, B2, ys0, ys1, ys0);
-      flat("grey", [A, B, B2, A2], ys1);
-      flat("grey", [A, B, B2, A2], ys0);
-      box(
-        "metal",
-        pt,
-        us - 0.06,
-        us + 0.2,
-        sv0 + 0.2,
-        sv0 - 0.02 + (sv0 < -1 ? 2.4 : 0.4),
-        ys1 - 0.4,
-        ys1 - 0.2,
-        null,
-      );
+      quad('W:sg' + ti, P3(A, ys0), P3(B, ys0), P3(B, ys1), P3(A, ys1), [1, 0], [0, 0], [0, 1], [1, 1]);
+      quad('W:sg' + ti, P3(B2, ys0), P3(A2, ys0), P3(A2, ys1), P3(B2, ys1), [1, 0], [0, 0], [0, 1], [1, 1]);
+      wall('metal', B, B2, ys0, ys1, ys0);
+      flat('grey', [A, B, B2, A2], ys1);
+      flat('grey', [A, B, B2, A2], ys0);
+      box('metal', pt, us - 0.06, us + 0.2, sv0 + 0.2, sv0 - 0.02 + (sv0 < -1 ? 2.4 : 0.4), ys1 - 0.4, ys1 - 0.2, null);
     }
-    if (at.band)
-      neonQuad(
-        at.band,
-        pt(u0 + 0.4, -0.37),
-        pt(u1 - 0.4, -0.37),
-        yG - 0.62,
-        yG - 0.42,
-      );
+    if (at.band) neonQuad(at.band, pt(u0 + 0.4, -0.37), pt(u1 - 0.4, -0.37), yG - 0.62, yG - 0.42);
     {
       const t1 = pt(1, 0);
       W3.ranch.push({
@@ -915,7 +539,7 @@
         yF,
         yG,
         top,
-        kind: o.rome,
+        kind: o.rome
       });
     }
   };

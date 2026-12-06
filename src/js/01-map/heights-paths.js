@@ -11,9 +11,7 @@ function hAt(x, y) {
     b = hm[k + 1],
     c = hm[k + HV],
     d = hm[k + HV + 1];
-  return u + v <= 1
-    ? a + u * (b - a) + v * (c - a)
-    : d + (1 - u) * (c - d) + (1 - v) * (b - d);
+  return u + v <= 1 ? a + u * (b - a) + v * (c - a) : d + (1 - u) * (c - d) + (1 - v) * (b - d);
 }
 
 /* ================= path sampling ================= */
@@ -46,12 +44,7 @@ function buildSamples(pts, closed, step) {
     const l = P[P.length - 1];
     if (!l || Math.hypot(q.x - l.x, q.y - l.y) > 0.05) P.push(q);
   }
-  if (
-    closed &&
-    P.length > 2 &&
-    Math.hypot(P[0].x - P[P.length - 1].x, P[0].y - P[P.length - 1].y) <= 0.05
-  )
-    P.pop();
+  if (closed && P.length > 2 && Math.hypot(P[0].x - P[P.length - 1].x, P[0].y - P[P.length - 1].y) <= 0.05) P.pop();
   const n = P.length;
   if (n < 2)
     return {
@@ -63,7 +56,7 @@ function buildSamples(pts, closed, step) {
       nx: [],
       ny: [],
       ms: [],
-      closed: false,
+      closed: false
     };
   closed = closed && n > 2;
   const xs = [],
@@ -71,7 +64,7 @@ function buildSamples(pts, closed, step) {
     sg = [],
     segs = closed ? n : n - 1,
     tmp = { x: 0, y: 0 };
-  const get = (i) => (closed ? P[((i % n) + n) % n] : P[i]);
+  const get = i => (closed ? P[((i % n) + n) % n] : P[i]);
   for (let i = 0; i < segs; i++) {
     const p1 = get(i),
       p2 = get(i + 1);
@@ -102,8 +95,7 @@ function buildSamples(pts, closed, step) {
     nx = new Float32Array(N),
     ny = new Float32Array(N),
     ms = new Float32Array(N);
-  for (let i = 1; i < N; i++)
-    ss[i] = ss[i - 1] + Math.hypot(xs[i] - xs[i - 1], ys[i] - ys[i - 1]);
+  for (let i = 1; i < N; i++) ss[i] = ss[i - 1] + Math.hypot(xs[i] - xs[i - 1], ys[i] - ys[i - 1]);
   for (let i = 0; i < N; i++) {
     let ia = i - 1,
       ib = i + 1;
@@ -161,16 +153,16 @@ function buildSamples(pts, closed, step) {
     ny,
     ms,
     seg: sg,
-    closed,
+    closed
   };
 }
 function samplePath(p) {
   if (!p._s)
-    Object.defineProperty(p, "_s", {
+    Object.defineProperty(p, '_s', {
       value: buildSamples(p.pts, p.closed, 2),
       writable: true,
       enumerable: false,
-      configurable: true,
+      configurable: true
     });
   return p._s;
 }
@@ -208,7 +200,7 @@ function stationSpan(st) {
   let best = null,
     bd = 16;
   for (const p of S.paths) {
-    if (p.kind !== "rail") continue;
+    if (p.kind !== 'rail') continue;
     const sm = samplePath(p);
     for (let i = 0; i < sm.n; i++) {
       const d = Math.hypot(sm.x[i] - st.x, sm.y[i] - st.y);
@@ -228,7 +220,7 @@ function stationSpan(st) {
     sa: Math.max(0, s0 - STATION.len / 2),
     sb: Math.min(sm.len, s0 + STATION.len / 2),
     cx: sm.x[best.i],
-    cy: sm.y[best.i],
+    cy: sm.y[best.i]
   };
 }
 
@@ -238,26 +230,26 @@ const M = {
   roadA: new Uint8Array(ZN * ZN), // coverage by full road corridors
   carA: new Uint8Array(ZN * ZN), // coverage by carriageways only
   base: new Float32Array(ZN * ZN), // 1 = free buildable land, 0 = road or water
-  open: new Uint8Array(ZN * ZN),
+  open: new Uint8Array(ZN * ZN)
 };
 let maskCanvas = null,
   maskCtx = null;
 function rasterPaths(widthFn, target, withStations) {
   if (!maskCanvas) {
-    maskCanvas = document.createElement("canvas");
+    maskCanvas = document.createElement('canvas');
     maskCanvas.width = maskCanvas.height = ZN;
-    maskCtx = maskCanvas.getContext("2d", { willReadFrequently: true });
+    maskCtx = maskCanvas.getContext('2d', { willReadFrequently: true });
   }
   const c = maskCtx;
   c.clearRect(0, 0, ZN, ZN);
-  c.strokeStyle = "#000";
-  c.fillStyle = "#000";
-  c.lineJoin = "round";
+  c.strokeStyle = '#000';
+  c.fillStyle = '#000';
+  c.lineJoin = 'round';
   for (const p of S.paths) {
     const s = samplePath(p);
     if (s.n < 2) continue;
     c.lineWidth = widthFn(p) / ZC;
-    c.lineCap = p.kind === "rail" ? "butt" : "round";
+    c.lineCap = p.kind === 'rail' ? 'butt' : 'round';
     c.beginPath();
     c.moveTo(s.x[0] / ZC, s.y[0] / ZC);
     for (let i = 1; i < s.n; i++) c.lineTo(s.x[i] / ZC, s.y[i] / ZC);
@@ -268,7 +260,7 @@ function rasterPaths(widthFn, target, withStations) {
       const sp = stationSpan(st);
       if (!sp) continue;
       c.lineWidth = (STATION.half * 2 + (isRome() ? 11 : 3)) / ZC;
-      c.lineCap = "butt";
+      c.lineCap = 'butt';
       c.beginPath();
       let on = false;
       const ext = isRome() ? 62 : 0;
@@ -286,7 +278,7 @@ function rasterPaths(widthFn, target, withStations) {
     for (const m of S.marks) {
       const sh = markShape(m);
       c.beginPath();
-      sh.forEach((q, i) => c[i ? "lineTo" : "moveTo"](q[0] / ZC, q[1] / ZC));
+      sh.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](q[0] / ZC, q[1] / ZC));
       c.closePath();
       c.fill();
     }
@@ -303,7 +295,7 @@ function ensureMasks() {
   }
   if (dirty.roads) {
     rasterPaths(totalWidth, M.roadA, true);
-    rasterPaths((p) => KINDS[p.kind].road, M.carA);
+    rasterPaths(p => KINDS[p.kind].road, M.carA);
   }
   for (let k = 0; k < ZN * ZN; k++) {
     const land = clamp(0.5 + (M.h[k] - SHORE) * 0.7, 0, 1);

@@ -1,0 +1,62 @@
+# How Neo Rome is put together
+
+A first map of the code. Each section names the files to open for a kind of change.
+
+## The big picture
+
+- **The map (2D):** the city is stored as paths (roads, rail, aqueducts...), a zone grid (what to build, how tall),
+  a terrain height grid, and hand-placed landmarks ("marks"). Everything lives in the global `S`.
+- **The world (3D):** entering Walk calls `buildWorld()` (`08-world/build-world.js`), which builds the whole city
+  from `S` into one `THREE.Group`. It is deterministic: the same city always gives the same geometry.
+- **Speed:** most geometry is merged per material into a few hundred big meshes, and repeated objects (trees, lamps,
+  columns, movers) are instanced. Collision is a separate list of extruded polygons, `W3.solids`.
+
+## File map (`src/js/`)
+
+| Folder | What is in it |
+|---|---|
+| `00-core` | constants (`WORLD`, grid sizes), road kinds `KINDS`, landmark tables `MARKS_R`, zone tables `ZONES_R`; the state `S` |
+| `01-map` | heights `hAt`, path sampling (`samplePath`, `pathAt`), polygon tools (inset, simplify, pole), `extractBlocks()`: the street grid cut into city blocks |
+| `02-cities` | saving and loading the city format; the built-in cities: example, hill, Rome, `showcaseCity()` with its saved viewpoints |
+| `03-editor` | undo/redo, map drawing, map mouse and keyboard tools |
+| `04-world` | canvas textures (`canvasTex`, `wallTex`), every material (`makeMaterials`), scene setup `initWorld`, sky, sun, haze |
+| `05-gfx` | the High graphics pipeline: depth AO, bloom, light shafts, colour grade (`gfxBuild`, `renderView`) |
+| `06-build` | terrain mesh, roads and bridges (`pathProfile`: a road's height along its length), stations, lot helpers |
+| `07-buildings` | `buildBuildings(city, blocks)`, in pieces (below) |
+| `08-world` | Rome street furniture, trees, lamps, trains, movers (trams, flying craft, airships), `buildWorld`, walking and collision |
+| `09-app` | autosave (localStorage and IndexedDB), menus, views, dialogs |
+
+### `07-buildings`: one function in pieces
+
+| File | Contents |
+|---|---|
+| `00-kit` | geometry kit: `quad`, `wall`, `flat`, `solid`, `box`, `door`, `frame`, roofs, `frescoWall` |
+| `10-lots` | `frontLots` (a block cut into lots along its streets), `infill` (deep blocks) |
+| `20-towers` | modern towers: `loft`, `strandTower`, `tower` |
+| `30-rome-lot` | `romeLot`: one Roman lot, arcaded ground floor, then the later ages stacked on top |
+| `40-classical-parts` | `column`, `pediment`, `tholos`, `eagle`, `statue`, `brazier`, `eraTower` |
+| `50-skyline` | `shaft`, `skyTower` (the imperial skyline towers), `templeTower` |
+| `60-landmarks` | `romeMark1`: every landmark type (temples, baths, amphitheatre, palace, ...) |
+| `70-infra-bridges` | pipes and conduits, `clash` tests, skybridges between towers |
+| `80-blocks` | `romeBlock`, and the main loop over all blocks that decides what each block becomes |
+| `90-...` to `99-...` | towers over stations, excavated streets, level roads with retaining walls, processional ways and aqueduct water, street life (fountains, stalls, plaques, holograms), deck shops, station stoas, hand-placed landmarks |
+
+## Conventions that matter
+
+- **Coordinates:** map `(x, y)` in metres is world `(x, z)`; height is `y`. `WORLD = 1600`.
+- **Merged geometry:** `quad('W:key', ...)` adds to the wall bucket for material `m.wall[key]`; `'R:key'` adds to
+  the roof bucket `m.roof[key]`. Wall UVs are in metres, so textures tile with `canvasTex(..., 1/20, 1/20)` (20 m a tile).
+- **Frames:** `frame(cx, cy, angle)` returns `pt(u, v)`: u along the street, v into the block. Most building code is
+  written in (u, v).
+- **Collision:** call `solid(polygon, y0, y1)` for anything you can't walk through.
+- **Night light:** a material with `userData.lit = k` gets emissive intensity k at night. Neon-only materials
+  (`MeshBasicMaterial`) are always bright.
+- **No randomness:** variety comes from `hash2(a, b)` of positions, so every build is identical. Keep it that way:
+  the build check relies on it.
+- **Single file at the end:** no imports between files. Everything is joined into one script in the order in
+  `src/js/ORDER`, so a file can use anything defined in an earlier one (and functions defined anywhere).
+
+## Testing hooks
+
+- `W3.testRegion = { x, z, r }` set before a build keeps only the blocks within r metres (used by `spot.py`).
+- The test tools stop the animation loop and draw frames themselves (`draw_now` in `tools/test/common.py`).

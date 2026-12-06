@@ -1,0 +1,28 @@
+# name | city | x z y yaw pitch time      (positions as the game's "Copy position" gives them; 'saved N' uses the city's saved view N)
+raised-road-shops   | show | 906.9 847.9 11.8 -2.63 -0.04 10
+river-crossing      | show | 896.7 523.0 7.3 -1.42 -0.07 10
+decapitated-tops    | show | 914.0 667.7 36.6 -0.35 -0.44 10
+bland-building      | show | 898.4 695.0 87.9 1.57 0.74 10
+ancient-layer       | show | 870.5 484.2 6.4 -1.98 0.53 10
+triumphal-arch      | show | 1024.2 800.1 6.2 -0.00 0.54 10
+level-hill-street   | show | 569.0 621.9 22.2 -1.53 -0.27 10
+turned-tiers        | show | 912.1 907.8 19.2 -0.77 0.32 10
+turned-tiers-area   | show | 339.2 662.2 26.0 1.74 -0.21 10
+skybridges          | show | 1032.2 1142.6 5.8 -1.67 0.79 10
+fresco-tall-wall    | show | 1036.7 1052.1 18.8 -1.35 1.06 10
+overlap-1079        | show | 1079.8 1020.4 30.9 -2.17 0.45 24
+long-flat-roof      | show | 911.9 673.0 38.4 -0.40 -0.48 24
+winky-bridge        | show | 854.9 795.5 12.5 3.07 -0.13 10
+empty-blocks        | show | 566.2 948.3 159.2 -0.75 -1.25 10
+neon-frescoes       | show | 946.6 335.0 6.0 -0.85 0.48 24
+arcade-facade       | show | 927.9 1364.2 5.1 -1.51 0.51 18.5
+black-patches       | show | 963.7 1412.2 133.1 -2.64 -0.14 16.25
+tram-guide-line     | show | 445 199 9 0 -0.35 22
+show-saved-0        | show | saved 0
+show-saved-1        | show | saved 1
+show-saved-2        | show | saved 2
+show-saved-3        | show | saved 3
+show-saved-4        | show | saved 4
+show-saved-5        | show | saved 5
+show-saved-6        | show | saved 6
+show-saved-7        | show | saved 7

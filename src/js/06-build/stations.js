@@ -13,7 +13,7 @@ function buildStations(city, profiles) {
   for (const st of S.stations) {
     const sp = stationSpan(st);
     if (!sp) continue;
-    const o = profiles.find((q) => q.p === sp.p);
+    const o = profiles.find(q => q.p === sp.p);
     if (!o) continue;
     const pr = o.pr,
       sm = pr.sm;
@@ -33,56 +33,27 @@ function buildStations(city, profiles) {
       o5[3] = u;
       o5[4] = v;
     };
-    const py = (i) => pr.d[i] + STATION.plat,
+    const py = i => pr.d[i] + STATION.plat,
       len = sm.s[ib] - sm.s[ia] || 1,
-      U = (i) => (sm.s[i] - sm.s[ia]) / len,
+      U = i => (sm.s[i] - sm.s[ia]) / len,
       raised = pr.e[(ia + ib) >> 1] > 2.5;
     for (const sg of [-1, 1]) {
-      plat.grid(m, 2, (r, c, o5) =>
-        P(
-          ia + r,
-          sg * (c ? HALF : 1.75),
-          py(ia + r),
-          o5,
-          c * 4.4,
-          sm.s[ia + r] / 2,
-        ),
-      );
+      plat.grid(m, 2, (r, c, o5) => P(ia + r, sg * (c ? HALF : 1.75), py(ia + r), o5, c * 4.4, sm.s[ia + r] / 2));
+      conc.grid(m, 2, (r, c, o5) => P(ia + r, sg * 1.75, c ? pr.d[ia + r] + 0.1 : py(ia + r), o5, 0, 0));
       conc.grid(m, 2, (r, c, o5) =>
-        P(ia + r, sg * 1.75, c ? pr.d[ia + r] + 0.1 : py(ia + r), o5, 0, 0),
-      );
-      conc.grid(m, 2, (r, c, o5) =>
-        P(
-          ia + r,
-          sg * HALF,
-          c ? (raised ? pr.d[ia + r] - 1.3 : pr.t[ia + r] - 0.6) : py(ia + r),
-          o5,
-          0,
-          0,
-        ),
+        P(ia + r, sg * HALF, c ? (raised ? pr.d[ia + r] - 1.3 : pr.t[ia + r] - 0.6) : py(ia + r), o5, 0, 0)
       );
     }
-    if (raised)
-      conc.grid(m, 2, (r, c, o5) =>
-        P(ia + r, c ? HALF : -HALF, pr.d[ia + r] - 1.3, o5, 0, 0),
-      );
+    if (raised) conc.grid(m, 2, (r, c, o5) => P(ia + r, c ? HALF : -HALF, pr.d[ia + r] - 1.3, o5, 0, 0));
     // shell: an arched roof that swells toward the middle of the station
     const ring = (i, k, grow, o5) => {
       const f = 0.5 + 0.5 * Math.pow(Math.sin(Math.PI * U(i)), 0.7),
         th = (Math.PI * k) / (NC - 1),
         R = HALF * (0.7 + 0.3 * f) + grow,
         rise = 4.6 + 7 * f + grow;
-      P(
-        i,
-        R * Math.cos(th),
-        py(i) + rise * Math.sin(th),
-        o5,
-        k / (NC - 1),
-        U(i),
-      );
+      P(i, R * Math.cos(th), py(i) + rise * Math.sin(th), o5, k / (NC - 1), U(i));
     };
-    if (!st.cover && !isRome())
-      shell.grid(m, NC, (r, c, o5) => ring(ia + r, c, 0, o5));
+    if (!st.cover && !isRome()) shell.grid(m, NC, (r, c, o5) => ring(ia + r, c, 0, o5));
     let next = sm.s[ia];
     for (let i = ia; i <= ib; i++) {
       if (st.cover || isRome()) break;
@@ -122,7 +93,7 @@ function buildStations(city, profiles) {
             const geo = new THREE.ExtrudeGeometry(sh, {
                 depth: 0.9,
                 bevelEnabled: false,
-                curveSegments: 10,
+                curveSegments: 10
               }),
               pa = geo.attributes.position.array,
               na = geo.attributes.normal.array;
@@ -130,16 +101,8 @@ function buildStations(city, profiles) {
               ez = (Bp[2] - A[2]) / w;
             for (let k = 0; k < pa.length; k += 3) {
               const lz = pa[k + 2] - 0.45;
-              arc.pos.push(
-                A[0] + ex * pa[k] - ez * lz,
-                g + pa[k + 1],
-                A[2] + ez * pa[k] + ex * lz,
-              );
-              arc.nor.push(
-                ex * na[k] - ez * na[k + 2],
-                na[k + 1],
-                ez * na[k] + ex * na[k + 2],
-              );
+              arc.pos.push(A[0] + ex * pa[k] - ez * lz, g + pa[k + 1], A[2] + ez * pa[k] + ex * lz);
+              arc.nor.push(ex * na[k] - ez * na[k + 2], na[k + 1], ez * na[k] + ex * na[k + 2]);
             }
             geo.dispose();
           }
@@ -166,8 +129,8 @@ function buildStations(city, profiles) {
   add(shell, M3.shell, false, 3);
   if (arc.pos.length) {
     const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(arc.pos, 3));
-    g.setAttribute("normal", new THREE.Float32BufferAttribute(arc.nor, 3));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(arc.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(arc.nor, 3));
     const me = new THREE.Mesh(g, M3.arcade);
     me.castShadow = me.receiveShadow = true;
     city.add(me);

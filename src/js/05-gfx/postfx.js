@@ -14,11 +14,9 @@ function gfxScenePass(scene, camera, o) {
         format: THREE.RGBAFormat,
         type: o.type,
         depthBuffer: true,
-        stencilBuffer: false,
+        stencilBuffer: false
       };
-      this.rt = o.samples
-        ? new THREE.WebGLMultisampleRenderTarget(1, 1, p)
-        : new THREE.WebGLRenderTarget(1, 1, p);
+      this.rt = o.samples ? new THREE.WebGLMultisampleRenderTarget(1, 1, p) : new THREE.WebGLRenderTarget(1, 1, p);
       if (o.samples) this.rt.samples = o.samples;
       if (this.ao) {
         const d = (this.rt.depthTexture = new THREE.DepthTexture(1, 1));
@@ -30,7 +28,7 @@ function gfxScenePass(scene, camera, o) {
         magFilter: THREE.LinearFilter,
         format: THREE.RGBAFormat,
         depthBuffer: false,
-        stencilBuffer: false,
+        stencilBuffer: false
       };
       this.aoA = new THREE.WebGLRenderTarget(1, 1, q);
       this.aoB = new THREE.WebGLRenderTarget(1, 1, q);
@@ -38,7 +36,7 @@ function gfxScenePass(scene, camera, o) {
         tDepth: { value: this.ao ? this.rt.depthTexture : null },
         cNear: { value: 0.3 },
         cFar: { value: 14000 },
-        pTan: { value: new THREE.Vector2(1, 1) },
+        pTan: { value: new THREE.Vector2(1, 1) }
       });
       this.aoMat = new THREE.ShaderMaterial({
         uniforms: Object.assign(dep(), {
@@ -50,7 +48,7 @@ function gfxScenePass(scene, camera, o) {
           pxPerM: { value: 500 },
           fadeFar: { value: 500 },
           fogNear: { value: 1e5 },
-          fogFar: { value: 2e5 },
+          fogFar: { value: 2e5 }
         }),
         vertexShader: GFX_VS,
         depthTest: false,
@@ -87,12 +85,12 @@ function gfxScenePass(scene, camera, o) {
           if (isnan(ao) || isinf(ao)) ao = 1.0;      // a degenerate normal must not blacken the pixel and its blurred neighbours
           #endif
           gl_FragColor = vec4(vec3(mix(1.0, ao, fade)), 1.0);
-        }`,
+        }`
       });
       this.blurMat = new THREE.ShaderMaterial({
         uniforms: Object.assign(dep(), {
           tAO: { value: null },
-          dir: { value: new THREE.Vector2() },
+          dir: { value: new THREE.Vector2() }
         }),
         vertexShader: GFX_VS,
         depthTest: false,
@@ -108,7 +106,7 @@ function gfxScenePass(scene, camera, o) {
             s += texture2D(tAO, uv).r * k; w += k;
           }
           gl_FragColor = vec4(vec3(w > 0.0 ? s / w : 1.0), 1.0);
-        }`,
+        }`
       });
       // light shafts: from each pixel, march towards the sun on screen and count how much open sky lies along the way;
       // worked out at half size into the spare AO target, and weighted by how much air lies in front of the pixel
@@ -118,7 +116,7 @@ function gfxScenePass(scene, camera, o) {
           aspect: { value: 1 },
           reach: { value: 0.85 },
           spread: { value: 0.3 },
-          airLen: { value: 250 },
+          airLen: { value: 250 }
         }),
         vertexShader: GFX_VS,
         depthTest: false,
@@ -139,7 +137,7 @@ function gfxScenePass(scene, camera, o) {
           }
           float z = texture2D(tDepth, vUv).x >= 0.99999 ? 1e4 : -vz(vUv);
           gl_FragColor = vec4(vec3(acc / float(NS) * (1.0 - exp(-z / airLen))), 1.0);
-        }`,
+        }`
       });
       this.compMat = new THREE.ShaderMaterial({
         uniforms: {
@@ -163,7 +161,7 @@ function gfxScenePass(scene, camera, o) {
           fogVol: { value: W3.fogVol },
           fogTint: { value: W3.fogTint },
           fogSunCol: { value: W3.fogSunCol },
-          fogSunDir: { value: W3.fogSunDir },
+          fogSunDir: { value: W3.fogSunDir }
         },
         vertexShader: GFX_VS,
         depthTest: false,
@@ -194,7 +192,7 @@ function gfxScenePass(scene, camera, o) {
           if (any(isnan(c.rgb)) || any(isinf(c.rgb))) c.rgb = c0;
           #endif
           gl_FragColor = vec4(clamp(c.rgb, 0.0, 64.0), 1.0);
-        }`,
+        }`
       });
       this.fsq = new THREE.FullScreenQuad(null);
     }
@@ -219,10 +217,7 @@ function gfxScenePass(scene, camera, o) {
           const u = m.uniforms;
           u.cNear.value = cam.near;
           u.cFar.value = cam.far;
-          u.pTan.value.set(
-            1 / cam.projectionMatrix.elements[0],
-            1 / cam.projectionMatrix.elements[5],
-          );
+          u.pTan.value.set(1 / cam.projectionMatrix.elements[0], 1 / cam.projectionMatrix.elements[5]);
         }
         const u = this.aoMat.uniforms,
           fog = this.sceneRef.fog;
@@ -266,10 +261,7 @@ function gfxScenePass(scene, camera, o) {
         const m = this.shaftMat.uniforms;
         m.cNear.value = cam.near;
         m.cFar.value = cam.far;
-        m.pTan.value.set(
-          1 / cam.projectionMatrix.elements[0],
-          1 / cam.projectionMatrix.elements[5],
-        );
+        m.pTan.value.set(1 / cam.projectionMatrix.elements[0], 1 / cam.projectionMatrix.elements[5]);
         m.sunUV.value.copy(sh.uv);
         m.aspect.value = this.w / Math.max(1, this.h);
         m.reach.value = c.shaftReach;
@@ -292,8 +284,7 @@ function gfxScenePass(scene, camera, o) {
     dispose() {
       for (const t of [this.rt, this.aoA, this.aoB]) t.dispose();
       if (this.rt.depthTexture) this.rt.depthTexture.dispose();
-      for (const m of [this.aoMat, this.blurMat, this.shaftMat, this.compMat])
-        m.dispose();
+      for (const m of [this.aoMat, this.blurMat, this.shaftMat, this.compMat]) m.dispose();
     }
   }
   return new GfxScenePass(scene, camera, o);
@@ -307,7 +298,7 @@ const GfxGradeShader = {
     night: { value: 0 },
     vignette: { value: 0.25 },
     aspect: { value: 1 },
-    hueKeep: { value: 0.6 },
+    hueKeep: { value: 0.6 }
   },
   vertexShader: GFX_VS,
   fragmentShader: `uniform sampler2D tDiffuse; uniform float exposure, warm, night, vignette, aspect, hueKeep; varying vec2 vUv;
@@ -336,7 +327,7 @@ const GfxGradeShader = {
       c = toSRGB(c);
       c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
       gl_FragColor = vec4(c, 1.0);
-    }`,
+    }`
 };
 /* FXAA, only used where the GPU has no multisampled render targets (WebGL 1) */
 const GfxFxaaShader = {
@@ -354,7 +345,7 @@ const GfxFxaaShader = {
       vec3 a = 0.5 * (t(d * (1.0 / 3.0 - 0.5)) + t(d * (2.0 / 3.0 - 0.5)));
       vec3 b = a * 0.5 + 0.25 * (t(d * -0.5) + t(d * 0.5));
       float lb = lu(b); gl_FragColor = vec4((lb < lMin || lb > lMax) ? a : b, 1.0);
-    }`,
+    }`
 };
 function gfxBuild() {
   if (GFX.comp) return true;
@@ -365,33 +356,27 @@ function gfxBuild() {
       cap = r.capabilities,
       ex = r.extensions;
     const half = cap.isWebGL2
-      ? ex.has("EXT_color_buffer_float") ||
-        ex.has("EXT_color_buffer_half_float")
-      : ex.has("OES_texture_half_float") &&
-        ex.has("EXT_color_buffer_half_float");
+      ? ex.has('EXT_color_buffer_float') || ex.has('EXT_color_buffer_half_float')
+      : ex.has('OES_texture_half_float') && ex.has('EXT_color_buffer_half_float');
     const type = half ? THREE.HalfFloatType : THREE.UnsignedByteType;
-    const depth = cap.isWebGL2 || ex.has("WEBGL_depth_texture"),
+    const depth = cap.isWebGL2 || ex.has('WEBGL_depth_texture'),
       samples = cap.isWebGL2 ? Math.min(4, cap.maxSamples || 0) : 0;
     THREE.UnrealBloomPassType = type;
     const size = r.getDrawingBufferSize(new THREE.Vector2()); // whole device pixels: a fractional size would blur every pass by half a pixel
-    const base = new THREE.WebGLRenderTarget(
-      Math.max(1, size.x),
-      Math.max(1, size.y),
-      {
-        minFilter: THREE.LinearFilter,
-        magFilter: THREE.LinearFilter,
-        format: THREE.RGBAFormat,
-        type,
-        depthBuffer: false,
-        stencilBuffer: false,
-      },
-    );
+    const base = new THREE.WebGLRenderTarget(Math.max(1, size.x), Math.max(1, size.y), {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      format: THREE.RGBAFormat,
+      type,
+      depthBuffer: false,
+      stencilBuffer: false
+    });
     const comp = new THREE.EffectComposer(r, base);
     GFX.scene = gfxScenePass(W3.scene, W3.camera, {
       type,
       depth,
       samples,
-      cfg: GFX.cfg,
+      cfg: GFX.cfg
     });
     comp.addPass(GFX.scene);
     GFX.bloom = new THREE.UnrealBloomPass(size.clone(), 0.3, 0.4, 1.0);
@@ -408,7 +393,7 @@ function gfxBuild() {
     void gl;
     return true;
   } catch (e) {
-    console.warn("High graphics could not start; using Low.", e);
+    console.warn('High graphics could not start; using Low.', e);
     GFX.failed = true;
     gfxDispose();
     return false;
@@ -424,11 +409,11 @@ function gfxDispose() {
   GFX.comp = GFX.scene = GFX.bloom = GFX.grade = GFX.fxaa = null;
 }
 function setGfx(v) {
-  GFX.level = v = v === "low" ? "low" : "high";
-  const el = $("in-gfx");
+  GFX.level = v = v === 'low' ? 'low' : 'high';
+  const el = $('in-gfx');
   if (el) el.value = v;
   if (!W3.renderer || !W3.sun) return;
-  const hi = (W3.gfxHigh = v === "high" && gfxBuild());
+  const hi = (W3.gfxHigh = v === 'high' && gfxBuild());
   if (!hi) gfxDispose();
   const c = GFX.cfg,
     sz = hi ? c.shadowSize : 2048,
@@ -455,11 +440,7 @@ function gfxResize() {
   GFX.comp.setPixelRatio(1);
   GFX.comp.setSize(Math.max(1, s.x), Math.max(1, s.y));
   GFX.grade.uniforms.aspect.value = s.x / Math.max(1, s.y);
-  if (GFX.fxaa)
-    GFX.fxaa.uniforms.texel.value.set(
-      1 / Math.max(1, s.x),
-      1 / Math.max(1, s.y),
-    );
+  if (GFX.fxaa) GFX.fxaa.uniforms.texel.value.set(1 / Math.max(1, s.x), 1 / Math.max(1, s.y));
 }
 /* bloom and grade follow the time of day and the haze: barely any bloom at noon, a lot at night and in mist */
 function gfxSun() {
@@ -468,16 +449,9 @@ function gfxSun() {
     nf = W3.night || 0,
     hz = (W3.haze || 0) / 100;
   // in mist, lights get wider, softer halos: mostly at night, so noon does not glow all over
-  GFX.bloom.strength =
-    lerp(c.bloomDay, c.bloomNight, nf) *
-    (1 + lerp(c.bloomHaze, c.bloomHazeNight, nf) * hz);
-  GFX.bloom.threshold =
-    Math.exp(lerp(Math.log(c.thrDay), Math.log(c.thrNight), nf)) *
-    (1 - c.thrHaze * hz * nf);
-  GFX.bloom.radius = Math.min(
-    1,
-    lerp(c.radDay, c.radNight, nf) + c.radHaze * hz,
-  );
+  GFX.bloom.strength = lerp(c.bloomDay, c.bloomNight, nf) * (1 + lerp(c.bloomHaze, c.bloomHazeNight, nf) * hz);
+  GFX.bloom.threshold = Math.exp(lerp(Math.log(c.thrDay), Math.log(c.thrNight), nf)) * (1 - c.thrHaze * hz * nf);
+  GFX.bloom.radius = Math.min(1, lerp(c.radDay, c.radNight, nf) + c.radHaze * hz);
   const u = GFX.grade.uniforms;
   u.exposure.value = lerp(c.expDay, c.expNight, nf);
   u.warm.value = c.warm * (W3.warm || 0) * (1 - nf);
@@ -496,7 +470,7 @@ function gfxShaft() {
         col: new THREE.Color(),
         k: 0,
         v: new THREE.Vector3(),
-        f: new THREE.Vector3(),
+        f: new THREE.Vector3()
       });
   const nf = W3.night || 0,
     hz = (W3.haze || 0) / 100;
@@ -509,11 +483,7 @@ function gfxShaft() {
   sh.v.copy(W3.sunDir).multiplyScalar(1000).add(cam.position).project(cam);
   sh.uv.set(sh.v.x * 0.5 + 0.5, sh.v.y * 0.5 + 0.5);
   const off = Math.max(0, Math.max(Math.abs(sh.v.x), Math.abs(sh.v.y)) - 1); // fade as the sun leaves the screen
-  sh.k =
-    amt *
-    smooth01((ahead - 0.05) / 0.35) *
-    (1 - smooth01(off / 0.6)) *
-    lerp(1, 1.5, W3.warm || 0);
+  sh.k = amt * smooth01((ahead - 0.05) / 0.35) * (1 - smooth01(off / 0.6)) * lerp(1, 1.5, W3.warm || 0);
   sh.col.copy(W3.sun.color);
 }
 function renderView() {

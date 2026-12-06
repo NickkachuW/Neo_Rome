@@ -9,8 +9,7 @@ function extractBlocks() {
      or is a block of its own if it touches none, and is left out only where it would join two different blocks. */
   const NECK_R = 2,
     neck = new Uint8Array(ZN * ZN),
-    shut = (i, j) =>
-      i >= 0 && j >= 0 && i < ZN && j < ZN && !M.open[j * ZN + i];
+    shut = (i, j) => i >= 0 && j >= 0 && i < ZN && j < ZN && !M.open[j * ZN + i];
   for (let j = 0; j < ZN; j++)
     for (let i = 0; i < ZN; i++) {
       const k = j * ZN + i;
@@ -19,7 +18,7 @@ function extractBlocks() {
         [1, 0],
         [0, 1],
         [1, 1],
-        [1, -1],
+        [1, -1]
       ]) {
         let a = false,
           b = false;
@@ -44,21 +43,8 @@ function extractBlocks() {
     while (sp) {
       const c = stack[--sp],
         cx = c % ZN;
-      for (const n of [
-        cx > 0 ? c - 1 : -1,
-        cx < ZN - 1 ? c + 1 : -1,
-        c - ZN,
-        c + ZN,
-      ]) {
-        if (
-          n < 0 ||
-          n >= ZN * ZN ||
-          label[n] ||
-          !M.open[n] ||
-          S.zone[n] !== zb ||
-          neck[n] !== pass
-        )
-          continue;
+      for (const n of [cx > 0 ? c - 1 : -1, cx < ZN - 1 ? c + 1 : -1, c - ZN, c + ZN]) {
+        if (n < 0 || n >= ZN * ZN || label[n] || !M.open[n] || S.zone[n] !== zb || neck[n] !== pass) continue;
         label[n] = L;
         stack[sp++] = n;
         if (pass) cells.push(n);
@@ -67,25 +53,17 @@ function extractBlocks() {
     return cells;
   };
   for (let start = 0; start < ZN * ZN; start++)
-    if (S.zone[start] && M.open[start] && !label[start] && !neck[start])
-      flood(start, ++L, 0);
+    if (S.zone[start] && M.open[start] && !label[start] && !neck[start]) flood(start, ++L, 0);
   const first = new Int32Array(ZN * ZN + 1).fill(-1);
   for (let start = 0; start < ZN * ZN; start++) {
-    if (!S.zone[start] || !M.open[start] || label[start] || !neck[start])
-      continue;
+    if (!S.zone[start] || !M.open[start] || label[start] || !neck[start]) continue;
     const zb = S.zone[start],
       cells = flood(start, -1, 1),
       touch = new Set();
     for (const c of cells) {
       const cx = c % ZN;
-      for (const n of [
-        cx > 0 ? c - 1 : -1,
-        cx < ZN - 1 ? c + 1 : -1,
-        c - ZN,
-        c + ZN,
-      ])
-        if (n >= 0 && n < ZN * ZN && label[n] > 0 && S.zone[n] === zb)
-          touch.add(label[n]);
+      for (const n of [cx > 0 ? c - 1 : -1, cx < ZN - 1 ? c + 1 : -1, c - ZN, c + ZN])
+        if (n >= 0 && n < ZN * ZN && label[n] > 0 && S.zone[n] === zb) touch.add(label[n]);
     }
     const to = touch.size === 1 ? [...touch][0] : touch.size ? 0 : ++L; // 0: it would join two blocks, so it stays open ground
     for (const c of cells) label[c] = to;
@@ -134,19 +112,8 @@ function extractBlocks() {
       if (cx > x1) x1 = cx;
       if (cy < y0) y0 = cy;
       if (cy > y1) y1 = cy;
-      for (const n of [
-        cx > 0 ? c - 1 : -1,
-        cx < ZN - 1 ? c + 1 : -1,
-        c - ZN,
-        c + ZN,
-      ])
-        if (
-          n >= 0 &&
-          n < ZN * ZN &&
-          !whole[n] &&
-          M.open[n] &&
-          S.zone[n] === zb
-        ) {
+      for (const n of [cx > 0 ? c - 1 : -1, cx < ZN - 1 ? c + 1 : -1, c - ZN, c + ZN])
+        if (n >= 0 && n < ZN * ZN && !whole[n] && M.open[n] && S.zone[n] === zb) {
           whole[n] = W;
           stack[sp++] = n;
         }
@@ -164,8 +131,8 @@ function extractBlocks() {
     if (type < ZT.HOUSES && !(isRome() && type === ZT.PARK)) continue; // only built zones need outlines (and Rome's formal gardens)
     if (count * ZC * ZC < 60) continue;
     const loops = contourLoops(label, L, x0, y0, x1, y1)
-      .map((l) => simplifyClosed(l, 0.45))
-      .filter((l) => l.length >= 3);
+      .map(l => simplifyClosed(l, 0.45))
+      .filter(l => l.length >= 3);
     if (!loops.length) continue;
     let oi = 0,
       oa = 0,
@@ -178,8 +145,8 @@ function extractBlocks() {
     });
     // on long curved blocks the smooth outline can fall apart into slivers; trace the exact cell edges instead
     const lb = loops[oi],
-      lw = Math.max(...lb.map((q) => q[0])) - Math.min(...lb.map((q) => q[0])),
-      lh = Math.max(...lb.map((q) => q[1])) - Math.min(...lb.map((q) => q[1]));
+      lw = Math.max(...lb.map(q => q[0])) - Math.min(...lb.map(q => q[0])),
+      lh = Math.max(...lb.map(q => q[1])) - Math.min(...lb.map(q => q[1]));
     if (
       oa < count * ZC * ZC * 0.8 ||
       oa > count * ZC * ZC * 1.35 + 200 ||
@@ -187,8 +154,8 @@ function extractBlocks() {
       lh < (y1 - y0 + 1) * ZC * 0.85
     ) {
       const px = pixelLoops(label, L, x0, y0, x1, y1)
-        .map((l) => simplifyClosed(l, 1.0))
-        .filter((l) => l.length >= 3);
+        .map(l => simplifyClosed(l, 1.0))
+        .filter(l => l.length >= 3);
       if (px.length) {
         const pa = px.map(polyArea),
           big = Math.max(...pa.map(Math.abs)),
@@ -212,10 +179,7 @@ function extractBlocks() {
     if (oa < 60) continue;
     const holes = loops.filter(
       (l, i) =>
-        i !== oi &&
-        Math.abs(areas[i]) > 6 &&
-        areas[i] > 0 !== areas[oi] > 0 &&
-        pointInPoly(l[0][0], l[0][1], loops[oi]),
+        i !== oi && Math.abs(areas[i]) > 6 && areas[i] > 0 !== areas[oi] > 0 && pointInPoly(l[0][0], l[0][1], loops[oi])
     );
     blocks.push({
       zb,
@@ -224,7 +188,7 @@ function extractBlocks() {
       outer: loops[oi],
       holes,
       area: oa,
-      seed: wseed[whole[first[L]]],
+      seed: wseed[whole[first[L]]]
     });
   }
   return blocks;
@@ -232,9 +196,8 @@ function extractBlocks() {
 
 /* ================= serialisation ================= */
 function b64FromBytes(u8) {
-  let s = "";
-  for (let i = 0; i < u8.length; i += 0x8000)
-    s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  let s = '';
+  for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
   return btoa(s);
 }
 function bytesFromB64(b) {

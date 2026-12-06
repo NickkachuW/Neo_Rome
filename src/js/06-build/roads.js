@@ -14,23 +14,21 @@ function boxSmooth(v, radius) {
 let spansG = [];
 function pathProfile(p) {
   spansG = [];
-  if (EXC[p.kind] && p.level !== "ground")
-    p = Object.assign({}, p, { level: "ground" });
+  if (EXC[p.kind] && p.level !== 'ground') p = Object.assign({}, p, { level: 'ground' });
   const sm = samplePath(p),
     n = sm.n,
     K = KINDS[p.kind],
     t = new Float32Array(n),
     lift = new Float32Array(n);
   for (let i = 0; i < n; i++) t[i] = hAt(sm.x[i], sm.y[i]);
-  const wet = (i) => t[i] < SHORE;
-  if (p.level === "elev") {
-    const tb = t.map((v) => Math.max(v, WATER)),
-      sm2 = boxSmooth(tb, p.kind === "rail" ? 45 : 20);
+  const wet = i => t[i] < SHORE;
+  if (p.level === 'elev') {
+    const tb = t.map(v => Math.max(v, WATER)),
+      sm2 = boxSmooth(tb, p.kind === 'rail' ? 45 : 20);
     for (let i = 0; i < n; i++) {
       const target = Math.max(sm2[i] + p.h, tb[i] + Math.min(p.h, 3));
       let r = 1;
-      if (p.kind !== "rail" && !sm.closed)
-        r = smooth01(Math.min(sm.s[i], sm.len - sm.s[i]) / (p.h / 0.075 + 6));
+      if (p.kind !== 'rail' && !sm.closed) r = smooth01(Math.min(sm.s[i], sm.len - sm.s[i]) / (p.h / 0.075 + 6));
       let d = lerp(t[i], target, r);
       if (wet(i)) d = Math.max(d, DECK_CLEAR);
       lift[i] = Math.max(0, d - t[i]);
@@ -48,48 +46,34 @@ function pathProfile(p) {
       while (i < n && wet(i)) i++;
       const b = i - 1;
       let iL = a - 1;
-      while (
-        iL > 0 &&
-        sm.s[a] - sm.s[iL] < 90 &&
-        t[iL - 1] - t[iL] > 0.05 * (sm.s[iL] - sm.s[iL - 1])
-      )
-        iL--;
+      while (iL > 0 && sm.s[a] - sm.s[iL] < 90 && t[iL - 1] - t[iL] > 0.05 * (sm.s[iL] - sm.s[iL - 1])) iL--;
       let iR = b + 1;
-      while (
-        iR < n - 1 &&
-        sm.s[iR] - sm.s[b] < 90 &&
-        t[iR + 1] - t[iR] > 0.05 * (sm.s[iR + 1] - sm.s[iR])
-      )
-        iR++;
+      while (iR < n - 1 && sm.s[iR] - sm.s[b] < 90 && t[iR + 1] - t[iR] > 0.05 * (sm.s[iR + 1] - sm.s[iR])) iR++;
       const hL = iL >= 0 ? Math.max(t[iL], DECK_CLEAR) : DECK_CLEAR,
         hR = iR < n ? Math.max(t[iR], DECK_CLEAR) : DECK_CLEAR;
       const kL = Math.max(iL, 0),
         kR = Math.min(iR, n - 1),
         sL = sm.s[kL],
         span = sm.s[kR] - sL || 1;
-      for (let k = kL; k <= kR; k++)
-        base[k] = Math.max(base[k], lerp(hL, hR, (sm.s[k] - sL) / span));
+      for (let k = kL; k <= kR; k++) base[k] = Math.max(base[k], lerp(hL, hR, (sm.s[k] - sL) / span));
       spansG.push([kL, kR, hL, hR, sL, span]);
     }
     const g0 = base[0],
       g1 = base[n - 1];
     for (let i = 0; i < n; i++) {
       let d = base[i];
-      if (p.level === "bridge")
-        d = Math.max(d, lerp(g0, g1, sm.s[i] / (sm.len || 1)));
-      else if (p.level === "flat") d = Math.max(d, g0, g1);
+      if (p.level === 'bridge') d = Math.max(d, lerp(g0, g1, sm.s[i] / (sm.len || 1)));
+      else if (p.level === 'flat') d = Math.max(d, g0, g1);
       lift[i] = d - t[i];
     }
   }
   // keep deck slopes gentle. On ground-level roads only the ends of a bridge are ramped, so steep streets stay on the land
   const dk = lift.map((v, i) => v + t[i]),
-    any = p.level !== "ground";
+    any = p.level !== 'ground';
   for (let i = 1; i < n; i++)
-    if (any || dk[i - 1] - t[i - 1] > 0.02)
-      dk[i] = Math.max(dk[i], dk[i - 1] - K.slope * (sm.s[i] - sm.s[i - 1]));
+    if (any || dk[i - 1] - t[i - 1] > 0.02) dk[i] = Math.max(dk[i], dk[i - 1] - K.slope * (sm.s[i] - sm.s[i - 1]));
   for (let i = n - 2; i >= 0; i--)
-    if (any || dk[i + 1] - t[i + 1] > 0.02)
-      dk[i] = Math.max(dk[i], dk[i + 1] - K.slope * (sm.s[i + 1] - sm.s[i]));
+    if (any || dk[i + 1] - t[i + 1] > 0.02) dk[i] = Math.max(dk[i], dk[i + 1] - K.slope * (sm.s[i + 1] - sm.s[i]));
   for (let i = 0; i < n; i++) lift[i] = Math.max(0, dk[i] - t[i]);
   const e = boxSmooth(boxSmooth(lift, 2), 2),
     d = new Float32Array(n);
@@ -97,7 +81,7 @@ function pathProfile(p) {
     if (e[i] < 0.02) e[i] = 0;
     d[i] = t[i] + e[i];
   }
-  if (p.level === "ground")
+  if (p.level === 'ground')
     for (const [kL, kR, hL, hR, sL, span] of spansG)
       for (let k = kL; k <= kR; k++) {
         const dd = Math.max(t[k], lerp(hL, hR, (sm.s[k] - sL) / span));
@@ -105,17 +89,13 @@ function pathProfile(p) {
         e[k] = dd - t[k];
       }
   // just beyond each bank top the road lies on the land again: no smoothing bump where the bridge meets the street
-  if (p.level === "ground")
+  if (p.level === 'ground')
     for (const [kL, kR, hL, hR] of spansG)
       for (const [from, to, step, h] of [
         [kL - 1, kL - 10, -1, hL],
-        [kR + 1, kR + 10, 1, hR],
+        [kR + 1, kR + 10, 1, hR]
       ])
-        for (
-          let k = from;
-          step < 0 ? k >= Math.max(0, to) : k <= Math.min(n - 1, to);
-          k += step
-        ) {
+        for (let k = from; step < 0 ? k >= Math.max(0, to) : k <= Math.min(n - 1, to); k += step) {
           if (t[k] < h - 0.6) break;
           d[k] = t[k];
           e[k] = 0;
@@ -145,7 +125,7 @@ function buildPaths(city, profiles) {
       walk: new Strip(),
       rail: new Strip(),
       conc: new Strip(),
-      railing: new Strip(),
+      railing: new Strip()
     },
     piers = [];
   const ROME = isRome(),
@@ -172,8 +152,7 @@ function buildPaths(city, profiles) {
           const q = profiles[l[k]],
             i = l[k + 1];
           if (
-            Math.hypot(q.pr.sm.x[i] - x, q.pr.sm.y[i] - z) <
-              KINDS[q.p.kind].road / 2 + 2.4 &&
+            Math.hypot(q.pr.sm.x[i] - x, q.pr.sm.y[i] - z) < KINDS[q.p.kind].road / 2 + 2.4 &&
             q.pr.d[i] < deckY - 2.5
           )
             return true;
@@ -189,26 +168,17 @@ function buildPaths(city, profiles) {
       K = KINDS[p.kind],
       half = K.road / 2,
       tot = half + K.walk,
-      isRail = p.kind === "rail";
-    const gkey = p.kind === "triumph" ? "avenue" : p.kind;
-    if (
-      EXC[p.kind] ||
-      p.kind === "gstair" ||
-      p.kind === "quay" ||
-      (!isRail && !G[gkey])
-    )
-      return;
+      isRail = p.kind === 'rail';
+    const gkey = p.kind === 'triumph' ? 'avenue' : p.kind;
+    if (EXC[p.kind] || p.kind === 'gstair' || p.kind === 'quay' || (!isRail && !G[gkey])) return;
     const lay = 0.14 + (pi % 6) * 0.016,
       dw = isRail ? half + 0.6 : tot,
       TH = isRail ? 1.3 : 1.0,
       ph = isRail ? 0.85 : 1.1;
     const LEVEL =
       isRome() &&
-      p.level === "ground" &&
-      (p.kind === "street" ||
-        p.kind === "avenue" ||
-        p.kind === "alley" ||
-        p.kind === "triumph");
+      p.level === 'ground' &&
+      (p.kind === 'street' || p.kind === 'avenue' || p.kind === 'alley' || p.kind === 'triumph');
     if (LEVEL) levelRoad(p, pr, sm, n, tot);
     const pt = (i, off, liftY, o5) => {
       const x = sm.x[i] + sm.nx[i] * off * sm.ms[i],
@@ -216,9 +186,7 @@ function buildPaths(city, profiles) {
         w = clamp(pr.e[i] / 0.6, 0, 1);
       o5[0] = x;
       o5[2] = z;
-      o5[1] =
-        (w >= 1 ? pr.d[i] : lerp(LEVEL ? pr.t[i] : hAt(x, z), pr.d[i], w)) +
-        liftY;
+      o5[1] = (w >= 1 ? pr.d[i] : lerp(LEVEL ? pr.t[i] : hAt(x, z), pr.d[i], w)) + liftY;
     };
     const nc = Math.max(2, Math.ceil(K.road / 4) + 1);
     if (isRail)
@@ -228,13 +196,13 @@ function buildPaths(city, profiles) {
         o5[4] = sm.s[r] / 1.3;
       });
     else {
-      const vs = p.kind === "escal" ? 0.8 : p.kind === "foot" ? 2 : 8;
+      const vs = p.kind === 'escal' ? 0.8 : p.kind === 'foot' ? 2 : 8;
       G[gkey].grid(n, nc, (r, c, o5) => {
         pt(r, -half + (K.road * c) / (nc - 1), lay, o5);
-        o5[3] = (c / (nc - 1)) * (p.kind === "foot" ? 1.8 : 1);
+        o5[3] = (c / (nc - 1)) * (p.kind === 'foot' ? 1.8 : 1);
         o5[4] = sm.s[r] / vs;
       });
-      if (p.kind === "escal") {
+      if (p.kind === 'escal') {
         for (const sgn of [-1, 1])
           G.railing.grid(n, 2, (r, c, o5) => {
             pt(r, sgn * half, c ? 1.1 : 0.05, o5);
@@ -277,20 +245,13 @@ function buildPaths(city, profiles) {
         o5[4] = v;
       };
       for (const sgn of [-1, 1]) {
-        G.conc.grid(m, 2, (r, c, o5) =>
-          edge(ra + r, sgn * dw, pr.d[ra + r] + (c ? -TH : 0.1), o5, 0, 0),
-        );
+        G.conc.grid(m, 2, (r, c, o5) => edge(ra + r, sgn * dw, pr.d[ra + r] + (c ? -TH : 0.1), o5, 0, 0));
         (isRail ? G.conc : G.railing).grid(m, 2, (r, c, o5) =>
-          edge(ra + r, sgn * dw, pr.d[ra + r] + (c ? ph : 0.05), o5, 0, 0),
+          edge(ra + r, sgn * dw, pr.d[ra + r] + (c ? ph : 0.05), o5, 0, 0)
         );
       }
-      G.conc.grid(m, 2, (r, c, o5) =>
-        edge(ra + r, c ? dw : -dw, pr.d[ra + r] - TH, o5, 0, 0),
-      );
-      if (isRail)
-        G.conc.grid(m, 2, (r, c, o5) =>
-          edge(ra + r, c ? dw : -dw, pr.d[ra + r] + 0.05, o5, 0, 0),
-        );
+      G.conc.grid(m, 2, (r, c, o5) => edge(ra + r, c ? dw : -dw, pr.d[ra + r] - TH, o5, 0, 0));
+      if (isRail) G.conc.grid(m, 2, (r, c, o5) => edge(ra + r, c ? dw : -dw, pr.d[ra + r] + 0.05, o5, 0, 0));
       if (ROME) {
         /* In Rome everything raised stands on aqueduct arcades: one tier of arches, two when the deck is high */
         let a = ra;
@@ -305,11 +266,7 @@ function buildPaths(city, profiles) {
           const g = Math.min(pr.t[a], pr.t[b], hAt(mx, mz)),
             gb = Math.max(g, -6) - 1,
             Hh = Math.min(pr.d[a], pr.d[b]) - TH - gb;
-          if (
-            w > 3 &&
-            Hh > 3.5 &&
-            !somethingBelow(pi, mx, mz, (pr.d[a] + pr.d[b]) / 2)
-          ) {
+          if (w > 3 && Hh > 3.5 && !somethingBelow(pi, mx, mz, (pr.d[a] + pr.d[b]) / 2)) {
             const pw = clamp(w * 0.2, 1.8, 3.2),
               ow = w - pw,
               x0 = pw / 2,
@@ -341,7 +298,7 @@ function buildPaths(city, profiles) {
               geo = new THREE.ExtrudeGeometry(sh, {
                 depth: dep,
                 bevelEnabled: false,
-                curveSegments: 8,
+                curveSegments: 8
               }),
               pa = geo.attributes.position.array,
               na = geo.attributes.normal.array,
@@ -350,16 +307,8 @@ function buildPaths(city, profiles) {
               ez = (Bp[1] - A[1]) / w;
             for (let k = 0; k < pa.length; k += 3) {
               const lz = pa[k + 2] - dep / 2;
-              arcA.pos.push(
-                A[0] + ex * pa[k] - ez * lz,
-                gb + pa[k + 1],
-                A[1] + ez * pa[k] + ex * lz,
-              );
-              arcA.nor.push(
-                ex * na[k] - ez * na[k + 2],
-                na[k + 1],
-                ez * na[k] + ex * na[k + 2],
-              );
+              arcA.pos.push(A[0] + ex * pa[k] - ez * lz, gb + pa[k + 1], A[1] + ez * pa[k] + ex * lz);
+              arcA.nor.push(ex * na[k] - ez * na[k + 2], na[k + 1], ez * na[k] + ex * na[k + 2]);
             }
             for (let k = 0; k < ua.length; k++) arcA.uv.push(ua[k]);
             if (p.water) {
@@ -373,7 +322,7 @@ function buildPaths(city, profiles) {
                   r: Math.min(ow / 2, (yt - 1) * 0.5),
                   yc: gb + yt,
                   g,
-                  id: p.id,
+                  id: p.id
                 });
             }
             geo.dispose();
@@ -404,7 +353,7 @@ function buildPaths(city, profiles) {
           y0: bot,
           y1: top,
           ang: -Math.atan2(-sm.nx[i], sm.ny[i]),
-          w: dw * 1.1,
+          w: dw * 1.1
         });
       }
     }
@@ -431,29 +380,21 @@ function buildPaths(city, profiles) {
   add(G.railing, M3.railing);
   if (arcA.pos.length) {
     const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(arcA.pos, 3));
-    g.setAttribute("normal", new THREE.Float32BufferAttribute(arcA.nor, 3));
-    g.setAttribute("uv", new THREE.Float32BufferAttribute(arcA.uv, 2));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(arcA.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(arcA.nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(arcA.uv, 2));
     const me = new THREE.Mesh(g, M3.aqueduct);
     me.castShadow = me.receiveShadow = true;
     city.add(me);
   }
   if (piers.length) {
-    const im = new THREE.InstancedMesh(
-        new THREE.BoxGeometry(1, 1, 1),
-        M3.pier,
-        piers.length,
-      ),
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M3.pier, piers.length),
       mx = new THREE.Matrix4(),
       q = new THREE.Quaternion(),
       up = new THREE.Vector3(0, 1, 0);
     piers.forEach((pp, i) => {
       q.setFromAxisAngle(up, pp.ang);
-      mx.compose(
-        new THREE.Vector3(pp.x, (pp.y0 + pp.y1) / 2, pp.z),
-        q,
-        new THREE.Vector3(1.5, pp.y1 - pp.y0, pp.w),
-      );
+      mx.compose(new THREE.Vector3(pp.x, (pp.y0 + pp.y1) / 2, pp.z), q, new THREE.Vector3(1.5, pp.y1 - pp.y0, pp.w));
       im.setMatrixAt(i, mx);
     });
     im.castShadow = im.receiveShadow = true;

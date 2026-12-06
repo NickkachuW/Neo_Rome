@@ -6,7 +6,7 @@
     const cab = [],
       lights = [],
       pipes = { pipeCu: [], pipeSt: [], pipeRu: [] },
-      dens = (k) => (k === "stack" ? 1 : k === "twin" ? 0.9 : 0.42);
+      dens = k => (k === 'stack' ? 1 : k === 'twin' ? 0.9 : 0.42);
     const G = new Map(),
       cell = 44;
     L.forEach((q, i) => {
@@ -17,11 +17,7 @@
     });
     const sag = (A, B, s, light) => {
       const n = 10,
-        P = (t) => [
-          lerp(A[0], B[0], t),
-          lerp(A[1], B[1], t) - s * 4 * t * (1 - t),
-          lerp(A[2], B[2], t),
-        ];
+        P = t => [lerp(A[0], B[0], t), lerp(A[1], B[1], t) - s * 4 * t * (1 - t), lerp(A[2], B[2], t)];
       for (let i = 0; i < n; i++) {
         const a = P(i / n),
           b = P((i + 1) / n);
@@ -37,11 +33,7 @@
       }
     };
     const pipe = (key, A, B, r) => pipes[key].push([A, B, r]);
-    const at = (a, u, off, y) => [
-      a.c[0] + a.t[0] * u + a.n[0] * off,
-      y,
-      a.c[1] + a.t[1] * u + a.n[1] * off,
-    ];
+    const at = (a, u, off, y) => [a.c[0] + a.t[0] * u + a.n[0] * off, y, a.c[1] + a.t[1] * u + a.n[1] * off];
     L.forEach((a, ia) => {
       const cx = (a.c[0] / cell) | 0,
         cy = (a.c[1] / cell) | 0,
@@ -55,11 +47,7 @@
               ddy = b.c[1] - a.c[1],
               d = Math.hypot(ddx, ddy);
             if (d < 6 || d > 42) continue;
-            if (
-              (a.n[0] * ddx + a.n[1] * ddy) / d < 0.7 ||
-              -(b.n[0] * ddx + b.n[1] * ddy) / d < 0.7
-            )
-              continue;
+            if ((a.n[0] * ddx + a.n[1] * ddy) / d < 0.7 || -(b.n[0] * ddx + b.n[1] * ddy) / d < 0.7) continue;
             cands.push([d, b]);
           }
       cands.sort((p, q) => p[0] - q[0]);
@@ -73,71 +61,55 @@
         if (dn > 0.6 && h > 0.68 && d < 30) {
           // a pipe bridging the street on brackets
           const y = lo + 2 + h * Math.min(10, hi - lo - 2),
-            key = pick(["pipeCu", "pipeSt", "pipeRu"], hash2(h, 9)),
+            key = pick(['pipeCu', 'pipeSt', 'pipeRu'], hash2(h, 9)),
             r = 0.22 + 0.25 * hash2(h, 3),
             A = at(a, a.w * 0.3, 0, y),
             B = at(b, -b.w * 0.3, 0, y);
           if (clash(A, B, y - 1, y + 2)) continue;
           pipe(key, A, B, r);
           pipe(key, A, at(a, a.w * 0.3, 0, a.yF), r * 0.8);
-          if (h > 0.84)
-            pipe(key, [A[0], y + 0.9, A[2]], [B[0], y + 0.9, B[2]], r * 0.6);
+          if (h > 0.84) pipe(key, [A[0], y + 0.9, A[2]], [B[0], y + 0.9, B[2]], r * 0.6);
         }
       }
     });
-    L.forEach((a) => {
+    L.forEach(a => {
       const h = hash2(a.c[0] * 1.7, a.c[1] * 2.3),
         h2 = hash2(a.c[1] * 0.9, a.c[0] * 4.1),
         dn = dens(a.kind),
         side = h2 > 0.5 ? 1 : -1;
       if (h < 0.15 + 0.55 * dn)
         pipe(
-          h2 > 0.7 ? "pipeCu" : "pipeSt",
+          h2 > 0.7 ? 'pipeCu' : 'pipeSt',
           at(a, side * (a.w / 2 - 0.55), 0.25, a.yF),
           at(a, side * (a.w / 2 - 0.55), 0.25, a.top + 0.8),
-          0.11 + 0.06 * h2,
+          0.11 + 0.06 * h2
         );
       if (h > 1 - 0.5 * dn) {
         const y = a.yG + 0.55;
-        pipe(
-          "pipeRu",
-          at(a, -a.w / 2 + 0.4, 0.32, y),
-          at(a, a.w / 2 - 0.4, 0.32, y),
-          0.17,
-        );
+        pipe('pipeRu', at(a, -a.w / 2 + 0.4, 0.32, y), at(a, a.w / 2 - 0.4, 0.32, y), 0.17);
       }
       if (dn >= 0.9 && h2 > 0.35) {
         // cable bundles and conduits snaking over the front
         const y = a.yG + 2 + (a.top - a.yG) * 0.4 * h,
           yy = Math.min(a.top - 1, y + 6 * h2);
-        sag(
-          at(a, -a.w / 2 + 0.3, 0.12, yy),
-          at(a, a.w / 2 - 0.3, 0.12, y),
-          0.8,
-          false,
-        );
-        sag(
-          at(a, -a.w / 2 + 0.3, 0.14, yy - 0.3),
-          at(a, a.w / 2 - 0.3, 0.14, y - 0.2),
-          1.1,
-          false,
-        );
+        sag(at(a, -a.w / 2 + 0.3, 0.12, yy), at(a, a.w / 2 - 0.3, 0.12, y), 0.8, false);
+        sag(at(a, -a.w / 2 + 0.3, 0.14, yy - 0.3), at(a, a.w / 2 - 0.3, 0.14, y - 0.2), 1.1, false);
         pipe(
-          "pipeSt",
+          'pipeSt',
           at(a, -side * (a.w / 2 - 0.9), 0.2, a.yG),
           at(a, -side * (a.w / 2 - 0.9), 0.2, a.top + 0.5),
-          0.08,
+          0.08
         );
       }
     });
     if (cab.length) {
       const g = new THREE.BufferGeometry();
-      g.setAttribute("position", new THREE.Float32BufferAttribute(cab, 3));
+      g.setAttribute('position', new THREE.Float32BufferAttribute(cab, 3));
       city.add(new THREE.LineSegments(g, W3.mats.cable));
     }
     if (lights.length) {
       const g = new THREE.BufferGeometry();
-      g.setAttribute("position", new THREE.Float32BufferAttribute(lights, 3));
+      g.setAttribute('position', new THREE.Float32BufferAttribute(lights, 3));
       const pts = new THREE.Points(g, W3.mats.strings);
       pts.renderOrder = 5;
       city.add(pts);
@@ -156,13 +128,9 @@
         const len = dir.length();
         q.setFromUnitVectors(up, dir.normalize());
         mx.compose(
-          new THREE.Vector3(
-            (A[0] + B[0]) / 2,
-            (A[1] + B[1]) / 2,
-            (A[2] + B[2]) / 2,
-          ),
+          new THREE.Vector3((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2),
           q,
-          new THREE.Vector3(r, len, r),
+          new THREE.Vector3(r, len, r)
         );
         im.setMatrixAt(i, mx);
       });
@@ -245,11 +213,7 @@
               ddy = b.c[1] - a.c[1],
               d = Math.hypot(ddx, ddy);
             if (d < 5 || d > (a.long && b.long ? 50 : 30)) continue;
-            if (
-              (a.n[0] * ddx + a.n[1] * ddy) / d < 0.85 ||
-              -(b.n[0] * ddx + b.n[1] * ddy) / d < 0.85
-            )
-              continue;
+            if ((a.n[0] * ddx + a.n[1] * ddy) / d < 0.85 || -(b.n[0] * ddx + b.n[1] * ddy) / d < 0.85) continue;
             if (Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) < 6) continue;
             if (d < bd) {
               bd = d;
@@ -266,13 +230,7 @@
         t = a.t,
         w = 1.7;
       const levels =
-        hi - lo > 90
-          ? [0.12, 0.38, 0.63, 0.88]
-          : hi - lo > 45
-            ? [0.2, 0.55, 0.85]
-            : hi - lo > 18
-              ? [0.3, 0.78]
-              : [hh];
+        hi - lo > 90 ? [0.12, 0.38, 0.63, 0.88] : hi - lo > 45 ? [0.2, 0.55, 0.85] : hi - lo > 18 ? [0.3, 0.78] : [hh];
       const d0 = Math.hypot(b.c[0] - a.c[0], b.c[1] - a.c[1]),
         ux = (b.c[0] - a.c[0]) / d0,
         uz = (b.c[1] - a.c[1]) / d0;
@@ -305,7 +263,7 @@
         under.lineTo(d0, 0);
         under.lineTo(0, 0);
         under.lineTo(0, -rise);
-        extrudeV(under, 2 * W2, bp, -W2, y, "marble");
+        extrudeV(under, 2 * W2, bp, -W2, y, 'marble');
         const n = Math.max(2, Math.round(d0 / 2.7)),
           w = d0 / n,
           r = Math.min((w - 0.8) / 2, 1.1);
@@ -328,38 +286,17 @@
             hp.lineTo(x0, 0.75);
             sh.holes.push(hp);
           }
-          extrudeV(sh, 0.35, bp, v0, y, "brickP");
+          extrudeV(sh, 0.35, bp, v0, y, 'brickP');
         }
         const C = [bp(0, -W2), bp(d0, -W2), bp(d0, W2), bp(0, W2)];
-        flat("travRoof", C, y + 0.02);
+        flat('travRoof', C, y + 0.02);
         flat(
-          "tile",
-          [
-            bp(-0.2, -W2 - 0.3),
-            bp(d0 + 0.2, -W2 - 0.3),
-            bp(d0 + 0.2, W2 + 0.3),
-            bp(-0.2, W2 + 0.3),
-          ],
-          y + 3.6,
+          'tile',
+          [bp(-0.2, -W2 - 0.3), bp(d0 + 0.2, -W2 - 0.3), bp(d0 + 0.2, W2 + 0.3), bp(-0.2, W2 + 0.3)],
+          y + 3.6
         );
-        box(
-          "marble",
-          bp,
-          0,
-          d0,
-          -W2 - 0.3,
-          W2 + 0.3,
-          y + 3.6,
-          y + 3.9,
-          "travRoof",
-        );
-        neonQuad(
-          hh > 0.5 ? "neonP" : "neonT",
-          bp(0.5, -W2 - 0.04),
-          bp(d0 - 0.5, -W2 - 0.04),
-          y - 0.35,
-          y - 0.12,
-        );
+        box('marble', bp, 0, d0, -W2 - 0.3, W2 + 0.3, y + 3.6, y + 3.9, 'travRoof');
+        neonQuad(hh > 0.5 ? 'neonP' : 'neonT', bp(0.5, -W2 - 0.04), bp(d0 - 0.5, -W2 - 0.04), y - 0.35, y - 0.12);
         solid(C, y, y + 3.6);
       }
     });

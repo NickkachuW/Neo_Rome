@@ -1,18 +1,18 @@
 function setHint(text, ms) {
-  $("hint").textContent = text;
+  $('hint').textContent = text;
   clearTimeout(hintTimer);
   if (ms)
     hintTimer = setTimeout(() => {
-      $("hint").textContent = HINTS[ED.tool] || "";
+      $('hint').textContent = HINTS[ED.tool] || '';
     }, ms);
 }
 
 /* ================= map layers ================= */
-const tLayer = document.createElement("canvas"),
-  zLayer = document.createElement("canvas");
+const tLayer = document.createElement('canvas'),
+  zLayer = document.createElement('canvas');
 tLayer.width = tLayer.height = zLayer.width = zLayer.height = ZN;
-const tCtx = tLayer.getContext("2d"),
-  zCtx = zLayer.getContext("2d");
+const tCtx = tLayer.getContext('2d'),
+  zCtx = zLayer.getContext('2d');
 const TLUT = (() => {
   const stops = [
     [0, [228, 232, 212]],
@@ -20,7 +20,7 @@ const TLUT = (() => {
     [25, [227, 219, 182]],
     [55, [213, 193, 158]],
     [95, [197, 181, 168]],
-    [150, [242, 242, 240]],
+    [150, [242, 242, 240]]
   ];
   const n = 172 * 4,
     lut = new Uint8Array(n * 3);
@@ -39,11 +39,7 @@ const TLUT = (() => {
           b = stops[k + 1];
         }
       const t = clamp((h - a[0]) / (b[0] - a[0] || 1), 0, 1);
-      c = [
-        lerp(a[1][0], b[1][0], t),
-        lerp(a[1][1], b[1][1], t),
-        lerp(a[1][2], b[1][2], t),
-      ];
+      c = [lerp(a[1][0], b[1][0], t), lerp(a[1][1], b[1][1], t), lerp(a[1][2], b[1][2], t)];
     }
     lut[i * 3] = c[0];
     lut[i * 3 + 1] = c[1];
@@ -76,8 +72,7 @@ function renderTerrainLayer() {
           const c = Math.floor(h / 5),
             c1 = Math.floor(hr / 5),
             c2 = Math.floor(hd / 5);
-          if (c !== c1 || c !== c2)
-            sh *= Math.max(c, c1, c2) % 5 === 0 ? 0.72 : 0.87;
+          if (c !== c1 || c !== c2) sh *= Math.max(c, c1, c2) % 5 === 0 ? 0.72 : 0.87;
         }
         r = Math.min(255, r * sh);
         g = Math.min(255, g * sh);
@@ -108,7 +103,7 @@ function renderZoneLayer() {
 /* ================= drawing ================= */
 let drawQueued = false;
 function requestDraw() {
-  if (!drawQueued && APP.view === "map") {
+  if (!drawQueued && APP.view === 'map') {
     drawQueued = true;
     requestAnimationFrame(draw);
   }
@@ -123,86 +118,56 @@ function strokeSamples(s, width, color, cap, dash) {
   tracePath(s);
   ctx.lineWidth = width;
   ctx.strokeStyle = color;
-  ctx.lineCap = cap || "round";
+  ctx.lineCap = cap || 'round';
   ctx.setLineDash(dash || []);
   ctx.stroke();
 }
 function drawOnePath(p, s, px, pass) {
   const K = KINDS[p.kind],
     tot = Math.max(totalWidth(p), 3 * px),
-    up = p.level !== "ground";
-  if (p.kind === "quay") {
+    up = p.level !== 'ground';
+  if (p.kind === 'quay') {
     if (pass === 2) {
-      strokeSamples(s, Math.max(3, 2.2 * px), "#8a7752", "butt");
-      strokeSamples(s, Math.max(1.2, 0.8 * px), "#2fb8d6", "butt", [3, 3]);
+      strokeSamples(s, Math.max(3, 2.2 * px), '#8a7752', 'butt');
+      strokeSamples(s, Math.max(1.2, 0.8 * px), '#2fb8d6', 'butt', [3, 3]);
     }
-  } else if (p.kind === "gstair") {
-    if (pass === 0) strokeSamples(s, K.road + 2.6 * px, "#6a5a3a", "butt");
+  } else if (p.kind === 'gstair') {
+    if (pass === 0) strokeSamples(s, K.road + 2.6 * px, '#6a5a3a', 'butt');
     if (pass === 2) {
-      strokeSamples(s, K.road, "#efe4c8", "butt");
-      strokeSamples(s, Math.max(2.4, 1.2 * px), "#2fb8d6", "butt");
-      strokeSamples(s, K.road * 0.92, "#b8a882", "butt", [0.6, 1.4]);
+      strokeSamples(s, K.road, '#efe4c8', 'butt');
+      strokeSamples(s, Math.max(2.4, 1.2 * px), '#2fb8d6', 'butt');
+      strokeSamples(s, K.road * 0.92, '#b8a882', 'butt', [0.6, 1.4]);
     }
-  } else if (p.kind === "escal" || p.kind === "foot") {
-    const esc = p.kind === "escal",
+  } else if (p.kind === 'escal' || p.kind === 'foot') {
+    const esc = p.kind === 'escal',
       w = Math.max(K.road, 2.4 * px);
     if (pass === 0)
-      strokeSamples(
-        s,
-        w + 2.6 * px,
-        esc ? "#0c5a46" : "#6a5a3a",
-        "butt",
-        up && !esc ? [7 * px, 5 * px] : null,
-      );
+      strokeSamples(s, w + 2.6 * px, esc ? '#0c5a46' : '#6a5a3a', 'butt', up && !esc ? [7 * px, 5 * px] : null);
     if (pass === 2) {
-      strokeSamples(s, w, esc ? "#7fd3b8" : "#f3e3b0", "butt");
-      if (esc) strokeSamples(s, w * 0.9, "#0c5a46", "butt", [0.5, 1.6]);
+      strokeSamples(s, w, esc ? '#7fd3b8' : '#f3e3b0', 'butt');
+      if (esc) strokeSamples(s, w * 0.9, '#0c5a46', 'butt', [0.5, 1.6]);
     }
   } else if (EXC[p.kind]) {
-    if (pass === 0) strokeSamples(s, tot + 2.6 * px, "#33457e", "butt");
-    if (pass === 1) strokeSamples(s, tot, "#dfe3ec", "butt");
+    if (pass === 0) strokeSamples(s, tot + 2.6 * px, '#33457e', 'butt');
+    if (pass === 1) strokeSamples(s, tot, '#dfe3ec', 'butt');
     if (pass === 2) {
-      const c = { trench: "#a0764e", glassvia: "#9fd6e2", crypto: "#ffffff" }[
-        p.kind
-      ];
-      strokeSamples(s, Math.max(EXC[p.kind].w, 1.6 * px), c, "butt");
-      if (p.kind === "crypto")
-        strokeSamples(
-          s,
-          Math.max(EXC[p.kind].w * 0.5, px),
-          "#a0764e",
-          "butt",
-          [4, 4],
-        );
+      const c = { trench: '#a0764e', glassvia: '#9fd6e2', crypto: '#ffffff' }[p.kind];
+      strokeSamples(s, Math.max(EXC[p.kind].w, 1.6 * px), c, 'butt');
+      if (p.kind === 'crypto') strokeSamples(s, Math.max(EXC[p.kind].w * 0.5, px), '#a0764e', 'butt', [4, 4]);
     }
-  } else if (p.kind !== "rail") {
+  } else if (p.kind !== 'rail') {
     if (pass === 0)
-      strokeSamples(
-        s,
-        tot + 2.6 * px,
-        up ? "#15223a" : "#33457e",
-        up ? "butt" : "round",
-        up ? [7 * px, 5 * px] : null,
-      );
-    if (pass === 1) strokeSamples(s, tot, "#dfe3ec", up ? "butt" : "round");
-    if (pass === 2)
-      strokeSamples(
-        s,
-        Math.max(K.road, 1.6 * px),
-        up ? "#fff3da" : "#ffffff",
-        up ? "butt" : "round",
-      );
+      strokeSamples(s, tot + 2.6 * px, up ? '#15223a' : '#33457e', up ? 'butt' : 'round', up ? [7 * px, 5 * px] : null);
+    if (pass === 1) strokeSamples(s, tot, '#dfe3ec', up ? 'butt' : 'round');
+    if (pass === 2) strokeSamples(s, Math.max(K.road, 1.6 * px), up ? '#fff3da' : '#ffffff', up ? 'butt' : 'round');
   } else if (pass === 3) {
     if (up) {
-      strokeSamples(s, K.road + 2 + 2.6 * px, "#15223a", "butt", [
-        7 * px,
-        5 * px,
-      ]);
-      strokeSamples(s, K.road + 2, "#cfd3dc", "butt");
+      strokeSamples(s, K.road + 2 + 2.6 * px, '#15223a', 'butt', [7 * px, 5 * px]);
+      strokeSamples(s, K.road + 2, '#cfd3dc', 'butt');
     }
     const w = Math.max(1.8, 3 * px);
-    strokeSamples(s, w, "#23262e", "butt");
-    strokeSamples(s, w * 0.5, "#ffffff", "butt", [6 * px, 6 * px]);
+    strokeSamples(s, w, '#23262e', 'butt');
+    strokeSamples(s, w * 0.5, '#ffffff', 'butt', [6 * px, 6 * px]);
   }
 }
 function drawStations(px, dots) {
@@ -219,13 +184,13 @@ function drawStations(px, dots) {
           on = true;
         }
       }
-      ctx.lineCap = "butt";
+      ctx.lineCap = 'butt';
       ctx.setLineDash([]);
       ctx.lineWidth = STATION.half * 2 + 2.6 * px;
-      ctx.strokeStyle = "#15223a";
+      ctx.strokeStyle = '#15223a';
       ctx.stroke();
       ctx.lineWidth = STATION.half * 2;
-      ctx.strokeStyle = st.cover ? "#c9a98a" : "#f4efe4";
+      ctx.strokeStyle = st.cover ? '#c9a98a' : '#f4efe4';
       ctx.stroke();
     }
     if (dots) {
@@ -233,10 +198,10 @@ function drawStations(px, dots) {
         y = sp ? sp.cy : st.y;
       ctx.beginPath();
       ctx.arc(x, y, 6 * px, 0, 7);
-      ctx.fillStyle = sp ? "#2443a8" : "#ffffff";
+      ctx.fillStyle = sp ? '#2443a8' : '#ffffff';
       ctx.fill();
       ctx.lineWidth = 2 * px;
-      ctx.strokeStyle = sp ? "#ffffff" : "#2443a8";
+      ctx.strokeStyle = sp ? '#ffffff' : '#2443a8';
       ctx.setLineDash([]);
       ctx.stroke();
     }
@@ -247,74 +212,72 @@ function drawMarks(px) {
     ctx.save();
     ctx.translate(m.x, m.y);
     ctx.rotate(m.a);
-    ctx.fillStyle = "#b3342b";
-    ctx.strokeStyle = "#ffffff";
+    ctx.fillStyle = '#b3342b';
+    ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 1.6 * px;
     ctx.setLineDash([]);
     ctx.beginPath();
     const k = Math.max(1, (5 * px) / 7);
-    if (m.t === "mega") {
+    if (m.t === 'mega') {
       ctx.globalAlpha = 0.55;
       ctx.arc(0, 0, 218, 0, 7);
       ctx.moveTo(92, 0);
       ctx.arc(0, 0, 92, 0, 7);
-    } else if (m.t === "amph") {
+    } else if (m.t === 'amph') {
       ctx.globalAlpha = 0.7;
       ctx.ellipse(0, 0, 80, 66, 0, 0, 7);
       ctx.moveTo(56, 0);
       ctx.ellipse(0, 0, 56, 42, 0, 0, 7);
-    } else if (m.t === "thermae") {
+    } else if (m.t === 'thermae') {
       ctx.rect(-34, -15, 68, 30);
-    } else if (m.t === "capitol") {
+    } else if (m.t === 'capitol') {
       ctx.rect(-22, -20, 44, 46);
       ctx.rect(-14, -34, 28, 14);
-    } else if (m.t === "cavea") {
+    } else if (m.t === 'cavea') {
       ctx.globalAlpha = 0.7;
       ctx.arc(0, 0, 41, 0, Math.PI);
       ctx.moveTo(12, 0);
       ctx.arc(0, 0, 12, 0, Math.PI);
       ctx.rect(-16, -12, 32, 10);
-    } else if (m.t === "harbour") {
+    } else if (m.t === 'harbour') {
       ctx.globalAlpha = 0.7;
       ctx.rect(-55, -12, 110, 42);
       ctx.rect(-55, -50, 7, 38);
       ctx.rect(48, -50, 7, 38);
-    } else if (m.t === "sanct") {
+    } else if (m.t === 'sanct') {
       ctx.globalAlpha = 0.7;
-      for (let k = 0; k < 4; k++)
-        ctx.rect(-40 + k * 4, -36 + k * 15, 80 - k * 8, 72 - k * 15);
-    } else if (m.t === "nymph") {
+      for (let k = 0; k < 4; k++) ctx.rect(-40 + k * 4, -36 + k * 15, 80 - k * 8, 72 - k * 15);
+    } else if (m.t === 'nymph') {
       ctx.rect(-20, 2, 40, 5);
       ctx.rect(-22, -8, 44, 3);
-    } else if (m.t === "obelisk") {
+    } else if (m.t === 'obelisk') {
       ctx.rect(-2.5 * k, -2.5 * k, 5 * k, 5 * k);
-    } else if (m.t === "basilica") {
+    } else if (m.t === 'basilica') {
       const r = railNear(m.x, m.y, 50)[0];
       ctx.rotate((r ? r.ang : m.a) - m.a);
       ctx.rect(-45, -21, 90, 42);
       ctx.moveTo(45, -13);
       ctx.arc(45, 0, 13, -Math.PI / 2, Math.PI / 2);
-    } else if (m.t === "rotunda") {
+    } else if (m.t === 'rotunda') {
       ctx.globalAlpha = 0.8;
       ctx.arc(0, 0, 26, 0, 7);
-    } else if (m.t === "temple") ctx.rect(-13 * k, -7 * k, 26 * k, 14 * k);
-    else if (m.t === "gate") ctx.rect(-8 * k, -1.6 * k, 16 * k, 3.2 * k);
-    else if (m.t === "strand") {
+    } else if (m.t === 'temple') ctx.rect(-13 * k, -7 * k, 26 * k, 14 * k);
+    else if (m.t === 'gate') ctx.rect(-8 * k, -1.6 * k, 16 * k, 3.2 * k);
+    else if (m.t === 'strand') {
       for (let i = 0; i < 3; i++) {
         const a = (i / 3) * 2 * Math.PI;
         ctx.moveTo(Math.cos(a) * 9 * k + 6 * k, Math.sin(a) * 9 * k);
         ctx.arc(Math.cos(a) * 9 * k, Math.sin(a) * 9 * k, 6 * k, 0, 7);
       }
-    } else if (m.t === "mast") {
+    } else if (m.t === 'mast') {
       ctx.arc(0, 0, 6 * k, 0, 7);
     } else
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * 2 * Math.PI + Math.PI / 8;
-        ctx[i ? "lineTo" : "moveTo"](Math.cos(a) * 7 * k, Math.sin(a) * 7 * k);
+        ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * 7 * k, Math.sin(a) * 7 * k);
       }
-    if (m.t !== "strand" && m.t !== "mast" && m.t !== "mega" && m.t !== "amph")
-      ctx.closePath();
-    ctx.fill("evenodd");
+    if (m.t !== 'strand' && m.t !== 'mast' && m.t !== 'mega' && m.t !== 'amph') ctx.closePath();
+    ctx.fill('evenodd');
     ctx.globalAlpha = 1;
     ctx.stroke();
     ctx.restore();
@@ -326,17 +289,17 @@ function drawHandles(p, px, active) {
     ctx.beginPath();
     if (q.c) ctx.rect(q.x - r, q.y - r, 2 * r, 2 * r);
     else ctx.arc(q.x, q.y, r, 0, 7);
-    ctx.fillStyle = active && i === ED.selPt ? "#d4472a" : "#ffffff";
+    ctx.fillStyle = active && i === ED.selPt ? '#d4472a' : '#ffffff';
     ctx.fill();
     ctx.lineWidth = 2 * px;
-    ctx.strokeStyle = "#d4472a";
+    ctx.strokeStyle = '#d4472a';
     ctx.setLineDash([]);
     ctx.stroke();
   });
 }
 function draw() {
   drawQueued = false;
-  if (APP.view !== "map") return;
+  if (APP.view !== 'map') return;
   if (dirty.terrainLayer || dirty.heights) renderTerrainLayer();
   if (dirty.zoneLayer) renderZoneLayer();
   const dpr = ED.dpr,
@@ -344,16 +307,9 @@ function draw() {
     z = v.z * dpr,
     px = 1 / v.z;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = "#c9d2dd";
+  ctx.fillStyle = '#c9d2dd';
   ctx.fillRect(0, 0, cv.width, cv.height);
-  ctx.setTransform(
-    z,
-    0,
-    0,
-    z,
-    cv.width / 2 - v.cx * z,
-    cv.height / 2 - v.cy * z,
-  );
+  ctx.setTransform(z, 0, 0, z, cv.width / 2 - v.cx * z, cv.height / 2 - v.cy * z);
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(tLayer, 0, 0, WORLD, WORLD);
   ctx.globalAlpha = 0.84;
@@ -370,25 +326,19 @@ function draw() {
     ctx.lineTo(WORLD, g);
   }
   ctx.lineWidth = px;
-  ctx.strokeStyle = fine ? "rgba(21,34,58,.10)" : "rgba(21,34,58,.13)";
+  ctx.strokeStyle = fine ? 'rgba(21,34,58,.10)' : 'rgba(21,34,58,.13)';
   ctx.setLineDash([]);
   ctx.stroke();
   ctx.lineWidth = 2 * px;
-  ctx.strokeStyle = "#15223a";
+  ctx.strokeStyle = '#15223a';
   ctx.strokeRect(0, 0, WORLD, WORLD);
   // paths
-  ctx.lineJoin = "round";
+  ctx.lineJoin = 'round';
   if (ED.sel) {
     const s = samplePath(ED.sel);
-    strokeSamples(
-      s,
-      Math.max(totalWidth(ED.sel), 3 * px) + 12 * px,
-      "rgba(212,71,42,.42)",
-      "round",
-    );
+    strokeSamples(s, Math.max(totalWidth(ED.sel), 3 * px) + 12 * px, 'rgba(212,71,42,.42)', 'round');
   }
-  for (let pass = 0; pass < 3; pass++)
-    for (const p of S.paths) drawOnePath(p, samplePath(p), px, pass);
+  for (let pass = 0; pass < 3; pass++) for (const p of S.paths) drawOnePath(p, samplePath(p), px, pass);
   drawStations(px, false);
   for (const p of S.paths) drawOnePath(p, samplePath(p), px, 3);
   drawStations(px, true);
@@ -397,41 +347,32 @@ function draw() {
   if (ED.draft) {
     const dp = ED.draft,
       pts = dp.pts.slice();
-    if (ED.hover && pts.length)
-      pts.push({ x: ED.hover.x, y: ED.hover.y, c: ED.curved ? 0 : 1 });
+    if (ED.hover && pts.length) pts.push({ x: ED.hover.x, y: ED.hover.y, c: ED.curved ? 0 : 1 });
     if (pts.length > 1) {
       const s = buildSamples(pts, false, 3),
         fake = { kind: dp.kind, level: dp.level };
-      strokeSamples(
-        s,
-        Math.max(totalWidth(fake), 3 * px) + 8 * px,
-        "rgba(212,71,42,.35)",
-        "round",
-      );
+      strokeSamples(s, Math.max(totalWidth(fake), 3 * px) + 8 * px, 'rgba(212,71,42,.35)', 'round');
       for (let pass = 0; pass < 4; pass++) drawOnePath(fake, s, px, pass);
     }
     drawHandles(dp, px, false);
   }
-  if (ED.sel && ED.tool === "select") drawHandles(ED.sel, px, true);
+  if (ED.sel && ED.tool === 'select') drawHandles(ED.sel, px, true);
   // snap marker
-  if (ED.hover && (ED.tool === "road" || ED.tool === "rail") && ED.hover.type) {
+  if (ED.hover && (ED.tool === 'road' || ED.tool === 'rail') && ED.hover.type) {
     ctx.beginPath();
     ctx.arc(ED.hover.x, ED.hover.y, 8 * px, 0, 7);
     ctx.lineWidth = 2 * px;
-    ctx.strokeStyle = "#d4472a";
+    ctx.strokeStyle = '#d4472a';
     ctx.setLineDash([]);
     ctx.stroke();
   }
   // brush outline
-  if (
-    ED.cursor &&
-    (ED.tool === "terrain" || (ED.tool === "zone" && ED.zone.mode === "brush"))
-  ) {
-    const r = (ED.tool === "terrain" ? ED.terr.size : ED.zone.size) / 2;
+  if (ED.cursor && (ED.tool === 'terrain' || (ED.tool === 'zone' && ED.zone.mode === 'brush'))) {
+    const r = (ED.tool === 'terrain' ? ED.terr.size : ED.zone.size) / 2;
     ctx.beginPath();
     ctx.arc(ED.cursor.x, ED.cursor.y, r, 0, 7);
     ctx.lineWidth = 1.5 * px;
-    ctx.strokeStyle = "#15223a";
+    ctx.strokeStyle = '#15223a';
     ctx.setLineDash([5 * px, 4 * px]);
     ctx.stroke();
     ctx.setLineDash([]);
@@ -441,23 +382,17 @@ function draw() {
     r = 8 * px;
   ctx.beginPath();
   ctx.moveTo(sp.x + Math.cos(sp.a) * r * 2.6, sp.y + Math.sin(sp.a) * r * 2.6);
-  ctx.lineTo(
-    sp.x + Math.cos(sp.a + 2.2) * r * 1.2,
-    sp.y + Math.sin(sp.a + 2.2) * r * 1.2,
-  );
-  ctx.lineTo(
-    sp.x + Math.cos(sp.a - 2.2) * r * 1.2,
-    sp.y + Math.sin(sp.a - 2.2) * r * 1.2,
-  );
+  ctx.lineTo(sp.x + Math.cos(sp.a + 2.2) * r * 1.2, sp.y + Math.sin(sp.a + 2.2) * r * 1.2);
+  ctx.lineTo(sp.x + Math.cos(sp.a - 2.2) * r * 1.2, sp.y + Math.sin(sp.a - 2.2) * r * 1.2);
   ctx.closePath();
-  ctx.fillStyle = "#d4472a";
+  ctx.fillStyle = '#d4472a';
   ctx.fill();
   ctx.lineWidth = 2 * px;
-  ctx.strokeStyle = "#ffffff";
+  ctx.strokeStyle = '#ffffff';
   ctx.stroke();
   ctx.beginPath();
   ctx.arc(sp.x, sp.y, r * 0.8, 0, 7);
-  ctx.fillStyle = "#d4472a";
+  ctx.fillStyle = '#d4472a';
   ctx.fill();
   ctx.stroke();
   // scale bar
@@ -467,11 +402,11 @@ function draw() {
       L = c;
       break;
     }
-  $("scale-line").style.width = L * v.z + "px";
-  $("scale-label").textContent = L >= 1000 ? L / 1000 + " km" : L + " m";
+  $('scale-line').style.width = L * v.z + 'px';
+  $('scale-label').textContent = L >= 1000 ? L / 1000 + ' km' : L + ' m';
 }
 function resizeMap() {
-  const r = $("stage").getBoundingClientRect();
+  const r = $('stage').getBoundingClientRect();
   if (!r.width || !r.height) return;
   ED.dpr = Math.min(2, window.devicePixelRatio || 1);
   ED.w = r.width;
@@ -503,7 +438,7 @@ function toWorld(e) {
     sx,
     sy,
     x: (sx - ED.w / 2) / v.z + v.cx,
-    y: (sy - ED.h / 2) / v.z + v.cy,
+    y: (sy - ED.h / 2) / v.z + v.cy
   };
 }
 
@@ -525,8 +460,7 @@ function nearestOnPaths(wx, wy, tolFn, exclude) {
         qx = ax + dx * t,
         qy = ay + dy * t,
         d = Math.hypot(wx - qx, wy - qy);
-      if (d <= tol && (!best || d < best.d))
-        best = { x: qx, y: qy, d, path: p, i };
+      if (d <= tol && (!best || d < best.d)) best = { x: qx, y: qy, d, path: p, i };
     }
   }
   return best;
@@ -544,7 +478,7 @@ function snapPoint(wx, wy, exclude, free) {
         const d = Math.hypot(q.x - wx, q.y - wy);
         if (d < bd) {
           bd = d;
-          best = { x: q.x, y: q.y, type: "point" };
+          best = { x: q.x, y: q.y, type: 'point' };
         }
       }
     }
@@ -554,17 +488,17 @@ function snapPoint(wx, wy, exclude, free) {
         const d = Math.hypot(q.x - wx, q.y - wy);
         if (d < bd) {
           bd = d;
-          best = { x: q.x, y: q.y, type: i === 0 ? "first" : "point" };
+          best = { x: q.x, y: q.y, type: i === 0 ? 'first' : 'point' };
         }
       });
     if (best) return best;
     const near = nearestOnPaths(wx, wy, () => 8 * px, exclude);
-    if (near) return { x: near.x, y: near.y, type: "line" };
+    if (near) return { x: near.x, y: near.y, type: 'line' };
     if (ED.snap)
       return {
         x: Math.round(wx / 10) * 10,
         y: Math.round(wy / 10) * 10,
-        type: "grid",
+        type: 'grid'
       };
   }
   return { x: wx, y: wy, type: null };
@@ -581,22 +515,22 @@ function finishDraft(closed) {
       level: d.level,
       h: d.h,
       closed: !!closed && d.pts.length > 2,
-      pts: d.pts,
+      pts: d.pts
     };
     S.paths.push(p);
     dirty.roads = true;
     commit({ paths: 1 });
     setHint(
-      p.kind === "rail"
-        ? "Rail line added. Open Ride train to travel along it."
-        : "Road added. Shade the blocks beside it with the Shade tool.",
-      3500,
+      p.kind === 'rail'
+        ? 'Rail line added. Open Ride train to travel along it.'
+        : 'Road added. Shade the blocks beside it with the Shade tool.',
+      3500
     );
   }
   requestDraw();
 }
 function draftClick(w, e) {
-  const src = ED.tool === "rail" ? ED.railO : ED.road;
+  const src = ED.tool === 'rail' ? ED.railO : ED.road;
   const sp = snapPoint(w.x, w.y, null, e.altKey),
     px = 1 / ED.view.z;
   if (!ED.draft)
@@ -605,13 +539,12 @@ function draftClick(w, e) {
       level: src.level,
       h: src.h,
       water: !!src.water,
-      pts: [],
+      pts: []
     };
   const pts = ED.draft.pts,
     last = pts[pts.length - 1];
-  if (last && Math.hypot(sp.x - last.x, sp.y - last.y) < 6 * px)
-    return finishDraft(false);
-  if (pts.length >= 3 && sp.type === "first") return finishDraft(true);
+  if (last && Math.hypot(sp.x - last.x, sp.y - last.y) < 6 * px) return finishDraft(false);
+  if (pts.length >= 3 && sp.type === 'first') return finishDraft(true);
   pts.push({ x: sp.x, y: sp.y, c: ED.curved ? 0 : 1 });
   requestDraw();
 }

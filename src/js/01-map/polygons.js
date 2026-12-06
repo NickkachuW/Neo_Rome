@@ -13,8 +13,7 @@ function pointInPoly(x, y, p) {
       yi = p[i][1],
       xj = p[j][0],
       yj = p[j][1];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi)
-      inside = !inside;
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
   }
   return inside;
 }
@@ -46,14 +45,7 @@ function dpSimplify(pts, tol) {
     let md = 0,
       mi = -1;
     for (let i = a + 1; i < b; i++) {
-      const d = distSeg(
-        pts[i][0],
-        pts[i][1],
-        pts[a][0],
-        pts[a][1],
-        pts[b][0],
-        pts[b][1],
-      );
+      const d = distSeg(pts[i][0], pts[i][1], pts[a][0], pts[a][1], pts[b][0], pts[b][1]);
       if (d > md) {
         md = d;
         mi = i;
@@ -85,8 +77,7 @@ function simplifyClosed(pts, tol) {
   return a.slice(0, -1).concat(b.slice(0, -1));
 }
 function segsCross(a, b, c, d) {
-  const o = (p, q, r) =>
-    (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
   const o1 = o(a, b, c),
     o2 = o(a, b, d),
     o3 = o(c, d, a),
@@ -130,28 +121,21 @@ function insetPoly(poly, d) {
       n2y = bx * sg,
       den = 1 + n1x * n2x + n1y * n2y;
     if (den < 0.03) continue;
-    out.push([
-      p1[0] + ((n1x + n2x) * d) / den,
-      p1[1] + ((n1y + n2y) * d) / den,
-    ]);
+    out.push([p1[0] + ((n1x + n2x) * d) / den, p1[1] + ((n1y + n2y) * d) / den]);
   }
   if (out.length < 3) return null;
   const A2 = polyArea(out);
   if (A2 * sg <= 4 || Math.abs(A2) >= Math.abs(A)) return null;
   if (selfIntersects(out)) return null;
   for (const q of out) {
-    if (!pointInPoly(q[0], q[1], src) || distToPoly(q[0], q[1], src) < d * 0.6)
-      return null;
+    if (!pointInPoly(q[0], q[1], src) || distToPoly(q[0], q[1], src) < d * 0.6) return null;
   }
   return out;
 }
 function shrinkPoly(poly, pole, d) {
   if (pole.r < d + 2) return null;
   const f = 1 - d / pole.r,
-    out = poly.map((q) => [
-      pole.x + (q[0] - pole.x) * f,
-      pole.y + (q[1] - pole.y) * f,
-    ]);
+    out = poly.map(q => [pole.x + (q[0] - pole.x) * f, pole.y + (q[1] - pole.y) * f]);
   for (const q of out) if (!pointInPoly(q[0], q[1], poly)) return null;
   return out;
 }
@@ -186,14 +170,12 @@ function polePoint(poly, holes) {
     }
   };
   let step = Math.max(x1 - x0, y1 - y0) / 18;
-  for (let y = y0 + step / 2; y < y1; y += step)
-    for (let x = x0 + step / 2; x < x1; x += step) test(x, y);
+  for (let y = y0 + step / 2; y < y1; y += step) for (let x = x0 + step / 2; x < x1; x += step) test(x, y);
   for (let pass = 0; pass < 2; pass++) {
     const bx = best.x,
       by = best.y;
     step /= 4;
-    for (let j = -4; j <= 4; j++)
-      for (let i = -4; i <= 4; i++) test(bx + i * step, by + j * step);
+    for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) test(bx + i * step, by + j * step);
   }
   return best;
 }
@@ -201,28 +183,27 @@ function polePoint(poly, holes) {
 /* ================= block extraction ================= */
 const MS_TABLE = [
   [],
-  ["L", "B"],
-  ["B", "R"],
-  ["L", "R"],
-  ["T", "R"],
-  ["T", "R", "L", "B"],
-  ["T", "B"],
-  ["T", "L"],
-  ["T", "L"],
-  ["T", "B"],
-  ["T", "L", "B", "R"],
-  ["T", "R"],
-  ["L", "R"],
-  ["B", "R"],
-  ["L", "B"],
-  [],
+  ['L', 'B'],
+  ['B', 'R'],
+  ['L', 'R'],
+  ['T', 'R'],
+  ['T', 'R', 'L', 'B'],
+  ['T', 'B'],
+  ['T', 'L'],
+  ['T', 'L'],
+  ['T', 'B'],
+  ['T', 'L', 'B', 'R'],
+  ['T', 'R'],
+  ['L', 'R'],
+  ['B', 'R'],
+  ['L', 'B'],
+  []
 ];
 /* the exact outline of a labelled region along cell edges, as closed loops in world metres */
 function pixelLoops(label, L, x0, y0, x1, y1) {
   const W = ZN + 1,
     nxt = new Map(),
-    inR = (i, j) =>
-      i >= 0 && j >= 0 && i < ZN && j < ZN && label[j * ZN + i] === L;
+    inR = (i, j) => i >= 0 && j >= 0 && i < ZN && j < ZN && label[j * ZN + i] === L;
   const add = (a, b) => {
     let l = nxt.get(a);
     if (!l) nxt.set(a, (l = []));
@@ -255,7 +236,7 @@ function pixelLoops(label, L, x0, y0, x1, y1) {
         if (outs.length > 1) {
           const dx = (b % W) - (a % W),
             dy = ((b / W) | 0) - ((a / W) | 0);
-          k = outs.findIndex((o) => {
+          k = outs.findIndex(o => {
             const ex = (o % W) - (b % W),
               ey = ((o / W) | 0) - ((b / W) | 0);
             return dx * ey - dy * ex > 0;
@@ -326,17 +307,14 @@ function contourLoops(label, L, x0, y0, x1, y1) {
     for (let i = 0; i < w - 1; i++) {
       const k = j * w + i;
       const code =
-        (g[k] > 0.5 ? 8 : 0) |
-        (g[k + 1] > 0.5 ? 4 : 0) |
-        (g[k + w + 1] > 0.5 ? 2 : 0) |
-        (g[k + w] > 0.5 ? 1 : 0);
+        (g[k] > 0.5 ? 8 : 0) | (g[k + 1] > 0.5 ? 4 : 0) | (g[k + w + 1] > 0.5 ? 2 : 0) | (g[k + w] > 0.5 ? 1 : 0);
       const t = MS_TABLE[code];
       if (!t.length) continue;
       const E = { T: 2 * k, B: 2 * (k + w), L: 2 * k + 1, R: 2 * (k + 1) + 1 };
       addSeg(E[t[0]], E[t[1]]);
       if (t.length > 2) addSeg(E[t[2]], E[t[3]]);
     }
-  const pt = (e) => {
+  const pt = e => {
     const k = e >> 1,
       i = k % w,
       j = (k / w) | 0;
@@ -419,18 +397,14 @@ function fieldLoops(F, d, minArea) {
   for (let j = 0; j < h - 1; j++)
     for (let i = 0; i < w - 1; i++) {
       const k = j * w + i;
-      const code =
-        (g[k] > d ? 8 : 0) |
-        (g[k + 1] > d ? 4 : 0) |
-        (g[k + w + 1] > d ? 2 : 0) |
-        (g[k + w] > d ? 1 : 0);
+      const code = (g[k] > d ? 8 : 0) | (g[k + 1] > d ? 4 : 0) | (g[k + w + 1] > d ? 2 : 0) | (g[k + w] > d ? 1 : 0);
       const t = MS_TABLE[code];
       if (!t.length) continue;
       const E = { T: 2 * k, B: 2 * (k + w), L: 2 * k + 1, R: 2 * (k + 1) + 1 };
       addSeg(E[t[0]], E[t[1]]);
       if (t.length > 2) addSeg(E[t[2]], E[t[3]]);
     }
-  const pt = (e) => {
+  const pt = e => {
     const k = e >> 1,
       i = k % w,
       j = (k / w) | 0;

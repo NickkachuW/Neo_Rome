@@ -26,8 +26,8 @@ class Strip {
   mesh(mat, shadow) {
     if (!this.idx.length) return null;
     const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute("uv", new THREE.Float32BufferAttribute(this.uv, 2));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     g.setIndex(this.idx);
     g.computeVertexNormals();
     const m = new THREE.Mesh(g, mat);
@@ -37,7 +37,7 @@ class Strip {
   }
 }
 function disposeGroup(g) {
-  g.traverse((o) => {
+  g.traverse(o => {
     if (o.geometry) o.geometry.dispose();
     if (o.userData.ownTex && o.material.map) o.material.map.dispose();
   });
@@ -46,9 +46,9 @@ function disposeGroup(g) {
 /* ---------- terrain ---------- */
 function groundTexture() {
   const G = Math.min(2048, W3.renderer.capabilities.maxTextureSize),
-    c = document.createElement("canvas");
+    c = document.createElement('canvas');
   c.width = c.height = G;
-  const g = c.getContext("2d"),
+  const g = c.getContext('2d'),
     img = g.createImageData(G, G),
     d = new Uint32Array(img.data.buffer);
   const rome = isRome(),
@@ -65,7 +65,7 @@ function groundTexture() {
           [160, 150, 136],
           [218, 208, 186],
           [208, 196, 172],
-          [196, 190, 182],
+          [196, 190, 182]
         ]
       : [
           [128, 148, 100],
@@ -78,7 +78,7 @@ function groundTexture() {
           [176, 168, 150],
           [178, 172, 158],
           [190, 188, 182],
-          [178, 172, 158],
+          [178, 172, 158]
         ];
   for (let py = 0, k = 0; py < G; py++) {
     const y = ((py + 0.5) / G) * WORLD,
@@ -115,14 +115,7 @@ function groundTexture() {
           gg *= 0.88;
           b *= 0.88;
         }
-      } else if (
-        zt === 3 ||
-        zt === 6 ||
-        zt === 7 ||
-        zt === 8 ||
-        zt === 9 ||
-        zt === 10
-      ) {
+      } else if (zt === 3 || zt === 6 || zt === 7 || zt === 8 || zt === 9 || zt === 10) {
         if (x % 4 < 0.5 || y % 4 < 0.5) {
           r *= 0.9;
           gg *= 0.9;
@@ -130,9 +123,7 @@ function groundTexture() {
         }
       }
       const kk = clamp(zj + ((x / ZC) | 0), ZN + 1, ZN * ZN - ZN - 2),
-        sl =
-          Math.hypot(M.h[kk + 1] - M.h[kk - 1], M.h[kk + ZN] - M.h[kk - ZN]) /
-          4;
+        sl = Math.hypot(M.h[kk + 1] - M.h[kk - 1], M.h[kk + ZN] - M.h[kk - ZN]) / 4;
       if (sl > 0.22 && h > 1) {
         const t = smooth01((sl - 0.22) / 0.2);
         r = lerp(r, 148, t);
@@ -152,11 +143,7 @@ function groundTexture() {
         }
       }
       const n = 0.93 + 0.09 * hash2(px, py) + 0.05 * hash2(px >> 3, py >> 3);
-      d[k] =
-        0xff000000 |
-        (Math.min(255, b * n) << 16) |
-        (Math.min(255, gg * n) << 8) |
-        Math.min(255, r * n);
+      d[k] = 0xff000000 | (Math.min(255, b * n) << 16) | (Math.min(255, gg * n) << 8) | Math.min(255, r * n);
     }
   }
   g.putImageData(img, 0, 0);
@@ -192,37 +179,34 @@ function buildTerrain(city) {
       idx[q++] = d;
     }
   const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.computeVertexNormals();
   const tmat = new THREE.MeshLambertMaterial({ map: groundTexture() });
-  const ex = isRome() ? S.paths.filter((p) => EXC[p.kind]) : [];
+  const ex = isRome() ? S.paths.filter(p => EXC[p.kind]) : [];
   W3.exCtx = null;
   if (ex.length || isRome()) {
     // a mask of where the ground is dug away; the terrain shader drops those pixels so the trenches are open to the sky
     const N = 2048,
       k = N / WORLD,
-      c = document.createElement("canvas");
+      c = document.createElement('canvas');
     c.width = c.height = N;
-    const x = c.getContext("2d");
-    x.fillStyle = "#000";
+    const x = c.getContext('2d');
+    x.fillStyle = '#000';
     for (const p of ex) {
       const sm = samplePath(p),
         E = EXC[p.kind],
-        F = (i, u, v) => [
-          (sm.x[i] + sm.ny[i] * u + sm.nx[i] * v) * k,
-          (sm.y[i] - sm.nx[i] * u + sm.ny[i] * v) * k,
-        ];
+        F = (i, u, v) => [(sm.x[i] + sm.ny[i] * u + sm.nx[i] * v) * k, (sm.y[i] - sm.nx[i] * u + sm.ny[i] * v) * k];
       for (const [a, b] of excRuns(p, sm)) {
-        if (p.kind !== "crypto") {
+        if (p.kind !== 'crypto') {
           x.beginPath();
           for (let i = a; i < b; i++) {
             const q = [
               F(i, 0, -E.w / 2 + 0.12),
               F(i + 1, 0, -E.w / 2 + 0.12),
               F(i + 1, 0, E.w / 2 - 0.12),
-              F(i, 0, E.w / 2 - 0.12),
+              F(i, 0, E.w / 2 - 0.12)
             ];
             x.moveTo(...q[0]);
             for (const r of q.slice(1)) x.lineTo(...r);
@@ -254,27 +238,16 @@ function buildTerrain(city) {
     W3.exCtx = x;
     W3.exTex = tex;
     W3.exK = k;
-    tmat.onBeforeCompile = (sh) => {
+    tmat.onBeforeCompile = sh => {
       sh.uniforms.exMask = { value: tex };
       sh.vertexShader = sh.vertexShader
-        .replace("#include <common>", "#include <common>\nvarying vec2 vExW;")
-        .replace(
-          "#include <begin_vertex>",
-          "#include <begin_vertex>\nvExW = position.xz / " +
-            WORLD.toFixed(1) +
-            ";",
-        );
+        .replace('#include <common>', '#include <common>\nvarying vec2 vExW;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvExW = position.xz / ' + WORLD.toFixed(1) + ';');
       sh.fragmentShader = sh.fragmentShader
-        .replace(
-          "#include <common>",
-          "#include <common>\nvarying vec2 vExW; uniform sampler2D exMask;",
-        )
-        .replace(
-          "void main() {",
-          "void main() {\n  if (texture2D(exMask, vExW).a > 0.5) discard;",
-        );
+        .replace('#include <common>', '#include <common>\nvarying vec2 vExW; uniform sampler2D exMask;')
+        .replace('void main() {', 'void main() {\n  if (texture2D(exMask, vExW).a > 0.5) discard;');
     };
-    tmat.customProgramCacheKey = () => "exmask";
+    tmat.customProgramCacheKey = () => 'exmask';
     tmat.userData.exTex = tex;
   }
   const m = new THREE.Mesh(g, tmat);
@@ -300,10 +273,7 @@ function buildTerrain(city) {
     o[3] = o[4] = 0;
   });
   city.add(ap.mesh(W3.mats.apron));
-  const w = new THREE.Mesh(
-    new THREE.PlaneGeometry(16000, 16000),
-    W3.mats.water,
-  );
+  const w = new THREE.Mesh(new THREE.PlaneGeometry(16000, 16000), W3.mats.water);
   w.rotation.x = -Math.PI / 2;
   w.position.set(C, WATER, C);
   w.renderOrder = 2;

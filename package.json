@@ -1,15 +1,19 @@
 {
-  "name": "neorome-src",
+  "name": "neo-rome",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Neo Rome: a cyberpunk \"Rome never fell\" city builder you can walk through (three.js r128, one published HTML page)",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "node tools/build.mjs",
+    "format": "node tools/format.mjs",
+    "check": "python3 tools/test/check.py",
+    "views": "python3 tools/test/views.py",
+    "spot": "python3 tools/test/spot.py"
   },
-  "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "UNLICENSED",
   "devDependencies": {
-    "prettier": "^3.10.2"
-  }
+    "prettier": "^3.10.2",
+    "three": "^0.128.0"
+  },
+  "private": true
 }

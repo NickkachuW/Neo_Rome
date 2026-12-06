@@ -1,8 +1,8 @@
-("use strict");
+('use strict');
 /* ================= saving ================= */
-const lsKey = () => "neo-rome-city",
-  dbPre = () => "neorome/",
-  MODE_KEY = "neo-rome-mode",
+const lsKey = () => 'neo-rome-city',
+  dbPre = () => 'neorome/',
+  MODE_KEY = 'neo-rome-mode',
   SAVE_VERSION = 2;
 const Save = {
   db: null,
@@ -13,18 +13,18 @@ const Save = {
   again: false,
   edited: false,
   lastLocal: 0,
-  dbComplete: false,
+  dbComplete: false
 };
 function setSaveState(text, warn) {
-  const el = $("save-state");
+  const el = $('save-state');
   el.textContent = text;
-  el.classList.toggle("warn", !!warn);
+  el.classList.toggle('warn', !!warn);
 }
 function onCityChanged(what) {
   Save.edited = true;
   if (what.zone) Save.pending.zone = true;
   if (what.hm) Save.pending.hm = true;
-  setSaveState("Saving");
+  setSaveState('Saving');
   clearTimeout(Save.timer);
   Save.timer = setTimeout(saveNow, 1500);
 }
@@ -46,27 +46,21 @@ async function saveNow() {
   } catch (e) {}
   if (Save.db) {
     try {
-      if (p.hm || !Save.dbComplete)
-        await Save.db.doc(pre + "terrain").set(city.terrain);
-      if (p.zone || !Save.dbComplete)
-        await Save.db.doc(pre + "zones").set(city.zones);
-      await Save.db.doc(pre + "meta").set(city.meta);
+      if (p.hm || !Save.dbComplete) await Save.db.doc(pre + 'terrain').set(city.terrain);
+      if (p.zone || !Save.dbComplete) await Save.db.doc(pre + 'zones').set(city.zones);
+      await Save.db.doc(pre + 'meta').set(city.meta);
       Save.dbComplete = true;
       dbOK = true;
     } catch (e) {
       Save.pending.zone = Save.pending.zone || p.zone;
       Save.pending.hm = Save.pending.hm || p.hm;
-      if (e && e.code === "invalid_argument") Save.db = null; // this viewer cannot write here
+      if (e && e.code === 'invalid_argument') Save.db = null; // this viewer cannot write here
     }
   }
   Save.busy = false;
-  if (dbOK) setSaveState("Saved");
-  else if (localOK) setSaveState("Saved in this browser only", !!Save.db);
-  else
-    setSaveState(
-      "Could not save. Use City, then Copy city as text, to keep a copy.",
-      true,
-    );
+  if (dbOK) setSaveState('Saved');
+  else if (localOK) setSaveState('Saved in this browser only', !!Save.db);
+  else setSaveState('Could not save. Use City, then Copy city as text, to keep a copy.', true);
   if (Save.again) {
     Save.again = false;
     saveNow();
@@ -80,30 +74,27 @@ function refreshAfterLoad() {
   syncUI();
   syncSun();
   requestDraw();
-  if (APP.view !== "map") enterWorld(APP.view);
+  if (APP.view !== 'map') enterWorld(APP.view);
 }
 async function connectStore() {
   if (!(window.claude && window.claude.use)) {
-    setSaveState("Saves in this browser only");
+    setSaveState('Saves in this browser only');
     return;
   }
-  setSaveState("Looking for your saved city");
+  setSaveState('Looking for your saved city');
   let db = null,
     dl = null;
   try {
-    [db, dl] = await Promise.all([
-      window.claude.use("db"),
-      window.claude.use("downloads"),
-    ]);
+    [db, dl] = await Promise.all([window.claude.use('db'), window.claude.use('downloads')]);
   } catch (e) {}
   if (dl) {
     Save.dl = dl;
-    $("mi-download").hidden = false;
+    $('mi-download').hidden = false;
   }
-  $("btn-shot").hidden = !dl;
-  $("mi-shots").hidden = !dl;
+  $('btn-shot').hidden = !dl;
+  $('mi-shots').hidden = !dl;
   if (!db) {
-    setSaveState("Saves in this browser only");
+    setSaveState('Saves in this browser only');
     return;
   }
   await loadFromDb(db);
@@ -112,10 +103,8 @@ async function loadFromDb(db) {
   const pre = dbPre(),
     mode = MODE.cur;
   try {
-    const late = new Promise((_, rej) =>
-      setTimeout(() => rej(new Error("timeout")), 10000),
-    );
-    const meta = await Promise.race([db.doc(pre + "meta").get(), late]);
+    const late = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000));
+    const meta = await Promise.race([db.doc(pre + 'meta').get(), late]);
     Save.db = db;
     if (MODE.cur !== mode) return;
     if (meta.exists) {
@@ -123,11 +112,8 @@ async function loadFromDb(db) {
       Save.dbComplete = (m.savedAt || 0) >= Save.lastLocal;
       if (!Save.edited && (m.savedAt || 0) > Save.lastLocal) {
         const [t, z] = await Promise.race([
-          Promise.all([
-            db.doc(pre + "terrain").get(),
-            db.doc(pre + "zones").get(),
-          ]),
-          late,
+          Promise.all([db.doc(pre + 'terrain').get(), db.doc(pre + 'zones').get()]),
+          late
         ]);
         if (
           MODE.cur === mode &&
@@ -139,11 +125,8 @@ async function loadFromDb(db) {
           refreshAfterLoad();
       }
     }
-    if (!Save.edited) setSaveState("Changes save automatically");
+    if (!Save.edited) setSaveState('Changes save automatically');
   } catch (e) {
-    if (!Save.edited)
-      setSaveState(
-        Save.db ? "Changes save automatically" : "Saves in this browser only",
-      );
+    if (!Save.edited) setSaveState(Save.db ? 'Changes save automatically' : 'Saves in this browser only');
   }
 }

@@ -7,9 +7,9 @@ function initWorld() {
   }
   try {
     const r = (W3.renderer = new THREE.WebGLRenderer({
-      canvas: $("gl"),
+      canvas: $('gl'),
       antialias: true,
-      powerPreference: "high-performance",
+      powerPreference: 'high-performance'
     }));
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     r.outputEncoding = THREE.sRGBEncoding;
@@ -55,20 +55,20 @@ function initWorld() {
         fogVol: { value: W3.fogVol },
         fogTint: { value: W3.fogTint },
         fogSunCol: { value: W3.fogSunCol },
-        fogSunDir: { value: W3.fogSunDir },
+        fogSunDir: { value: W3.fogSunDir }
       },
       vertexShader:
-        "varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+        'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       // the sky is worked out in sRGB, then taken to linear light so the height fog can be laid over it the same way it is on the ground
       fragmentShader:
-        "uniform vec3 top; uniform vec3 hor; uniform vec3 sunDir; uniform vec3 sunCol; uniform float linOut; uniform vec3 fogColor; uniform vec4 fogVol, fogTint, fogSunCol, fogSunDir; varying vec3 vDir;" +
-        " vec3 lin(vec3 c) { return mix(pow(c * 0.9478673 + 0.0521327, vec3(2.4)), c * 0.0773994, vec3(lessThanEqual(c, vec3(0.04045)))); }" +
-        " vec3 srgb(vec3 c) { return mix(pow(c, vec3(0.41666)) * 1.055 - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308)))); }" +
-        " void main(){ vec3 d = normalize(vDir); float h = max(d.y, 0.0); vec3 c = mix(hor, top, pow(h, 0.5)); float s = max(dot(d, sunDir), 0.0); c += sunCol * (pow(s, 3000.0) * 1.5 + pow(s, 60.0) * 0.22 + pow(s, 6.0) * 0.10); if (d.y < 0.0) c = mix(hor, hor * 0.8, min(-d.y * 5.0, 1.0)); c = lin(c);" +
-        " if (fogVol.x > 0.0) { float yc = max(fogSunCol.w - fogVol.z, 0.0); float tau = fogVol.x * exp(-yc * fogVol.y) / (fogVol.y * max(d.y, 0.002)); float ff = 1.0 - exp(-tau);" +
-        " vec3 fc = fogColor + fogSunCol.rgb * pow(s, fogSunDir.w); fc = mix(fc, fogTint.rgb, fogVol.w * exp(-yc * fogTint.w)); c = mix(c, fc, ff); }" +
-        " if (linOut < 0.5) c = srgb(c); gl_FragColor = vec4(c, 1.0); }",
-    }),
+        'uniform vec3 top; uniform vec3 hor; uniform vec3 sunDir; uniform vec3 sunCol; uniform float linOut; uniform vec3 fogColor; uniform vec4 fogVol, fogTint, fogSunCol, fogSunDir; varying vec3 vDir;' +
+        ' vec3 lin(vec3 c) { return mix(pow(c * 0.9478673 + 0.0521327, vec3(2.4)), c * 0.0773994, vec3(lessThanEqual(c, vec3(0.04045)))); }' +
+        ' vec3 srgb(vec3 c) { return mix(pow(c, vec3(0.41666)) * 1.055 - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308)))); }' +
+        ' void main(){ vec3 d = normalize(vDir); float h = max(d.y, 0.0); vec3 c = mix(hor, top, pow(h, 0.5)); float s = max(dot(d, sunDir), 0.0); c += sunCol * (pow(s, 3000.0) * 1.5 + pow(s, 60.0) * 0.22 + pow(s, 6.0) * 0.10); if (d.y < 0.0) c = mix(hor, hor * 0.8, min(-d.y * 5.0, 1.0)); c = lin(c);' +
+        ' if (fogVol.x > 0.0) { float yc = max(fogSunCol.w - fogVol.z, 0.0); float tau = fogVol.x * exp(-yc * fogVol.y) / (fogVol.y * max(d.y, 0.002)); float ff = 1.0 - exp(-tau);' +
+        ' vec3 fc = fogColor + fogSunCol.rgb * pow(s, fogSunDir.w); fc = mix(fc, fogTint.rgb, fogVol.w * exp(-yc * fogTint.w)); c = mix(c, fc, ff); }' +
+        ' if (linOut < 0.5) c = srgb(c); gl_FragColor = vec4(c, 1.0); }'
+    })
   );
   W3.sky.frustumCulled = false;
   sc.add(W3.sky);
@@ -84,7 +84,7 @@ function initWorld() {
       pos[i * 3 + 2] = Math.sin(a) * Math.cos(e) * r;
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     W3.stars = new THREE.Points(
       g,
       new THREE.PointsMaterial({
@@ -94,8 +94,8 @@ function initWorld() {
         transparent: true,
         opacity: 0,
         fog: false,
-        depthWrite: false,
-      }),
+        depthWrite: false
+      })
     );
     W3.stars.frustumCulled = false;
     W3.sky.add(W3.stars);
@@ -132,19 +132,18 @@ function fogVolInstall() {
   if (W3.fogVolOn) return;
   W3.fogVolOn = true;
   const C = THREE.ShaderChunk;
-  C.fog_pars_vertex =
-    "#ifdef USE_FOG\n\tvarying float fogDepth;\n\tvarying vec3 fogRel;\n#endif";
+  C.fog_pars_vertex = '#ifdef USE_FOG\n\tvarying float fogDepth;\n\tvarying vec3 fogRel;\n#endif';
   // the point minus the camera in world space: the view matrix's rotation, transposed, applied to the view-space position
   C.fog_vertex =
-    "#ifdef USE_FOG\n\tfogDepth = - mvPosition.z;\n\tfogRel = vec3(dot(viewMatrix[0].xyz, mvPosition.xyz), dot(viewMatrix[1].xyz, mvPosition.xyz), dot(viewMatrix[2].xyz, mvPosition.xyz));\n#endif";
+    '#ifdef USE_FOG\n\tfogDepth = - mvPosition.z;\n\tfogRel = vec3(dot(viewMatrix[0].xyz, mvPosition.xyz), dot(viewMatrix[1].xyz, mvPosition.xyz), dot(viewMatrix[2].xyz, mvPosition.xyz));\n#endif';
   C.fog_pars_fragment =
-    "#ifdef USE_FOG\n\tuniform vec3 fogColor;\n\tvarying float fogDepth;\n\tvarying vec3 fogRel;\n\tuniform vec4 fogVol, fogTint, fogSunCol, fogSunDir;\n\t#ifdef FOG_EXP2\n\t\tuniform float fogDensity;\n\t#else\n\t\tuniform float fogNear;\n\t\tuniform float fogFar;\n\t#endif\n" +
+    '#ifdef USE_FOG\n\tuniform vec3 fogColor;\n\tvarying float fogDepth;\n\tvarying vec3 fogRel;\n\tuniform vec4 fogVol, fogTint, fogSunCol, fogSunDir;\n\t#ifdef FOG_EXP2\n\t\tuniform float fogDensity;\n\t#else\n\t\tuniform float fogNear;\n\t\tuniform float fogFar;\n\t#endif\n' +
     FOG_GLSL +
-    "\n#endif";
+    '\n#endif';
   // fog comes after the output encoding in r128, so the fog colour is encoded too (on Low that is sRGB; on High it is unchanged)
   C.fog_fragment =
-    "#ifdef USE_FOG\n\t#ifdef FOG_EXP2\n\t\tfloat fogFactor = 1.0 - exp( - fogDensity * fogDensity * fogDepth * fogDepth );\n\t#else\n\t\tfloat fogFactor = smoothstep( fogNear, fogFar, fogDepth );\n\t#endif\n" +
-    "\tfogFactor = fogVolFactor(fogRel, fogSunCol.w, fogFactor);\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, linearToOutputTexel(vec4(fogVolColor(fogRel, fogSunCol.w), 1.0)).rgb, fogFactor );\n#endif";
+    '#ifdef USE_FOG\n\t#ifdef FOG_EXP2\n\t\tfloat fogFactor = 1.0 - exp( - fogDensity * fogDensity * fogDepth * fogDepth );\n\t#else\n\t\tfloat fogFactor = smoothstep( fogNear, fogFar, fogDepth );\n\t#endif\n' +
+    '\tfogFactor = fogVolFactor(fogRel, fogSunCol.w, fogFactor);\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, linearToOutputTexel(vec4(fogVolColor(fogRel, fogSunCol.w), 1.0)).rgb, fogFactor );\n#endif';
   for (const k in THREE.ShaderLib) {
     const u = THREE.ShaderLib[k].uniforms;
     if (u && u.fogColor)
@@ -152,7 +151,7 @@ function fogVolInstall() {
         fogVol: { value: W3.fogVol },
         fogTint: { value: W3.fogTint },
         fogSunCol: { value: W3.fogSunCol },
-        fogSunDir: { value: W3.fogSunDir },
+        fogSunDir: { value: W3.fogSunDir }
       });
   }
 }
@@ -163,7 +162,7 @@ function hazeSplit(v) {
     h,
     even: h <= 0.15 ? h : 0.15 + (h - 0.15) * 0.45,
     ground: smooth01((h - 0.08) / 0.8),
-    tint: smooth01((h - 0.1) / 0.4),
+    tint: smooth01((h - 0.1) / 0.4)
   };
 }
 function fogVolUpdate() {
@@ -202,10 +201,8 @@ function fogVolUpdate() {
 /* haze: how misty the air is. Lit things (neon, holograms, glowing water, screens) are left out of the fog so they glow through it. */
 function hazeStored() {
   try {
-    const v = +localStorage.getItem("neo-rome-haze");
-    return isFinite(v) && localStorage.getItem("neo-rome-haze") !== null
-      ? clamp(v, 0, 100)
-      : 15;
+    const v = +localStorage.getItem('neo-rome-haze');
+    return isFinite(v) && localStorage.getItem('neo-rome-haze') !== null ? clamp(v, 0, 100) : 15;
   } catch (e) {
     return 15;
   }
@@ -222,25 +219,24 @@ function setHaze(v) {
   if (M3 && !W3.glowNoFog) {
     W3.glowNoFog = true;
     const glow = /^(neon|holo|aqua|scr|lat|vs|st\d)/;
-    for (const g of ["wall", "roof"])
+    for (const g of ['wall', 'roof'])
       for (const k in M3[g])
         if (glow.test(k) && M3[g][k].fog !== false) {
           M3[g][k].fog = false;
           M3[g][k].needsUpdate = true;
         }
-    for (const k of ["cyanB", "violetB", "amberB", "redB", "mStripe"])
+    for (const k of ['cyanB', 'violetB', 'amberB', 'redB', 'mStripe'])
       if (M3[k]) {
         M3[k].fog = false;
         M3[k].needsUpdate = true;
       }
   }
-  const el = $("in-haze");
+  const el = $('in-haze');
   if (el) {
     el.value = v;
-    $("out-haze").textContent = Math.round(v) + "%";
+    $('out-haze').textContent = Math.round(v) + '%';
   }
-  if (W3.sky && typeof S.sun === "number" && W3.skyReady !== false)
-    setSun(S.sun);
+  if (W3.sky && typeof S.sun === 'number' && W3.skyReady !== false) setSun(S.sun);
   gfxSun();
 }
 function setSun(t) {
@@ -248,9 +244,7 @@ function setSun(t) {
   const f = clamp((t - 6) / 12, 0.03, 0.97),
     az = Math.PI * f,
     e = (Math.max(0.09, Math.sin(Math.PI * f)) * 58 * Math.PI) / 180;
-  W3.sunDir
-    .set(Math.cos(az) * Math.cos(e), Math.sin(e), Math.sin(az) * Math.cos(e))
-    .normalize();
+  W3.sunDir.set(Math.cos(az) * Math.cos(e), Math.sin(e), Math.sin(az) * Math.cos(e)).normalize();
   const warm = (W3.warm = 1 - smooth01(((e * 180) / Math.PI - 5) / 28));
   const mix = (a, b) => new THREE.Color(a).lerp(new THREE.Color(b), warm);
   W3.sun.color.copy(mix(0xfff6e6, 0xffa066).convertSRGBToLinear());
@@ -266,8 +260,7 @@ function setSun(t) {
   u.sunCol.value.copy(mix(0xfff3d6, 0xffb070));
   W3.scene.fog.color.copy(hor.clone().convertSRGBToLinear());
   // night: moonlight, a deep sky with stars, and every window, shop, lamp and neon tube lit
-  const nf = (W3.night =
-    t < 12 ? 1 - smooth01((t - 5) / 2) : smooth01((t - 18.75) / 2));
+  const nf = (W3.night = t < 12 ? 1 - smooth01((t - 5) / 2) : smooth01((t - 18.75) / 2));
   if (nf > 0) {
     const moon = new THREE.Vector3(-0.35, 0.75, 0.45).normalize();
     W3.sunDir.lerp(moon, nf).normalize();
@@ -284,21 +277,17 @@ function setSun(t) {
     W3.scene.fog.color.copy(u.hor.value.clone().convertSRGBToLinear());
   }
   const hzv = clamp((W3.haze || 0) / 100, 0, 1);
-  if (W3.stars)
-    W3.stars.material.opacity =
-      smooth01((nf - 0.3) / 0.6) * (1 - smooth01(hzv / 0.3));
+  if (W3.stars) W3.stars.material.opacity = smooth01((nf - 0.3) / 0.6) * (1 - smooth01(hzv / 0.3));
   const hze = hazeSplit(W3.haze || 0).even;
   if (hze > 0 && W3.sky && W3.sky.material.uniforms) {
     const su = W3.sky.material.uniforms;
-    if (su.top && su.hor)
-      su.top.value.lerp(su.hor.value, Math.pow(hze, 0.7) * 0.9);
+    if (su.top && su.hor) su.top.value.lerp(su.hor.value, Math.pow(hze, 0.7) * 0.9);
   }
   const M3 = W3.mats;
   for (const k in M3.wall) {
     const mt = M3.wall[k];
     if (mt.userData.lit) mt.emissiveIntensity = mt.userData.lit * nf;
-    else if (mt.userData.neon)
-      mt.color.copy(mt.userData.neon).multiplyScalar(0.55 + 0.45 * nf);
+    else if (mt.userData.neon) mt.color.copy(mt.userData.neon).multiplyScalar(0.55 + 0.45 * nf);
   }
   for (const k in M3.roof) {
     const mt = M3.roof[k];
@@ -306,8 +295,7 @@ function setSun(t) {
   }
   M3.steam.color.setHex(nf > 0.3 ? 0xffb070 : 0xf2f2ee);
   M3.steam.opacity = 0.22 + 0.08 * nf;
-  for (const mt of [M3.trainWin, M3.mDark])
-    mt.emissiveIntensity = mt.userData.lit * nf;
+  for (const mt of [M3.trainWin, M3.mDark]) mt.emissiveIntensity = mt.userData.lit * nf;
   M3.lampPool.opacity = 0.32 * nf;
   M3.strings.opacity = 0.2 + 0.8 * nf;
   M3.lampHead.color.setHex(nf > 0.2 ? 0xffd9a0 : 0xfff1c9);
@@ -319,12 +307,12 @@ function setSun(t) {
 /* High: the scene goes into a multisampled HDR target with a depth texture, then ambient occlusion worked out from that depth
    (so the holes cut in the ground and every discard count), bloom on bright light, then ACES filmic tone mapping with a light
    grade, a vignette and the sRGB conversion in one last pass. Shadows get a bigger map that sits ahead of the player. */
-const GFX_KEY = "neo-rome-gfx";
+const GFX_KEY = 'neo-rome-gfx';
 function gfxStored() {
   try {
-    return localStorage.getItem(GFX_KEY) === "low" ? "low" : "high";
+    return localStorage.getItem(GFX_KEY) === 'low' ? 'low' : 'high';
   } catch (e) {
-    return "high";
+    return 'high';
   }
 }
 const GFX = {
@@ -366,11 +354,11 @@ const GFX = {
     shadowSize: 4096,
     shadowHalf: 210,
     shadowAhead: 0.45,
-    normalBias: 0.3,
-  },
+    normalBias: 0.3
+  }
 };
 const GFX_VS =
-  "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
+  'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 const GFX_DEPTH = `
   uniform sampler2D tDepth; uniform float cNear, cFar; uniform vec2 pTan;
   float vz(vec2 uv) { return perspectiveDepthToViewZ(texture2D(tDepth, uv).x, cNear, cFar); }

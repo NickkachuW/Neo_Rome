@@ -5,7 +5,7 @@ function histSnap(what, prev) {
     hm: !prev || what.hm ? S.hm.slice() : prev.hm,
     spawn: JSON.stringify(S.spawn),
     stations: JSON.stringify(S.stations),
-    marks: JSON.stringify(S.marks),
+    marks: JSON.stringify(S.marks)
   };
 }
 function histReset() {
@@ -27,8 +27,8 @@ function histRestore(s) {
   S.zone.set(s.zone);
   S.hm.set(s.hm);
   S.spawn = JSON.parse(s.spawn);
-  S.stations = JSON.parse(s.stations || "[]");
-  S.marks = JSON.parse(s.marks || "[]");
+  S.stations = JSON.parse(s.stations || '[]');
+  S.marks = JSON.parse(s.marks || '[]');
   dirty.heights = dirty.roads = dirty.terrainLayer = dirty.zoneLayer = true;
   cityVersion++;
   ED.sel = null;
@@ -52,15 +52,15 @@ function redo() {
   histRestore(Hist.cur);
 }
 function updateUndoButtons() {
-  $("btn-undo").disabled = !Hist.undo.length || APP.view !== "map";
-  $("btn-redo").disabled = !Hist.redo.length || APP.view !== "map";
+  $('btn-undo').disabled = !Hist.undo.length || APP.view !== 'map';
+  $('btn-redo').disabled = !Hist.redo.length || APP.view !== 'map';
 }
 
 /* ================= editor state ================= */
-const cv = $("map"),
-  ctx = cv.getContext("2d");
+const cv = $('map'),
+  ctx = cv.getContext('2d');
 const ED = {
-  tool: "select",
+  tool: 'select',
   view: { cx: WORLD / 2, cy: WORLD / 2, z: 0.4 },
   sel: null,
   selPt: -1,
@@ -72,32 +72,31 @@ const ED = {
   dpr: 1,
   w: 0,
   h: 0,
-  road: { kind: "street", level: "ground", h: 8 },
-  railO: { kind: "rail", level: "elev", h: 9 },
+  road: { kind: 'street', level: 'ground', h: 8 },
+  railO: { kind: 'rail', level: 'elev', h: 9 },
   curved: true,
   snap: false,
   zone: {
     type: ZT.SETBACK,
     floors: { 4: 2, 5: 5, 6: 39, 7: 2, 8: 7, 9: 30, 10: 24 },
-    mode: "fill",
-    size: 24,
+    mode: 'fill',
+    size: 24
   },
   floorsByMode: {
-    rome: { 4: 2, 5: 12, 6: 48, 7: 16, 8: 18, 9: 39, 10: 36, 11: 64 },
+    rome: { 4: 2, 5: 12, 6: 48, 7: 16, 8: 18, 9: 39, 10: 36, 11: 64 }
   },
   stationCover: false,
-  markType: "pagoda",
-  terr: { mode: "raise", size: 80, strength: 8, target: 0 },
+  markType: 'pagoda',
+  terr: { mode: 'raise', size: 80, strength: 8, target: 0 }
 };
 const HINTS = {
-  select: "",
-  road: "Click to place points. Double-click or press Enter to finish. Esc cancels.",
-  rail: "Click to place points. Double-click or press Enter to finish. Esc cancels.",
-  station:
-    "Click on a rail line to place a station. Click a station to remove it.",
-  mark: "Click to place a landmark and drag to turn it. Click a landmark to remove it.",
-  zone: "",
-  terrain: "",
-  spawn: "",
+  select: '',
+  road: 'Click to place points. Double-click or press Enter to finish. Esc cancels.',
+  rail: 'Click to place points. Double-click or press Enter to finish. Esc cancels.',
+  station: 'Click on a rail line to place a station. Click a station to remove it.',
+  mark: 'Click to place a landmark and drag to turn it. Click a landmark to remove it.',
+  zone: '',
+  terrain: '',
+  spawn: ''
 };
 let hintTimer = 0;

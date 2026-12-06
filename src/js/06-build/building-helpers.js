@@ -13,7 +13,7 @@ function rectPoly(cx, cy, ang, a, b, ch) {
     P(a - c, b),
     P(-a + c, b),
     P(-a, b - c),
-    P(-a, -b + c),
+    P(-a, -b + c)
   ];
 }
 function rectInside(cx, cy, ang, a, b, poly, holes) {
@@ -22,13 +22,11 @@ function rectInside(cx, cy, ang, a, b, poly, holes) {
     pts.map((q, i) => {
       const r = pts[(i + 1) % pts.length];
       return [(q[0] + r[0]) / 2, (q[1] + r[1]) / 2];
-    }),
+    })
   );
   for (const q of test) {
-    if (!pointInPoly(q[0], q[1], poly) || distToPoly(q[0], q[1], poly) < 1.5)
-      return false;
-    if (holes)
-      for (const h of holes) if (pointInPoly(q[0], q[1], h)) return false;
+    if (!pointInPoly(q[0], q[1], poly) || distToPoly(q[0], q[1], poly) < 1.5) return false;
+    if (holes) for (const h of holes) if (pointInPoly(q[0], q[1], h)) return false;
   }
   return true;
 }
@@ -45,12 +43,10 @@ function zoneDepth(type) {
     for (let i = 0; i < N; i++) {
       let c = 0;
       for (let y = 0; y < C; y++)
-        for (let x = 0; x < C; x++)
-          if (zoneType(S.zone[(j * C + y) * ZN + i * C + x]) === type) c++;
+        for (let x = 0; x < C; x++) if (zoneType(S.zone[(j * C + y) * ZN + i * C + x]) === type) c++;
       inn[j * N + i] = c >= 6 ? 1 : 0;
     }
-  const at = (a, i, j) =>
-    i >= 0 && j >= 0 && i < N && j < N ? a[j * N + i] : 0;
+  const at = (a, i, j) => (i >= 0 && j >= 0 && i < N && j < N ? a[j * N + i] : 0);
   for (let j = 0; j < N; j++)
     for (let i = 0; i < N; i++) {
       let v = 0;
@@ -79,25 +75,13 @@ function zoneDepth(type) {
     for (let i = 0; i < N; i++) {
       const k = j * N + i;
       if (d[k])
-        d[k] = Math.min(
-          d[k],
-          dv(i - 1, j) + 1,
-          dv(i, j - 1) + 1,
-          dv(i - 1, j - 1) + 1.414,
-          dv(i + 1, j - 1) + 1.414,
-        );
+        d[k] = Math.min(d[k], dv(i - 1, j) + 1, dv(i, j - 1) + 1, dv(i - 1, j - 1) + 1.414, dv(i + 1, j - 1) + 1.414);
     }
   for (let j = N - 1; j >= 0; j--)
     for (let i = N - 1; i >= 0; i--) {
       const k = j * N + i;
       if (d[k])
-        d[k] = Math.min(
-          d[k],
-          dv(i + 1, j) + 1,
-          dv(i, j + 1) + 1,
-          dv(i + 1, j + 1) + 1.414,
-          dv(i - 1, j + 1) + 1.414,
-        );
+        d[k] = Math.min(d[k], dv(i + 1, j) + 1, dv(i, j + 1) + 1, dv(i + 1, j + 1) + 1.414, dv(i - 1, j + 1) + 1.414);
     }
   for (let k0 = 0; k0 < N * N; k0++) {
     if (!inn[k0] || lab[k0]) continue;
@@ -125,9 +109,7 @@ function zoneDepth(type) {
     mx.push(m);
   }
   return (x, y) => {
-    const k =
-      clamp((y / (C * ZC)) | 0, 0, N - 1) * N +
-      clamp((x / (C * ZC)) | 0, 0, N - 1);
+    const k = clamp((y / (C * ZC)) | 0, 0, N - 1) * N + clamp((x / (C * ZC)) | 0, 0, N - 1);
     return lab[k] ? clamp(d[k] / Math.max(1, mx[lab[k]] * 0.7), 0, 1) : 0;
   };
 }
@@ -150,7 +132,7 @@ function uvGen(dv) {
     generateTopUV: (g, v, a, b, c) => [
       new THREE.Vector2(v[a * 3], v[a * 3 + 1]),
       new THREE.Vector2(v[b * 3], v[b * 3 + 1]),
-      new THREE.Vector2(v[c * 3], v[c * 3 + 1]),
+      new THREE.Vector2(v[c * 3], v[c * 3 + 1])
     ],
     generateSideWallUV: (g, v, a, b, c, d) => {
       let ux = v[b * 3] - v[a * 3],
@@ -158,10 +140,9 @@ function uvGen(dv) {
       const l = Math.hypot(ux, uy) || 1;
       ux /= l;
       uy /= l;
-      const f = (i) =>
-        new THREE.Vector2(v[i * 3] * ux + v[i * 3 + 1] * uy, v[i * 3 + 2] + dv);
+      const f = i => new THREE.Vector2(v[i * 3] * ux + v[i * 3 + 1] * uy, v[i * 3 + 2] + dv);
       return [f(a), f(b), f(c), f(d)];
-    },
+    }
   };
 }
 /* merge away very short edges so corners are clean before a block is cut into lots */
@@ -196,7 +177,7 @@ function cleanCorners(poly, minEdge) {
       if (Math.hypot(X[0] - np[0], X[1] - np[1]) < minEdge * 2.5) np = X;
     }
     const ci = (bi + 1) % n;
-    p = p.filter((q, i) => i !== ci).map((q) => (q === b ? np : q));
+    p = p.filter((q, i) => i !== ci).map(q => (q === b ? np : q));
   }
   for (let guard = 0; guard < 200 && p.length > 3; guard++) {
     const n = p.length;

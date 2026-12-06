@@ -3,336 +3,336 @@ function makeMaterials() {
     m = { wall: {}, roof: {} };
   const walls = {
     stone: {
-      style: "punched",
-      wall: "#d8ccb3",
-      glass: "#27323f",
-      glassTop: "#5d7388",
-      frame: "#efe8d8",
+      style: 'punched',
+      wall: '#d8ccb3',
+      glass: '#27323f',
+      glassTop: '#5d7388',
+      frame: '#efe8d8',
       bay: 3.2,
-      fh: 3.3,
+      fh: 3.3
     },
     plaster: {
-      style: "punched",
-      wall: "#e8e3d7",
-      glass: "#2a3644",
-      glassTop: "#62798f",
-      frame: "#ffffff",
+      style: 'punched',
+      wall: '#e8e3d7',
+      glass: '#2a3644',
+      glassTop: '#62798f',
+      frame: '#ffffff',
       bay: 3.0,
-      fh: 3.3,
+      fh: 3.3
     },
     brick: {
-      style: "punched",
-      wall: "#9d5b45",
-      glass: "#232c36",
-      glassTop: "#56697a",
-      frame: "#e9dfd0",
+      style: 'punched',
+      wall: '#9d5b45',
+      glass: '#232c36',
+      glassTop: '#56697a',
+      frame: '#e9dfd0',
       bay: 3.0,
-      fh: 3.3,
+      fh: 3.3
     },
     sand: {
-      style: "punched",
-      wall: "#cdb48b",
-      glass: "#2a3440",
-      glassTop: "#5f7486",
-      frame: "#f1e6cf",
+      style: 'punched',
+      wall: '#cdb48b',
+      glass: '#2a3440',
+      glassTop: '#5f7486',
+      frame: '#f1e6cf',
       bay: 3.4,
-      fh: 3.3,
+      fh: 3.3
     },
     house: {
-      style: "punched",
-      wall: "#c98d6b",
-      glass: "#27313c",
-      glassTop: "#5a6d7f",
-      frame: "#f4ecdf",
+      style: 'punched',
+      wall: '#c98d6b',
+      glass: '#27313c',
+      glassTop: '#5a6d7f',
+      frame: '#f4ecdf',
       bay: 2.8,
-      fh: 3.1,
+      fh: 3.1
     },
     housePale: {
-      style: "punched",
-      wall: "#e6dcc6",
-      glass: "#27313c",
-      glassTop: "#5a6d7f",
-      frame: "#ffffff",
+      style: 'punched',
+      wall: '#e6dcc6',
+      glass: '#27313c',
+      glassTop: '#5a6d7f',
+      frame: '#ffffff',
       bay: 2.8,
-      fh: 3.1,
+      fh: 3.1
     },
     podium: {
-      style: "ribbon",
-      wall: "#c9c5bb",
-      glass: "#26323f",
-      frame: "#8f8b82",
+      style: 'ribbon',
+      wall: '#c9c5bb',
+      glass: '#26323f',
+      frame: '#8f8b82',
       bay: 4,
-      fh: 4.2,
+      fh: 4.2
     },
     glassA: {
-      style: "curtain",
-      wall: "#2f4b68",
-      glass: "#3f7098",
-      glassTop: "#86b6d8",
-      frame: "#dfe7ef",
+      style: 'curtain',
+      wall: '#2f4b68',
+      glass: '#3f7098',
+      glassTop: '#86b6d8',
+      frame: '#dfe7ef',
       bay: 3.2,
-      fh: 3.8,
+      fh: 3.8
     },
     glassB: {
-      style: "curtain",
-      wall: "#18222e",
-      glass: "#22303f",
-      glassTop: "#4f6f8a",
-      frame: "#0f161f",
+      style: 'curtain',
+      wall: '#18222e',
+      glass: '#22303f',
+      glassTop: '#4f6f8a',
+      frame: '#0f161f',
       bay: 3.2,
-      fh: 3.8,
+      fh: 3.8
     },
     glassC: {
-      style: "curtain",
-      wall: "#5b4a36",
-      glass: "#3d6a66",
-      glassTop: "#8fc0b4",
-      frame: "#d8c9a8",
+      style: 'curtain',
+      wall: '#5b4a36',
+      glass: '#3d6a66',
+      glassTop: '#8fc0b4',
+      frame: '#d8c9a8',
       bay: 3.2,
-      fh: 3.8,
+      fh: 3.8
     },
     slab: {
-      style: "ribbon",
-      wall: "#d9d7d1",
-      glass: "#2b3948",
-      frame: "#bdbab2",
+      style: 'ribbon',
+      wall: '#d9d7d1',
+      glass: '#2b3948',
+      frame: '#bdbab2',
       bay: 4,
-      fh: 3.8,
+      fh: 3.8
     },
     fluteW: {
-      style: "ribs",
-      wall: "#e6dcc6",
-      glass: "#cbbfa6",
-      glassTop: "#efe7d6",
-      frame: "#fbf7ee",
+      style: 'ribs',
+      wall: '#e6dcc6',
+      glass: '#cbbfa6',
+      glassTop: '#efe7d6',
+      frame: '#fbf7ee',
       bay: 2.4,
-      fh: 3.6,
+      fh: 3.6
     },
     ivoryW: {
-      style: "punched",
-      wall: "#f3eee2",
-      glass: "#2b3a4a",
-      glassTop: "#7896ae",
-      frame: "#ffffff",
+      style: 'punched',
+      wall: '#f3eee2',
+      glass: '#2b3a4a',
+      glassTop: '#7896ae',
+      frame: '#ffffff',
       bay: 2.6,
-      fh: 3.6,
-    },
+      fh: 3.6
+    }
   };
   Object.assign(walls, {
     brickDark: {
-      style: "punched",
-      wall: "#6f4336",
-      glass: "#20272f",
-      glassTop: "#4d5f70",
-      frame: "#d9cdb8",
+      style: 'punched',
+      wall: '#6f4336',
+      glass: '#20272f',
+      glassTop: '#4d5f70',
+      frame: '#d9cdb8',
       bay: 3.0,
-      fh: 3.3,
+      fh: 3.3
     },
     render: {
-      style: "punched",
-      wall: "#b9c2bd",
-      glass: "#27323c",
-      glassTop: "#5d7385",
-      frame: "#f2f4f1",
+      style: 'punched',
+      wall: '#b9c2bd',
+      glass: '#27323c',
+      glassTop: '#5d7385',
+      frame: '#f2f4f1',
       bay: 3.2,
-      fh: 3.3,
+      fh: 3.3
     },
     pale: {
-      style: "punched",
-      wall: "#f3f0e8",
-      glass: "#33414f",
-      glassTop: "#7b93a8",
-      frame: "#ffffff",
+      style: 'punched',
+      wall: '#f3f0e8',
+      glass: '#33414f',
+      glassTop: '#7b93a8',
+      frame: '#ffffff',
       bay: 2.8,
-      fh: 3.3,
+      fh: 3.3
     },
     paleB: {
-      style: "ribbon",
-      wall: "#eeeae0",
-      glass: "#34424f",
-      frame: "#cfc9bb",
+      style: 'ribbon',
+      wall: '#eeeae0',
+      glass: '#34424f',
+      frame: '#cfc9bb',
       bay: 3.2,
-      fh: 3.3,
+      fh: 3.3
     },
     zinc: {
-      style: "punched",
-      wall: "#8e9aa3",
-      glass: "#222b34",
-      glassTop: "#56687a",
-      frame: "#c9d1d7",
+      style: 'punched',
+      wall: '#8e9aa3',
+      glass: '#222b34',
+      glassTop: '#56687a',
+      frame: '#c9d1d7',
       bay: 3.0,
-      fh: 3.3,
+      fh: 3.3
     },
     goldGlass: {
-      style: "curtain",
-      wall: "#6b4a1f",
-      glass: "#b08a34",
-      glassTop: "#f1d586",
-      frame: "#ead9a4",
+      style: 'curtain',
+      wall: '#6b4a1f',
+      glass: '#b08a34',
+      glassTop: '#f1d586',
+      frame: '#ead9a4',
       bay: 3.2,
-      fh: 3.8,
+      fh: 3.8
     },
     greenGlass: {
-      style: "curtain",
-      wall: "#1f4034",
-      glass: "#2c7458",
-      glassTop: "#93d3b3",
-      frame: "#d6e8de",
+      style: 'curtain',
+      wall: '#1f4034',
+      glass: '#2c7458',
+      glassTop: '#93d3b3',
+      frame: '#d6e8de',
       bay: 3.2,
-      fh: 3.8,
+      fh: 3.8
     },
     bronze: {
-      style: "curtain",
-      wall: "#3a281b",
-      glass: "#7b4b2e",
-      glassTop: "#d09868",
-      frame: "#2a1c12",
+      style: 'curtain',
+      wall: '#3a281b',
+      glass: '#7b4b2e',
+      glassTop: '#d09868',
+      frame: '#2a1c12',
       bay: 3.2,
-      fh: 3.8,
+      fh: 3.8
     },
     stoneGrid: {
-      style: "punched",
-      wall: "#e8e4d8",
-      glass: "#27323f",
-      glassTop: "#647b90",
-      frame: "#f6f3ea",
+      style: 'punched',
+      wall: '#e8e4d8',
+      glass: '#27323f',
+      glassTop: '#647b90',
+      frame: '#f6f3ea',
       bay: 2.6,
-      fh: 3.8,
+      fh: 3.8
     },
     masonry: {
-      style: "punched",
-      wall: "#a9573d",
-      glass: "#232c36",
-      glassTop: "#56697a",
-      frame: "#e9cdb0",
+      style: 'punched',
+      wall: '#a9573d',
+      glass: '#232c36',
+      glassTop: '#56697a',
+      frame: '#e9cdb0',
       bay: 2.8,
-      fh: 3.8,
+      fh: 3.8
     },
     ribs: {
-      style: "ribs",
-      wall: "#d9dcd8",
-      glass: "#27445c",
-      glassTop: "#7fa6c4",
-      frame: "#f4f5f1",
+      style: 'ribs',
+      wall: '#d9dcd8',
+      glass: '#27445c',
+      glassTop: '#7fa6c4',
+      frame: '#f4f5f1',
       bay: 3.2,
-      fh: 3.8,
+      fh: 3.8
     },
     houseWhite: {
-      style: "punched",
-      wall: "#f1ede2",
-      glass: "#27313c",
-      glassTop: "#5a6d7f",
-      frame: "#3f5a4a",
+      style: 'punched',
+      wall: '#f1ede2',
+      glass: '#27313c',
+      glassTop: '#5a6d7f',
+      frame: '#3f5a4a',
       bay: 2.8,
-      fh: 3.1,
-    },
+      fh: 3.1
+    }
   });
   Object.assign(walls, {
     travR: {
-      style: "punched",
-      wall: "#e2d5ba",
-      glass: "#2b2f36",
-      glassTop: "#6a7583",
-      frame: "#f3ead6",
+      style: 'punched',
+      wall: '#e2d5ba',
+      glass: '#2b2f36',
+      glassTop: '#6a7583',
+      frame: '#f3ead6',
       bay: 3.0,
-      fh: 3.3,
+      fh: 3.3
     },
     brickR: {
-      style: "punched",
-      wall: "#a4583c",
-      glass: "#262a30",
-      glassTop: "#5d6b78",
-      frame: "#e8cfb2",
+      style: 'punched',
+      wall: '#a4583c',
+      glass: '#262a30',
+      glassTop: '#5d6b78',
+      frame: '#e8cfb2',
       bay: 2.9,
-      fh: 3.3,
+      fh: 3.3
     },
     ochreR: {
-      style: "punched",
-      wall: "#d6a05c",
-      glass: "#2a2d33",
-      glassTop: "#66727d",
-      frame: "#f4e4c4",
+      style: 'punched',
+      wall: '#d6a05c',
+      glass: '#2a2d33',
+      glassTop: '#66727d',
+      frame: '#f4e4c4',
       bay: 3.0,
-      fh: 3.3,
+      fh: 3.3
     },
     terraR: {
-      style: "punched",
-      wall: "#bf6c4a",
-      glass: "#272a30",
-      glassTop: "#5f6c78",
-      frame: "#f1ddc6",
+      style: 'punched',
+      wall: '#bf6c4a',
+      glass: '#272a30',
+      glassTop: '#5f6c78',
+      frame: '#f1ddc6',
       bay: 3.0,
-      fh: 3.3,
+      fh: 3.3
     },
     concR: {
-      style: "ribbon",
-      wall: "#bdb8ae",
-      glass: "#2a3540",
-      frame: "#908b83",
+      style: 'ribbon',
+      wall: '#bdb8ae',
+      glass: '#2a3540',
+      frame: '#908b83',
       bay: 4,
-      fh: 3.3,
+      fh: 3.3
     },
     concR2: {
-      style: "punched",
-      wall: "#9d9a93",
-      glass: "#1f2830",
-      glassTop: "#4f6576",
-      frame: "#c9c5bd",
+      style: 'punched',
+      wall: '#9d9a93',
+      glass: '#1f2830',
+      glassTop: '#4f6576',
+      frame: '#c9c5bd',
       bay: 2.6,
-      fh: 3.3,
+      fh: 3.3
     },
     glassR: {
-      style: "curtain",
-      wall: "#24414c",
-      glass: "#2c6a76",
-      glassTop: "#8cc8ca",
-      frame: "#d8c9a4",
+      style: 'curtain',
+      wall: '#24414c',
+      glass: '#2c6a76',
+      glassTop: '#8cc8ca',
+      frame: '#d8c9a4',
       bay: 3.2,
-      fh: 3.3,
+      fh: 3.3
     },
     glassRB: {
-      style: "curtain",
-      wall: "#3a2a1c",
-      glass: "#7a5a34",
-      glassTop: "#e2bb7c",
-      frame: "#2a1c12",
+      style: 'curtain',
+      wall: '#3a2a1c',
+      glass: '#7a5a34',
+      glassTop: '#e2bb7c',
+      frame: '#2a1c12',
       bay: 3.2,
-      fh: 3.3,
+      fh: 3.3
     },
     travArch: {
-      style: "arched",
-      wall: "#e0d3b6",
-      glass: "#2b2f36",
-      glassTop: "#6a7583",
-      frame: "#f4ecda",
+      style: 'arched',
+      wall: '#e0d3b6',
+      glass: '#2b2f36',
+      glassTop: '#6a7583',
+      frame: '#f4ecda',
       bay: 3.4,
-      fh: 3.3,
+      fh: 3.3
     },
     brickArch: {
-      style: "arched",
-      wall: "#a4583c",
-      glass: "#262a30",
-      glassTop: "#5d6b78",
-      frame: "#e8d6bc",
+      style: 'arched',
+      wall: '#a4583c',
+      glass: '#262a30',
+      glassTop: '#5d6b78',
+      frame: '#e8d6bc',
       bay: 3.4,
-      fh: 3.3,
+      fh: 3.3
     },
     ochreArch: {
-      style: "arched",
-      wall: "#d39b56",
-      glass: "#2a2d33",
-      glassTop: "#66727d",
-      frame: "#f4e6c8",
+      style: 'arched',
+      wall: '#d39b56',
+      glass: '#2a2d33',
+      glassTop: '#66727d',
+      frame: '#f4e6c8',
       bay: 3.4,
-      fh: 3.3,
-    },
+      fh: 3.3
+    }
   });
   const glowing = (map, em, k) => {
     const mt = new L({
       map,
       emissiveMap: em,
       emissive: 0xffffff,
-      emissiveIntensity: 0,
+      emissiveIntensity: 0
     });
     mt.userData.lit = k;
     return mt;
@@ -345,7 +345,7 @@ function makeMaterials() {
       map,
       emissiveMap: em,
       emissive: 0xffffff,
-      emissiveIntensity: 0,
+      emissiveIntensity: 0
     });
     m.wall[k].userData.lit = 0.9;
     m.bay[k] = walls[k].bay;
@@ -354,92 +354,92 @@ function makeMaterials() {
     canvasTex(
       128,
       128,
-      (g) => {
+      g => {
         g.fillStyle = frame;
         g.fillRect(0, 0, 128, 128);
         g.fillStyle = band;
         g.fillRect(0, 0, 128, 26);
         const gr = g.createLinearGradient(0, 30, 0, 110);
-        gr.addColorStop(0, "#8fa9bb");
-        gr.addColorStop(1, "#2d3a47");
+        gr.addColorStop(0, '#8fa9bb');
+        gr.addColorStop(1, '#2d3a47');
         g.fillStyle = gr;
         g.fillRect(8, 32, 112, 78);
         g.fillStyle = frame;
         g.fillRect(62, 32, 4, 78);
-        g.fillStyle = "rgba(255,240,200,.18)";
+        g.fillStyle = 'rgba(255,240,200,.18)';
         g.fillRect(8, 32, 54, 78);
-        g.fillStyle = "rgba(0,0,0,.25)";
+        g.fillStyle = 'rgba(0,0,0,.25)';
         g.fillRect(0, 112, 128, 16);
       },
       1 / 3.2,
-      1 / 3.6,
+      1 / 3.6
     );
   const shopGlow = canvasTex(
     128,
     128,
-    (g) => {
-      g.fillStyle = "#000";
+    g => {
+      g.fillStyle = '#000';
       g.fillRect(0, 0, 128, 128);
       const gr = g.createLinearGradient(0, 30, 0, 110);
-      gr.addColorStop(0, "#ffe2a8");
-      gr.addColorStop(1, "#c27a3a");
+      gr.addColorStop(0, '#ffe2a8');
+      gr.addColorStop(1, '#c27a3a');
       g.fillStyle = gr;
       g.fillRect(8, 32, 112, 78);
-      g.fillStyle = "#000";
+      g.fillStyle = '#000';
       g.fillRect(62, 32, 4, 78);
     },
     1 / 3.2,
-    1 / 3.6,
+    1 / 3.6
   );
-  m.wall.shopA = glowing(shop("#2f4a3a", "#1f2a24"), shopGlow, 0.9);
-  m.wall.shopB = glowing(shop("#e7dcc0", "#3a342c"), shopGlow, 0.9);
+  m.wall.shopA = glowing(shop('#2f4a3a', '#1f2a24'), shopGlow, 0.9);
+  m.wall.shopB = glowing(shop('#e7dcc0', '#3a342c'), shopGlow, 0.9);
   m.bay.shopA = m.bay.shopB = 3.2;
   m.wall.door = new L({
-    map: canvasTex(64, 128, (g) => {
-      g.fillStyle = "#f1ece0";
+    map: canvasTex(64, 128, g => {
+      g.fillStyle = '#f1ece0';
       g.fillRect(0, 0, 64, 128);
-      g.fillStyle = "#7fa0b4";
+      g.fillStyle = '#7fa0b4';
       g.fillRect(8, 8, 48, 22);
-      g.fillStyle = "#27473a";
+      g.fillStyle = '#27473a';
       g.fillRect(8, 34, 48, 94);
-      g.fillStyle = "rgba(0,0,0,.25)";
+      g.fillStyle = 'rgba(0,0,0,.25)';
       g.fillRect(14, 42, 16, 34);
       g.fillRect(34, 42, 16, 34);
       g.fillRect(14, 84, 36, 36);
-      g.fillStyle = "#d8b25a";
+      g.fillStyle = '#d8b25a';
       g.fillRect(48, 82, 4, 6);
-    }),
+    })
   });
   m.wall.entrance = glowing(
-    canvasTex(128, 128, (g) => {
-      g.fillStyle = "#20262d";
+    canvasTex(128, 128, g => {
+      g.fillStyle = '#20262d';
       g.fillRect(0, 0, 128, 128);
       const gr = g.createLinearGradient(0, 0, 0, 128);
-      gr.addColorStop(0, "#a9c2d2");
-      gr.addColorStop(1, "#3b4b5a");
+      gr.addColorStop(0, '#a9c2d2');
+      gr.addColorStop(1, '#3b4b5a');
       g.fillStyle = gr;
       g.fillRect(6, 6, 116, 26);
       g.fillRect(6, 38, 55, 90);
       g.fillRect(67, 38, 55, 90);
-      g.fillStyle = "#d9dde0";
+      g.fillStyle = '#d9dde0';
       g.fillRect(54, 76, 3, 22);
       g.fillRect(71, 76, 3, 22);
     }),
-    canvasTex(128, 128, (g) => {
-      g.fillStyle = "#000";
+    canvasTex(128, 128, g => {
+      g.fillStyle = '#000';
       g.fillRect(0, 0, 128, 128);
-      g.fillStyle = "#ffe8c0";
+      g.fillStyle = '#ffe8c0';
       g.fillRect(6, 6, 116, 26);
       g.fillRect(6, 38, 55, 90);
       g.fillRect(67, 38, 55, 90);
     }),
-    0.9,
+    0.9
   );
   const timber = (plaster, post, win) =>
     canvasTex(
       128,
       128,
-      (g) => {
+      g => {
         g.fillStyle = plaster;
         g.fillRect(0, 0, 128, 128);
         g.fillStyle = post;
@@ -449,7 +449,7 @@ function makeMaterials() {
         g.fillRect(0, 104, 128, 5);
         g.fillStyle = win;
         g.fillRect(28, 30, 72, 60);
-        g.strokeStyle = "#b89358";
+        g.strokeStyle = '#b89358';
         g.lineWidth = 2;
         for (let k = 0; k <= 72; k += 12) {
           g.beginPath();
@@ -463,166 +463,165 @@ function makeMaterials() {
           g.lineTo(100, 30 + k);
           g.stroke();
         }
-        g.fillStyle = "rgba(0,0,0,.14)";
+        g.fillStyle = 'rgba(0,0,0,.14)';
         g.fillRect(0, 109, 128, 19);
       },
       1 / 3,
-      1 / 3.2,
+      1 / 3.2
     );
-  m.wall.timber = new L({ map: timber("#e8dfc9", "#7c2a21", "#33231d") });
-  m.wall.timberB = new L({ map: timber("#8f918f", "#6f271f", "#2a2523") });
+  m.wall.timber = new L({ map: timber('#e8dfc9', '#7c2a21', '#33231d') });
+  m.wall.timberB = new L({ map: timber('#8f918f', '#6f271f', '#2a2523') });
   m.bay.timber = m.bay.timberB = 3;
   m.wall.doorRed = new L({
-    map: canvasTex(64, 128, (g) => {
-      g.fillStyle = "#5b1d17";
+    map: canvasTex(64, 128, g => {
+      g.fillStyle = '#5b1d17';
       g.fillRect(0, 0, 64, 128);
-      g.fillStyle = "#9a2c22";
+      g.fillStyle = '#9a2c22';
       g.fillRect(5, 8, 26, 120);
       g.fillRect(33, 8, 26, 120);
-      g.fillStyle = "#d9b04c";
-      for (let y = 24; y < 120; y += 22)
-        for (const x of [12, 22, 40, 50]) g.fillRect(x, y, 3, 3);
+      g.fillStyle = '#d9b04c';
+      for (let y = 24; y < 120; y += 22) for (const x of [12, 22, 40, 50]) g.fillRect(x, y, 3, 3);
       g.fillRect(27, 62, 4, 8);
       g.fillRect(33, 62, 4, 8);
-    }),
+    })
   });
   /* Parisian fronts: pale limestone, tall windows with iron guards, painted shopfronts under a low mezzanine, slate and zinc above */
   const lutece = (stone, lightS) =>
     canvasTex(
       256,
       256,
-      (g) => {
+      g => {
         g.fillStyle = stone;
         g.fillRect(0, 0, 256, 256);
-        g.fillStyle = "rgba(0,0,0,.045)";
+        g.fillStyle = 'rgba(0,0,0,.045)';
         for (let y = 30; y < 256; y += 32) g.fillRect(0, y, 256, 2);
         g.fillStyle = lightS;
         g.fillRect(0, 0, 256, 8);
-        g.fillStyle = "rgba(0,0,0,.16)";
+        g.fillStyle = 'rgba(0,0,0,.16)';
         g.fillRect(0, 8, 256, 3);
         g.fillStyle = lightS;
         g.fillRect(62, 34, 132, 206);
         g.fillRect(56, 28, 144, 8);
         g.fillRect(118, 18, 20, 12);
         const gr = g.createLinearGradient(0, 42, 0, 236);
-        gr.addColorStop(0, "#6f8597");
-        gr.addColorStop(1, "#232d38");
+        gr.addColorStop(0, '#6f8597');
+        gr.addColorStop(1, '#232d38');
         g.fillStyle = gr;
         g.fillRect(72, 42, 112, 194);
-        g.fillStyle = "rgba(255,236,190,.16)";
+        g.fillStyle = 'rgba(255,236,190,.16)';
         g.fillRect(72, 42, 54, 194);
-        g.fillStyle = "#f4f1e8";
+        g.fillStyle = '#f4f1e8';
         g.fillRect(126, 42, 4, 194);
         g.fillRect(72, 92, 112, 3);
         g.fillRect(72, 150, 112, 3);
-        g.fillStyle = "#1a1c20";
+        g.fillStyle = '#1a1c20';
         g.fillRect(70, 166, 116, 4);
         g.fillRect(70, 232, 116, 4);
         for (let x = 72; x < 186; x += 9) g.fillRect(x, 166, 2, 68);
         g.fillRect(70, 196, 116, 2);
-        g.fillStyle = "rgba(0,0,0,.12)";
+        g.fillStyle = 'rgba(0,0,0,.12)';
         g.fillRect(56, 240, 144, 4);
       },
       1 / 2.6,
-      1 / 3.3,
+      1 / 3.3
     );
   const luteceGlow = canvasTex(
     256,
     256,
-    (g) => {
-      g.fillStyle = "#000";
+    g => {
+      g.fillStyle = '#000';
       g.fillRect(0, 0, 256, 256);
-      g.fillStyle = "#ffd59a";
+      g.fillStyle = '#ffd59a';
       g.fillRect(72, 42, 112, 194);
-      g.fillStyle = "#000";
+      g.fillStyle = '#000';
       g.fillRect(126, 42, 4, 194);
       g.fillRect(70, 166, 116, 70);
     },
     1 / 2.6,
-    1 / 3.3,
+    1 / 3.3
   );
-  m.wall.lutece = glowing(lutece("#e4d9bf", "#f0e8d4"), luteceGlow, 0.5);
-  m.wall.luteceB = glowing(lutece("#d9cdb4", "#ebe2cc"), luteceGlow, 0.38);
+  m.wall.lutece = glowing(lutece('#e4d9bf', '#f0e8d4'), luteceGlow, 0.5);
+  m.wall.luteceB = glowing(lutece('#d9cdb4', '#ebe2cc'), luteceGlow, 0.38);
   m.bay.lutece = m.bay.luteceB = 2.6;
-  const parisShop = (paint) =>
+  const parisShop = paint =>
     canvasTex(
       256,
       256,
-      (g) => {
-        g.fillStyle = "#e1d6bc";
+      g => {
+        g.fillStyle = '#e1d6bc';
         g.fillRect(0, 0, 256, 256);
-        g.fillStyle = "#efe7d2";
+        g.fillStyle = '#efe7d2';
         g.fillRect(0, 0, 256, 8);
-        g.fillStyle = "rgba(0,0,0,.16)";
+        g.fillStyle = 'rgba(0,0,0,.16)';
         g.fillRect(0, 8, 256, 3);
         const g2 = g.createLinearGradient(0, 22, 0, 60);
-        g2.addColorStop(0, "#62788a");
-        g2.addColorStop(1, "#27323d");
+        g2.addColorStop(0, '#62788a');
+        g2.addColorStop(1, '#27323d');
         g.fillStyle = g2;
         g.fillRect(68, 22, 120, 40);
-        g.fillStyle = "#f4f1e8";
+        g.fillStyle = '#f4f1e8';
         g.fillRect(126, 22, 4, 40);
-        g.fillStyle = "#1a1c20";
+        g.fillStyle = '#1a1c20';
         g.fillRect(66, 50, 124, 2);
         for (let x = 68; x < 190; x += 9) g.fillRect(x, 50, 2, 12);
         g.fillStyle = paint;
         g.fillRect(0, 70, 256, 186);
-        g.fillStyle = "rgba(255,255,255,.10)";
+        g.fillStyle = 'rgba(255,255,255,.10)';
         g.fillRect(0, 70, 256, 4);
-        g.fillStyle = "#c9a85a";
+        g.fillStyle = '#c9a85a';
         g.fillRect(40, 84, 176, 2);
         g.fillRect(40, 92, 176, 1);
         const g3 = g.createLinearGradient(0, 104, 0, 226);
-        g3.addColorStop(0, "#93aabb");
-        g3.addColorStop(1, "#2a3541");
+        g3.addColorStop(0, '#93aabb');
+        g3.addColorStop(1, '#2a3541');
         g.fillStyle = g3;
         g.fillRect(14, 104, 228, 122);
-        g.fillStyle = "rgba(255,232,180,.20)";
+        g.fillStyle = 'rgba(255,232,180,.20)';
         g.fillRect(14, 104, 110, 122);
         g.fillStyle = paint;
         g.fillRect(124, 104, 6, 122);
         g.fillRect(14, 128, 228, 3);
-        g.fillStyle = "rgba(0,0,0,.28)";
+        g.fillStyle = 'rgba(0,0,0,.28)';
         g.fillRect(0, 232, 256, 24);
       },
       1 / 3.2,
-      1 / 4.2,
+      1 / 4.2
     );
   const pShopGlow = canvasTex(
     256,
     256,
-    (g) => {
-      g.fillStyle = "#000";
+    g => {
+      g.fillStyle = '#000';
       g.fillRect(0, 0, 256, 256);
       const g3 = g.createLinearGradient(0, 104, 0, 226);
-      g3.addColorStop(0, "#ffe0a0");
-      g3.addColorStop(1, "#c47a3a");
+      g3.addColorStop(0, '#ffe0a0');
+      g3.addColorStop(1, '#c47a3a');
       g.fillStyle = g3;
       g.fillRect(14, 104, 228, 122);
-      g.fillStyle = "#ffd59a";
+      g.fillStyle = '#ffd59a';
       g.fillRect(68, 22, 120, 26);
     },
     1 / 3.2,
-    1 / 4.2,
+    1 / 4.2
   );
-  m.wall.shopP1 = glowing(parisShop("#5a1d23"), pShopGlow, 0.9);
-  m.wall.shopP2 = glowing(parisShop("#21402e"), pShopGlow, 0.9);
-  m.wall.shopP3 = glowing(parisShop("#1e2d44"), pShopGlow, 0.9);
+  m.wall.shopP1 = glowing(parisShop('#5a1d23'), pShopGlow, 0.9);
+  m.wall.shopP2 = glowing(parisShop('#21402e'), pShopGlow, 0.9);
+  m.wall.shopP3 = glowing(parisShop('#1e2d44'), pShopGlow, 0.9);
   m.bay.shopP1 = m.bay.shopP2 = m.bay.shopP3 = 3.2;
   m.wall.rustic = new L({
     map: canvasTex(
       256,
       256,
-      (g) => {
-        g.fillStyle = "#dccfb3";
+      g => {
+        g.fillStyle = '#dccfb3';
         g.fillRect(0, 0, 256, 256);
-        g.fillStyle = "rgba(0,0,0,.13)";
+        g.fillStyle = 'rgba(0,0,0,.13)';
         for (let y = 22; y < 256; y += 22) g.fillRect(0, y, 256, 3);
-        g.fillStyle = "#efe7d2";
+        g.fillStyle = '#efe7d2';
         g.fillRect(0, 0, 256, 8);
-        g.fillStyle = "rgba(0,0,0,.16)";
+        g.fillStyle = 'rgba(0,0,0,.16)';
         g.fillRect(0, 8, 256, 3);
-        g.fillStyle = "#ece3cc";
+        g.fillStyle = '#ece3cc';
         g.beginPath();
         g.moveTo(66, 222);
         g.lineTo(66, 112);
@@ -631,8 +630,8 @@ function makeMaterials() {
         g.closePath();
         g.fill();
         const gr = g.createLinearGradient(0, 60, 0, 222);
-        gr.addColorStop(0, "#6d8394");
-        gr.addColorStop(1, "#222c36");
+        gr.addColorStop(0, '#6d8394');
+        gr.addColorStop(1, '#222c36');
         g.fillStyle = gr;
         g.beginPath();
         g.moveTo(76, 222);
@@ -641,61 +640,60 @@ function makeMaterials() {
         g.lineTo(180, 222);
         g.closePath();
         g.fill();
-        g.fillStyle = "#f4f1e8";
+        g.fillStyle = '#f4f1e8';
         g.fillRect(126, 60, 4, 162);
         g.fillRect(76, 112, 104, 3);
-        g.fillStyle = "#1a1c20";
+        g.fillStyle = '#1a1c20';
         g.fillRect(74, 176, 108, 3);
         for (let x = 78; x < 182; x += 9) g.fillRect(x, 176, 2, 46);
-        g.fillStyle = "rgba(0,0,0,.2)";
+        g.fillStyle = 'rgba(0,0,0,.2)';
         g.fillRect(0, 236, 256, 20);
       },
       1 / 3.2,
-      1 / 4.2,
-    ),
+      1 / 4.2
+    )
   });
   m.bay.rustic = 3.2;
   m.wall.mansard = new L({
     map: canvasTex(
       128,
       128,
-      (g) => {
-        g.fillStyle = "#566069";
+      g => {
+        g.fillStyle = '#566069';
         g.fillRect(0, 0, 128, 128);
-        g.fillStyle = "rgba(0,0,0,.16)";
+        g.fillStyle = 'rgba(0,0,0,.16)';
         for (let y = 0; y < 128; y += 9) g.fillRect(0, y, 128, 1);
-        for (let y = 0, r = 0; y < 128; y += 9, r++)
-          for (let x = (r % 2) * 6; x < 128; x += 12) g.fillRect(x, y, 1, 9);
-        g.fillStyle = "#9aa6ad";
+        for (let y = 0, r = 0; y < 128; y += 9, r++) for (let x = (r % 2) * 6; x < 128; x += 12) g.fillRect(x, y, 1, 9);
+        g.fillStyle = '#9aa6ad';
         g.fillRect(0, 0, 128, 7);
-        g.fillStyle = "rgba(0,0,0,.3)";
+        g.fillStyle = 'rgba(0,0,0,.3)';
         g.fillRect(0, 122, 128, 6);
       },
       1 / 2.6,
-      1 / 3.3,
-    ),
+      1 / 3.3
+    )
   });
   m.bay.mansard = 2.6;
   m.wall.dormer = new L({
-    map: canvasTex(64, 96, (g) => {
-      g.fillStyle = "#e9e1cc";
+    map: canvasTex(64, 96, g => {
+      g.fillStyle = '#e9e1cc';
       g.fillRect(0, 0, 64, 96);
-      g.fillStyle = "#8c98a0";
+      g.fillStyle = '#8c98a0';
       g.fillRect(0, 0, 64, 9);
-      g.fillStyle = "rgba(0,0,0,.2)";
+      g.fillStyle = 'rgba(0,0,0,.2)';
       g.fillRect(0, 9, 64, 2);
       const gr = g.createLinearGradient(0, 16, 0, 90);
-      gr.addColorStop(0, "#70889a");
-      gr.addColorStop(1, "#27313c");
+      gr.addColorStop(0, '#70889a');
+      gr.addColorStop(1, '#27313c');
       g.fillStyle = gr;
       g.fillRect(9, 16, 46, 74);
-      g.fillStyle = "#f6f3ea";
+      g.fillStyle = '#f6f3ea';
       g.fillRect(30, 16, 3, 74);
       g.fillRect(9, 48, 46, 2);
-      g.fillStyle = "#1a1c20";
+      g.fillStyle = '#1a1c20';
       g.fillRect(8, 72, 48, 2);
       for (let x = 10; x < 56; x += 6) g.fillRect(x, 72, 1, 18);
-    }),
+    })
   });
   m.wall.iron = new L({
     transparent: true,
@@ -704,14 +702,14 @@ function makeMaterials() {
     map: canvasTex(
       64,
       64,
-      (g) => {
+      g => {
         g.clearRect(0, 0, 64, 64);
-        g.fillStyle = "#17191d";
+        g.fillStyle = '#17191d';
         g.fillRect(0, 0, 64, 6);
         g.fillRect(0, 56, 64, 5);
         g.fillRect(0, 22, 64, 3);
         for (let x = 2; x < 64; x += 8) g.fillRect(x, 0, 3, 60);
-        g.strokeStyle = "#17191d";
+        g.strokeStyle = '#17191d';
         g.lineWidth = 2.5;
         for (let x = 7.5; x < 64; x += 16) {
           g.beginPath();
@@ -720,33 +718,33 @@ function makeMaterials() {
         }
       },
       1 / 0.9,
-      1,
-    ),
+      1
+    )
   });
   const awn = (a, b2) =>
     canvasTex(
       32,
       32,
-      (g) => {
+      g => {
         g.fillStyle = a;
         g.fillRect(0, 0, 32, 32);
         g.fillStyle = b2;
         g.fillRect(0, 0, 16, 32);
-        g.fillStyle = "rgba(0,0,0,.18)";
+        g.fillStyle = 'rgba(0,0,0,.18)';
         g.fillRect(0, 0, 32, 3);
       },
       1 / 0.7,
-      1,
+      1
     );
-  m.wall.awnR = new L({ map: awn("#9d2f2a", "#ece3cd") });
-  m.wall.awnG = new L({ map: awn("#2c5741", "#ece3cd") });
-  m.wall.awnN = new L({ map: awn("#22344d", "#22344d") });
-  const porte = (leaf) =>
+  m.wall.awnR = new L({ map: awn('#9d2f2a', '#ece3cd') });
+  m.wall.awnG = new L({ map: awn('#2c5741', '#ece3cd') });
+  m.wall.awnN = new L({ map: awn('#22344d', '#22344d') });
+  const porte = leaf =>
     new L({
-      map: canvasTex(64, 128, (g) => {
-        g.fillStyle = "#e1d6bc";
+      map: canvasTex(64, 128, g => {
+        g.fillStyle = '#e1d6bc';
         g.fillRect(0, 0, 64, 128);
-        g.fillStyle = "#f0e8d4";
+        g.fillStyle = '#f0e8d4';
         g.beginPath();
         g.moveTo(2, 128);
         g.lineTo(2, 34);
@@ -762,32 +760,32 @@ function makeMaterials() {
         g.lineTo(56, 128);
         g.closePath();
         g.fill();
-        g.fillStyle = "rgba(0,0,0,.28)";
+        g.fillStyle = 'rgba(0,0,0,.28)';
         g.fillRect(31, 14, 2, 114);
         g.fillRect(8, 44, 48, 2);
         g.fillRect(13, 54, 14, 30);
         g.fillRect(37, 54, 14, 30);
         g.fillRect(13, 92, 14, 30);
         g.fillRect(37, 92, 14, 30);
-        g.fillStyle = "#d8b25a";
+        g.fillStyle = '#d8b25a';
         g.fillRect(26, 86, 3, 5);
         g.fillRect(35, 86, 3, 5);
-      }),
+      })
     });
-  m.wall.porteBlue = porte("#27445e");
-  m.wall.porteGreen = porte("#284535");
-  m.wall.porteRed = porte("#5e2420");
+  m.wall.porteBlue = porte('#27445e');
+  m.wall.porteGreen = porte('#284535');
+  m.wall.porteRed = porte('#5e2420');
   m.escal = new L({
     side: THREE.DoubleSide,
-    map: canvasTex(32, 32, (g) => {
-      g.fillStyle = "#5c6068";
+    map: canvasTex(32, 32, g => {
+      g.fillStyle = '#5c6068';
       g.fillRect(0, 0, 32, 32);
-      g.fillStyle = "#d6b23a";
+      g.fillStyle = '#d6b23a';
       g.fillRect(0, 0, 32, 3);
-      g.fillStyle = "#2f3237";
+      g.fillStyle = '#2f3237';
       g.fillRect(0, 14, 32, 3);
       g.fillRect(0, 29, 32, 3);
-    }),
+    })
   });
   const plain = {
     plinth: 0x8f8a80,
@@ -800,7 +798,7 @@ function makeMaterials() {
     trimGold: 0xc9a03a,
     metal: 0x9aa3a8,
     lutTrim: 0xe6dcc4,
-    pot: 0xb5603c,
+    pot: 0xb5603c
   };
   for (const k in plain) m.wall[k] = new L({ color: lin(plain[k]) });
   const roofs = {
@@ -819,20 +817,20 @@ function makeMaterials() {
     stone: 0xa8a498,
     zincTop: 0x97a3aa,
     zincDark: 0x566069,
-    lutece: 0xddd3bb,
+    lutece: 0xddd3bb
   };
   for (const k in roofs) m.roof[k] = new L({ color: lin(roofs[k]) });
   /* Rome: arcaded shopfronts with neon, bronze doors, travertine and bronze trim, glowing tubes */
-  const arcR = (neon) =>
+  const arcR = neon =>
     canvasTex(
       256,
       256,
-      (g) => {
-        g.fillStyle = "#ddcfb0";
+      g => {
+        g.fillStyle = '#ddcfb0';
         g.fillRect(0, 0, 256, 256);
-        g.fillStyle = "rgba(0,0,0,.07)";
+        g.fillStyle = 'rgba(0,0,0,.07)';
         for (let y = 22; y < 256; y += 22) g.fillRect(0, y, 256, 2);
-        g.fillStyle = "#efe5cf";
+        g.fillStyle = '#efe5cf';
         g.fillRect(0, 0, 20, 256);
         g.fillRect(236, 0, 20, 256);
         g.fillRect(0, 0, 256, 14);
@@ -844,9 +842,9 @@ function makeMaterials() {
         g.closePath();
         g.fill();
         const gr = g.createLinearGradient(0, 30, 0, 256);
-        gr.addColorStop(0, "#ffd892");
-        gr.addColorStop(0.55, "#c98a4a");
-        gr.addColorStop(1, "#4d3220");
+        gr.addColorStop(0, '#ffd892');
+        gr.addColorStop(0.55, '#c98a4a');
+        gr.addColorStop(1, '#4d3220');
         g.fillStyle = gr;
         g.beginPath();
         g.moveTo(46, 256);
@@ -855,7 +853,7 @@ function makeMaterials() {
         g.lineTo(210, 256);
         g.closePath();
         g.fill();
-        g.fillStyle = "rgba(40,24,14,.55)";
+        g.fillStyle = 'rgba(40,24,14,.55)';
         for (let y = 150; y < 240; y += 30) g.fillRect(58, y, 140, 5);
         g.fillRect(126, 40, 4, 216);
         if (neon) {
@@ -867,27 +865,27 @@ function makeMaterials() {
           g.fillStyle = neon;
           g.fillRect(86, 112, 84, 10);
         } else {
-          g.fillStyle = "#ffe3a0";
+          g.fillStyle = '#ffe3a0';
           g.beginPath();
           g.arc(128, 70, 9, 0, 7);
           g.fill();
         }
-        g.fillStyle = "rgba(0,0,0,.28)";
+        g.fillStyle = 'rgba(0,0,0,.28)';
         g.fillRect(0, 244, 256, 12);
       },
       1 / 3.6,
-      1 / 4.8,
+      1 / 4.8
     );
-  const arcGlow = (neon) =>
+  const arcGlow = neon =>
     canvasTex(
       256,
       256,
-      (g) => {
-        g.fillStyle = "#000";
+      g => {
+        g.fillStyle = '#000';
         g.fillRect(0, 0, 256, 256);
         const gr = g.createLinearGradient(0, 30, 0, 256);
-        gr.addColorStop(0, "#ffcf80");
-        gr.addColorStop(1, "#a8582a");
+        gr.addColorStop(0, '#ffcf80');
+        gr.addColorStop(1, '#a8582a');
         g.fillStyle = gr;
         g.beginPath();
         g.moveTo(46, 256);
@@ -896,7 +894,7 @@ function makeMaterials() {
         g.lineTo(210, 256);
         g.closePath();
         g.fill();
-        g.fillStyle = "rgba(0,0,0,.6)";
+        g.fillStyle = 'rgba(0,0,0,.6)';
         for (let y = 150; y < 240; y += 30) g.fillRect(58, y, 140, 5);
         if (neon) {
           g.strokeStyle = neon;
@@ -907,24 +905,24 @@ function makeMaterials() {
           g.fillStyle = neon;
           g.fillRect(86, 112, 84, 10);
         } else {
-          g.fillStyle = "#fff0c0";
+          g.fillStyle = '#fff0c0';
           g.beginPath();
           g.arc(128, 70, 14, 0, 7);
           g.fill();
         }
       },
       1 / 3.6,
-      1 / 4.8,
+      1 / 4.8
     );
-  m.wall.arcR1 = glowing(arcR("#ff3a1e"), arcGlow("#ff3a1e"), 1.1);
-  m.wall.arcR2 = glowing(arcR("#ff7a1a"), arcGlow("#ff7a1a"), 1.1);
+  m.wall.arcR1 = glowing(arcR('#ff3a1e'), arcGlow('#ff3a1e'), 1.1);
+  m.wall.arcR2 = glowing(arcR('#ff7a1a'), arcGlow('#ff7a1a'), 1.1);
   m.wall.arcR3 = glowing(arcR(null), arcGlow(null), 1.0);
   m.bay.arcR1 = m.bay.arcR2 = m.bay.arcR3 = 3.6;
   m.wall.arcDoor = glowing(
-    canvasTex(64, 128, (g) => {
-      g.fillStyle = "#e4d7bb";
+    canvasTex(64, 128, g => {
+      g.fillStyle = '#e4d7bb';
       g.fillRect(0, 0, 64, 128);
-      g.fillStyle = "#f2e9d6";
+      g.fillStyle = '#f2e9d6';
       g.beginPath();
       g.moveTo(2, 128);
       g.lineTo(2, 34);
@@ -932,29 +930,29 @@ function makeMaterials() {
       g.lineTo(62, 128);
       g.closePath();
       g.fill();
-      g.fillStyle = "#ffd38a";
+      g.fillStyle = '#ffd38a';
       g.beginPath();
       g.moveTo(8, 46);
       g.arc(32, 36, 24, Math.PI, 0);
       g.lineTo(56, 46);
       g.closePath();
       g.fill();
-      g.fillStyle = "#5a3c22";
+      g.fillStyle = '#5a3c22';
       g.fillRect(8, 46, 48, 82);
-      g.fillStyle = "rgba(0,0,0,.3)";
+      g.fillStyle = 'rgba(0,0,0,.3)';
       g.fillRect(31, 46, 2, 82);
       for (let y = 56; y < 124; y += 16) {
         g.fillRect(12, y, 16, 10);
         g.fillRect(36, y, 16, 10);
       }
-      g.fillStyle = "#d9b25a";
+      g.fillStyle = '#d9b25a';
       g.fillRect(26, 86, 3, 6);
       g.fillRect(35, 86, 3, 6);
     }),
-    canvasTex(64, 128, (g) => {
-      g.fillStyle = "#000";
+    canvasTex(64, 128, g => {
+      g.fillStyle = '#000';
       g.fillRect(0, 0, 64, 128);
-      g.fillStyle = "#ffcf80";
+      g.fillStyle = '#ffcf80';
       g.beginPath();
       g.moveTo(8, 46);
       g.arc(32, 36, 24, Math.PI, 0);
@@ -962,30 +960,30 @@ function makeMaterials() {
       g.closePath();
       g.fill();
     }),
-    1,
+    1
   );
   for (const [k, c] of [
-    ["neonP", 0xff3a1e],
-    ["neonT", 0xff7a1a],
-    ["neonG", 0xffb43c],
-    ["neonC", 0x2fe2ff],
-    ["neonV", 0xb45cff],
-    ["neonK", 0xff5ab4],
+    ['neonP', 0xff3a1e],
+    ['neonT', 0xff7a1a],
+    ['neonG', 0xffb43c],
+    ['neonC', 0x2fe2ff],
+    ['neonV', 0xb45cff],
+    ['neonK', 0xff5ab4]
   ]) {
     m.wall[k] = new THREE.MeshBasicMaterial({ color: c });
     m.wall[k].userData.neon = new THREE.Color(c);
   }
   for (const [k, c] of [
-    ["marble", 0xebe4d4],
-    ["bronzeP", 0x7a5a36],
-    ["brickP", 0x9c5236],
-    ["tileC", 0xb0553a],
+    ['marble', 0xebe4d4],
+    ['bronzeP', 0x7a5a36],
+    ['brickP', 0x9c5236],
+    ['tileC', 0xb0553a]
   ])
     m.wall[k] = new L({ color: lin(c) });
   for (const [k, c] of [
-    ["garden", 0x6a9a4c],
-    ["bronzeR", 0x7d5a32],
-    ["travRoof", 0xd9cdb3],
+    ['garden', 0x6a9a4c],
+    ['bronzeR', 0x7d5a32],
+    ['travRoof', 0xd9cdb3]
   ])
     m.roof[k] = new L({ color: lin(c) });
   m.wall.porphyry = new L({ color: lin(0x7a2422) });
@@ -993,27 +991,27 @@ function makeMaterials() {
   m.wall.bandR = new L({
     color: lin(0x8a5f30),
     emissive: 0xff8a3a,
-    emissiveIntensity: 0,
+    emissiveIntensity: 0
   });
   m.wall.bandR.userData.lit = 0.55;
   m.wall.goldR = new L({
     color: lin(0xd2a242),
     emissive: 0xffb43c,
-    emissiveIntensity: 0,
+    emissiveIntensity: 0
   });
   m.wall.goldR.userData.lit = 0.35;
   m.roof.loggiaDark = new L({ color: lin(0x2a2320) });
   for (const [k, c] of [
-    ["flowerR", 0xc8324a],
-    ["flowerP", 0xe8789a],
-    ["flowerW", 0xf4efe2],
+    ['flowerR', 0xc8324a],
+    ['flowerP', 0xe8789a],
+    ['flowerW', 0xf4efe2]
   ])
     m.roof[k] = new L({ color: lin(c) });
   // vines: ivy and vine leaves hanging in a ragged curtain, with white jasmine stars that glow a little at night
   const vinePaint = (g, emit) => {
     g.clearRect(0, 0, 128, 128);
     if (emit) {
-      g.fillStyle = "#000";
+      g.fillStyle = '#000';
       g.fillRect(0, 0, 128, 128);
     }
     for (let i = 0; i < 260; i++) {
@@ -1023,13 +1021,7 @@ function makeMaterials() {
         r = 3 + 4 * hash2(i, 43);
       if (!emit) {
         g.fillStyle =
-          "hsl(" +
-          (96 + 30 * hash2(i, 44)) +
-          "," +
-          (38 + 20 * hash2(i, 45)) +
-          "%," +
-          (18 + 16 * hash2(i, 46)) +
-          "%)";
+          'hsl(' + (96 + 30 * hash2(i, 44)) + ',' + (38 + 20 * hash2(i, 45)) + '%,' + (18 + 16 * hash2(i, 46)) + '%)';
         g.beginPath();
         g.ellipse(x, y, r, r * 0.75, hash2(i, 47) * 3, 0, 7);
         g.fill();
@@ -1038,25 +1030,19 @@ function makeMaterials() {
     for (let i = 0; i < 34; i++) {
       const x = hash2(i, 51) * 128,
         y = Math.pow(hash2(i, 52), 1.4) * 90;
-      g.fillStyle = emit ? "#fff3dc" : "#fbf6ea";
+      g.fillStyle = emit ? '#fff3dc' : '#fbf6ea';
       g.beginPath();
       g.arc(x, y, 1.8, 0, 7);
       g.fill();
     }
   };
   m.wall.vine = new L({
-    map: canvasTex(128, 128, (g) => vinePaint(g, false), 1 / 2.5, 1 / 3.3),
-    emissiveMap: canvasTex(
-      128,
-      128,
-      (g) => vinePaint(g, true),
-      1 / 2.5,
-      1 / 3.3,
-    ),
+    map: canvasTex(128, 128, g => vinePaint(g, false), 1 / 2.5, 1 / 3.3),
+    emissiveMap: canvasTex(128, 128, g => vinePaint(g, true), 1 / 2.5, 1 / 3.3),
     emissive: 0xffffff,
     emissiveIntensity: 0,
     alphaTest: 0.45,
-    transparent: false,
+    transparent: false
   });
   m.wall.vine.userData.lit = 0.45;
   // paving: basalt polygons for the vias, sampietrini fans for streets, small basalt for alleys, travertine slabs for pavements
@@ -1064,13 +1050,13 @@ function makeMaterials() {
     canvasTex(
       256,
       256,
-      (g) => {
+      g => {
         g.fillStyle = joint;
         g.fillRect(0, 0, 256, 256);
         const s = 256 / n,
           P = (i, j) => [
             i * s + (hash2(i % n, j % n) - 0.5) * s * 0.55,
-            j * s + (hash2((j % n) + 50, i % n) - 0.5) * s * 0.55,
+            j * s + (hash2((j % n) + 50, i % n) - 0.5) * s * 0.55
           ];
         for (let j = 0; j < n; j++)
           for (let i = 0; i < n; i++) {
@@ -1080,8 +1066,7 @@ function makeMaterials() {
               d = P(i, j + 1);
             for (const ox of [-256, 0, 256])
               for (const oy of [-256, 0, 256]) {
-                g.fillStyle =
-                  tones[(hash2(i * 7 + j, j * 3 + 1) * tones.length) | 0];
+                g.fillStyle = tones[(hash2(i * 7 + j, j * 3 + 1) * tones.length) | 0];
                 g.beginPath();
                 g.moveTo(a[0] + ox, a[1] + oy);
                 g.lineTo(b[0] + ox, b[1] + oy);
@@ -1097,62 +1082,50 @@ function makeMaterials() {
         speckle(g, 256, 256, 900, 0.12);
       },
       rx,
-      ry,
+      ry
     );
   m.avenueR = new L({
     side: THREE.DoubleSide,
-    map: basalt(
-      5,
-      ["#47484b", "#4f5053", "#424346", "#56575a"],
-      "#2a2b2d",
-      14 / 5,
-      8 / 5,
-    ),
+    map: basalt(5, ['#47484b', '#4f5053', '#424346', '#56575a'], '#2a2b2d', 14 / 5, 8 / 5)
   });
   m.alleyR = new L({
     side: THREE.DoubleSide,
-    map: basalt(6, ["#55524d", "#5d5a54", "#4e4b47"], "#34322f", 1, 2),
+    map: basalt(6, ['#55524d', '#5d5a54', '#4e4b47'], '#34322f', 1, 2)
   });
   m.streetR = new L({
     side: THREE.DoubleSide,
     map: canvasTex(
       256,
       256,
-      (g) => {
-        g.fillStyle = "#3e3d3b";
+      g => {
+        g.fillStyle = '#3e3d3b';
         g.fillRect(0, 0, 256, 256);
         for (let row = -1, cy = -16; cy < 300; cy += 48, row++)
           for (let cx = (row % 2) * 32 - 32; cx < 300; cx += 64)
             for (let rr = 6; rr < 48; rr += 7)
-              for (
-                let a = Math.PI + 0.15;
-                a < 2 * Math.PI - 0.1;
-                a += 6.5 / rr
-              ) {
+              for (let a = Math.PI + 0.15; a < 2 * Math.PI - 0.1; a += 6.5 / rr) {
                 const x = cx + Math.cos(a) * rr,
                   y = cy + 48 + Math.sin(a) * rr;
-                g.fillStyle = ["#6f6d69", "#76746f", "#67655f", "#7c7a74"][
-                  (hash2(x | 0, y | 0) * 4) | 0
-                ];
+                g.fillStyle = ['#6f6d69', '#76746f', '#67655f', '#7c7a74'][(hash2(x | 0, y | 0) * 4) | 0];
                 g.fillRect(x - 2.6, y - 2.6, 5.2, 5.2);
               }
       },
       7 / 4,
-      8 / 4,
-    ),
+      8 / 4
+    )
   });
   m.walkR = new L({
     side: THREE.DoubleSide,
-    map: canvasTex(128, 128, (g) => {
-      g.fillStyle = "#d6c9ad";
+    map: canvasTex(128, 128, g => {
+      g.fillStyle = '#d6c9ad';
       g.fillRect(0, 0, 128, 128);
       speckle(g, 128, 128, 300, 0.1);
-      g.fillStyle = "rgba(80,60,40,.22)";
+      g.fillStyle = 'rgba(80,60,40,.22)';
       g.fillRect(0, 0, 128, 2);
       g.fillRect(0, 64, 128, 2);
       g.fillRect(0, 0, 2, 64);
       g.fillRect(64, 64, 2, 64);
-    }),
+    })
   });
 
   // trade frescoes over the shop arches, blade signs with the trade in neon letters
@@ -1162,20 +1135,20 @@ function makeMaterials() {
       emissiveMap: canvasTex(paint[0], paint[1], emitPaint),
       emissive: 0xffffff,
       emissiveIntensity: 0,
-      alphaTest: transp ? 0.4 : 0,
+      alphaTest: transp ? 0.4 : 0
     });
     mt.userData.lit = k;
     return mt;
   };
   TRADES.forEach((t, i) => {
-    const dark = t[0] === "LVPANAR",
+    const dark = t[0] === 'LVPANAR',
       neon = NEONS[i % 3];
-    m.wall["fr" + i] = glow2(
+    m.wall['fr' + i] = glow2(
       [
         256,
         128,
-        (g) => {
-          g.fillStyle = dark ? "#5a1d23" : "#8a2a20";
+        g => {
+          g.fillStyle = dark ? '#5a1d23' : '#8a2a20';
           g.fillRect(0, 0, 256, 128);
           g.fillStyle = t[2];
           g.fillRect(7, 7, 242, 114);
@@ -1183,81 +1156,64 @@ function makeMaterials() {
           g.translate(8, 0);
           tradeIcon(g, i);
           g.restore();
-          g.fillStyle = dark ? "#7a2a2a" : "#8a2a20";
+          g.fillStyle = dark ? '#7a2a2a' : '#8a2a20';
           g.fillRect(140, 18, 2, 92);
-          fitText(g, t[0], 198, 64, 104, 24, dark ? "#ff6a4a" : "#4a2a18");
-          g.fillStyle = "rgba(255,255,255,.06)";
-          for (let k = 0; k < 40; k++)
-            g.fillRect(hash2(k, i) * 256, hash2(i, k) * 128, 3, 2);
-        },
+          fitText(g, t[0], 198, 64, 104, 24, dark ? '#ff6a4a' : '#4a2a18');
+          g.fillStyle = 'rgba(255,255,255,.06)';
+          for (let k = 0; k < 40; k++) g.fillRect(hash2(k, i) * 256, hash2(i, k) * 128, 3, 2);
+        }
       ],
-      (g) => {
-        g.fillStyle = "#000";
+      g => {
+        g.fillStyle = '#000';
         g.fillRect(0, 0, 256, 128);
-        g.fillStyle = "#5a3a22";
+        g.fillStyle = '#5a3a22';
         g.fillRect(7, 7, 242, 114);
         if (dark) {
-          g.fillStyle = "#ff3a1e";
+          g.fillStyle = '#ff3a1e';
           g.fillRect(62, 24, 20, 22);
         }
       },
-      0.35,
+      0.35
     );
-    m.wall["sg" + i] = glow2(
+    m.wall['sg' + i] = glow2(
       [
         64,
         256,
-        (g) => {
-          g.fillStyle = "#16110f";
+        g => {
+          g.fillStyle = '#16110f';
           g.fillRect(0, 0, 64, 256);
           g.strokeStyle = neon;
           g.lineWidth = 4;
           g.strokeRect(5, 5, 54, 246);
-          const word = t[0].replace(" ", "").slice(0, 9),
+          const word = t[0].replace(' ', '').slice(0, 9),
             n = word.length;
           for (let k = 0; k < n; k++)
-            fitText(
-              g,
-              word[k],
-              32,
-              18 + ((k + 0.5) * 220) / n,
-              40,
-              Math.min(28, 220 / n),
-              neon,
-            );
-        },
+            fitText(g, word[k], 32, 18 + ((k + 0.5) * 220) / n, 40, Math.min(28, 220 / n), neon);
+        }
       ],
-      (g) => {
-        g.fillStyle = "#000";
+      g => {
+        g.fillStyle = '#000';
         g.fillRect(0, 0, 64, 256);
         g.strokeStyle = neon;
         g.lineWidth = 4;
         g.strokeRect(5, 5, 54, 246);
-        const word = t[0].replace(" ", "").slice(0, 9),
+        const word = t[0].replace(' ', '').slice(0, 9),
           n = word.length;
         for (let k = 0; k < n; k++)
-          fitText(
-            g,
-            word[k],
-            32,
-            18 + ((k + 0.5) * 220) / n,
-            40,
-            Math.min(28, 220 / n),
-            neon,
-          );
+          fitText(g, word[k], 32, 18 + ((k + 0.5) * 220) / n, 40, Math.min(28, 220 / n), neon);
       },
-      1.3,
+      1.3
     );
   });
   m.wall.granite = new L({
     map: canvasTex(
       64,
       256,
-      (g) => {
-        g.fillStyle = "#8e6f60";
+      g => {
+        g.fillStyle = '#8e6f60';
         g.fillRect(0, 0, 64, 256);
         speckle(g, 64, 256, 500, 0.15);
-        g.fillStyle = "rgba(40,24,18,.45)";
+        g.fillStyle = 'rgba(40,24,18,.45)';
         for (let y = 6; y < 250; y += 14) {
           const k = (hash2(y, 3) * 4) | 0;
           if (k === 0) {
@@ -1278,33 +1234,28 @@ function makeMaterials() {
         }
       },
       1 / 2.4,
-      1 / 10,
-    ),
+      1 / 10
+    )
   });
   m.wall.blockStone = new L({
-    map: canvasTex(256, 256, (g) => {
-      g.fillStyle = "#d9c9a3";
+    map: canvasTex(256, 256, g => {
+      g.fillStyle = '#d9c9a3';
       g.fillRect(0, 0, 256, 256);
       speckle(g, 256, 256, 1600, 0.1);
       for (let r = 0; r < 8; r++) {
         const y = r * 32;
         g.fillStyle =
-          "rgba(" +
-          (r % 3 ? "120,100,70" : "140,118,84") +
-          "," +
-          (0.05 + 0.05 * hash2(r, 3)).toFixed(3) +
-          ")";
+          'rgba(' + (r % 3 ? '120,100,70' : '140,118,84') + ',' + (0.05 + 0.05 * hash2(r, 3)).toFixed(3) + ')';
         g.fillRect(0, y, 256, 32);
       }
-      g.fillStyle = "rgba(120,98,66,.75)";
+      g.fillStyle = 'rgba(120,98,66,.75)';
       for (let r = 0; r < 8; r++) {
         g.fillRect(0, r * 32, 256, 2);
-        for (let x = (r % 2) * 40; x < 256; x += 80)
-          g.fillRect(x, r * 32, 2, 32);
+        for (let x = (r % 2) * 40; x < 256; x += 80) g.fillRect(x, r * 32, 2, 32);
       }
-      g.fillStyle = "rgba(255,248,230,.35)";
+      g.fillStyle = 'rgba(255,248,230,.35)';
       for (let r = 0; r < 8; r++) g.fillRect(0, r * 32 + 2, 256, 1);
-    }),
+    })
   });
   m.wall.holoC = new L({
     color: lin(0x7ff0ff),
@@ -1313,7 +1264,7 @@ function makeMaterials() {
     depthWrite: false,
     side: THREE.DoubleSide,
     emissive: 0x2fe2ff,
-    emissiveIntensity: 0,
+    emissiveIntensity: 0
   });
   m.wall.holoC.userData.lit = 0.6;
   m.roof.holoC = m.wall.holoC;
@@ -1324,16 +1275,16 @@ function makeMaterials() {
     depthWrite: false,
     side: THREE.DoubleSide,
     emissive: 0xb45cff,
-    emissiveIntensity: 0,
+    emissiveIntensity: 0
   });
   m.wall.holoV.userData.lit = 0.6;
   m.roof.holoV = m.wall.holoV;
   [
-    ["awnR", 0xb8322a],
-    ["awnB", 0x2a5a9a],
-    ["awnG", 0x3d7a3a],
-    ["awnY", 0xd6a22a],
-    ["awnW", 0xe9e1cf],
+    ['awnR', 0xb8322a],
+    ['awnB', 0x2a5a9a],
+    ['awnG', 0x3d7a3a],
+    ['awnY', 0xd6a22a],
+    ['awnW', 0xe9e1cf]
   ].forEach(([k, c]) => {
     m.wall[k] = m.roof[k] = new L({ color: lin(c), side: THREE.DoubleSide });
   });
@@ -1344,13 +1295,13 @@ function makeMaterials() {
     depthWrite: false,
     side: THREE.DoubleSide,
     emissive: 0x3fd8f0,
-    emissiveIntensity: 0,
+    emissiveIntensity: 0
   });
   m.wall.aquaFall.userData.lit = 1.0;
   m.roof.aquaGlow = new L({
     color: lin(0x6fd8ea),
     emissive: 0x3fe4ff,
-    emissiveIntensity: 0,
+    emissiveIntensity: 0
   });
   m.roof.aquaGlow.userData.lit = 0.9;
   m.wall.fall = new L({
@@ -1359,7 +1310,7 @@ function makeMaterials() {
     opacity: 0.6,
     depthWrite: false,
     emissive: 0x7cc4ff,
-    emissiveIntensity: 0,
+    emissiveIntensity: 0
   });
   m.wall.fall.userData.lit = 0.7;
   m.roof.basaltV = m.avenueR;
@@ -1375,14 +1326,14 @@ function makeMaterials() {
     opacity: 0.32,
     depthWrite: false,
     emissive: 0x6fb8c8,
-    emissiveIntensity: 0,
+    emissiveIntensity: 0
   });
   m.roof.glassDeck.userData.lit = 0.08;
   m.roof.mosaic = new L({
-    map: canvasTex(256, 256, (g) => {
-      g.fillStyle = "#e8e0cc";
+    map: canvasTex(256, 256, g => {
+      g.fillStyle = '#e8e0cc';
       g.fillRect(0, 0, 256, 256);
-      g.fillStyle = "#1e1c1a";
+      g.fillStyle = '#1e1c1a';
       g.fillRect(0, 0, 256, 14);
       g.fillRect(0, 242, 256, 14);
       g.fillRect(0, 0, 14, 256);
@@ -1395,45 +1346,44 @@ function makeMaterials() {
             g.fill();
           }
       g.lineWidth = 4;
-      g.strokeStyle = "#7a2a1e";
+      g.strokeStyle = '#7a2a1e';
       g.strokeRect(22, 22, 212, 212);
-      g.fillStyle = "rgba(0,0,0,.08)";
-      for (let y = 0; y < 256; y += 4)
-        for (let x = ((y / 4) % 2) * 2; x < 256; x += 4) g.fillRect(x, y, 1, 1);
-    }),
+      g.fillStyle = 'rgba(0,0,0,.08)';
+      for (let y = 0; y < 256; y += 4) for (let x = ((y / 4) % 2) * 2; x < 256; x += 4) g.fillRect(x, y, 1, 1);
+    })
   });
   m.roof.waterR = new L({
     color: lin(0x3d7ea8),
     emissive: 0x4fa8e0,
-    emissiveIntensity: 0,
+    emissiveIntensity: 0
   });
   m.roof.waterR.userData.lit = 0.45;
   m.steam = new THREE.MeshLambertMaterial({
     color: 0xf2f2ee,
     transparent: true,
     opacity: 0.22,
-    depthWrite: false,
+    depthWrite: false
   });
   // red SPQR banners with a gold wreath and eagle
   m.wall.banner = glow2(
     [
       128,
       384,
-      (g) => {
-        g.fillStyle = "#7a1418";
+      g => {
+        g.fillStyle = '#7a1418';
         g.fillRect(0, 0, 128, 384);
-        g.fillStyle = "rgba(0,0,0,.18)";
+        g.fillStyle = 'rgba(0,0,0,.18)';
         for (let x = 0; x < 128; x += 16) g.fillRect(x, 0, 6, 384);
-        g.fillStyle = "#d2a242";
+        g.fillStyle = '#d2a242';
         g.fillRect(0, 0, 128, 10);
         g.fillRect(8, 18, 112, 3);
         g.fillRect(8, 340, 112, 3);
-        g.strokeStyle = "#d2a242";
+        g.strokeStyle = '#d2a242';
         g.lineWidth = 5;
         g.beginPath();
         g.arc(64, 120, 38, 0.3, Math.PI * 2 - 0.3);
         g.stroke();
-        g.fillStyle = "#d2a242";
+        g.fillStyle = '#d2a242';
         g.beginPath();
         g.moveTo(64, 96);
         g.lineTo(30, 112);
@@ -1446,96 +1396,96 @@ function makeMaterials() {
         g.beginPath();
         g.arc(64, 98, 6, 0, 7);
         g.fill();
-        fitText(g, "SPQR", 64, 230, 110, 40, "#e8c060");
+        fitText(g, 'SPQR', 64, 230, 110, 40, '#e8c060');
         for (let x = 4; x < 128; x += 8) {
-          g.fillStyle = "#d2a242";
+          g.fillStyle = '#d2a242';
           g.fillRect(x, 350, 4, 30);
         }
-      },
+      }
     ],
-    (g) => {
-      g.fillStyle = "#000";
+    g => {
+      g.fillStyle = '#000';
       g.fillRect(0, 0, 128, 384);
-      fitText(g, "SPQR", 64, 230, 110, 40, "#6a4a10");
-      g.fillStyle = "#3a0a0a";
+      fitText(g, 'SPQR', 64, 230, 110, 40, '#6a4a10');
+      g.fillStyle = '#3a0a0a';
       g.fillRect(0, 0, 128, 340);
-      fitText(g, "SPQR", 64, 230, 110, 40, "#ffcf70");
+      fitText(g, 'SPQR', 64, 230, 110, 40, '#ffcf70');
     },
-    0.3,
+    0.3
   );
   // carved, gilded inscriptions for friezes and attics
   INSCR.forEach((txt, i) => {
-    m.wall["in" + i] = glow2(
+    m.wall['in' + i] = glow2(
       [
         1024,
         96,
-        (g) => {
-          g.fillStyle = "#e6dcc4";
+        g => {
+          g.fillStyle = '#e6dcc4';
           g.fillRect(0, 0, 1024, 96);
           speckle(g, 1024, 96, 600, 0.05);
-          g.fillStyle = "rgba(0,0,0,.12)";
+          g.fillStyle = 'rgba(0,0,0,.12)';
           g.fillRect(0, 0, 1024, 4);
           g.fillRect(0, 92, 1024, 4);
-          fitText(g, txt, 514, 52, 980, 64, "rgba(60,40,20,.55)");
-          fitText(g, txt, 512, 50, 980, 64, "#b88a2e");
-        },
+          fitText(g, txt, 514, 52, 980, 64, 'rgba(60,40,20,.55)');
+          fitText(g, txt, 512, 50, 980, 64, '#b88a2e');
+        }
       ],
-      (g) => {
-        g.fillStyle = "#000";
+      g => {
+        g.fillStyle = '#000';
         g.fillRect(0, 0, 1024, 96);
-        fitText(g, txt, 512, 50, 980, 64, "#ffcf70");
+        fitText(g, txt, 512, 50, 980, 64, '#ffcf70');
       },
-      0.45,
+      0.45
     );
   });
   // street name plaques: blue enamel, white letters, a cyan neon frame that lights at night
   [
-    "VIA · SACRA",
-    "VIA · LATA",
-    "VICVS · TVSCVS",
-    "CLIVVS · CAPITOLINVS",
-    "VIA · NOVA",
-    "VICVS · PATRICIVS",
-    "VIA · FLAMINIA",
-    "ARGILETVM",
-    "VIA · APPIA",
-    "VICVS · LONGVS",
+    'VIA · SACRA',
+    'VIA · LATA',
+    'VICVS · TVSCVS',
+    'CLIVVS · CAPITOLINVS',
+    'VIA · NOVA',
+    'VICVS · PATRICIVS',
+    'VIA · FLAMINIA',
+    'ARGILETVM',
+    'VIA · APPIA',
+    'VICVS · LONGVS'
   ].forEach((txt, i) => {
-    m.wall["lat" + i] = glow2(
+    m.wall['lat' + i] = glow2(
       [
         512,
         160,
-        (g) => {
-          g.fillStyle = "#1d3f8a";
+        g => {
+          g.fillStyle = '#1d3f8a';
           g.fillRect(0, 0, 512, 160);
-          g.strokeStyle = "#f2eee2";
+          g.strokeStyle = '#f2eee2';
           g.lineWidth = 8;
           g.strokeRect(14, 14, 484, 132);
-          fitText(g, txt, 256, 82, 450, 64, "#f2eee2");
-        },
+          fitText(g, txt, 256, 82, 450, 64, '#f2eee2');
+        }
       ],
-      (g) => {
-        g.fillStyle = "#000";
+      g => {
+        g.fillStyle = '#000';
         g.fillRect(0, 0, 512, 160);
-        g.strokeStyle = "#2fe2ff";
+        g.strokeStyle = '#2fe2ff';
         g.lineWidth = 6;
         g.strokeRect(4, 4, 504, 152);
-        fitText(g, txt, 256, 82, 450, 64, "#9fdcff");
+        fitText(g, txt, 256, 82, 450, 64, '#9fdcff');
       },
-      0.6,
+      0.6
     );
   });
   // facade screens and tall vertical neon signs for the imperial skyline
   [
-    ["ROMA · AETERNA", "#2fe2ff", "#16123a"],
-    ["S · P · Q · R", "#b45cff", "#1a0f2a"],
-    ["PANEM · ET · CIRCENSES", "#ff7a1a", "#2a120c"],
+    ['ROMA · AETERNA', '#2fe2ff', '#16123a'],
+    ['S · P · Q · R', '#b45cff', '#1a0f2a'],
+    ['PANEM · ET · CIRCENSES', '#ff7a1a', '#2a120c']
   ].forEach(([txt, c, bg], i) => {
-    m.wall["scr" + i] = glow2(
+    m.wall['scr' + i] = glow2(
       [
         512,
         256,
-        (g) => {
+        g => {
           g.fillStyle = bg;
           g.fillRect(0, 0, 512, 256);
           g.strokeStyle = c;
@@ -1552,10 +1502,10 @@ function makeMaterials() {
           g.closePath();
           g.fill();
           fitText(g, txt, 256, 180, 470, 54, c);
-        },
+        }
       ],
-      (g) => {
-        g.fillStyle = "#000";
+      g => {
+        g.fillStyle = '#000';
         g.fillRect(0, 0, 512, 256);
         g.strokeStyle = c;
         g.lineWidth = 8;
@@ -1572,73 +1522,67 @@ function makeMaterials() {
         g.fill();
         fitText(g, txt, 256, 180, 470, 54, c);
       },
-      0.9,
+      0.9
     );
   });
-  ["ROMA AETERNA", "SPQR", "VIA LVCIS", "AQVILA"].forEach((txt, i) => {
-    const c = ["#2fe2ff", "#b45cff", "#ff7a1a", "#ffb43c"][i];
+  ['ROMA AETERNA', 'SPQR', 'VIA LVCIS', 'AQVILA'].forEach((txt, i) => {
+    const c = ['#2fe2ff', '#b45cff', '#ff7a1a', '#ffb43c'][i];
     const paint = (g, on) => {
-      g.fillStyle = on ? "#000" : "#14121c";
+      g.fillStyle = on ? '#000' : '#14121c';
       g.fillRect(0, 0, 64, 512);
       g.strokeStyle = c;
       g.lineWidth = 4;
       g.strokeRect(4, 4, 56, 504);
       g.fillStyle = c;
-      g.font = "700 44px serif";
-      g.textAlign = "center";
-      const L = txt.replace(/ /g, ""),
+      g.font = '700 44px serif';
+      g.textAlign = 'center';
+      const L = txt.replace(/ /g, ''),
         step = 480 / L.length;
-      for (let k = 0; k < L.length; k++)
-        g.fillText(L[k], 32, 30 + step * (k + 0.7));
+      for (let k = 0; k < L.length; k++) g.fillText(L[k], 32, 30 + step * (k + 0.7));
     };
-    m.wall["vs" + i] = glow2(
-      [64, 512, (g) => paint(g, false)],
-      (g) => paint(g, true),
-      1.0,
-    );
+    m.wall['vs' + i] = glow2([64, 512, g => paint(g, false)], g => paint(g, true), 1.0);
   });
   // station names: gilded letters on a dark bronze plate, glowing at night
   STATIONES.forEach((txt, i) => {
-    m.wall["st" + i] = glow2(
+    m.wall['st' + i] = glow2(
       [
         1024,
         96,
-        (g) => {
-          g.fillStyle = "#3a2a1c";
+        g => {
+          g.fillStyle = '#3a2a1c';
           g.fillRect(0, 0, 1024, 96);
-          g.fillStyle = "#d2a242";
+          g.fillStyle = '#d2a242';
           g.fillRect(0, 0, 1024, 5);
           g.fillRect(0, 91, 1024, 5);
-          fitText(g, "STATIO · " + txt, 512, 50, 960, 62, "#e8c060");
-        },
+          fitText(g, 'STATIO · ' + txt, 512, 50, 960, 62, '#e8c060');
+        }
       ],
-      (g) => {
-        g.fillStyle = "#000";
+      g => {
+        g.fillStyle = '#000';
         g.fillRect(0, 0, 1024, 96);
-        fitText(g, "STATIO · " + txt, 512, 50, 960, 62, "#ff8a3a");
+        fitText(g, 'STATIO · ' + txt, 512, 50, 960, 62, '#ff8a3a');
       },
-      0.6,
+      0.6
     );
   });
   // party walls: old plaster with painted advertisements, election notices and sprayed tags, 20 m to a tile
   for (let i = 0; i < 3; i++) {
     const tones = [
-        ["#c9a77a", "#b8956a"],
-        ["#b5674a", "#a35a40"],
-        ["#bdb4a2", "#a9a090"],
+        ['#c9a77a', '#b8956a'],
+        ['#b5674a', '#a35a40'],
+        ['#bdb4a2', '#a9a090']
       ][i],
       ad = ADS[(i * 2) % ADS.length],
       ad2 = ADS[(i * 2 + 1) % ADS.length];
-    m.wall["party" + i] = new L({
+    m.wall['party' + i] = new L({
       map: canvasTex(
         512,
         512,
-        (g) => {
+        g => {
           g.fillStyle = tones[0];
           g.fillRect(0, 0, 512, 512);
           for (let k = 0; k < 60; k++) {
-            g.fillStyle =
-              hash2(k, i) > 0.5 ? tones[1] : "rgba(255,255,255,.08)";
+            g.fillStyle = hash2(k, i) > 0.5 ? tones[1] : 'rgba(255,255,255,.08)';
             g.beginPath();
             g.ellipse(
               hash2(k, 3 + i) * 512,
@@ -1647,45 +1591,36 @@ function makeMaterials() {
               12 + 40 * hash2(9, k),
               0,
               0,
-              7,
+              7
             );
             g.fill();
           }
           // big painted advertisement
           g.fillStyle = ad[1];
           g.fillRect(40, 70, 300, 170);
-          g.fillStyle = "#e9d8b0";
+          g.fillStyle = '#e9d8b0';
           g.fillRect(52, 82, 276, 110);
-          tradeIcon(
-            (g.save(), g.translate(60, 80), g.scale(0.85, 0.85), g),
-            (i * 5) % TRADES.length,
-          );
+          tradeIcon((g.save(), g.translate(60, 80), g.scale(0.85, 0.85), g), (i * 5) % TRADES.length);
           g.restore();
           // (no lettering: a side wall is seen from both faces, and text would read backwards from one of them)
-          g.fillStyle = "#f4eee0";
+          g.fillStyle = '#f4eee0';
           g.fillRect(70, 206, 240, 8);
           g.fillRect(110, 222, 160, 6);
           g.fillStyle = ad2[1];
           g.fillRect(360, 150, 120, 220);
-          g.fillStyle = "#e9d8b0";
+          g.fillStyle = '#e9d8b0';
           g.beginPath();
           g.arc(420, 230, 34, 0, 7);
           g.fill();
-          tradeIcon(
-            (g.save(), g.translate(392, 202), g.scale(0.45, 0.45), g),
-            (i * 7 + 3) % TRADES.length,
-          );
+          tradeIcon((g.save(), g.translate(392, 202), g.scale(0.45, 0.45), g), (i * 7 + 3) % TRADES.length);
           g.restore();
-          g.fillStyle = "rgba(140,30,24,.6)";
-          for (let k = 0; k < 2; k++)
-            for (let x = 40; x < 360; x += 22)
-              g.fillRect(x, 396 + k * 34, 14, 12);
+          g.fillStyle = 'rgba(140,30,24,.6)';
+          for (let k = 0; k < 2; k++) for (let x = 40; x < 360; x += 22) g.fillRect(x, 396 + k * 34, 14, 12);
           // sprayed tags at the foot of the wall
           g.strokeStyle = NEONS[i];
           g.lineWidth = 6;
           g.beginPath();
-          for (let x = 30; x < 220; x += 8)
-            g.lineTo(x, 478 + 12 * Math.sin(x / 11 + i));
+          for (let x = 30; x < 220; x += 8) g.lineTo(x, 478 + 12 * Math.sin(x / 11 + i));
           g.stroke();
           g.strokeStyle = NEONS[(i + 1) % 3];
           g.lineWidth = 7;
@@ -1700,8 +1635,8 @@ function makeMaterials() {
           g.stroke();
         },
         1 / 20,
-        1 / 20,
-      ),
+        1 / 20
+      )
     });
   }
   /* frescoes of the myths on the side walls: a Pompeian panel (red frame, black dado, ochre field) with the scene in the middle,
@@ -1734,9 +1669,9 @@ function makeMaterials() {
           [205, 360],
           [192, 360],
           [190, 305],
-          [150, 320],
+          [150, 320]
         ],
-        true,
+        true
       );
       if (!neon) g.fill();
       else g.stroke();
@@ -1747,7 +1682,7 @@ function makeMaterials() {
         L([
           [x - 18, 360],
           [x, 342],
-          [x + 18, 360],
+          [x + 18, 360]
         ]);
         g.stroke();
       }
@@ -1768,9 +1703,9 @@ function makeMaterials() {
           [392, 225],
           [342, 205],
           [402, 175],
-          [332, 160],
+          [332, 160]
         ],
-        true,
+        true
       );
       neon ? g.stroke() : g.fill();
       g.beginPath();
@@ -1782,7 +1717,7 @@ function makeMaterials() {
         [235, 355],
         [300, 335],
         [270, 370],
-        [320, 350],
+        [320, 350]
       ]);
       g.lineWidth = neon ? 8 : 10;
       g.stroke();
@@ -1790,7 +1725,7 @@ function makeMaterials() {
       // Neptune's trident over the waves
       L([
         [256, 150],
-        [256, 330],
+        [256, 330]
       ]);
       g.lineWidth = 10;
       g.stroke();
@@ -1798,22 +1733,21 @@ function makeMaterials() {
         [210, 170],
         [210, 215],
         [302, 215],
-        [302, 170],
+        [302, 170]
       ]);
       g.stroke();
       L(
         [
           [256, 140],
           [246, 165],
-          [266, 165],
+          [266, 165]
         ],
-        true,
+        true
       );
       neon ? g.stroke() : g.fill();
       for (let r = 0; r < 3; r++) {
         g.beginPath();
-        for (let x = 120; x <= 392; x += 4)
-          g.lineTo(x, 315 + r * 22 + 10 * Math.sin(x / 18 + r));
+        for (let x = 120; x <= 392; x += 4) g.lineTo(x, 315 + r * 22 + 10 * Math.sin(x / 18 + r));
         g.lineWidth = 7;
         g.stroke();
       }
@@ -1836,7 +1770,7 @@ function makeMaterials() {
       g.stroke();
       L([
         [350, 150],
-        [350, 380],
+        [350, 380]
       ]);
       g.lineWidth = 8;
       g.stroke();
@@ -1844,9 +1778,9 @@ function makeMaterials() {
         [
           [340, 165],
           [350, 135],
-          [360, 165],
+          [360, 165]
         ],
-        true,
+        true
       );
       neon ? g.stroke() : g.fill();
     } else if (k === 4) {
@@ -1859,7 +1793,7 @@ function makeMaterials() {
       for (let a = -3; a <= 3; a++) {
         L([
           [256, 360],
-          [256 + a * 34, 250 - Math.abs(a) * 8],
+          [256 + a * 34, 250 - Math.abs(a) * 8]
         ]);
         g.lineWidth = 4;
         g.stroke();
@@ -1871,9 +1805,9 @@ function makeMaterials() {
         [
           [256, 206],
           [244, 260],
-          [268, 260],
+          [268, 260]
         ],
-        true,
+        true
       );
       neon ? g.stroke() : g.fill();
     } else {
@@ -1890,18 +1824,18 @@ function makeMaterials() {
       L([
         [220, 190],
         [232, 168],
-        [244, 190],
+        [244, 190]
       ]);
       g.stroke();
       L([
         [268, 190],
         [280, 168],
-        [292, 190],
+        [292, 190]
       ]);
       g.stroke();
       L([
         [130, 345],
-        [382, 330],
+        [382, 330]
       ]);
       g.lineWidth = 7;
       g.stroke();
@@ -1913,38 +1847,32 @@ function makeMaterials() {
     }
   };
   const MYTH = [
-    ["#c79a4e", "#8a2a20", "#2fe2ff"],
-    ["#d4b072", "#7a2420", "#ffb43c"],
-    ["#c9a77a", "#1f3f5a", "#2fe2ff"],
-    ["#d2a36a", "#6a1e1a", "#ff3a1e"],
-    ["#d9b48a", "#8a2a3a", "#ff5ab4"],
-    ["#c9b08a", "#3a2a5a", "#b45cff"],
+    ['#c79a4e', '#8a2a20', '#2fe2ff'],
+    ['#d4b072', '#7a2420', '#ffb43c'],
+    ['#c9a77a', '#1f3f5a', '#2fe2ff'],
+    ['#d2a36a', '#6a1e1a', '#ff3a1e'],
+    ['#d9b48a', '#8a2a3a', '#ff5ab4'],
+    ['#c9b08a', '#3a2a5a', '#b45cff']
   ];
   MYTH.forEach(([field, frame, nc], k) => {
-    const paint = (g) => {
-      g.fillStyle = "#c9b89a";
+    const paint = g => {
+      g.fillStyle = '#c9b89a';
       g.fillRect(0, 0, 512, 512);
       speckle(g, 512, 512, 900, 0.08);
       g.fillStyle = frame;
       g.fillRect(70, 90, 372, 330);
       g.fillStyle = field;
       g.fillRect(92, 112, 328, 286);
-      g.fillStyle = "#26221e";
+      g.fillStyle = '#26221e';
       g.fillRect(0, 440, 512, 72);
       g.fillStyle = frame;
       g.fillRect(0, 430, 512, 10);
-      g.fillStyle = "rgba(60,40,24,.85)";
-      g.strokeStyle = "rgba(60,40,24,.85)";
+      g.fillStyle = 'rgba(60,40,24,.85)';
+      g.strokeStyle = 'rgba(60,40,24,.85)';
       g.lineWidth = 6;
       myth(k, g, false);
-      g.fillStyle = "rgba(255,255,255,.18)";
-      for (let i = 0; i < 40; i++)
-        g.fillRect(
-          92 + hash2(i, k) * 320,
-          112 + hash2(k, i) * 280,
-          6 + 20 * hash2(i, 9),
-          3,
-        ); // flaking paint
+      g.fillStyle = 'rgba(255,255,255,.18)';
+      for (let i = 0; i < 40; i++) g.fillRect(92 + hash2(i, k) * 320, 112 + hash2(k, i) * 280, 6 + 20 * hash2(i, 9), 3); // flaking paint
       g.strokeStyle = nc;
       g.lineWidth = 3;
       g.globalAlpha = 0.8;
@@ -1952,8 +1880,8 @@ function makeMaterials() {
       g.globalAlpha = 1;
       g.strokeRect(92, 112, 328, 286);
     };
-    const emit = (g) => {
-      g.fillStyle = "#000";
+    const emit = g => {
+      g.fillStyle = '#000';
       g.fillRect(0, 0, 512, 512);
       g.strokeStyle = nc;
       g.lineWidth = 4;
@@ -1964,10 +1892,10 @@ function makeMaterials() {
       map: canvasTex(512, 512, paint, 1 / 20, 1 / 20),
       emissiveMap: canvasTex(512, 512, emit, 1 / 20, 1 / 20),
       emissive: 0xffffff,
-      emissiveIntensity: 0,
+      emissiveIntensity: 0
     });
     mt.userData.lit = 0.95;
-    m.wall["party" + (3 + k)] = mt;
+    m.wall['party' + (3 + k)] = mt;
   });
   /* fitted frescoes: the same scenes painted to fill one framed panel (512 x 400, mapped once onto a panel sized to the wall),
      and the giant murals: the scene on a dark ground with heavy neon, a square mapped once. Plaster and dark ground fill around them. */
@@ -1980,25 +1908,19 @@ function makeMaterials() {
     g.restore();
   };
   MYTH.forEach(([field, frame, nc], k) => {
-    const paint = (g) => {
+    const paint = g => {
       g.fillStyle = frame;
       g.fillRect(0, 0, 512, 400);
-      g.fillStyle = "#e2cf9e";
+      g.fillStyle = '#e2cf9e';
       g.fillRect(16, 16, 480, 368);
       g.fillStyle = field;
       g.fillRect(26, 26, 460, 348);
-      g.fillStyle = "rgba(60,40,24,.85)";
-      g.strokeStyle = "rgba(60,40,24,.85)";
+      g.fillStyle = 'rgba(60,40,24,.85)';
+      g.strokeStyle = 'rgba(60,40,24,.85)';
       g.lineWidth = 6;
       sceneAt(g, 256, 200, 1.15, k, false);
-      g.fillStyle = "rgba(255,255,255,.16)";
-      for (let i = 0; i < 50; i++)
-        g.fillRect(
-          30 + hash2(i, k) * 450,
-          30 + hash2(k, i) * 340,
-          6 + 20 * hash2(i, 9),
-          3,
-        );
+      g.fillStyle = 'rgba(255,255,255,.16)';
+      for (let i = 0; i < 50; i++) g.fillRect(30 + hash2(i, k) * 450, 30 + hash2(k, i) * 340, 6 + 20 * hash2(i, 9), 3);
       g.strokeStyle = nc;
       g.globalAlpha = 0.85;
       g.lineWidth = 3;
@@ -2007,8 +1929,8 @@ function makeMaterials() {
       g.strokeRect(26, 26, 460, 348);
       g.globalAlpha = 1;
     };
-    const emit = (g) => {
-      g.fillStyle = "#000";
+    const emit = g => {
+      g.fillStyle = '#000';
       g.fillRect(0, 0, 512, 400);
       g.strokeStyle = nc;
       g.lineWidth = 3.5;
@@ -2020,16 +1942,16 @@ function makeMaterials() {
       map: canvasTex(512, 400, paint),
       emissiveMap: canvasTex(512, 400, emit),
       emissive: 0xffffff,
-      emissiveIntensity: 0,
+      emissiveIntensity: 0
     });
     mt.userData.lit = 0.95;
-    m.wall["fresco" + k] = mt;
-    const dk = (g) => {
-      g.fillStyle = "#17141c";
+    m.wall['fresco' + k] = mt;
+    const dk = g => {
+      g.fillStyle = '#17141c';
       g.fillRect(0, 0, 512, 512);
       speckle(g, 512, 512, 500, 0.06);
     };
-    const mpaint = (g) => {
+    const mpaint = g => {
       dk(g);
       g.fillStyle = frame;
       g.strokeStyle = frame;
@@ -2041,8 +1963,8 @@ function makeMaterials() {
       g.lineWidth = 4;
       sceneAt(g, 256, 256, 1.45, k, true);
     };
-    const memit = (g) => {
-      g.fillStyle = "#000";
+    const memit = g => {
+      g.fillStyle = '#000';
       g.fillRect(0, 0, 512, 512);
       g.strokeStyle = nc;
       g.lineWidth = 5;
@@ -2052,78 +1974,60 @@ function makeMaterials() {
       map: canvasTex(512, 512, mpaint),
       emissiveMap: canvasTex(512, 512, memit),
       emissive: 0xffffff,
-      emissiveIntensity: 0,
+      emissiveIntensity: 0
     });
     mm.userData.lit = 1.1;
-    m.wall["mural" + k] = mm;
+    m.wall['mural' + k] = mm;
   });
   m.wall.frescoPl = new L({
     map: canvasTex(
       256,
       256,
-      (g) => {
-        g.fillStyle = "#c9b89a";
+      g => {
+        g.fillStyle = '#c9b89a';
         g.fillRect(0, 0, 256, 256);
         speckle(g, 256, 256, 600, 0.08);
         for (let i = 0; i < 14; i++) {
-          g.fillStyle = "rgba(120,96,70,.08)";
+          g.fillStyle = 'rgba(120,96,70,.08)';
           g.beginPath();
-          g.ellipse(
-            hash2(i, 41) * 256,
-            hash2(43, i) * 256,
-            14 + 30 * hash2(i, 5),
-            8 + 18 * hash2(5, i),
-            0,
-            0,
-            7,
-          );
+          g.ellipse(hash2(i, 41) * 256, hash2(43, i) * 256, 14 + 30 * hash2(i, 5), 8 + 18 * hash2(5, i), 0, 0, 7);
           g.fill();
         }
-        g.fillStyle = "rgba(60,40,24,.18)";
+        g.fillStyle = 'rgba(60,40,24,.18)';
         g.fillRect(0, 250, 256, 6);
       },
       1 / 8,
-      1 / 8,
-    ),
+      1 / 8
+    )
   });
   m.wall.muralDk = new L({
     map: canvasTex(
       256,
       256,
-      (g) => {
-        g.fillStyle = "#17141c";
+      g => {
+        g.fillStyle = '#17141c';
         g.fillRect(0, 0, 256, 256);
         speckle(g, 256, 256, 260, 0.06);
       },
       1 / 8,
-      1 / 8,
-    ),
+      1 / 8
+    )
   });
   // graffiti decals: the Sator square, a line from a Pompeii wall, a gladiator, tally marks
   const graf = [
-    (g) => {
-      g.fillStyle = "rgba(240,232,214,.9)";
-      ["SATOR", "AREPO", "TENET", "OPERA", "ROTAS"].forEach((w, r) =>
-        [...w].forEach((ch, c) =>
-          fitText(
-            g,
-            ch,
-            14 + c * 25,
-            16 + r * 25,
-            22,
-            20,
-            "rgba(250,244,230,.92)",
-          ),
-        ),
+    g => {
+      g.fillStyle = 'rgba(240,232,214,.9)';
+      ['SATOR', 'AREPO', 'TENET', 'OPERA', 'ROTAS'].forEach((w, r) =>
+        [...w].forEach((ch, c) => fitText(g, ch, 14 + c * 25, 16 + r * 25, 22, 20, 'rgba(250,244,230,.92)'))
       );
     },
-    (g) => {
-      ["ADMIROR · PARIES", "TE · NON · CECIDISSE", "RVINIS"].forEach((t, r) =>
-        fitText(g, t, 64, 30 + r * 32, 120, 18, "rgba(250,244,230,.9)"),
+    g => {
+      ['ADMIROR · PARIES', 'TE · NON · CECIDISSE', 'RVINIS'].forEach((t, r) =>
+        fitText(g, t, 64, 30 + r * 32, 120, 18, 'rgba(250,244,230,.9)')
       );
     },
-    (g) => {
-      g.strokeStyle = "rgba(250,244,230,.9)";
+    g => {
+      g.strokeStyle = 'rgba(250,244,230,.9)';
       g.lineWidth = 3;
       g.beginPath();
       g.arc(44, 30, 9, 0, 7);
@@ -2143,8 +2047,8 @@ function makeMaterials() {
       g.ellipse(24, 66, 10, 16, 0, 0, 7);
       g.stroke();
     },
-    (g) => {
-      g.strokeStyle = "rgba(250,244,230,.85)";
+    g => {
+      g.strokeStyle = 'rgba(250,244,230,.85)';
       g.lineWidth = 3;
       g.beginPath();
       for (let k = 0; k < 4; k++) {
@@ -2157,17 +2061,17 @@ function makeMaterials() {
         g.lineTo(x0 + 20, 38);
       }
       g.stroke();
-    },
+    }
   ];
   graf.forEach((fn, i) => {
-    m.wall["gf" + i] = new L({
+    m.wall['gf' + i] = new L({
       transparent: true,
       alphaTest: 0.2,
       depthWrite: false,
-      map: canvasTex(128, 128, (g) => {
+      map: canvasTex(128, 128, g => {
         g.clearRect(0, 0, 128, 128);
         fn(g);
-      }),
+      })
     });
   });
   m.aqueduct = new L({
@@ -2175,21 +2079,21 @@ function makeMaterials() {
     map: canvasTex(
       128,
       128,
-      (g) => {
-        g.fillStyle = "#a65c40";
+      g => {
+        g.fillStyle = '#a65c40';
         g.fillRect(0, 0, 128, 128);
         speckle(g, 128, 128, 500, 0.12);
-        g.fillStyle = "rgba(232,214,186,.55)";
+        g.fillStyle = 'rgba(232,214,186,.55)';
         for (let y = 0, r = 0; y < 128; y += 8, r++) {
           g.fillRect(0, y, 128, 1.5);
           for (let x = (r % 2) * 12; x < 128; x += 24) g.fillRect(x, y, 1.5, 8);
         }
-        g.fillStyle = "rgba(226,214,186,.9)";
+        g.fillStyle = 'rgba(226,214,186,.9)';
         g.fillRect(0, 0, 128, 3);
       },
       1 / 3,
-      1 / 3,
-    ),
+      1 / 3
+    )
   });
   m.tramBody = new L({ color: lin(0xe9dcc0) });
   m.cyanB = new THREE.MeshBasicMaterial({ color: 0x2fe2ff });
@@ -2205,28 +2109,28 @@ function makeMaterials() {
   m.mDark = new L({
     color: lin(0x111418),
     emissive: 0xffd9a8,
-    emissiveIntensity: 0,
+    emissiveIntensity: 0
   });
   m.mDark.userData.lit = 0.7;
   m.mRoof = new L({ color: lin(0x8a6a3a) });
   for (const k in m.wall) m.wall[k].side = THREE.DoubleSide;
   for (const k in m.roof) m.roof[k].side = THREE.DoubleSide;
-  const road = (lines) =>
+  const road = lines =>
     new L({
       side: THREE.DoubleSide,
       map: canvasTex(128, 256, (g, w, h) => {
-        g.fillStyle = "#3c3e44";
+        g.fillStyle = '#3c3e44';
         g.fillRect(0, 0, w, h);
         speckle(g, w, h, 700, 0.1);
         lines(g);
-      }),
+      })
     });
-  m.street = road((g) => {
-    g.fillStyle = "#e8e6dc";
+  m.street = road(g => {
+    g.fillStyle = '#e8e6dc';
     g.fillRect(62, 0, 4, 128);
   });
-  m.avenue = road((g) => {
-    g.fillStyle = "#e8e6dc";
+  m.avenue = road(g => {
+    g.fillStyle = '#e8e6dc';
     g.fillRect(60, 0, 3, 256);
     g.fillRect(66, 0, 3, 256);
     g.fillRect(31, 0, 3, 128);
@@ -2237,10 +2141,10 @@ function makeMaterials() {
   m.alley = new L({
     side: THREE.DoubleSide,
     map: canvasTex(64, 64, (g, w, h) => {
-      g.fillStyle = "#6b665f";
+      g.fillStyle = '#6b665f';
       g.fillRect(0, 0, w, h);
       speckle(g, w, h, 260, 0.14);
-      g.strokeStyle = "rgba(0,0,0,.18)";
+      g.strokeStyle = 'rgba(0,0,0,.18)';
       for (let i = 0; i <= 64; i += 16) {
         g.beginPath();
         g.moveTo(0, i);
@@ -2249,15 +2153,15 @@ function makeMaterials() {
         g.lineTo(i, 64);
         g.stroke();
       }
-    }),
+    })
   });
   m.walk = new L({
     side: THREE.DoubleSide,
     map: canvasTex(64, 64, (g, w, h) => {
-      g.fillStyle = "#b6b3aa";
+      g.fillStyle = '#b6b3aa';
       g.fillRect(0, 0, w, h);
       speckle(g, w, h, 200, 0.08);
-      g.strokeStyle = "rgba(0,0,0,.16)";
+      g.strokeStyle = 'rgba(0,0,0,.16)';
       for (let i = 0; i <= 64; i += 16) {
         g.beginPath();
         g.moveTo(0, i);
@@ -2266,31 +2170,31 @@ function makeMaterials() {
         g.lineTo(i, 64);
         g.stroke();
       }
-    }),
+    })
   });
   m.rail = new L({
     side: THREE.DoubleSide,
     map: canvasTex(128, 64, (g, w, h) => {
-      g.fillStyle = "#6d675d";
+      g.fillStyle = '#6d675d';
       g.fillRect(0, 0, w, h);
       speckle(g, w, h, 500, 0.2);
-      g.fillStyle = "#463d35";
+      g.fillStyle = '#463d35';
       g.fillRect(36, 6, 56, 11);
       g.fillRect(36, 38, 56, 11);
-      g.fillStyle = "#2b2d31";
+      g.fillStyle = '#2b2d31';
       g.fillRect(47, 0, 5, 64);
       g.fillRect(76, 0, 5, 64);
-      g.fillStyle = "#c3c7cc";
+      g.fillStyle = '#c3c7cc';
       g.fillRect(48, 0, 2, 64);
       g.fillRect(77, 0, 2, 64);
-    }),
+    })
   });
   m.conc = new L({ color: lin(0xb4b2ab), side: THREE.DoubleSide });
   m.railing = new L({
     color: lin(0x2f3540),
     side: THREE.DoubleSide,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.55
   });
   m.pier = new L({ color: lin(0xa9a79f) });
   m.shell = new L({
@@ -2298,7 +2202,7 @@ function makeMaterials() {
     side: THREE.DoubleSide,
     transparent: true,
     opacity: 0.42,
-    depthWrite: false,
+    depthWrite: false
   });
   m.rib = new L({ color: lin(0xf3f1ea), side: THREE.DoubleSide });
   m.arcade = new L({ color: lin(0xe6e2d8), side: THREE.DoubleSide });
@@ -2309,7 +2213,7 @@ function makeMaterials() {
     opacity: 0.8,
     shininess: 140,
     specular: lin(0x5a6a7a),
-    depthWrite: false,
+    depthWrite: false
   });
   m.trunk = new L({ color: lin(0x5b4636) });
   m.crown = new L({ color: 0xffffff });
@@ -2318,7 +2222,7 @@ function makeMaterials() {
   m.trainWin = new L({
     color: lin(0x23272e),
     emissive: 0xffe2b0,
-    emissiveIntensity: 0,
+    emissiveIntensity: 0
   });
   m.trainWin.userData.lit = 0.8;
   m.lampPool = new THREE.MeshBasicMaterial({
@@ -2326,7 +2230,7 @@ function makeMaterials() {
     transparent: true,
     opacity: 0,
     blending: THREE.AdditiveBlending,
-    depthWrite: false,
+    depthWrite: false
   });
   m.strings = new THREE.PointsMaterial({
     color: 0xffc27a,
@@ -2336,17 +2240,17 @@ function makeMaterials() {
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     map: (() => {
-      const c = document.createElement("canvas");
+      const c = document.createElement('canvas');
       c.width = c.height = 32;
-      const g = c.getContext("2d"),
+      const g = c.getContext('2d'),
         r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
-      r.addColorStop(0, "rgba(255,255,255,1)");
-      r.addColorStop(0.35, "rgba(255,230,190,.85)");
-      r.addColorStop(1, "rgba(255,200,120,0)");
+      r.addColorStop(0, 'rgba(255,255,255,1)');
+      r.addColorStop(0.35, 'rgba(255,230,190,.85)');
+      r.addColorStop(1, 'rgba(255,200,120,0)');
       g.fillStyle = r;
       g.fillRect(0, 0, 32, 32);
       return new THREE.CanvasTexture(c);
-    })(),
+    })()
   });
   m.cable = new THREE.LineBasicMaterial({ color: 0x15171b });
   m.pipeCu = new L({ color: lin(0xa8673a) });

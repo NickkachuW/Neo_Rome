@@ -1,42 +1,40 @@
 /* ================= modern and Rome: two cities, each with its own rules and its own save ================= */
 function syncModeUI() {
   const R = isRome();
-  document
-    .querySelectorAll("#mode-switch button")
-    .forEach((b) => b.classList.toggle("on", b.dataset.mode === MODE.cur));
+  document.querySelectorAll('#mode-switch button').forEach(b => b.classList.toggle('on', b.dataset.mode === MODE.cur));
   document.documentElement.dataset.mode = MODE.cur;
-  $("mi-example").hidden = R;
-  $("mi-hill").hidden = R;
-  $("mi-rome").hidden = !R;
-  $("rail-tool-label").textContent = R ? "Aqueduct" : "Rail";
-  document.querySelectorAll(".rome-only").forEach((b) => {
+  $('mi-example').hidden = R;
+  $('mi-hill').hidden = R;
+  $('mi-rome').hidden = !R;
+  $('rail-tool-label').textContent = R ? 'Aqueduct' : 'Rail';
+  document.querySelectorAll('.rome-only').forEach(b => {
     b.hidden = !R;
   });
   {
-    const gm = $("g-mark");
-    gm.textContent = "";
+    const gm = $('g-mark');
+    gm.textContent = '';
     for (const k in MARKS) {
-      const b = document.createElement("button");
-      b.type = "button";
+      const b = document.createElement('button');
+      b.type = 'button';
       b.dataset.v = k;
       b.textContent = MARKS[k].label;
-      b.title = MARKS[k].note || "";
+      b.title = MARKS[k].note || '';
       gm.append(b);
     }
-    if (!MARKS[ED.markType]) ED.markType = "pagoda";
+    if (!MARKS[ED.markType]) ED.markType = 'pagoda';
   }
-  $("mark-help").textContent = R
-    ? "Click the map to place a monument and drag to turn it. Click one to remove it. Blocks around it make room. A triumphal arch works best turned so a road runs through its middle opening."
-    : "Click the map to place it and drag to turn it. Click a landmark to remove it. Buildings around it make room, so you can set one down in the middle of a block of towers.";
+  $('mark-help').textContent = R
+    ? 'Click the map to place a monument and drag to turn it. Click one to remove it. Blocks around it make room. A triumphal arch works best turned so a road runs through its middle opening.'
+    : 'Click the map to place it and drag to turn it. Click a landmark to remove it. Buildings around it make room, so you can set one down in the middle of a block of towers.';
   ED.railO.h = R ? 22 : 9;
   buildZoneList();
 }
 async function switchMode(m) {
   if (m === MODE.cur) return;
   clearTimeout(Save.timer);
-  while (Save.busy) await new Promise((r) => setTimeout(r, 80));
+  while (Save.busy) await new Promise(r => setTimeout(r, 80));
   if (Save.edited) await saveNow();
-  setView("map");
+  setView('map');
   closeMenu();
   ED.floorsByMode[MODE.cur] = ED.zone.floors;
   MODE.cur = m;
@@ -54,69 +52,65 @@ async function switchMode(m) {
     const s = localStorage.getItem(lsKey());
     if (s) local = JSON.parse(s);
   } catch (e) {}
-  if (local && applyCity(local))
-    Save.lastLocal = (local.meta && local.meta.savedAt) || 0;
+  if (local && applyCity(local)) Save.lastLocal = (local.meta && local.meta.savedAt) || 0;
   else (isRome() ? romeCity : exampleCity)();
   syncModeUI();
   refreshAfterLoad();
   fitView();
   setHint(
     isRome()
-      ? "Rome: its own city and its own save. Your modern city is kept as it was; switch back any time."
-      : "Back to your modern city.",
-    6000,
+      ? 'Rome: its own city and its own save. Your modern city is kept as it was; switch back any time.'
+      : 'Back to your modern city.',
+    6000
   );
   if (Save.db) await loadFromDb(Save.db);
 }
 document
-  .querySelectorAll("#mode-switch button")
-  .forEach((b) =>
-    b.addEventListener("click", () => switchMode(b.dataset.mode)),
-  );
+  .querySelectorAll('#mode-switch button')
+  .forEach(b => b.addEventListener('click', () => switchMode(b.dataset.mode)));
 
 /* ================= views ================= */
 function setView(v) {
   if (v === APP.view) return;
-  if (v === "map") {
+  if (v === 'map') {
     leaveWorld();
-    APP.view = "map";
-    $("world-view").hidden = true;
-    $("map-view").hidden = false;
+    APP.view = 'map';
+    $('world-view').hidden = true;
+    $('map-view').hidden = false;
     resizeMap();
     requestDraw();
     cv.focus();
   } else {
     if (ED.draft) finishDraft(false);
     enterWorld(v);
-    $("gl").focus();
+    $('gl').focus();
   }
-  for (const k of ["map", "walk", "train"])
-    $("view-" + k).classList.toggle("on", APP.view === k);
+  for (const k of ['map', 'walk', 'train']) $('view-' + k).classList.toggle('on', APP.view === k);
   updateUndoButtons();
 }
-$("view-map").addEventListener("click", () => setView("map"));
-$("view-walk").addEventListener("click", () => setView("walk"));
-$("view-train").addEventListener("click", () => setView("train"));
+$('view-map').addEventListener('click', () => setView('map'));
+$('view-walk').addEventListener('click', () => setView('walk'));
+$('view-train').addEventListener('click', () => setView('train'));
 
 /* ================= city menu ================= */
 function closeMenu() {
-  $("menu").hidden = true;
-  $("btn-menu").setAttribute("aria-expanded", "false");
+  $('menu').hidden = true;
+  $('btn-menu').setAttribute('aria-expanded', 'false');
 }
-$("btn-menu").addEventListener("click", (e) => {
+$('btn-menu').addEventListener('click', e => {
   e.stopPropagation();
-  const open = $("menu").hidden;
-  $("menu").hidden = !open;
-  $("btn-menu").setAttribute("aria-expanded", String(open));
+  const open = $('menu').hidden;
+  $('menu').hidden = !open;
+  $('btn-menu').setAttribute('aria-expanded', String(open));
 });
-document.addEventListener("click", (e) => {
-  if (!e.target.closest(".menu-wrap")) closeMenu();
-  const b = e.target.closest("button");
+document.addEventListener('click', e => {
+  if (!e.target.closest('.menu-wrap')) closeMenu();
+  const b = e.target.closest('button');
   if (b && e.detail > 0) b.blur();
 });
 function replaceCity(make, note) {
   closeMenu();
-  setView("map");
+  setView('map');
   make();
   ED.sel = null;
   ED.selPt = -1;
@@ -126,109 +120,91 @@ function replaceCity(make, note) {
   syncSun();
   syncViews();
   fitView();
-  setHint(note + " Undo brings the previous city back.", 5000);
+  setHint(note + ' Undo brings the previous city back.', 5000);
 }
-$("mi-blank").addEventListener("click", () =>
-  replaceCity(blankCity, "Blank map ready."),
+$('mi-blank').addEventListener('click', () => replaceCity(blankCity, 'Blank map ready.'));
+$('mi-example').addEventListener('click', () => replaceCity(exampleCity, 'Example city loaded.'));
+$('mi-hill').addEventListener('click', () => replaceCity(hillCity, 'Hill city loaded. Open Walk to climb it.'));
+$('mi-show').addEventListener('click', () =>
+  replaceCity(showcaseCity, 'Showcase city loaded. Open Walk and pick a place from Viewpoints, top left.')
 );
-$("mi-example").addEventListener("click", () =>
-  replaceCity(exampleCity, "Example city loaded."),
+$('mi-rome').addEventListener('click', () =>
+  replaceCity(romeCity, 'Example city loaded. Open Walk, or Ride train to ride the aqueducts.')
 );
-$("mi-hill").addEventListener("click", () =>
-  replaceCity(hillCity, "Hill city loaded. Open Walk to climb it."),
-);
-$("mi-show").addEventListener("click", () =>
-  replaceCity(
-    showcaseCity,
-    "Showcase city loaded. Open Walk and pick a place from Viewpoints, top left.",
-  ),
-);
-$("mi-rome").addEventListener("click", () =>
-  replaceCity(
-    romeCity,
-    "Example city loaded. Open Walk, or Ride train to ride the aqueducts.",
-  ),
-);
-$("mi-copy").addEventListener("click", async () => {
+$('mi-copy').addEventListener('click', async () => {
   closeMenu();
   try {
     await navigator.clipboard.writeText(JSON.stringify(packCity()));
-    setHint("City copied. Paste it into a note or file to keep it.", 4000);
+    setHint('City copied. Paste it into a note or file to keep it.', 4000);
   } catch (e) {
-    setHint("Copying was blocked by the browser.", 4000);
+    setHint('Copying was blocked by the browser.', 4000);
   }
 });
-$("mi-download").addEventListener("click", async () => {
+$('mi-download').addEventListener('click', async () => {
   closeMenu();
   if (!Save.dl) return;
   try {
     await Save.dl.save({
-      filename: "city.json",
-      data: JSON.stringify(packCity()),
+      filename: 'city.json',
+      data: JSON.stringify(packCity())
     });
-    setHint("City file saved.", 3000);
+    setHint('City file saved.', 3000);
   } catch (e) {
-    if (!e || e.code !== "declined")
-      setHint(
-        "The file could not be saved here. Use Copy city as text instead.",
-        5000,
-      );
+    if (!e || e.code !== 'declined') setHint('The file could not be saved here. Use Copy city as text instead.', 5000);
   }
 });
 function closeDialog() {
-  $("dialog").hidden = true;
-  $("in-paste").value = "";
-  $("in-file").value = "";
-  $("dialog-error").textContent = "";
+  $('dialog').hidden = true;
+  $('in-paste').value = '';
+  $('in-file').value = '';
+  $('dialog-error').textContent = '';
 }
-$("mi-import").addEventListener("click", () => {
+$('mi-import').addEventListener('click', () => {
   closeMenu();
-  $("dialog").hidden = false;
-  $("in-paste").focus();
+  $('dialog').hidden = false;
+  $('in-paste').focus();
 });
-$("dialog-cancel").addEventListener("click", closeDialog);
-$("dialog").addEventListener("click", (e) => {
-  if (e.target === $("dialog")) closeDialog();
+$('dialog-cancel').addEventListener('click', closeDialog);
+$('dialog').addEventListener('click', e => {
+  if (e.target === $('dialog')) closeDialog();
 });
-$("dialog-ok").addEventListener("click", async () => {
-  let text = $("in-paste").value.trim();
-  const f = $("in-file").files[0];
+$('dialog-ok').addEventListener('click', async () => {
+  let text = $('in-paste').value.trim();
+  const f = $('in-file').files[0];
   try {
     if (f) text = await f.text();
     if (!text) {
-      $("dialog-error").textContent = "Choose a file or paste city text first.";
+      $('dialog-error').textContent = 'Choose a file or paste city text first.';
       return;
     }
     const city = JSON.parse(text);
-    if (!city || city.format !== "walkable-city") throw new Error("format");
-    if (!(city.meta && city.meta.style === "rome")) {
-      $("dialog-error").textContent =
-        "That city was made in the modern designer. Neo Rome opens Rome cities only.";
+    if (!city || city.format !== 'walkable-city') throw new Error('format');
+    if (!(city.meta && city.meta.style === 'rome')) {
+      $('dialog-error').textContent = 'That city was made in the modern designer. Neo Rome opens Rome cities only.';
       return;
     }
     const backup = packCity();
     if (!applyCity(city)) {
       applyCity(backup);
-      throw new Error("content");
+      throw new Error('content');
     }
     closeDialog();
-    replaceCity(() => {}, "City opened.");
+    replaceCity(() => {}, 'City opened.');
   } catch (e) {
-    $("dialog-error").textContent =
-      "That is not a city saved from this page. Check that you copied the whole text.";
+    $('dialog-error').textContent = 'That is not a city saved from this page. Check that you copied the whole text.';
   }
 });
 
 /* ================= screenshots: the current view as a PNG, stamped with where it was taken ================= */
 /* the current view copied into a canvas, with a stamp in the corner saying where it was taken */
 function shotCanvas() {
-  const walk = APP.view !== "map",
-    src = walk ? $("gl") : cv,
-    c = document.createElement("canvas");
+  const walk = APP.view !== 'map',
+    src = walk ? $('gl') : cv,
+    c = document.createElement('canvas');
   c.width = src.width;
   c.height = src.height;
   if (walk) renderView(); // draw a fresh frame (post-processed on High) so the canvas still holds it when copied
-  const g = c.getContext("2d");
+  const g = c.getContext('2d');
   g.drawImage(src, 0, 0);
   const cp = W3.camera.position,
     cd = W3.camera.getWorldDirection(new THREE.Vector3()),
@@ -237,71 +213,62 @@ function shotCanvas() {
       z: cp.z,
       y: cp.y - 1.7,
       yaw: Math.atan2(cd.z, cd.x),
-      pitch: Math.asin(clamp(cd.y, -1, 1)),
+      pitch: Math.asin(clamp(cd.y, -1, 1))
     },
-    f1 = (v) => (Math.round(v * 10) / 10).toFixed(1),
+    f1 = v => (Math.round(v * 10) / 10).toFixed(1),
     hh = Math.floor(S.sun),
     mm = Math.round((S.sun - hh) * 60);
-  const time = String(hh).padStart(2, "0") + ":" + String(mm).padStart(2, "0");
+  const time = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
   const stamp = walk
-    ? "Neo Rome · x " +
+    ? 'Neo Rome · x ' +
       f1(P.x) +
-      "  z " +
+      '  z ' +
       f1(P.z) +
-      "  y " +
+      '  y ' +
       f1(P.y) +
-      " · yaw " +
+      ' · yaw ' +
       P.yaw.toFixed(2) +
-      "  pitch " +
+      '  pitch ' +
       P.pitch.toFixed(2) +
-      " · " +
+      ' · ' +
       time
-    : "Neo Rome map · centre x " +
-      f1(ED.view.cx) +
-      "  z " +
-      f1(ED.view.cy) +
-      " · zoom " +
-      ED.view.z.toFixed(2);
+    : 'Neo Rome map · centre x ' + f1(ED.view.cx) + '  z ' + f1(ED.view.cy) + ' · zoom ' + ED.view.z.toFixed(2);
   const fs = Math.max(13, Math.round(c.width / 90));
-  g.font = "600 " + fs + 'px "IBM Plex Mono", monospace';
+  g.font = '600 ' + fs + 'px "IBM Plex Mono", monospace';
   const tw = g.measureText(stamp).width;
-  g.fillStyle = "rgba(16,20,32,.72)";
+  g.fillStyle = 'rgba(16,20,32,.72)';
   g.fillRect(0, c.height - fs * 2, tw + fs * 1.4, fs * 2);
-  g.fillStyle = "#ffffff";
+  g.fillStyle = '#ffffff';
   g.fillText(stamp, fs * 0.7, c.height - fs * 0.62);
   c.shotName = walk
-    ? "neorome_x" +
+    ? 'neorome_x' +
       Math.round(P.x) +
-      "_z" +
+      '_z' +
       Math.round(P.z) +
-      "_y" +
+      '_y' +
       Math.round(P.y) +
-      "_yaw" +
+      '_yaw' +
       P.yaw.toFixed(2) +
-      "_p" +
+      '_p' +
       P.pitch.toFixed(2) +
-      "_t" +
-      time.replace(":", "") +
-      ".png"
-    : "neorome_map.png";
+      '_t' +
+      time.replace(':', '') +
+      '.png'
+    : 'neorome_map.png';
   return c;
 }
 async function takeShot() {
   if (!Save.dl) {
-    setHint("Saving pictures is not available in this view.", 4000);
+    setHint('Saving pictures is not available in this view.', 4000);
     return;
   }
   const c = shotCanvas(),
-    blob = await new Promise((r) => c.toBlob(r, "image/png"));
+    blob = await new Promise(r => c.toBlob(r, 'image/png'));
   try {
     await Save.dl.save({ filename: c.shotName, data: blob });
-    setHint(
-      "Picture saved. Its position is written in the corner, so it can be found again.",
-      4000,
-    );
+    setHint('Picture saved. Its position is written in the corner, so it can be found again.', 4000);
   } catch (e) {
-    if (!e || e.code !== "declined")
-      setHint("The picture could not be saved here.", 4000);
+    if (!e || e.code !== 'declined') setHint('The picture could not be saved here.', 4000);
   }
 }
 /* a plain zip (stored, not compressed: PNGs are compressed already) */
@@ -312,13 +279,12 @@ function makeZip(files) {
       const t = new Uint32Array(256);
       for (let n = 0; n < 256; n++) {
         let c = n;
-        for (let k = 0; k < 8; k++)
-          c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
         t[n] = c >>> 0;
       }
       return t;
     })());
-  const crc = (d) => {
+  const crc = d => {
     let c = 0xffffffff;
     for (let i = 0; i < d.length; i++) c = crcT[(c ^ d[i]) & 255] ^ (c >>> 8);
     return (c ^ 0xffffffff) >>> 0;
@@ -358,7 +324,7 @@ function makeZip(files) {
   e.setUint32(12, csize, true);
   e.setUint32(16, off, true);
   return new Blob([...parts, ...central, e.buffer], {
-    type: "application/zip",
+    type: 'application/zip'
   });
 }
 /* visit each viewpoint of a pasted list and save all the pictures as one zip */
@@ -366,37 +332,30 @@ async function runShotList(text) {
   const shots = [];
   for (const line of text.split(/\n/)) {
     const t = line.trim();
-    if (!t || t[0] === "#") continue;
+    if (!t || t[0] === '#') continue;
     const w = t.split(/[\s,]+/);
-    if (w.length < 7 || w.slice(1, 7).some((v) => !isFinite(+v)))
-      throw new Error(
-        "Each line needs a name and six numbers: " + t.slice(0, 40),
-      );
+    if (w.length < 7 || w.slice(1, 7).some(v => !isFinite(+v)))
+      throw new Error('Each line needs a name and six numbers: ' + t.slice(0, 40));
     shots.push({
-      name: w[0].replace(/[^\w.-]/g, "_"),
+      name: w[0].replace(/[^\w.-]/g, '_'),
       x: +w[1],
       z: +w[2],
       y: +w[3],
       yaw: +w[4],
       pitch: +w[5],
-      t: +w[6],
+      t: +w[6]
     });
   }
-  if (!shots.length) throw new Error("Paste at least one line.");
-  if (APP.view === "map") setView("walk");
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  for (
-    let k = 0;
-    k < 600 && !(W3.running && W3.builtVersion === cityVersion);
-    k++
-  )
-    await wait(200);
+  if (!shots.length) throw new Error('Paste at least one line.');
+  if (APP.view === 'map') setView('walk');
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  for (let k = 0; k < 600 && !(W3.running && W3.builtVersion === cityVersion); k++) await wait(200);
   const files = [],
     P = W3.player,
     sun0 = S.sun;
   for (let i = 0; i < shots.length; i++) {
     const s = shots[i];
-    setHint("Taking picture " + (i + 1) + " of " + shots.length, 60000);
+    setHint('Taking picture ' + (i + 1) + ' of ' + shots.length, 60000);
     P.x = clamp(s.x, 0.5, WORLD - 0.5);
     P.z = clamp(s.z, 0.5, WORLD - 0.5);
     P.y = s.y;
@@ -409,41 +368,40 @@ async function runShotList(text) {
     syncSun();
     await wait(120);
     const c = shotCanvas(),
-      blob = await new Promise((r) => c.toBlob(r, "image/png"));
+      blob = await new Promise(r => c.toBlob(r, 'image/png'));
     files.push({
-      name: String(i + 1).padStart(2, "0") + "_" + s.name + ".png",
-      data: new Uint8Array(await blob.arrayBuffer()),
+      name: String(i + 1).padStart(2, '0') + '_' + s.name + '.png',
+      data: new Uint8Array(await blob.arrayBuffer())
     });
   }
   S.sun = sun0;
   setSun(sun0);
   syncSun();
-  setHint("Pictures taken. Saving the zip.", 4000);
-  await Save.dl.save({ filename: "neorome_shots.zip", data: makeZip(files) });
-  setHint(shots.length + " pictures saved in neorome_shots.zip.", 5000);
+  setHint('Pictures taken. Saving the zip.', 4000);
+  await Save.dl.save({ filename: 'neorome_shots.zip', data: makeZip(files) });
+  setHint(shots.length + ' pictures saved in neorome_shots.zip.', 5000);
 }
-$("mi-shots").addEventListener("click", () => {
+$('mi-shots').addEventListener('click', () => {
   closeMenu();
-  $("shots-dialog").hidden = false;
-  $("in-shots").focus();
+  $('shots-dialog').hidden = false;
+  $('in-shots').focus();
 });
-$("shots-cancel").addEventListener("click", () => {
-  $("shots-dialog").hidden = true;
+$('shots-cancel').addEventListener('click', () => {
+  $('shots-dialog').hidden = true;
 });
-$("shots-ok").addEventListener("click", async () => {
-  $("shots-error").textContent = "";
-  const text = $("in-shots").value;
-  $("shots-dialog").hidden = true;
+$('shots-ok').addEventListener('click', async () => {
+  $('shots-error').textContent = '';
+  const text = $('in-shots').value;
+  $('shots-dialog').hidden = true;
   try {
     await runShotList(text);
   } catch (e) {
-    if (e && e.code === "declined") return;
-    $("shots-dialog").hidden = false;
-    $("shots-error").textContent =
-      (e && e.message) || "The pictures could not be saved.";
+    if (e && e.code === 'declined') return;
+    $('shots-dialog').hidden = false;
+    $('shots-error').textContent = (e && e.message) || 'The pictures could not be saved.';
   }
 });
-$("btn-shot").addEventListener("click", takeShot);
+$('btn-shot').addEventListener('click', takeShot);
 
 /* ================= positions: read where you are, copy it, or paste one and go there ================= */
 function posNow() {
@@ -455,36 +413,31 @@ function posNow() {
     y: cp.y - 1.7,
     yaw: Math.atan2(cd.z, cd.x),
     pitch: Math.asin(clamp(cd.y, -1, 1)),
-    t: S.sun,
+    t: S.sun
   };
 }
 function posText(p) {
-  return [
-    p.x.toFixed(1),
-    p.z.toFixed(1),
-    p.y.toFixed(1),
-    p.yaw.toFixed(2),
-    p.pitch.toFixed(2),
-    (+p.t).toFixed(2),
-  ].join(" ");
+  return [p.x.toFixed(1), p.z.toFixed(1), p.y.toFixed(1), p.yaw.toFixed(2), p.pitch.toFixed(2), (+p.t).toFixed(2)].join(
+    ' '
+  );
 }
 /* accepts the plain numbers above (optionally after a name), or the stamp written on a screenshot */
 function parsePos(text) {
-  const t = String(text || "").trim();
+  const t = String(text || '').trim();
   if (!t) return null;
-  const lab = (k) => {
-    const m = t.match(new RegExp("\\b" + k + "\\s*(-?\\d+(?:\\.\\d+)?)", "i"));
+  const lab = k => {
+    const m = t.match(new RegExp('\\b' + k + '\\s*(-?\\d+(?:\\.\\d+)?)', 'i'));
     return m ? +m[1] : null;
   };
-  if (lab("x") !== null && lab("z") !== null) {
+  if (lab('x') !== null && lab('z') !== null) {
     const tm = t.match(/(\d{1,2}):(\d{2})/);
     return {
-      x: lab("x"),
-      z: lab("z"),
-      y: lab("y"),
-      yaw: lab("yaw"),
-      pitch: lab("pitch"),
-      t: tm ? +tm[1] + +tm[2] / 60 : null,
+      x: lab('x'),
+      z: lab('z'),
+      y: lab('y'),
+      yaw: lab('yaw'),
+      pitch: lab('pitch'),
+      t: tm ? +tm[1] + +tm[2] / 60 : null
     };
   }
   const n = (t.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
@@ -495,7 +448,7 @@ function parsePos(text) {
     y: n.length > 2 ? n[2] : null,
     yaw: n.length > 3 ? n[3] : null,
     pitch: n.length > 4 ? n[4] : null,
-    t: n.length > 5 ? n[5] : null,
+    t: n.length > 5 ? n[5] : null
   };
 }
 function goToPos(p) {
@@ -521,47 +474,45 @@ function goToPos(p) {
   }
   return true;
 }
-$("pos-go").addEventListener("click", () => {
-  const ok = goToPos(parsePos($("pos-in").value));
-  $("pos-msg").textContent = ok ? "" : "That doesn’t look like a position.";
+$('pos-go').addEventListener('click', () => {
+  const ok = goToPos(parsePos($('pos-in').value));
+  $('pos-msg').textContent = ok ? '' : 'That doesn’t look like a position.';
   if (ok) {
-    $("pos-in").value = "";
-    $("gl").focus();
+    $('pos-in').value = '';
+    $('gl').focus();
   }
 });
 function syncViews() {
-  const sel = $("pos-views"),
+  const sel = $('pos-views'),
     cur = sel.value;
-  sel.textContent = "";
-  const o0 = document.createElement("option");
-  o0.value = "";
-  o0.textContent = (S.views || []).length
-    ? "Viewpoints (" + S.views.length + ")"
-    : "Viewpoints";
+  sel.textContent = '';
+  const o0 = document.createElement('option');
+  o0.value = '';
+  o0.textContent = (S.views || []).length ? 'Viewpoints (' + S.views.length + ')' : 'Viewpoints';
   sel.appendChild(o0);
   (S.views || []).forEach((v, i) => {
-    const o = document.createElement("option");
+    const o = document.createElement('option');
     o.value = String(i);
     o.textContent = v.n;
     sel.appendChild(o);
   });
-  sel.value = cur && S.views[+cur] ? cur : "";
-  $("pos-del").hidden = sel.value === "";
+  sel.value = cur && S.views[+cur] ? cur : '';
+  $('pos-del').hidden = sel.value === '';
 }
-$("pos-views").addEventListener("change", (e) => {
+$('pos-views').addEventListener('change', e => {
   const v = S.views[+e.target.value];
-  $("pos-del").hidden = !v;
-  if (v && e.target.value !== "") {
+  $('pos-del').hidden = !v;
+  if (v && e.target.value !== '') {
     goToPos(v);
-    $("pos-msg").textContent = "";
-    $("gl").focus();
+    $('pos-msg').textContent = '';
+    $('gl').focus();
   }
 });
-$("pos-save").addEventListener("click", () => {
+$('pos-save').addEventListener('click', () => {
   const p = posNow(),
-    name = $("pos-in").value.trim() || "View " + ((S.views || []).length + 1);
+    name = $('pos-in').value.trim() || 'View ' + ((S.views || []).length + 1);
   if (parsePos(name) && /^-?\d/.test(name)) {
-    $("pos-msg").textContent = "Type a name for the view, not numbers.";
+    $('pos-msg').textContent = 'Type a name for the view, not numbers.';
     return;
   }
   (S.views = S.views || []).push({
@@ -571,78 +522,75 @@ $("pos-save").addEventListener("click", () => {
     y: p.y,
     yaw: p.yaw,
     pitch: p.pitch,
-    t: S.sun,
+    t: S.sun
   });
-  $("pos-in").value = "";
+  $('pos-in').value = '';
   syncViews();
-  $("pos-views").value = String(S.views.length - 1);
-  $("pos-del").hidden = false;
+  $('pos-views').value = String(S.views.length - 1);
+  $('pos-del').hidden = false;
   onCityChanged({});
-  $("pos-msg").textContent = "Saved.";
+  $('pos-msg').textContent = 'Saved.';
 });
-$("pos-del").addEventListener("click", () => {
-  const i = +$("pos-views").value;
+$('pos-del').addEventListener('click', () => {
+  const i = +$('pos-views').value;
   if (!S.views[i]) return;
   S.views.splice(i, 1);
-  $("pos-views").value = "";
+  $('pos-views').value = '';
   syncViews();
   onCityChanged({});
 });
-$("pos-in").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") $("pos-go").click();
+$('pos-in').addEventListener('keydown', e => {
+  if (e.key === 'Enter') $('pos-go').click();
   e.stopPropagation();
 });
-$("pos-copy").addEventListener("click", async () => {
+$('pos-copy').addEventListener('click', async () => {
   const txt = posText(posNow());
   try {
     await navigator.clipboard.writeText(txt);
-    $("pos-msg").textContent = "Copied";
+    $('pos-msg').textContent = 'Copied';
   } catch (e) {
-    $("pos-in").value = txt;
-    $("pos-in").select();
-    $("pos-msg").textContent = "Press Ctrl+C to copy";
+    $('pos-in').value = txt;
+    $('pos-in').select();
+    $('pos-msg').textContent = 'Press Ctrl+C to copy';
   }
   setTimeout(() => {
-    $("pos-msg").textContent = "";
+    $('pos-msg').textContent = '';
   }, 2500);
 });
 
 /* ================= keyboard ================= */
-window.addEventListener("keydown", (e) => {
+window.addEventListener('keydown', e => {
   const t = e.target,
-    typing =
-      t &&
-      (t.tagName === "TEXTAREA" ||
-        (t.tagName === "INPUT" && t.type !== "range" && t.type !== "checkbox"));
-  if (!$("dialog").hidden) {
-    if (e.key === "Escape") closeDialog();
+    typing = t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && t.type !== 'range' && t.type !== 'checkbox'));
+  if (!$('dialog').hidden) {
+    if (e.key === 'Escape') closeDialog();
     return;
   }
   if (typing) return;
-  if (e.key === "Escape") closeMenu();
-  if (APP.view === "map") {
+  if (e.key === 'Escape') closeMenu();
+  if (APP.view === 'map') {
     mapKeyDown(e);
     return;
   }
   const k = e.key.toLowerCase();
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (k === "m") {
-    setView("map");
+  if (k === 'm') {
+    setView('map');
     return;
   }
-  if (k === "k") {
+  if (k === 'k') {
     takeShot();
     return;
   }
   W3.keys.add(k);
-  if (k === " " || k.startsWith("arrow")) e.preventDefault();
+  if (k === ' ' || k.startsWith('arrow')) e.preventDefault();
 });
-window.addEventListener("keyup", (e) => {
+window.addEventListener('keyup', e => {
   const k = e.key.toLowerCase();
   W3.keys.delete(k);
-  if (k === " ") ED.space = false;
+  if (k === ' ') ED.space = false;
 });
-window.addEventListener("blur", () => {
+window.addEventListener('blur', () => {
   W3.keys.clear();
   ED.space = false;
 });
@@ -650,15 +598,14 @@ window.addEventListener("blur", () => {
 /* ================= start ================= */
 (function boot() {
   let local = null;
-  MODE.cur = "rome";
+  MODE.cur = 'rome';
   applyModeTables();
   ED.zone.floors = ED.floorsByMode.rome;
   try {
     const s = localStorage.getItem(lsKey());
     if (s) local = JSON.parse(s);
   } catch (e) {}
-  if (local && applyCity(local))
-    Save.lastLocal = (local.meta && local.meta.savedAt) || 0;
+  if (local && applyCity(local)) Save.lastLocal = (local.meta && local.meta.savedAt) || 0;
   else (isRome() ? romeCity : exampleCity)();
   syncModeUI();
   histReset();
@@ -668,15 +615,15 @@ window.addEventListener("blur", () => {
   fitView();
   setHint(
     local
-      ? "Your Neo Rome city is back where you left it."
-      : "This is the Neo Rome example city. Draw on it, or open City and choose New blank map.",
-    9000,
+      ? 'Your Neo Rome city is back where you left it.'
+      : 'This is the Neo Rome example city. Draw on it, or open City and choose New blank map.',
+    9000
   );
   if (window.ResizeObserver) {
-    new ResizeObserver(resizeMap).observe($("stage"));
-    new ResizeObserver(resizeWorld).observe($("world-view"));
+    new ResizeObserver(resizeMap).observe($('stage'));
+    new ResizeObserver(resizeWorld).observe($('world-view'));
   } else
-    window.addEventListener("resize", () => {
+    window.addEventListener('resize', () => {
       resizeMap();
       resizeWorld();
     });
