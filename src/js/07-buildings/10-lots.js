@@ -432,6 +432,7 @@
         cv = (v0 + v1) / 2;
       box('metal', pt, cu - 0.2, cu + 0.2, cv - 0.2, cv + 0.2, yt, yt + Math.min(9, H * 0.08), 'dark');
     };
+    const capH = H => (HEIGHT_CAP === null ? H : Math.min(H, HEIGHT_CAP));
     const towerPlot = (e, p, k) => {
       const pt = e.P,
         mid = pt((p.u0 + p.u1) / 2, 0),
@@ -473,14 +474,14 @@
           p.dep - 0.3,
           yF,
           y0,
-          clamp(Fl * 3.6, 60, 2 * Math.min(p.u1 - p.u0, p.dep) * 5),
+          capH(clamp(Fl * 3.6, 60, 2 * Math.min(p.u1 - p.u0, p.dep) * 5)),
           hsA,
           hsB
         );
         return;
       }
       if (o.rome) {
-        const H = clamp(Fl * 3.6, 45, 2 * Math.min(p.u1 - p.u0, p.dep) * 8);
+        const H = capH(clamp(Fl * 3.6, 45, 2 * Math.min(p.u1 - p.u0, p.dep) * 8));
         templeTower(
           hsA < (T.pB || 0) ? 'B' : 'A',
           pt,
@@ -571,7 +572,7 @@
           const q = P(s, v),
             a = P(s - 1.5, v),
             c = P(s + 1.5, v);
-          if (!openG(q[0], q[1]) && !openG(a[0], a[1]) && !openG(c[0], c[1])) return false;
+          if (GROUND_OVR === null && !openG(q[0], q[1]) && !openG(a[0], a[1]) && !openG(c[0], c[1])) return false;
         }
         return true;
       };

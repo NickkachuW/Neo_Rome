@@ -16,7 +16,11 @@
   - The four tall halls are plain boxes with a small tholos on top; they could become basilicas or temple towers.
   - The summit is hard to read at night from far away (the temple is only faintly lit).
   - Level count: 1 to 12 with the slider in the Landmark panel; above about 10 the base flares a lot.
-- **Megastructure interiors, next version** (agreed 7 Dec 2026 from concept sketches; not built yet):
+- **Megastructure interiors, next version** (agreed 7 Dec 2026 from concept sketches; built 7 Dec 2026):
+  - Built: streets, gaps, one zone per level with the city's own blocks, dense quarters with towers capped 12 m under
+    the deck, a taller open top level, the deck underside. Still to do: pipes and cables are too thin to read from the
+    street (thicken, hang lower); leftover deck pieces too small for a building show as bare grey slabs (gardens or
+    paving); the mega city has 25% more triangles than before (11.2 M), look at cheaper towers inside the decks if it drags.
   - One zone of the game per level, filled with the game's own buildings (the same block-filling the city uses), capped
     under the deck above (about 65 m). The top level is always the imperial skyline (white imperial towers), which
     can rise above the rim.

@@ -59,14 +59,13 @@
         ZT.SETBACK,
         ZT.TOWERS,
         ZT.OLD,
-        ZT.PDOWN,
+        ZT.PARIS,
         ZT.SETBACK,
         ZT.PARIS,
         ZT.TOWERS,
         ZT.OLD,
         ZT.SETBACK
-      ],
-      ZFL = { [ZT.OLD]: 14, [ZT.PARIS]: 12, [ZT.SETBACK]: 13, [ZT.TOWERS]: 14, [ZT.PDOWN]: 14, [ZT.SKY]: 60 };
+      ];
     const legsAt = [0, 1, 2, 3].map(j => P2(a0 + Math.PI / 4 + (j * Math.PI) / 2, 84));
     // keep the side of a convex polygon where A*x + B*y + C >= 0
     const halfPlane = (poly, A, B, C) => {
@@ -112,15 +111,15 @@
       }
       return false;
     };
-    const grid = (sd, rot) => {
+    const grid = (sd, rot, pitch = PITCH) => {
       const ca = Math.cos(rot),
         sa = Math.sin(rot),
-        nn = Math.ceil(240 / PITCH) + 1,
+        nn = Math.ceil(240 / pitch) + 1,
         N = new Map();
       for (let i = -nn; i <= nn + 1; i++)
         for (let j = -nn; j <= nn + 1; j++) {
-          const u = i * PITCH + (i || j ? (hash2(i * 3 + sd, j) - 0.5) * 2 * JIT : 0),
-            v = j * PITCH + (i || j ? (hash2(i, j * 3 + sd) - 0.5) * 2 * JIT : 0);
+          const u = i * pitch + (i || j ? (hash2(i * 3 + sd, j) - 0.5) * 2 * JIT : 0),
+            v = j * pitch + (i || j ? (hash2(i, j * 3 + sd) - 0.5) * 2 * JIT : 0);
           N.set(i + ',' + j, [cx + u * ca - v * sa, cz + u * sa + v * ca]);
         }
       return { nn, N, at: (i, j) => N.get(i + ',' + j) };
@@ -146,7 +145,7 @@
         top = k === n - 1,
         rot = a0 + 0.3 + k * 0.23 + hash2(k, cx) * 0.12,
         sd = k * 31 + 7 + ((cx * 0.37) | 0),
-        S1 = grid(sd, rot),
+        S1 = grid(sd, rot, top ? 78 : PITCH),
         streets = [],
         nodes = [];
       for (let i = -S1.nn; i <= S1.nn; i++)
@@ -181,7 +180,7 @@
               [1, 0],
               [0, 1]
             ]) {
-              if (hash2(i * 7 + di + sd, j * 5 + dj) > 0.42) continue;
+              if (hash2(i * 7 + di + sd, j * 5 + dj) > (top ? 0.22 : 0.42)) continue;
               const p = S2.at(i, j),
                 q = S2.at(i + di, j + dj);
               if (Math.min(rOf(p), rOf(q)) < 56 || Math.max(rOf(p), rOf(q)) > ri - 24) continue;
@@ -558,19 +557,46 @@
           oc.push([nd.p[0] + Math.cos((m / 8) * 2 * Math.PI) * 6.5, nd.p[1] + Math.sin((m / 8) * 2 * Math.PI) * 6.5]);
         flat('streetRV', oc, yR - 0.01);
       }
+      /* Heights vary the way they do in the city: each level has two to four dense quarters, where the blocks are older
+         (thicker Roman bases), taller, and grow towers; between them the street wall drops to five or six floors.
+         Nothing rises higher than a few metres under the deck above; the top level is open to the sky. */
       const zone = plan.zone,
-        floors = ZFL[zone];
+        nq = 2 + Math.floor(hash2(k * 5.3, cx) * 3),
+        quarters = [];
+      for (let q = 0; q < nq; q++)
+        quarters.push(P2(a0 + ((q + hash2(k, q * 3.7)) / nq) * 2 * Math.PI, 55 + (ri - 120) * hash2(q * 2.9, k + 1)));
+      const dense = p =>
+        Math.min(
+          1,
+          quarters.reduce((m, c) => Math.max(m, Math.exp(-((Math.hypot(p[0] - c[0], p[1] - c[1]) / 95) ** 2))), 0) *
+            1.15
+        );
       GROUND_OVR = floorY;
+      HEIGHT_CAP = top ? null : ceilY - floorY - 12;
       try {
-        for (const bl of plan.blocks)
+        for (const bl of plan.blocks) {
+          const d = clamp(dense([bl.pole.x, bl.pole.y]) + (hash2(bl.seed * 31, k) - 0.5) * 0.3, 0, 1);
+          let t = zone,
+            floors;
+          if (top) floors = Math.round(30 + 40 * d);
+          else {
+            floors = Math.round(8 + 11 * d);
+            // the heart of a dense quarter carries towers whatever the level's zone
+            if (d > 0.5 && (t === ZT.OLD || t === ZT.PARIS || t === ZT.SETBACK)) t = ZT.TOWERS;
+            if (t === ZT.TOWERS) floors = Math.round(10 + 10 * d);
+          }
+          AGE_OVR = clamp(0.15 + 0.85 * d, 0, 1);
           romeBlock(
-            { outer: bl.outer, holes: [], type: zone, floors, seed: bl.seed, zb: zoneByte(zone, floors) },
+            { outer: bl.outer, holes: [], type: t, floors, seed: bl.seed, zb: zoneByte(t, Math.min(floors, 60)) },
             floorY,
             floorY - 2,
             bl.pole
           );
+        }
       } finally {
         GROUND_OVR = null;
+        HEIGHT_CAP = null;
+        AGE_OVR = null;
       }
 
       /* ----- under the deck above: columns at the crossings, girders over the streets, pipes, cables, lamps ----- */

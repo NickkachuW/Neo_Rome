@@ -1,6 +1,10 @@
 /* While the megastructure builds the town on one of its decks, the ground is that deck: every building helper that asks
    for the height of the ground gets the deck's height instead. */
 let GROUND_OVR = null;
+// ...and while it does, nothing may rise more than HEIGHT_CAP metres above that deck, and the age of the ground (how thick the
+// Roman bases are) is AGE_OVR instead of the distance from the forum.
+let HEIGHT_CAP = null,
+  AGE_OVR = null;
 function hAt(x, y) {
   if (GROUND_OVR !== null) return GROUND_OVR;
   const gx = clamp(x / HC, 0, HN - 1e-6),

@@ -29,7 +29,7 @@ show-saved-7        | show | saved 7
 mega-via            | mega | saved 0
 mega-foot-tunnel    | mega | saved 1
 mega-level-0        | mega | saved 2
-mega-level-4-slots  | mega | saved 3
+mega-level-4-towers | mega | saved 3
 mega-level-night    | mega | saved 4
 mega-open-top       | mega | saved 5
 mega-dome-night     | mega | saved 6

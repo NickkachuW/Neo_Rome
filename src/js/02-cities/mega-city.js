@@ -165,8 +165,8 @@ function megaCity() {
   S.views = [
     { n: 'Up the via triumphalis', x: 800, z: 1470, y: gy(800, 1470, 2), yaw: -1.5708, pitch: 0.28, t: 17.4 },
     { n: 'At its foot: a tunnel through the skirt', x: 770, z: 1068, y: 10, yaw: -1.45, pitch: 0.62, t: 12 },
-    { n: 'Inside the lowest level', x: 800, z: 895, y: lev(0, 3), yaw: 0, pitch: 0.12, t: 12 },
-    { n: 'Under the light slots, level 4', x: 800, z: 890, y: lev(3, 2), yaw: 0, pitch: 0.3, t: 12 },
+    { n: 'A street on the lowest level', x: 817.8, z: 681.3, y: lev(0, 2.2), yaw: 0.341, pitch: 0.15, t: 12 },
+    { n: 'Towers under the deck, level 4', x: 916.8, z: 771.4, y: lev(3, 2.2), yaw: 1.639, pitch: 0.2, t: 12 },
     { n: 'A level at night', x: 800, z: 949, y: lev(5, 2), yaw: 0.25, pitch: 0.1, t: 21.6 },
     { n: 'The open top', x: 800, z: 1000, y: lev(7, 42), yaw: -1.5708, pitch: 0.22, t: 17.6 },
     { n: 'Under the dome at night', x: 800, z: 830, y: lev(7, 4), yaw: -1.5708, pitch: 1.0, t: 21.6 },

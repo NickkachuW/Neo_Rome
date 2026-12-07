@@ -1,5 +1,5 @@
   const romeBlock = (b, yF, y0, pole) => {
-    const age = ageAt(pole.x, pole.y),
+    const age = AGE_OVR !== null ? AGE_OVR : ageAt(pole.x, pole.y),
       rb = 2 + Math.round(3 * age),
       t = b.type;
     let per = 0;

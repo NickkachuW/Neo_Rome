@@ -21,13 +21,14 @@
   const romeAttr = (h, corner, h2, h3, F, seed, o) => {
     const h4 = hash2(h * 313, seed + 17),
       step = o.rome === 'step';
-    const floors = step
+    let floors = step
       ? clamp(
           Math.round(F * (0.82 + 0.36 * h)) + (corner ? Math.max(1, Math.round(F * 0.12)) : 0),
           3,
           Math.round(F * 1.35) + 1
         )
       : clamp(Math.round(F * (0.65 + 0.7 * h)), 3, Math.round(F * 1.6) + 2);
+    if (HEIGHT_CAP !== null) floors = Math.min(floors, Math.max(3, Math.floor((HEIGHT_CAP - o.GF) / o.FH) + 1));
     const base = clamp(o.romeBase + (h3 > 0.72 ? 1 : 0) - (h3 < 0.15 ? 1 : 0), 2, floors);
     return {
       floors,
