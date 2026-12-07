@@ -67,6 +67,7 @@
       loft([oct(0.5, g + 33.2, 0), oct(0.1, g + 38.5, 0)], 'trimGold', 'dark', g);
     }
   }
+  reliefFlush(city);
   for (const key in B) {
     const b = B[key];
     if (!b.pos.length) continue;

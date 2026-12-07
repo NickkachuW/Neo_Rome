@@ -2426,5 +2426,23 @@ function makeMaterials() {
   m.trainStripe = new L({ color: lin(0x2443a8) });
   m.trainDark = new L({ color: lin(0x23272e) });
   m.trainRoof = new L({ color: lin(0x9a9da3) });
+  // facade relief on the Roman fronts (07-buildings/35-facade-relief.js); tinted per instance
+  m.relief = {
+    stone: new L({ color: lin(0xefe6d2) }),
+    planter: new L({ vertexColors: true }),
+    bloom: new L({ color: 0xffffff }),
+    shutter: new L({
+      map: canvasTex(32, 64, g => {
+        g.fillStyle = '#e8e8e8';
+        g.fillRect(0, 0, 32, 64);
+        g.fillStyle = '#8a8a8a';
+        for (let y = 5; y < 60; y += 4) g.fillRect(3, y, 26, 2);
+        g.fillStyle = '#b0b0b0';
+        g.fillRect(0, 0, 3, 64);
+        g.fillRect(29, 0, 3, 64);
+        g.fillRect(0, 30, 32, 3);
+      })
+    })
+  };
   return m;
 }

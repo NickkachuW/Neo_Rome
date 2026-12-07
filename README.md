@@ -10,7 +10,7 @@ src/shell.html            the page: markup, with placeholders for the style and 
 src/style.css             all styling
 src/vendor/three-addons.js   three.js post-processing classes (EffectComposer, UnrealBloomPass, ...), unchanged
 src/js/ORDER              the order the script files are joined in
-src/js/**.js              the game, in 38 files (see docs/ARCHITECTURE.md)
+src/js/**.js              the game, in 41 files (see docs/ARCHITECTURE.md)
 tools/build.mjs           joins everything into dist/index.html, the page that gets published
 tools/format.mjs          formats all source with prettier
 tools/test/               the test tools (below)

@@ -1,0 +1,361 @@
+  /* ================= Facade relief: real depth on the Roman street fronts =================
+     The windows, arches and pilasters of the Roman walls are painted (wallTex, arcR). On the street fronts of Roman lots
+     the painted features get projecting stone on top: window surrounds, sills, lintels with keystones, open shutters,
+     flower boxes, string courses and a cornice on the base; pilasters, archivolts and entablatures on the arched tiers;
+     archivolts, imposts and jambs on the arcade. Everything is instanced: one geometry per piece type, the transforms
+     are collected while the lots are built and drawn by reliefFlush at the end of buildBuildings.
+     Piece geometry is modelled in metres for a nominal bay and floor and stretched along the wall to the real bay
+     (the stretch is at most a few per cent, so the normals stay right). Local axes: x along the wall, y up, z into
+     the block (the wall face at z = 0, so relief lies at z < 0); the back faces against the wall are left out.
+     How the paint maps to the wall: wall() gives u in metres from the wall's start, stretched so a whole number of bays
+     fits, v = height above yRef; a texture tile is 8 bays by 8 floors, canvas row 0 at the top of the tile, so the
+     bottom floor of the tile starts at yRef. Window cells are 64 px: the punched window's glass x 17..47, y 12..50
+     (from the cell's top), its sill y 50..53. */
+  const RF = { kit: [], arch: [], arc: [], pil: [], stone: [], shut: [], fbox: [], bloom: [] };
+  const RF_FH = 3.3; // the floor height painted on every Roman wall (walls[k].fh)
+  /* Relief only up to RF_H above the lot's street; higher up the paint alone carries the facade (agreed: geometry on the
+     lower floors, the texture higher up, to hold the triangle count). rfTop is set by reliefBase for the tiers above:
+     a terrace tier gets relief whole if it starts under rfTop, a straight tier of the old town is cut at rfTop. */
+  const RF_H = 24;
+  let rfTop = Infinity;
+  const rfOn = o => ROME && GROUND_OVR === null && !o.inner;
+  // one instance: where the piece's origin goes (u along the wall at depth v, height y), its stretch, and a tint
+  const rfPut = (list, pt, u, v, y, sx, sy, sz, col) => {
+    const P = pt(u, v),
+      o0 = pt(0, 0),
+      o1 = pt(0, 1);
+    list.push([P[0], y, P[1], Math.atan2(o1[0] - o0[0], o1[1] - o0[1]), sx, sy, sz, col]);
+  };
+  // a stone band along the wall from u0 to u1: y0..y1 high, standing d proud of the face at v
+  const rfBand = (pt, u0, u1, v, y0, y1, d, col) => rfPut(RF.stone, pt, (u0 + u1) / 2, v, y0, u1 - u0, y1 - y0, d, col);
+  // stone tint: fresh travertine, or weathered on old ground
+  const rfStone = (seed, old) => {
+    const k = 0.97 + 0.06 * hash2(seed * 3.7, 11.3);
+    return old ? [0.8 * k, 0.77 * k, 0.71 * k] : [k, k * 0.99, k * 0.97];
+  };
+  const SHUTTER = [
+    [0.24, 0.42, 0.22],
+    [0.2, 0.36, 0.2],
+    [0.3, 0.45, 0.26],
+    [0.36, 0.3, 0.2],
+    [0.22, 0.38, 0.36]
+  ];
+  const BLOOM = [
+    [0.85, 0.12, 0.16],
+    [0.9, 0.3, 0.45],
+    [0.95, 0.92, 0.86],
+    [0.75, 0.15, 0.5],
+    [0.95, 0.55, 0.12]
+  ];
+  /* Punched windows (brickR, travR, ochreR, terraR and their old versions) between y0 and y1 of a wall from u0 to u1
+     at depth v, painted from yRef. skip(uc, y) leaves a window out (a sign hangs over it). String courses at the floor
+     lines inside the stretch. */
+  const reliefPunched = (pt, key, u0, u1, v, yRef, y0, y1, seed, skip) => {
+    const len = u1 - u0,
+      bay = BAY[key] || 3,
+      nb = Math.max(1, Math.round(len / bay)),
+      bw = len / nb,
+      sx = bw / 3,
+      old = key.endsWith('O'),
+      st = rfStone(seed, old),
+      hs = hash2(seed * 1.31, 7.7),
+      shutP = hs < 0.2 ? 0 : 0.35 + 0.5 * hash2(seed * 5.3, 2.9), // some houses keep no shutters at all
+      sc = SHUTTER[(hash2(seed * 9.1, 4.4) * SHUTTER.length) | 0],
+      boxP = 0.1 + 0.25 * hash2(seed * 2.3, 8.1);
+    const f0 = Math.ceil((y0 - yRef) / RF_FH - 1e-3),
+      f1 = Math.floor((y1 - yRef) / RF_FH + 1e-3);
+    for (let f = f0; f < f1; f++) {
+      const y = yRef + f * RF_FH;
+      if (f > f0) rfBand(pt, u0, u1, v, y - 0.09, y + 0.09, 0.12, st);
+      for (let i = 0; i < nb; i++) {
+        const uc = u0 + (i + 0.5) * bw;
+        if (skip && skip(uc, y)) continue;
+        rfPut(RF.kit, pt, uc, v, y, sx, 1, 1, st);
+        const h = hash2(uc * 1.7 + seed * 13.1, y * 0.91 + seed);
+        if (h < shutP) {
+          const k = 0.85 + 0.3 * hash2(h * 31, f);
+          rfPut(RF.shut, pt, uc, v, y, sx, 1, 1, [sc[0] * k, sc[1] * k, sc[2] * k]);
+        }
+        if (hash2(h * 17.3, uc) < boxP) {
+          rfPut(RF.fbox, pt, uc, v, y, sx, 1, 1, null);
+          rfPut(RF.bloom, pt, uc, v, y, sx, 1, 1, BLOOM[(hash2(uc, h * 7) * BLOOM.length) | 0]);
+        }
+      }
+    }
+  };
+  /* Arched tiers (travArch, brickArch, ochreArch): painted in units of two floors, a tall arched window in each bay,
+     wall-coloured strips at the bays' edges. Pilasters on the strips, an entablature at every floor line (the one in the
+     middle of a unit falls in the painted band between the lower window and the arch), and over each arch an archivolt
+     with a keystone and imposts, jambs down the sides and a sill. skipF: a floor index to leave bare (a loggia). */
+  const reliefArched = (pt, key, a0, a1, v, yb, yt, seed, skipF, topCornice, capped) => {
+    const W = a1 - a0,
+      nb = Math.max(1, Math.round(W / 3.4)),
+      bw = W / nb,
+      sx = bw / 3.4,
+      st = rfStone(seed, false);
+    let nf = Math.floor((yt - yb) / RF_FH + 1e-3);
+    if (capped) {
+      // stop at the top of a whole arch, finished by an entablature
+      nf -= nf % 2;
+      const y = yb + nf * RF_FH;
+      rfBand(pt, a0, a1, v, y - 0.2, y + 0.12, 0.2, st);
+      rfBand(pt, a0, a1, v, y + 0.04, y + 0.15, 0.3, st);
+      topCornice = false;
+    }
+    for (let f = 0; f < nf; f++) {
+      const y = yb + f * RF_FH;
+      if (f > 0) {
+        rfBand(pt, a0, a1, v, y - 0.2, y + 0.12, 0.2, st);
+        rfBand(pt, a0, a1, v, y + 0.04, y + 0.15, 0.3, st);
+      }
+      if (f === skipF) continue;
+      for (let j = 0; j <= nb; j++) {
+        const u = clamp(a0 + j * bw, a0 + 0.38 * sx, a1 - 0.38 * sx);
+        rfPut(RF.pil, pt, u, v, y + 0.15, sx, f === nf - 1 && topCornice ? 0.85 : 1, 1, st);
+      }
+      if (f % 2 === 1 && f - 1 !== skipF)
+        for (let i = 0; i < nb; i++) rfPut(RF.arch, pt, a0 + (i + 0.5) * bw, v, y - RF_FH, sx, 1, 1, st);
+    }
+    if (!capped && nf * RF_FH < yt - yb - 0.6 && !topCornice) rfBand(pt, a0, a1, v, yt - 0.35, yt, 0.25, st);
+  };
+  /* A tier of a Roman lot: called from romeLot with the tier's front wall, so the wall kinds that carry relief get it */
+  const reliefTier = (pt, key, a0, a1, v, yb, yt, seed, o, skipF, topCornice) => {
+    // a terrace tier is done whole if it starts low enough; the tall straight tiers of the old town stop at rfTop
+    const cap = o.rome === 'step' ? (yb < rfTop ? yt : yb) : Math.min(yt, rfTop);
+    if (!rfOn(o) || a1 - a0 < 3 || cap - yb < RF_FH - 0.1) return;
+    const k = key.replace(/O$/, '');
+    if (k === 'travArch' || k === 'brickArch' || k === 'ochreArch')
+      reliefArched(pt, key, a0, a1, v, yb, cap, seed, skipF, topCornice, cap < yt);
+    else if (k === 'brickR' || k === 'travR' || k === 'ochreR' || k === 'terraR') {
+      reliefPunched(pt, key, a0, a1, v, yb, yb, cap, seed, null);
+      if (cap < yt) {
+        const y = yb + Math.floor((cap - yb) / RF_FH + 1e-3) * RF_FH;
+        rfBand(pt, a0, a1, v, y - 0.09, y + 0.09, 0.12, rfStone(seed, key.endsWith('O')));
+      }
+    }
+  };
+  // arched terrace tiers with relief carry their own pilasters on the bays; romeLot leaves its plain ones out there
+  const reliefHasPilasters = (key, o, yb) => rfOn(o) && yb < rfTop && /^(trav|brick|ochre)Arch$/.test(key);
+  /* The base of a Roman lot: the arcade (arcR1..3, a bay of 3.6 m, 4.8 m high, painted from yF) and the base floors
+     (yG..yBase, painted from yG). The trade signs romeLot paints on the first base floor are left clear (the same hashes
+     as romeLot). */
+  const reliefBase = (pt, u0, u1, at, o, yF, yG, yBase, yA0 = yF, yA1 = yG) => {
+    // yA0..yA1: the arcade, lower than the street on a sunk lot
+    if (!rfOn(o)) return;
+    rfTop = yF + RF_H;
+    const len = u1 - u0,
+      F0 = pt(u0, 0),
+      seed = F0[0] * 0.173 + F0[1] * 0.311,
+      old = at.wall.endsWith('O'),
+      st = rfStone(seed, old);
+    // the arcade
+    const nbA = Math.max(1, Math.round(len / 3.6)),
+      bwA = len / nbA;
+    if (yA1 - yA0 > 3.6)
+      for (let k = 0; k < nbA; k++)
+        rfPut(RF.arc, pt, u0 + (k + 0.5) * bwA, 0, yA0, bwA / 3.6, (yA1 - yA0) / 4.8, 1, st);
+    rfBand(pt, u0, u1, 0, yA1 - 0.45, yA1 - 0.3, 0.2, st);
+    if (yBase - yG < RF_FH - 0.1) return;
+    // the trade signs on the first base floor and the banners from the base cornice (as in romeLot)
+    const dist = o.formal ? 'f' : o.rome === 'step' ? 'm' : 's',
+      signs = [],
+      banners = [];
+    if (yBase - yG > 1.6)
+      for (let k = 0; k < nbA; k++) {
+        const hf = hash2(u0 * 7.3 + k * 1.9 + F0[0], F0[1] * 2.1 + k),
+          uc = u0 + (k + 0.5) * bwA,
+          hw = Math.min(bwA - 0.9, 2.7) / 2;
+        if (hf < (dist === 's' ? 0.04 : 0.18) || hw < 0.6) continue;
+        if (o.formal && hf > 0.62 && yBase - yG > 2.4)
+          banners.push([uc, yBase - 0.3 - Math.min(4.5, yBase - yG - 0.6)]);
+        else signs.push([uc - hw, uc + hw]);
+      }
+    const skip = (uc, y) =>
+      (y < yG + 1 && signs.some(([a, b]) => uc + 1 > a && uc - 1 < b)) ||
+      banners.some(([ub, yb]) => Math.abs(uc - ub) < 1.7 && y + 2.9 > yb);
+    reliefPunched(pt, at.wall, u0, u1, 0, yG, yG, yBase, seed, skip);
+    // a stepped cornice under the slab romeLot puts at the top of the base
+    rfBand(pt, u0, u1, 0, yBase - 0.62, yBase - 0.3, 0.24, st);
+    rfBand(pt, u0, u1, 0, yBase - 0.76, yBase - 0.62, 0.13, st);
+  };
+
+  /* ---- the piece geometries ---- */
+  const rfGeo = build => {
+    const p = [],
+      n = [],
+      uv = [],
+      cl = [];
+    let col = null; // a vertex colour for what follows (the planters), or none
+    // a quad a-b-c-d facing nrm
+    const face = (a, b, c, d, nrm) => {
+      const ux = b[0] - a[0],
+        uy = b[1] - a[1],
+        uz = b[2] - a[2],
+        vx = c[0] - a[0],
+        vy = c[1] - a[1],
+        vz = c[2] - a[2];
+      const dot = (uy * vz - uz * vy) * nrm[0] + (uz * vx - ux * vz) * nrm[1] + (ux * vy - uy * vx) * nrm[2];
+      const q = dot >= 0 ? [a, b, c, d] : [a, d, c, b],
+        t = dot >= 0 ? [0, 1, 2, 3] : [0, 3, 2, 1],
+        UV = [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 1]
+        ];
+      for (const i of [0, 1, 2, 0, 2, 3]) {
+        p.push(...q[i]);
+        n.push(...nrm);
+        uv.push(...UV[t[i]]);
+        if (col) cl.push(...col);
+      }
+    };
+    // a box standing out from the wall (no back face); skip names faces nobody sees: t(op), b(ottom), l(eft), r(ight)
+    const bx = (x0, x1, y0, y1, z0, z1 = 0, skip = '') => {
+      const A = [x0, y0, z0],
+        B = [x1, y0, z0],
+        C = [x1, y1, z0],
+        D = [x0, y1, z0],
+        A1 = [x0, y0, z1],
+        B1 = [x1, y0, z1],
+        C1 = [x1, y1, z1],
+        D1 = [x0, y1, z1];
+      face(A, B, C, D, [0, 0, -1]);
+      if (!skip.includes('r')) face(B, B1, C1, C, [1, 0, 0]);
+      if (!skip.includes('l')) face(A1, A, D, D1, [-1, 0, 0]);
+      if (!skip.includes('t')) face(D, C, C1, D1, [0, 1, 0]);
+      if (!skip.includes('b')) face(A1, B1, B, A, [0, -1, 0]);
+    };
+    // a pair mirrored about x = 0 (x0 < x1 on the right; 'i'/'o' skip the inner or outer side)
+    const sym = (x0, x1, y0, y1, z0, z1 = 0, skip = '') => {
+      const k = skip.replace('i', 'l').replace('o', 'r');
+      bx(x0, x1, y0, y1, z0, z1, k);
+      bx(
+        -x1,
+        -x0,
+        y0,
+        y1,
+        z0,
+        z1,
+        k.replace(/[lr]/g, c => (c === 'l' ? 'r' : 'l'))
+      );
+    };
+    // a half-elliptic band over an opening: centre (0, cy), inner radii ri, outer ro, z0 proud
+    const band = (cy, rix, riy, rox, roy, z0, N) => {
+      const at = (rx, ry, k, z) => {
+        const a = (Math.PI * k) / N;
+        return [Math.cos(a) * rx, cy + Math.sin(a) * ry, z];
+      };
+      const nr = (rx, ry, k, s) => {
+        const a = (Math.PI * (k + 0.5)) / N,
+          x = Math.cos(a) / rx,
+          y = Math.sin(a) / ry,
+          l = Math.hypot(x, y);
+        return [(s * x) / l, (s * y) / l, 0];
+      };
+      for (let k = 0; k < N; k++) {
+        face(at(rix, riy, k, z0), at(rox, roy, k, z0), at(rox, roy, k + 1, z0), at(rix, riy, k + 1, z0), [0, 0, -1]);
+        // the back of the band over the crown faces the sky; seen from the street it is never there
+        if (Math.sin((Math.PI * (k + 0.5)) / N) < 0.8)
+          face(
+            at(rox, roy, k, z0),
+            at(rox, roy, k, 0),
+            at(rox, roy, k + 1, 0),
+            at(rox, roy, k + 1, z0),
+            nr(rox, roy, k, 1)
+          );
+        face(
+          at(rix, riy, k, 0),
+          at(rix, riy, k, z0),
+          at(rix, riy, k + 1, z0),
+          at(rix, riy, k + 1, 0),
+          nr(rix, riy, k, -1)
+        );
+      }
+      for (const k of [0, N])
+        face(at(rix, riy, k, z0), at(rox, roy, k, z0), at(rox, roy, k, 0), at(rix, riy, k, 0), [0, -1, 0]);
+    };
+    build({ bx, sym, band, paint: c => (col = c) });
+    const g = new THREE.BufferGeometry();
+    if (cl.length) g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    return g;
+  };
+  const RF_GEO = {
+    // a unit block: 1 m along the wall centred on the origin, 1 m up from it, 1 m proud
+    stone: () => rfGeo(({ bx }) => bx(-0.5, 0.5, 0, 1, -1)),
+    // a punched window, bay 3 m: jambs on the painted frame, sill, lintel and keystone
+    kit: () =>
+      rfGeo(({ bx, sym }) => {
+        sym(0.703, 0.86, 0.74, 2.68, -0.1, 0, 'tb');
+        bx(-0.95, 0.95, 2.68, 2.9, -0.15);
+        bx(-0.12, 0.12, 2.6, 2.98, -0.19, 0, 't');
+        bx(-0.93, 0.93, 0.6, 0.74, -0.21);
+      }),
+    shut: () => rfGeo(({ sym }) => sym(0.88, 1.44, 0.74, 2.68, -0.07, -0.02, 't')),
+    // a terracotta flower box on the sill with a bed of leaves; the flowers are their own piece, tinted per window
+    fbox: () =>
+      rfGeo(({ bx, paint }) => {
+        paint([0.62, 0.3, 0.18]);
+        bx(-0.62, 0.62, 0.74, 0.96, -0.4, -0.04);
+        paint([0.2, 0.36, 0.14]);
+        bx(-0.6, 0.6, 0.96, 1.06, -0.38, -0.06, 'b');
+      }),
+    bloom: () =>
+      rfGeo(({ bx }) => {
+        for (let k = 0; k < 5; k++) {
+          const x = -0.55 + k * 0.23 + 0.04 * hash2(k, 1.7);
+          bx(x, x + 0.15, 1.04, 1.13 + 0.09 * hash2(k, 3.3), -0.37 + 0.12 * (k % 2), -0.17 + 0.09 * (k % 2), 'b');
+        }
+      }),
+    // an arched window of the tiers, bay 3.4 m, two floors of 3.3 m: archivolt, keystone, imposts, jambs, sill
+    arch: () =>
+      rfGeo(({ bx, sym, band }) => {
+        band(5.156, 0.956, 0.928, 1.275, 1.238, -0.14, 7);
+        bx(-0.14, 0.14, 6.03, 6.46, -0.22, 0, 't');
+        sym(0.9, 1.32, 4.99, 5.156, -0.18, 0, 't');
+        sym(0.956, 1.17, 0.54, 4.99, -0.07, 0, 'tbo');
+        bx(-1.05, 1.05, 0.4, 0.54, -0.2);
+      }),
+    // a pilaster for one floor of an arched tier: base, shaft, capital (2.95 m)
+    pil: () =>
+      rfGeo(({ bx }) => {
+        bx(-0.37, 0.37, 0, 0.22, -0.22, 0, 'b');
+        bx(-0.28, 0.28, 0.22, 2.78, -0.15, 0, 'tb');
+        bx(-0.38, 0.38, 2.78, 2.95, -0.24);
+      }),
+    // an arch of the arcade, bay 3.6 m, 4.8 m high: archivolt on the painted frame, keystone, imposts, jambs
+    arc: () =>
+      rfGeo(({ bx, sym, band }) => {
+        band(2.5875, 1.153, 1.5375, 1.322, 1.7625, -0.16, 9);
+        bx(-0.17, 0.17, 4.0, 4.5, -0.26, 0, 't');
+        sym(1.08, 1.42, 2.42, 2.62, -0.22);
+        sym(1.153, 1.322, 0, 2.42, -0.1, 0, 'tbo');
+      })
+  };
+  const reliefFlush = city => {
+    const M3 = W3.mats.relief,
+      mx = new THREE.Matrix4(),
+      q = new THREE.Quaternion(),
+      up = new THREE.Vector3(0, 1, 0),
+      c = new THREE.Color();
+    for (const k in RF) {
+      const list = RF[k];
+      if (!list.length) continue;
+      const mat = k === 'shut' ? M3.shutter : k === 'fbox' ? M3.planter : k === 'bloom' ? M3.bloom : M3.stone,
+        im = new THREE.InstancedMesh(RF_GEO[k](), mat, list.length);
+      list.forEach((e, i) => {
+        q.setFromAxisAngle(up, e[3]);
+        mx.compose(new THREE.Vector3(e[0], e[1], e[2]), q, new THREE.Vector3(e[4], e[5], e[6]));
+        im.setMatrixAt(i, mx);
+        if (e[7]) im.setColorAt(i, c.setRGB(e[7][0], e[7][1], e[7][2]));
+        else if (k !== 'fbox') im.setColorAt(i, c.setRGB(1, 1, 1));
+      });
+      im.castShadow = true;
+      im.receiveShadow = true;
+      city.add(im);
+      list.length = 0;
+    }
+  };
