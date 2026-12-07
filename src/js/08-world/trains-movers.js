@@ -216,7 +216,7 @@ function buildMovers(city, profiles) {
     m.receiveShadow = true;
     W3.city.add(m); // the guide lines stay with the city, not with the moving things
   };
-  let nCraft = 0;
+  const crafts = [];
   for (const o of profiles) {
     const p = o.p,
       sm = o.pr.sm,
@@ -289,39 +289,67 @@ function buildMovers(city, profiles) {
         }
       });
     }
-    // flying craft: two sky lanes above every long avenue or street, one at each height
-    if ((wide || p.kind === 'street') && p.level === 'ground' && sm.len > 220 && nCraft < 46) {
-      const hs = [
-          [48, 66],
-          [82, 104]
-        ][(o.p.id || 0) % 2],
-        { L, P } = loop(sm, pr, 9, 40, hs[0], hs[1]),
-        n = wide ? 4 : 2,
-        speed = wide ? 26 : 20;
-      const crafts = [];
-      for (let k = 0; k < n; k++) {
-        const g = new THREE.Group();
-        g.rotation.order = 'YZX';
-        const neon = (k + nCraft) % 2 ? M3.cyanB : M3.violetB;
-        g.add(
-          B(6, 1.1, 2.6, M3.mBody, 0, 0),
-          B(2.8, 0.8, 2.0, M3.mDark, 0.6, 0.85),
-          B(0.2, 0.5, 2.4, neon, -3.05, 0.1),
-          B(6.04, 0.12, 2.64, neon, 0, -0.35),
-          B(0.1, 0.25, 0.8, M3.amberB, 3.02, 0.15)
-        );
-        for (const zz of [-1.7, 1.7]) g.add(B(2.4, 0.5, 0.9, M3.mBody, -0.5, -0.2, zz));
-        city.add(g);
-        crafts.push({ g, u: (k * 2 * L) / n + (o.p.id || 0) * 37 });
+    // flying craft: four sky lanes above every long avenue or street (out and back, at two pairs of heights)
+    if ((wide || p.kind === 'street') && p.level === 'ground' && sm.len > 220 && crafts.length < 184)
+      for (const [hA, hB] of (o.p.id || 0) % 2
+        ? [
+            [48, 66],
+            [82, 104]
+          ]
+        : [
+            [82, 104],
+            [48, 66]
+          ]) {
+        const { L, P } = loop(sm, pr, 9, 40, hA, hB),
+          n = wide ? 8 : 4,
+          speed = (wide ? 26 : 20) * (hA > 60 ? 1.15 : 1);
+        for (let k = 0; k < n && crafts.length < 184; k++)
+          crafts.push({ P, speed, neon: (k + crafts.length) % 2, u: (k * 2 * L) / n + (o.p.id || 0) * 37 + hA * 5 });
       }
-      nCraft += n;
-      W3.movers.push(dt => {
-        for (const c of crafts) {
-          c.u += speed * dt;
-          place(c.g, P, c.u);
-        }
-      });
-    }
+  }
+  /* the craft are instanced: one mesh per part (and per neon colour), moved together every frame */
+  if (crafts.length) {
+    const parts = [
+        [6, 1.1, 2.6, 'mBody', 0, 0, 0],
+        [2.8, 0.8, 2.0, 'mDark', 0.6, 0.85, 0],
+        [0.2, 0.5, 2.4, 'NEON', -3.05, 0.1, 0],
+        [6.04, 0.12, 2.64, 'NEON', 0, -0.35, 0],
+        [0.1, 0.25, 0.8, 'amberB', 3.02, 0.15, 0],
+        [2.4, 0.5, 0.9, 'mBody', -0.5, -0.2, -1.7],
+        [2.4, 0.5, 0.9, 'mBody', -0.5, -0.2, 1.7]
+      ],
+      meshes = [];
+    for (const [w, h, d, mk, x, y, z] of parts)
+      for (const nv of mk === 'NEON' ? [0, 1] : [-1]) {
+        const list = nv < 0 ? crafts : crafts.filter(c => c.neon === nv);
+        if (!list.length) continue;
+        const im = new THREE.InstancedMesh(
+          new THREE.BoxGeometry(w, h, d),
+          mk === 'NEON' ? (nv ? M3.cyanB : M3.violetB) : M3[mk],
+          list.length
+        );
+        im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        im.frustumCulled = false;
+        city.add(im);
+        meshes.push({ im, list, off: new THREE.Matrix4().makeTranslation(x, y, z) });
+      }
+    const g = new THREE.Object3D(),
+      mx = new THREE.Matrix4();
+    g.rotation.order = 'YZX';
+    const step = dt => {
+      for (const c of crafts) {
+        c.u += c.speed * dt;
+        place(g, c.P, c.u);
+        g.updateMatrix();
+        (c.m || (c.m = new THREE.Matrix4())).copy(g.matrix);
+      }
+      for (const { im, list, off } of meshes) {
+        list.forEach((c, i) => im.setMatrixAt(i, mx.multiplyMatrices(c.m, off)));
+        im.instanceMatrix.needsUpdate = true;
+      }
+    };
+    step(0);
+    W3.movers.push(step);
   }
   // airships: long envelopes with neon bands and screens on the flanks, a gondola underneath, circling slowly
   const scr = k => M3.wall['scr' + k] || M3.mDark;
