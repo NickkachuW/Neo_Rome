@@ -225,7 +225,7 @@ function buildMovers(city, profiles) {
           0.28,
           M3.guideNeon ||
             (M3.guideNeon = new THREE.MeshBasicMaterial({
-              color: 0x2fe2ff,
+              color: 0xff9a2a,
               side: THREE.DoubleSide
             }))
         );

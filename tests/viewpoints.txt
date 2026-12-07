@@ -38,3 +38,7 @@ mega-open-top       | mega | saved 5
 mega-dome-night     | mega | saved 6
 mega-night-ne       | mega | saved 7
 mega-morning-hill   | mega | saved 8
+tower-portico       | show | 926.9 803.1 9.0 -2.234 0.031 10
+tower-loggia        | show | 883.3 808.1 46.0 -1.134 0.078 10
+tower-plant-floor   | show | 1529.0 265.0 60.0 3.142 0.004 10
+tower-neon-night    | show | 1259.4 859.6 120.0 -1.396 0.201 21
