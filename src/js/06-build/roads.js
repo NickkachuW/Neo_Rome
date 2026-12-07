@@ -129,7 +129,202 @@ function buildPaths(city, profiles) {
     },
     piers = [];
   const ROME = isRome(),
-    arcA = { pos: [], nor: [], uv: [] };
+    arcA = { pos: [], nor: [], uv: [] },
+    BR = {
+      girder: { pos: [], nor: [], uv: [] },
+      abut: { pos: [], nor: [], uv: [] },
+      balus: { pos: [], nor: [], uv: [] }
+    };
+  // a quad into one of the bridge buckets, turned so its front faces `out`; uv: texture coordinates of a, b, c, d
+  const bq = (acc, a, b, c, d, out, uv) => {
+    const ux = b[0] - a[0],
+      uy = b[1] - a[1],
+      uz = b[2] - a[2],
+      vx = c[0] - a[0],
+      vy = c[1] - a[1],
+      vz = c[2] - a[2];
+    let nx = uy * vz - uz * vy,
+      ny = uz * vx - ux * vz,
+      nz = ux * vy - uy * vx;
+    const l = Math.hypot(nx, ny, nz);
+    if (l < 1e-9) return;
+    const U = uv || [
+      [0.25, 0.5],
+      [0.25, 0.5],
+      [0.25, 0.5],
+      [0.25, 0.5]
+    ];
+    let P = [a, b, c, a, c, d],
+      T = [U[0], U[1], U[2], U[0], U[2], U[3]];
+    if (nx * out[0] + ny * out[1] + nz * out[2] < 0) {
+      P = [d, c, b, d, b, a];
+      T = [U[3], U[2], U[1], U[3], U[1], U[0]];
+      nx = -nx;
+      ny = -ny;
+      nz = -nz;
+    }
+    for (let k = 0; k < 6; k++) {
+      acc.pos.push(P[k][0], P[k][1], P[k][2]);
+      acc.nor.push(nx / l, ny / l, nz / l);
+      acc.uv.push(T[k][0], T[k][1]);
+    }
+  };
+  /* A steel bridge where a raised road crosses something and cannot stand on arches: two riveted plate girders under
+     the deck (stiffeners every 1.6 m), a cast-iron balustrade along both edges, and a rusticated stone abutment with a
+     cornice at each end. Samples sa..sb of the path. */
+  const bridgeSpan = (sm, pr, sa, sb, dw, TH, isRail) => {
+    const E = (k, v, y, t) => [
+        sm.x[k] + sm.nx[k] * v * sm.ms[k] + sm.ny[k] * (t || 0),
+        y,
+        sm.y[k] + sm.ny[k] * v * sm.ms[k] - sm.nx[k] * (t || 0)
+      ],
+      len = sm.s[sb] - sm.s[sa],
+      gd = clamp(0.05 * len + 0.6, 1.1, 1.8),
+      G0 = BR.girder;
+    for (let k = sa; k < sb; k++) {
+      const j = k + 1,
+        y0 = pr.d[k] - TH,
+        y1 = pr.d[j] - TH,
+        s0 = sm.s[k],
+        s1 = sm.s[j];
+      for (const sg of [-1, 1]) {
+        const v = sg * (dw - 1.0),
+          out = [sm.nx[k] * sg, 0, sm.ny[k] * sg],
+          inn = [-out[0], 0, -out[2]],
+          uv = [
+            [s0 / 3.2, 0],
+            [s1 / 3.2, 0],
+            [s1 / 3.2, 1],
+            [s0 / 3.2, 1]
+          ];
+        // the web, both faces, and the bottom flange
+        bq(G0, E(k, v, y0 - gd), E(j, v, y1 - gd), E(j, v, y1), E(k, v, y0), out, uv);
+        bq(G0, E(k, v, y0 - gd), E(j, v, y1 - gd), E(j, v, y1), E(k, v, y0), inn, uv);
+        bq(
+          G0,
+          E(k, v - 0.4, y0 - gd),
+          E(j, v - 0.4, y1 - gd),
+          E(j, v + 0.4, y1 - gd),
+          E(k, v + 0.4, y0 - gd),
+          [0, -1, 0]
+        );
+        for (const e of [-0.4, 0.4])
+          bq(
+            G0,
+            E(k, v + e, y0 - gd),
+            E(j, v + e, y1 - gd),
+            E(j, v + e, y1 - gd + 0.1),
+            E(k, v + e, y0 - gd + 0.1),
+            e * sg > 0 ? out : inn
+          );
+        // stiffeners on both faces, at every multiple of 1.6 m
+        for (let st = Math.ceil(s0 / 1.6) * 1.6; st < s1; st += 1.6) {
+          const t = st - s0,
+            f = s1 - s0 > 0 ? t / (s1 - s0) : 0,
+            yt = y0 + (y1 - y0) * f,
+            tx = [sm.ny[k], 0, -sm.nx[k]];
+          for (const side of [-1, 1]) {
+            const vv = v + side * 0.12,
+              o = side * sg > 0 ? out : inn;
+            bq(
+              G0,
+              E(k, vv, yt - gd, t - 0.07),
+              E(k, vv, yt - gd, t + 0.07),
+              E(k, vv, yt, t + 0.07),
+              E(k, vv, yt, t - 0.07),
+              o
+            );
+            bq(
+              G0,
+              E(k, v, yt - gd, t + 0.07),
+              E(k, vv, yt - gd, t + 0.07),
+              E(k, vv, yt, t + 0.07),
+              E(k, v, yt, t + 0.07),
+              tx
+            );
+            bq(
+              G0,
+              E(k, v, yt - gd, t - 0.07),
+              E(k, vv, yt - gd, t - 0.07),
+              E(k, vv, yt, t - 0.07),
+              E(k, v, yt, t - 0.07),
+              [-tx[0], 0, -tx[2]]
+            );
+          }
+        }
+        // the balustrade: a pierced cast-iron panel (alpha-tested texture) under a top rail
+        if (!isRail) {
+          const vb = sg * (dw + 0.04),
+            Y0 = pr.d[k],
+            Y1 = pr.d[j];
+          for (const o of [out, inn])
+            bq(BR.balus, E(k, vb, Y0 + 0.05), E(j, vb, Y1 + 0.05), E(j, vb, Y1 + 1.05), E(k, vb, Y0 + 1.05), o, [
+              [s0 / 2.4, 0],
+              [s1 / 2.4, 0],
+              [s1 / 2.4, 1],
+              [s0 / 2.4, 1]
+            ]);
+          bq(
+            BR.balus,
+            E(k, vb - 0.08, Y0 + 1.05),
+            E(j, vb - 0.08, Y1 + 1.05),
+            E(j, vb + 0.08, Y1 + 1.05),
+            E(k, vb + 0.08, Y0 + 1.05),
+            [0, 1, 0],
+            [
+              [0.02, 0.98],
+              [0.02, 0.98],
+              [0.02, 0.98],
+              [0.02, 0.98]
+            ]
+          );
+        }
+      }
+    }
+    // an abutment at each end: rusticated stone from the ground to the deck, a cornice on top
+    for (const [k, dir] of [
+      [sa, -1],
+      [sb, 1]
+    ]) {
+      const yT = pr.d[k] - TH,
+        t0 = dir < 0 ? -2.6 : 0,
+        t1 = dir < 0 ? 0 : 2.6,
+        W = dw + 0.6,
+        C = [E(k, -W, 0, t0), E(k, W, 0, t0), E(k, W, 0, t1), E(k, -W, 0, t1)],
+        gb = Math.min(...C.map(q => hAt(q[0], q[2]))) - 1;
+      // only where it stands on land and is not a tower: a tall end is carried by the arcade's own pier
+      if (yT - gb < 2 || yT - gb > 16 || gb + 1 < WATER + 0.5) continue;
+      const A = BR.abut,
+        tx = [sm.ny[k], 0, -sm.nx[k]],
+        nv = [sm.nx[k], 0, sm.ny[k]],
+        face = (v0, v1, ta, tb, ya, yb, o) => {
+          const wdt = Math.hypot(v1 - v0, tb - ta);
+          bq(A, E(k, v0, ya, ta), E(k, v1, ya, tb), E(k, v1, yb, tb), E(k, v0, yb, ta), o, [
+            [0, ya / 0.9],
+            [wdt / 1.8, ya / 0.9],
+            [wdt / 1.8, yb / 0.9],
+            [0, yb / 0.9]
+          ]);
+        };
+      face(-W, W, t0, t0, gb, yT - 0.5, [-tx[0], 0, -tx[2]]);
+      face(-W, W, t1, t1, gb, yT - 0.5, tx);
+      face(W, W, t0, t1, gb, yT - 0.5, nv);
+      face(-W, -W, t0, t1, gb, yT - 0.5, [-nv[0], 0, -nv[2]]);
+      const c = 0.3;
+      face(-W - c, W + c, t0 - c, t0 - c, yT - 0.5, yT, [-tx[0], 0, -tx[2]]);
+      face(-W - c, W + c, t1 + c, t1 + c, yT - 0.5, yT, tx);
+      face(W + c, W + c, t0 - c, t1 + c, yT - 0.5, yT, nv);
+      face(-W - c, -W - c, t0 - c, t1 + c, yT - 0.5, yT, [-nv[0], 0, -nv[2]]);
+      bq(
+        A,
+        E(k, -W - c, yT - 0.5, t0 - c),
+        E(k, W + c, yT - 0.5, t0 - c),
+        E(k, W + c, yT - 0.5, t1 + c),
+        E(k, -W - c, yT - 0.5, t1 + c),
+        [0, -1, 0]
+      );
+    }
+  };
   const SH = new Map();
   profiles.forEach((o, pi) => {
     const sm = o.pr.sm;
@@ -255,6 +450,7 @@ function buildPaths(city, profiles) {
       if (ROME) {
         /* In Rome everything raised stands on aqueduct arcades: one tier of arches, two when the deck is high */
         let a = ra;
+        const open = []; // stretches with something below, where there can be no arcade: these become steel bridges
         while (a < rb) {
           let b = a + 1;
           while (b < rb && sm.s[b] - sm.s[a] < 12) b++;
@@ -327,6 +523,10 @@ function buildPaths(city, profiles) {
             }
             geo.dispose();
           } else if (w > 3) {
+            if (Hh > 3.5) {
+              if (open.length && open[open.length - 1][1] === a) open[open.length - 1][1] = b;
+              else open.push([a, b]);
+            }
             const key = ((mx / 12) | 0) * 1024 + ((mz / 12) | 0);
             let l = W3.openGrid.get(key);
             if (!l) W3.openGrid.set(key, (l = []));
@@ -334,6 +534,7 @@ function buildPaths(city, profiles) {
           }
           a = b;
         }
+        for (const [sa, sb] of open) bridgeSpan(sm, pr, sa, sb, dw, TH, isRail);
         continue;
       }
       let next = sm.s[ra] + 6;
@@ -385,6 +586,22 @@ function buildPaths(city, profiles) {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(arcA.uv, 2));
     const me = new THREE.Mesh(g, M3.aqueduct);
     me.castShadow = me.receiveShadow = true;
+    city.add(me);
+  }
+  for (const [k, mat] of [
+    ['girder', M3.girder],
+    ['abut', M3.abut],
+    ['balus', M3.balus]
+  ]) {
+    const acc = BR[k];
+    if (!acc.pos.length) continue;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(acc.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(acc.nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(acc.uv, 2));
+    const me = new THREE.Mesh(g, mat);
+    me.castShadow = k !== 'balus';
+    me.receiveShadow = true;
     city.add(me);
   }
   if (piers.length) {

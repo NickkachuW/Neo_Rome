@@ -2446,6 +2446,69 @@ function makeMaterials() {
     opacity: 0.55
   });
   m.pier = new L({ color: lin(0xa9a79f) });
+  /* steel bridges where a raised road cannot stand on arches (06-build/roads.js bridgeSpan): riveted plate girders
+     (one tile = 3.2 m by the girder's depth, stiffeners at 0 and 1.6 m), rusticated abutments (1.8 by 0.9 m blocks),
+     a cast-iron balustrade (one tile = 2.4 m, alpha-tested) */
+  m.girder = new L({
+    map: canvasTex(256, 128, (g, w, h) => {
+      g.fillStyle = '#5c3b30';
+      g.fillRect(0, 0, w, h);
+      speckle(g, w, h, 700, 0.1);
+      g.fillStyle = 'rgba(25,14,10,0.35)';
+      g.fillRect(0, 0, w, 10);
+      g.fillRect(0, h - 10, w, 10);
+      g.fillStyle = 'rgba(190,150,120,0.55)';
+      for (let x = 4; x < w; x += 8) {
+        g.fillRect(x, 4, 3, 3);
+        g.fillRect(x, h - 7, 3, 3);
+      }
+      for (const x0 of [0, 128])
+        for (let y = 14; y < h - 12; y += 9) {
+          g.fillRect(x0 + 5, y, 3, 3);
+          g.fillRect((x0 + w - 8) % w, y, 3, 3);
+        }
+      for (let i = 0; i < 6; i++) {
+        const x = hash2(i, 41) * w,
+          gr = g.createLinearGradient(0, 10, 0, h);
+        gr.addColorStop(0, 'rgba(140,70,35,0.5)');
+        gr.addColorStop(1, 'rgba(140,70,35,0)');
+        g.fillStyle = gr;
+        g.fillRect(x, 10, 5 + 6 * hash2(i, 43), h - 20);
+      }
+    })
+  });
+  m.abut = new L({
+    map: canvasTex(256, 128, (g, w, h) => {
+      for (let r = 0; r < 2; r++)
+        for (let c = -1; c < 2; c++) {
+          const x = c * 128 + (r ? 64 : 0),
+            t = hash2(c + 3, r + 7);
+          g.fillStyle = 'rgb(118,106,88)';
+          g.fillRect(x, r * 64, 128, 64);
+          g.fillStyle = `rgb(${(196 + 20 * t) | 0},${(184 + 18 * t) | 0},${(160 + 14 * t) | 0})`;
+          g.fillRect(x + 5, r * 64 + 5, 118, 54);
+          g.fillStyle = 'rgba(255,255,255,0.12)';
+          g.fillRect(x + 5, r * 64 + 5, 118, 4);
+        }
+      speckle(g, w, h, 1400, 0.16);
+    })
+  });
+  m.balus = new L({
+    side: THREE.DoubleSide,
+    alphaTest: 0.5,
+    map: canvasTex(256, 128, (g, w, h) => {
+      g.fillStyle = '#26282a';
+      g.fillRect(0, 0, w, 10);
+      g.fillRect(0, h - 12, w, 12);
+      for (let x = 0; x < w; x += 16) g.fillRect(x + 6, 0, 4, h);
+      g.fillRect(0, 0, 9, h);
+      for (let x = 0; x < w; x += 16) {
+        g.beginPath();
+        g.arc(x + 8, 62, 5, 0, 2 * Math.PI);
+        g.fill();
+      }
+    })
+  });
   m.shell = new L({
     color: lin(0xdcecf2),
     side: THREE.DoubleSide,
