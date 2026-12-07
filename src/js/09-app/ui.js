@@ -73,6 +73,7 @@ document
 function setView(v) {
   if (v === APP.view) return;
   if (v === 'map') {
+    if (REC.r) REC.r.stop(); // the video holds the 3D view only
     leaveWorld();
     APP.view = 'map';
     $('world-view').hidden = true;
@@ -409,6 +410,71 @@ $('shots-ok').addEventListener('click', async () => {
 });
 $('btn-shot').addEventListener('click', takeShot);
 
+/* ================= video: the 3D view recorded as it is drawn, saved as MP4 (WebM where MP4 can't be made) ================= */
+const REC = { r: null, chunks: [], t0: 0, timer: 0, max: 300 };
+const recType = () =>
+  ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(
+    t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)
+  );
+const recSupported = () => !!(window.MediaRecorder && $('gl').captureStream && recType());
+function recToggle() {
+  if (REC.r) {
+    REC.r.stop();
+    return;
+  }
+  if (APP.view === 'map') {
+    setHint('Open Walk or Ride train first: the video records the 3D view.', 4000);
+    return;
+  }
+  if (!Save.dl || !recSupported()) {
+    setHint('Recording video is not available in this browser.', 4000);
+    return;
+  }
+  const type = recType(),
+    r = (REC.r = new MediaRecorder($('gl').captureStream(30), { mimeType: type, videoBitsPerSecond: 16e6 }));
+  REC.chunks = [];
+  r.ondataavailable = e => {
+    if (e.data && e.data.size) REC.chunks.push(e.data);
+  };
+  r.onstop = async () => {
+    clearInterval(REC.timer);
+    REC.r = null;
+    $('btn-rec').classList.remove('on');
+    $('btn-rec').textContent = 'Record';
+    const blob = new Blob(REC.chunks, { type: type.split(';')[0] }),
+      d = new Date(),
+      p2 = v => String(v).padStart(2, '0');
+    REC.chunks = [];
+    const name =
+      'neorome_' +
+      d.getFullYear() +
+      p2(d.getMonth() + 1) +
+      p2(d.getDate()) +
+      '_' +
+      p2(d.getHours()) +
+      p2(d.getMinutes()) +
+      (type.includes('mp4') ? '.mp4' : '.webm');
+    try {
+      await Save.dl.save({ filename: name, data: blob });
+      setHint('Video saved (' + Math.round(blob.size / 1e6) + ' MB).', 4000);
+    } catch (e) {
+      if (!e || e.code !== 'declined') setHint('The video could not be saved here.', 4000);
+    }
+  };
+  r.start(1000);
+  REC.t0 = performance.now();
+  $('btn-rec').classList.add('on');
+  const tick = () => {
+    const s = Math.floor((performance.now() - REC.t0) / 1000);
+    $('btn-rec').textContent = 'Stop ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    if (s >= REC.max && REC.r) REC.r.stop();
+  };
+  tick();
+  REC.timer = setInterval(tick, 500);
+  setHint('Recording. Press R or Stop to save the video. The panels are not in the video, only the city.', 4000);
+}
+$('btn-rec').addEventListener('click', recToggle);
+
 /* ================= positions: read where you are, copy it, or paste one and go there ================= */
 function posNow() {
   const cp = W3.camera.position,
@@ -588,6 +654,10 @@ window.addEventListener('keydown', e => {
   }
   if (k === 'k') {
     takeShot();
+    return;
+  }
+  if (k === 'r') {
+    recToggle();
     return;
   }
   W3.keys.add(k);

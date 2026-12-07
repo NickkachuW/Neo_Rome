@@ -167,3 +167,5 @@ h2 { font: 600 17px/1.1 var(--font-display); letter-spacing: .05em; text-transfo
   .hint { max-width: calc(100% - 24px); bottom: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+#btn-rec.on { border-color: #e0483c; color: #e0483c; }
+#btn-rec.on::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #e0483c; margin-right: 6px; vertical-align: 1px; }

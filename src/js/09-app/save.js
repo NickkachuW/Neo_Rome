@@ -92,6 +92,7 @@ async function connectStore() {
     $('mi-download').hidden = false;
   }
   $('btn-shot').hidden = !dl;
+  $('btn-rec').hidden = !dl || !recSupported();
   $('mi-shots').hidden = !dl;
   if (!db) {
     setSaveState('Saves in this browser only');
