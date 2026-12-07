@@ -1,10 +1,20 @@
 # Open work
 
 ## Next up
-- **Protruding arcades** (arcade-facade view, 927.9 1364.2 5.1 -1.51 0.51 18.50). The arched windows are painted on a flat
-  wall. Approved concept: pilasters and arch frames +0.3 m with keystones, glass set back 0.5 m in each arch with a
-  sill, cornices +0.6 m between floors. Build as geometry on the lower floors of street-facing buildings; keep the
-  painted texture higher up and far away to hold the triangle count.
+- **Facade relief, follow-ups** (built 7 Dec 2026 in `07-buildings/35-facade-relief.js`, from the mockups in
+  test-out/facade_proposal_rome.png and facade_proposal_order.png). Roman street fronts now carry instanced stone on the
+  painted features: window surrounds, sills, lintels with keystones, open shutters (some houses none), flower boxes,
+  string courses and a stepped cornice on the base; pilasters, archivolts with keystones and an entablature at every
+  floor on the arched tiers (travArch, brickArch, ochreArch); archivolts, imposts and jambs on the arcade. Only up to
+  24 m over the street (RF_H; a terrace tier starting below that gets it whole), front walls only, not inside the
+  megastructure. Costs about +4.2 M triangles in the showcase (+47%), +8 draw calls. Still to do:
+  - measure the frame rate on Nicolas's machine; if it drags, a detail distance (chunk the instances, hide far ones)
+  - windows are still painted flat behind the surrounds (no recess, glass not set back); the arcade is not a real
+    arcade (no depth behind the arches) as in the mockup
+  - side walls of corner lots, inner lots (courtyards), plain/infill blocks and the tiers above 24 m stay flat
+  - the old balconies and the 4.6 m pilasters of terrace tiers above the relief height do not line up with the bays
+  - no fluting on the pilasters, no dentils, no closed shutters, no window railings (balconettes) yet
+- **Glass towers facade depth** (mockup test-out/facade_proposal_glass.png): proud slab edges only, fins read as concrete.
 - **Phase 3 of the restructure:** split src/js/04-world/materials.js and src/js/07-buildings/60-landmarks.js further;
   brief template for subagents.
 
@@ -31,9 +41,6 @@
     none inside the megastructure). Megastructure soot and drips not yet. Nicolas is not interested in Paris: Neo Rome only
   - inside the megastructure: no rain streaks; soot, drips and rust under pipes, damp, walled-up arches on low levels
   - spolia (reused mismatched columns, inscriptions, shrines): left out for now (7 Dec 2026)
-- **Facade depth** (mockups in test-out/facade_proposal_*.png): instanced window reveals, sills, lintels, balconies,
-  cornices near the player, painted shadows further away, the detail distance a setting; start with one Rome insula
-  street and measure the frame rate on Nicolas's machine. Glass towers: proud slab edges only, fins read as concrete.
 - **Megastructure interiors, next version** (agreed 7 Dec 2026 from concept sketches; built 7 Dec 2026):
   - Built: streets, gaps, one zone per level with the city's own blocks, dense quarters with towers capped 12 m under
     the deck, a taller open top level, the deck underside. Still to do: pipes and cables are too thin to read from the

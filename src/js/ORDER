@@ -21,6 +21,7 @@
 07-buildings/10-lots.js
 07-buildings/20-towers.js
 07-buildings/30-rome-lot.js
+07-buildings/35-facade-relief.js
 07-buildings/40-classical-parts.js
 07-buildings/50-skyline.js
 07-buildings/60-landmarks.js

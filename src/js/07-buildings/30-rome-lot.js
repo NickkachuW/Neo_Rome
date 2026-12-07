@@ -101,12 +101,13 @@
     };
     cor(yG, 0.35);
     if (yBase > yG + 1) cor(yBase, 0.5);
+    reliefBase(pt, u0, u1, at, o, yF, yG, yBase);
     const nb = Math.max(1, Math.round(len / 3.6)),
       bw = len / nb,
       hv = hash2(F0[0] * 0.37 + u0, F0[1] * 0.91);
     for (let k = 1; k < nb; k++) {
       const u = u0 + k * bw;
-      box('marble', pt, u - 0.34, u + 0.34, -0.32, 0, yF + 0.25, yBase - 0.3, 'travRoof');
+      box('marble', pt, u - 0.34, u + 0.34, -0.32, 0, yF + 0.25, (rfOn(o) ? yG : yBase) - 0.3, 'travRoof');
       const hg = hash2(u * 3.1 + F0[0], F0[1] * 1.3 + k);
       if (hg < (o.rome === 'step' ? 0.1 : 0.22))
         decal('gf' + (((hg * 40) | 0) % 4), pt, u - 0.3, u + 0.3, -0.35, yF + 1.05, yF + 1.65);
@@ -274,6 +275,7 @@
         wall(trim0 ? key : at.party, T0, A, yb, yt, yb);
         // an open loggia of arches across one storey of a taller tier
         const logF = tf >= 3 && hash2(a0 * 2.3 + k, F0[0] * 0.7) < 0.55 ? 1 + ((hash2(k, a1) * (tf - 2)) | 0) : -1;
+        reliefTier(pt, key, a0, a1, v, yb, yt, a0 * 1.3 + F0[0], o, logF > 0 && a1 - a0 > 7 ? logF : -1, a1 - a0 > 7);
         if (logF > 0 && a1 - a0 > 7) {
           const yL = yb + logF * FH,
             wL = a1 - a0,
@@ -308,7 +310,7 @@
             np = Math.max(1, Math.round((a1 - a0) / 4.6)),
             pw = (a1 - a0) / np,
             hb = hash2(a0 * 3.7 + F0[0], k * 11 + F0[1]);
-          for (let j = 0; j <= np; j++) {
+          for (let j = 0; j <= np && !reliefHasPilasters(key, o, yb); j++) {
             const u = a0 + j * pw;
             box(pk, pt, Math.max(a0, u - 0.3), Math.min(a1, u + 0.3), v - 0.3, v, yb, yt - 0.5, 'travRoof');
           }
@@ -459,6 +461,7 @@
       const A = pt(u0 + (trim0 ? v0 : 0), v0),
         Bq = pt(u1 - (trim1 ? v0 : 0), v0);
       wall(at.tier, A, Bq, yb, yt, yb);
+      reliefTier(pt, at.tier, u0 + (trim0 ? v0 : 0), u1 - (trim1 ? v0 : 0), v0, yb, yt, u0 * 1.3 + F0[0], o, -1, false);
       wall(at.tier, K1, K0, yb, yt, yb);
       wall(trim1 || open1 ? at.tier : at.party, Bq, K1, yb, yt, yb);
       wall(trim0 || open0 ? at.tier : at.party, K0, A, yb, yt, yb);
