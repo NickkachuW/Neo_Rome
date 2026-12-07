@@ -107,3 +107,11 @@ the Roman city builder; the visuals above can be built now.
 - Stronger light shafts; haze above ~70% washes out street views; cables used to show dark against mist (cables removed).
 - Export the city as glTF for rendering in Blender or Unreal.
 - Faster rendering on big cities (simplified distant buildings).
+
+## Landmarks and infrastructure (after the columns, pipes, temple fronts, aqueduct and bridges work)
+- Corinthian capitals and pediment figures are low-poly; fine from 10 m up, toy-like closer.
+- Mega city costs: columns add about +3.4 M triangles there (many giant columns); a near-player detail level would cut it.
+- Pipes: no rust weeps yet (planned as decals); fittings stop 12 m above a pipe's foot.
+- Aqueduct streaks on the arcade are faint at Low graphics; the lime/damp texture could be stronger.
+- Steel bridges: no lamps or fascia inscription yet; the old see-through rail stays behind the new balustrade; abutments have no collision (like the arcades).
+- templeTower porches (50-skyline) get the new pediment through pediment(); their entablatures are still plain boxes.
