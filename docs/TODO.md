@@ -28,7 +28,9 @@
     restored, the old stone shown off; outskirts: almost none
   - built so far: every Roman base wall weathers a little (age 0.3); old variants (brickRO, travRO, ochreRO, terraRO,
     arcR1O-3O) with streaks, damp and moss, chosen per lot by romeBase (more in the old town, fewer in the temple quarter,
-    none inside the megastructure). Megastructure soot and drips not yet. Nicolas is not interested in Paris: Neo Rome only
+    none inside the megastructure). Sunk forum built: old lots on the oldest ground (romeBase >= 4) stand 2.6 m back
+    behind a light well cut into the terrain's dig mask, 1.4 m deep, with a railing and a stair; walled-up arches not yet.
+    Megastructure soot and drips not yet. Nicolas is not interested in Paris: Neo Rome only
   - inside the megastructure: no rain streaks; soot, drips and rust under pipes, damp, walled-up arches on low levels
   - spolia (reused mismatched columns, inscriptions, shrines): left out for now (7 Dec 2026)
 - **Facade depth** (mockups in test-out/facade_proposal_*.png): instanced window reveals, sills, lintels, balconies,

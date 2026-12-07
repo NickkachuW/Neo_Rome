@@ -70,6 +70,62 @@
     const FH = o.FH,
       GF = o.GF,
       len = u1 - u0;
+    /* The sunk forum: on the oldest ground the street has risen about 1.4 m over the centuries. Some old lots there keep
+       their ancient floor: the building stands back behind a light well with a railing, a stair runs down to it, and
+       the arcade sits half below today's pavement, its top made up with later masonry. */
+    const SK = 1.4,
+      SV = 2.6,
+      sunk =
+        !o.inner &&
+        GROUND_OVR === null &&
+        /O$/.test(at.wall) &&
+        o.romeBase >= 4 &&
+        len > 6 &&
+        D > 12 &&
+        hash2(u0 * 1.7 + pt(0, 0)[0] * 0.13, pt(0, 0)[1] * 0.29 + 5) < 0.7,
+      yS = sunk ? yF - SK : yF;
+    if (sunk) {
+      const W0 = pt(u0, 0),
+        W1 = pt(u1, 0),
+        B0 = pt(u0, SV),
+        B1 = pt(u1, SV),
+        st = Math.min(2.2, len * 0.3); // the stair takes the last few metres of the well
+      flat('travRoof', [W0, W1, B1, B0], yS);
+      // open the ground over the well (the terrain's dig mask), a little inside its walls so no gap shows
+      if (W3.exCtx) {
+        const x = W3.exCtx,
+          k = W3.exK,
+          q = [pt(u0 + 0.35, 0.35), pt(u1 - 0.35, 0.35), pt(u1 - 0.35, SV - 0.35), pt(u0 + 0.35, SV - 0.35)];
+        x.beginPath();
+        x.moveTo(q[0][0] * k, q[0][1] * k);
+        for (const r of q.slice(1)) x.lineTo(r[0] * k, r[1] * k);
+        x.closePath();
+        x.fill();
+        W3.exTex.needsUpdate = true;
+      }
+      wall('blockStone', W1, W0, yS, yF, yS);
+      wall('blockStone', W0, B0, yS, yF, yS);
+      wall('blockStone', B1, W1, yS, yF, yS);
+      wall('marble', W0, W1, yF - 0.02, yF + 0.12, yF);
+      for (let i = 0; i < 7; i++) {
+        const ua = u1 - st + (i * st) / 7;
+        box('marble', pt, ua, u1, 0.05, SV - 0.05, yS, yS + ((7 - i) * SK) / 7, 'travRoof');
+      }
+      // the railing round the well, open where the stair comes up
+      const rail = (A, B) => {
+        wall('iron', A, B, yF, yF + 1.05, yF);
+        wall('iron', B, A, yF, yF + 1.05, yF);
+      };
+      rail(W0, pt(u1 - st, 0));
+      rail(B0, W0);
+      rail(pt(u1 - st, 0), pt(u1 - st, SV * 0.4));
+      solid([W0, pt(u1 - st, 0), pt(u1 - st, 0.3), pt(u0, 0.3)], yS, yF + 1.05);
+      solid([W0, pt(u0 + 0.3, 0), pt(u0 + 0.3, SV), B0], yS, yF + 1.05);
+      if (W3.sunkLots) W3.sunkLots.push([W0, W1, yF]);
+      const p0 = pt;
+      pt = (u, v) => p0(u, v + SV);
+      D -= SV;
+    }
     const F0 = pt(u0, 0),
       F1 = pt(u1, 0),
       K0 = pt(u0, D),
@@ -82,8 +138,11 @@
       yBase = yG + (base - 1) * FH;
     const e0 = trim0 ? 0.25 : 0,
       e1 = trim1 ? 0.25 : 0;
-    wall('plinth', F0, F1, y0, yF, yF);
-    wall(at.ground, F0, F1, yF, yG, yF);
+    wall('plinth', F0, F1, y0, yS, yS);
+    if (sunk) {
+      wall(at.ground, F0, F1, yS, yS + GF, yS);
+      wall('blockStone', F0, F1, yS + GF, yG, yS + GF);
+    } else wall(at.ground, F0, F1, yF, yG, yF);
     if (yBase > yG) wall(at.wall, F0, F1, yG, yBase, yG);
     wall('plinth', K1, K0, y0, yF, yF);
     wall(at.wall, K1, K0, yF, yBase, yF);
@@ -91,7 +150,7 @@
     wall(open0 ? at.wall : at.party, pt(u0 + e0, D), pt(u0 + e0, 0), open0 ? yF : y0, yBase, yF);
     if (open1) wall('plinth', pt(u1, 0), pt(u1, D), y0, yF, yF);
     if (open0) wall('plinth', pt(u0, D), pt(u0, 0), y0, yF, yF);
-    if (len > 5) door(F0, F1, nOut, yF, 2.2, 3.3, 'arcDoor', 0);
+    if (len > 5) door(F0, F1, nOut, yS, 2.2, 3.3, 'arcDoor', 0);
     const cor = (y, d) => {
       const C0 = pt(u0, -d),
         C1 = pt(u1, -d);
@@ -106,10 +165,10 @@
       hv = hash2(F0[0] * 0.37 + u0, F0[1] * 0.91);
     for (let k = 1; k < nb; k++) {
       const u = u0 + k * bw;
-      box('marble', pt, u - 0.34, u + 0.34, -0.32, 0, yF + 0.25, yBase - 0.3, 'travRoof');
+      box('marble', pt, u - 0.34, u + 0.34, -0.32, 0, yS + 0.25, yBase - 0.3, 'travRoof');
       const hg = hash2(u * 3.1 + F0[0], F0[1] * 1.3 + k);
       if (hg < (o.rome === 'step' ? 0.1 : 0.22))
-        decal('gf' + (((hg * 40) | 0) % 4), pt, u - 0.3, u + 0.3, -0.35, yF + 1.05, yF + 1.65);
+        decal('gf' + (((hg * 40) | 0) % 4), pt, u - 0.3, u + 0.3, -0.35, yS + 1.05, yS + 1.65);
     }
     const dist = o.formal ? 'f' : o.rome === 'step' ? 'm' : 's',
       pool = TRADE_BY[dist];
@@ -128,7 +187,7 @@
         const ya = yG + 0.5;
         decal('fr' + ti, pt, uc - hw, uc + hw, -0.06, ya, ya + hw);
       }
-    if (!o.inner && len > 5 && o.rome === 'step') {
+    if (!o.inner && !sunk && len > 5 && o.rome === 'step') {
       // portico: a colonnade over the pavement, tiled roof, ivy and jasmine hanging from the beam
       const pv = -2.3,
         yb2 = yG - 0.55;
@@ -146,7 +205,7 @@
           box('pot', pt, u - 0.3, u + 0.3, pv + 0.2, pv + 0.8, yG + 0.32, yG + 0.82, k % 2 ? 'flowerR' : 'flowerP');
         }
     }
-    if (!o.inner && len > 4 && (o.rome === 'stack' || o.rome === 'twin')) {
+    if (!o.inner && !sunk && len > 4 && (o.rome === 'stack' || o.rome === 'twin')) {
       // gallery arcade: brick arches at street level carrying a public walkway with an iron railing, vines and jasmine
       const gv = -2.4,
         ptL = (u, v) => pt(u0 + u, v),
