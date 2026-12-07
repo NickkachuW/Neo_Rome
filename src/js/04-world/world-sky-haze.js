@@ -143,7 +143,10 @@ function fogVolInstall() {
   // fog comes after the output encoding in r128, so the fog colour is encoded too (on Low that is sRGB; on High it is unchanged)
   C.fog_fragment =
     '#ifdef USE_FOG\n\t#ifdef FOG_EXP2\n\t\tfloat fogFactor = 1.0 - exp( - fogDensity * fogDensity * fogDepth * fogDepth );\n\t#else\n\t\tfloat fogFactor = smoothstep( fogNear, fogFar, fogDepth );\n\t#endif\n' +
-    '\tfogFactor = fogVolFactor(fogRel, fogSunCol.w, fogFactor);\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, linearToOutputTexel(vec4(fogVolColor(fogRel, fogSunCol.w), 1.0)).rgb, fogFactor );\n#endif';
+    '\tfogFactor = fogVolFactor(fogRel, fogSunCol.w, fogFactor);\n' +
+    // lit things (neon, holograms, screens) shine through near haze but still sink into it with distance
+    '\t#ifdef GLOW_FOG\n\t\tfogFactor *= 0.85;\n\t#endif\n' +
+    '\tgl_FragColor.rgb = mix( gl_FragColor.rgb, linearToOutputTexel(vec4(fogVolColor(fogRel, fogSunCol.w), 1.0)).rgb, fogFactor );\n#endif';
   for (const k in THREE.ShaderLib) {
     const u = THREE.ShaderLib[k].uniforms;
     if (u && u.fogColor)
@@ -198,7 +201,8 @@ function fogVolUpdate() {
   W3.fogSunDir.z = d.z;
   W3.fogSunDir.w = lerp(5, 9, warm);
 }
-/* haze: how misty the air is. Lit things (neon, holograms, glowing water, screens) are left out of the fog so they glow through it. */
+/* haze: how misty the air is. Lit things (neon, holograms, glowing water, screens) take a lighter fog (GLOW_FOG), so
+   they glow through near haze and fade into it far away. */
 function hazeStored() {
   try {
     const v = +localStorage.getItem('neo-rome-haze');
@@ -206,6 +210,11 @@ function hazeStored() {
   } catch (e) {
     return 15;
   }
+}
+function glowFog(m) {
+  m.fog = true;
+  m.defines = Object.assign({}, m.defines, { GLOW_FOG: '' });
+  m.needsUpdate = true;
 }
 function setHaze(v) {
   W3.haze = v = clamp(+v || 0, 0, 100);
@@ -219,17 +228,8 @@ function setHaze(v) {
   if (M3 && !W3.glowNoFog) {
     W3.glowNoFog = true;
     const glow = /^(neon|holo|aqua|scr|lat|vs|st\d)/;
-    for (const g of ['wall', 'roof'])
-      for (const k in M3[g])
-        if (glow.test(k) && M3[g][k].fog !== false) {
-          M3[g][k].fog = false;
-          M3[g][k].needsUpdate = true;
-        }
-    for (const k of ['cyanB', 'violetB', 'amberB', 'redB', 'mStripe'])
-      if (M3[k]) {
-        M3[k].fog = false;
-        M3[k].needsUpdate = true;
-      }
+    for (const g of ['wall', 'roof']) for (const k in M3[g]) if (glow.test(k)) glowFog(M3[g][k]);
+    for (const k of ['cyanB', 'violetB', 'amberB', 'redB', 'mStripe']) if (M3[k]) glowFog(M3[k]);
   }
   const el = $('in-haze');
   if (el) {
