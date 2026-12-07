@@ -107,6 +107,16 @@ cv.addEventListener('pointerdown', e => {
     draftClick(w, e);
   } else if (ED.tool === 'zone') {
     const zb = zoneByte(ED.zone.type, ED.zone.floors[ED.zone.type] || 0);
+    if (ED.zone.mode === 'poly') {
+      // click to place corners; click the first corner again (or Enter, or double-click) to shade the polygon
+      const pp = ED.zpoly || (ED.zpoly = []),
+        sx = ED.snap ? Math.round(w.x / 10) * 10 : w.x,
+        sy = ED.snap ? Math.round(w.y / 10) * 10 : w.y;
+      if (pp.length >= 3 && Math.hypot(pp[0].x - w.x, pp[0].y - w.y) < 10 * px) finishZonePoly();
+      else pp.push({ x: clamp(sx, 0, WORLD), y: clamp(sy, 0, WORLD) });
+      requestDraw();
+      return;
+    }
     if (ED.zone.mode === 'fill') {
       if (w.x < 0 || w.y < 0 || w.x > WORLD || w.y > WORLD) return;
       const n = fillBlock(w.x, w.y, zb);
@@ -259,7 +269,27 @@ cv.addEventListener(
   },
   { passive: false }
 );
+function finishZonePoly() {
+  const pp = ED.zpoly;
+  ED.zpoly = null;
+  if (!pp || pp.length < 3) {
+    requestDraw();
+    return;
+  }
+  const n = paintZonePoly(pp, zoneByte(ED.zone.type, ED.zone.floors[ED.zone.type] || 0));
+  if (n) {
+    dirty.zoneLayer = true;
+    commit({ zone: 1 });
+  } else setHint('That polygon is too small to cover any ground.', 2500);
+  requestDraw();
+}
 cv.addEventListener('dblclick', e => {
+  if (ED.tool === 'zone' && ED.zone.mode === 'poly') {
+    // the double-click's first click already placed a corner on top of the last one
+    if (ED.zpoly && ED.zpoly.length > 3) ED.zpoly.pop();
+    finishZonePoly();
+    return;
+  }
   if (ED.tool !== 'select' || !ED.sel) return;
   const w = toWorld(e),
     px = 1 / ED.view.z,
@@ -304,6 +334,7 @@ function deleteSelection() {
 }
 function setTool(t) {
   if (ED.draft) finishDraft(false);
+  ED.zpoly = null;
   ED.tool = t;
   ED.hover = null;
   if (t !== 'select') {
@@ -331,6 +362,14 @@ function mapKeyDown(e) {
   if (k === ' ') {
     ED.space = true;
     e.preventDefault();
+    return;
+  }
+  if (ED.zpoly && (k === 'escape' || k === 'enter' || k === 'backspace' || k === 'delete')) {
+    e.preventDefault();
+    if (k === 'enter') finishZonePoly();
+    else if (k === 'escape') ED.zpoly = null;
+    else if (!ED.zpoly.pop() || !ED.zpoly.length) ED.zpoly = null;
+    requestDraw();
     return;
   }
   if (k === 'escape') {
@@ -436,6 +475,12 @@ bindSeg(
   () => ED.zone.mode,
   v => {
     ED.zone.mode = v;
+    ED.zpoly = null;
+    setHint(
+      v === 'poly'
+        ? 'Click to place corners. Click the first corner, double-click or press Enter to shade. Backspace removes a corner, Esc cancels.'
+        : ''
+    );
   }
 );
 bindSeg(

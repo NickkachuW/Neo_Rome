@@ -351,6 +351,24 @@ function fillBlock(x, y, zb) {
   }
   return count;
 }
+/* shade every zone cell whose centre lies inside the polygon pts [{x, y}]; returns the number of cells */
+function paintZonePoly(pts, zb) {
+  const P = pts.map(p => [p.x, p.y]),
+    xs = pts.map(p => p.x),
+    ys = pts.map(p => p.y),
+    x0 = clamp(Math.floor(Math.min(...xs) / ZC), 0, ZN - 1),
+    x1 = clamp(Math.floor(Math.max(...xs) / ZC), 0, ZN - 1),
+    y0 = clamp(Math.floor(Math.min(...ys) / ZC), 0, ZN - 1),
+    y1 = clamp(Math.floor(Math.max(...ys) / ZC), 0, ZN - 1);
+  let n = 0;
+  for (let j = y0; j <= y1; j++)
+    for (let i = x0; i <= x1; i++)
+      if (pointInPoly((i + 0.5) * ZC, (j + 0.5) * ZC, P)) {
+        S.zone[j * ZN + i] = zb;
+        n++;
+      }
+  return n;
+}
 function paintZone(x, y, r, zb) {
   const x0 = clamp(Math.floor((x - r) / ZC), 0, ZN - 1),
     x1 = clamp(Math.floor((x + r) / ZC), 0, ZN - 1);

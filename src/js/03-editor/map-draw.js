@@ -369,6 +369,30 @@ function draw() {
     ctx.setLineDash([]);
     ctx.stroke();
   }
+  // the polygon being drawn for shading
+  if (ED.zpoly && ED.zpoly.length && ED.tool === 'zone') {
+    const pp = ED.zpoly.slice();
+    if (ED.cursor) pp.push(ED.cursor);
+    ctx.beginPath();
+    pp.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(212,71,42,.16)';
+    ctx.fill();
+    ctx.lineWidth = 2 * px;
+    ctx.strokeStyle = '#d4472a';
+    ctx.setLineDash([6 * px, 4 * px]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ED.zpoly.forEach((q, i) => {
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, (i ? 4 : 6) * px, 0, 7);
+      ctx.fillStyle = i ? '#ffffff' : '#d4472a';
+      ctx.fill();
+      ctx.lineWidth = 1.5 * px;
+      ctx.strokeStyle = '#d4472a';
+      ctx.stroke();
+    });
+  }
   // brush outline
   if (ED.cursor && (ED.tool === 'terrain' || (ED.tool === 'zone' && ED.zone.mode === 'brush'))) {
     const r = (ED.tool === 'terrain' ? ED.terr.size : ED.zone.size) / 2;

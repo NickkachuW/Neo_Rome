@@ -140,6 +140,7 @@
           <span class="label">Apply with</span>
           <div class="seg" id="g-zonemode">
             <button type="button" data-v="fill">Fill block</button>
+            <button type="button" data-v="poly">Polygon</button>
             <button type="button" data-v="brush">Brush</button>
           </div>
         </div>
@@ -147,7 +148,7 @@
           <label class="label" for="in-zsize">Brush size</label>
           <div class="range"><input type="range" id="in-zsize" min="4" max="120" step="2" value="24"><output id="out-zsize" for="in-zsize">24 m</output></div>
         </div>
-        <p class="help">Fill shades the whole patch enclosed by roads, water and other shades. Roads always cut through, so one shaded area becomes several city blocks.</p>
+        <p class="help">Polygon shades the shape you draw corner by corner. Fill shades the whole patch enclosed by roads, water and other shades. Roads always cut through, so one shaded area becomes several city blocks.</p>
       </section>
 
       <section id="panel-terrain" class="panel" hidden>
