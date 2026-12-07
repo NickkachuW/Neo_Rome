@@ -2517,6 +2517,50 @@ function makeMaterials() {
       1 / 8
     )
   });
+  // party walls above a lower neighbour: old plaster with brick showing and iron tie plates (20 m a tile), a lighter ghost
+  m.wall.plasterP = new L({
+    map: canvasTex(
+      512,
+      512,
+      g => {
+        g.fillStyle = '#c4a47c';
+        g.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 90; i++) {
+          g.fillStyle = hash2(i, 1) > 0.5 ? 'rgba(140,100,64,.2)' : 'rgba(255,240,210,.14)';
+          g.beginPath();
+          g.ellipse(hash2(i, 2) * 512, hash2(3, i) * 512, 14 + 50 * hash2(i, 4), 8 + 30 * hash2(4, i), 0, 0, 7);
+          g.fill();
+        }
+        for (let i = 0; i < 18; i++) {
+          // brick showing where the plaster fell
+          const x = hash2(i, 6) * 480,
+            y = hash2(6, i) * 480;
+          for (let j = 0; j < 5; j++)
+            for (let b = 0; b < 3; b++) {
+              g.fillStyle = hash2(i * 5 + j, b) > 0.5 ? '#9a4f36' : '#a95c3e';
+              g.fillRect(x + b * 11 + (j % 2) * 5, y + j * 5, 9, 4);
+            }
+        }
+        for (let i = 0; i < 26; i++) {
+          g.fillStyle = 'rgba(70,60,50,.08)'; // rain streaks
+          g.fillRect(hash2(i, 8) * 512, 0, 3 + 6 * hash2(8, i), 512);
+        }
+        g.fillStyle = '#2e2a26'; // tie plates (capochiave) on the floor lines, an X each
+        for (let y = 42; y < 512; y += 169)
+          for (const x of [64, 448]) {
+            g.save();
+            g.translate(x, y);
+            g.rotate(Math.PI / 4);
+            g.fillRect(-12, -2, 24, 4);
+            g.fillRect(-2, -12, 4, 24);
+            g.restore();
+          }
+      },
+      1 / 20,
+      1 / 20
+    )
+  });
+  m.wall.plasterG = new L({ color: lin(0xd8c39e) });
   m.roofProps = new L({ vertexColors: true }); // its own: three r128 will not share a material between instanced meshes with and without instance colours
   m.roofAlpha = new L({
     side: THREE.DoubleSide,

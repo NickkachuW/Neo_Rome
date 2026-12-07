@@ -146,6 +146,14 @@
       }
     }
   };
+  /* The base floors of an open (corner) side wall, painted from the street level yF: the full kit up to the cap above
+     the ground floor, the light kit higher up. ps(a, w): a along the side wall, w into the block. */
+  const reliefSide = (ps, key, len, yF, yTop, seed, o) => {
+    if (!rfOn(o) || len < 3 || !/^(brick|trav|ochre|terra)R$/.test(key.replace(/O$/, ''))) return;
+    const cap = Math.min(yTop, rfTop);
+    if (cap > yF + 2 * RF_FH - 0.1) reliefPunched(ps, key, 0, len, 0, yF, yF + RF_FH, cap, seed, null);
+    if (yTop > cap + RF_FH - 0.1) reliefPunched(ps, key, 0, len, 0, yF, cap, yTop, seed, null, true);
+  };
   /* The crown of a straight tier: a cornice on corbels (modiglioni) along the front at its top yt, in bays of about 3 m */
   const reliefCrown = (pt, a0, a1, v, yt, seed, o) => {
     if (!rfOn(o) || a1 - a0 < 3) return;

@@ -79,6 +79,7 @@
       })
   };
   const roofFlush = city => {
+    partyDress();
     const mx = new THREE.Matrix4(),
       q = new THREE.Quaternion(),
       up = new THREE.Vector3(0, 1, 0),
@@ -342,4 +343,99 @@
       flat('lutece', [pt(pu, q0), pt(pu + 4, q0), pt(pu + 4, q1), pt(pu, q1)], yb + 2.58);
     }
     return true;
+  };
+  /* Party walls standing above a lower neighbour: romeLot notes both sides of every lot (partyNote); at the end the sides
+     are paired by their front corners and the taller lot's exposed part is dressed: weathered plaster with brick showing
+     and the iron tie plates painted in, one fitted fresco, the ghost of the lost neighbour's pitched roof, brick flues to
+     above the roof and a downpipe. Only straight lots are dressed (a stepped lot's sides step back). */
+  const PARTY = [];
+  const partyNote = (pt, u, s, D, yF, top, dress) => {
+    if (!ROME || GROUND_OVR !== null || D < 4) return;
+    PARTY.push({
+      f: pt(u, 0),
+      b: pt(u, D),
+      n: [pt(u + s, 0)[0] - pt(u, 0)[0], pt(u + s, 0)[1] - pt(u, 0)[1]],
+      s,
+      D,
+      yF,
+      top,
+      dress
+    });
+  };
+  const partyDress = () => {
+    const grid = new Map(),
+      key = (x, z) => Math.round(x / 2) + ',' + Math.round(z / 2);
+    for (const p of PARTY) {
+      const k = key(p.f[0], p.f[1]);
+      if (!grid.has(k)) grid.set(k, []);
+      grid.get(k).push(p);
+    }
+    for (const A of PARTY) {
+      if (!A.dress) continue;
+      let low = null;
+      for (let dx = -1; dx <= 1; dx++)
+        for (let dz = -1; dz <= 1; dz++)
+          for (const B of grid.get(Math.round(A.f[0] / 2) + dx + ',' + (Math.round(A.f[1] / 2) + dz)) || []) {
+            if (B === A || Math.hypot(B.f[0] - A.f[0], B.f[1] - A.f[1]) > 0.8) continue;
+            if (B.n[0] * A.n[0] + B.n[1] * A.n[1] > -0.8) continue; // the neighbour's side faces back at this one
+            if (!low || B.top > low.top) low = B;
+          }
+      if (!low || A.top - low.top < 3.5) continue;
+      const y0 = Math.max(low.top, A.yF + 4.8),
+        y1 = A.top;
+      if (y1 - y0 < 3.5) continue;
+      // a frame on the wall's face: a along the wall as it is painted, w out from it
+      const n = A.n,
+        P0 = [A.f[0] + n[0] * 0.04, A.f[1] + n[1] * 0.04],
+        Q0 = [A.b[0] + n[0] * 0.04, A.b[1] + n[1] * 0.04],
+        [P, Q] = A.s > 0 ? [P0, Q0] : [Q0, P0],
+        len = A.D,
+        e = [(Q[0] - P[0]) / len, (Q[1] - P[1]) / len],
+        right = e[0] * n[1] - e[1] * n[0] > 0,
+        fr = (a, w) => [P[0] + e[0] * a + n[0] * (right ? w : -w), P[1] + e[1] * a + n[1] * (right ? w : -w)],
+        wo = right ? 1 : -1, // the sign of w that points out of the wall
+        h = hash2(P[0] * 0.37 + y1, P[1] * 0.71 + 3.3);
+      wall('plasterP', P, Q, y0, y1, 0);
+      // one fitted fresco on the exposed wall, if there is room for it
+      const H = y1 - y0;
+      if (H > 7 && len > 7) {
+        const fh = Math.min(10, H * 0.5, (len - 3) / 1.28),
+          fw = fh * 1.28,
+          a0 = (len - fw) / 2,
+          yb = y0 + (H - fh) * (0.45 + 0.2 * h),
+          A0 = fr(a0, 0.03 * wo),
+          A1 = fr(a0 + fw, 0.03 * wo);
+        quad(
+          'W:fresco' + (((h * 60) | 0) % 6),
+          [A0[0], yb, A0[1]],
+          [A1[0], yb, A1[1]],
+          [A1[0], yb + fh, A1[1]],
+          [A0[0], yb + fh, A0[1]],
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 1]
+        );
+      }
+      // the ghost of the neighbour's old pitched roof
+      if (h < 0.55 && H > 5) {
+        const g0 = fr(0.3, 0.02 * wo),
+          g1 = fr(len - 0.3, 0.02 * wo),
+          gm = fr(len / 2, 0.02 * wo),
+          yr = y0 + Math.min(4, len * 0.22);
+        tri3(bk('W:plasterG'), [g0[0], y0, g0[1]], [g1[0], y0, g1[1]], [gm[0], yr, gm[1]], Z2, Z2, Z2);
+        tri3(bk('W:plasterG'), [g0[0], y0, g0[1]], [gm[0], yr, gm[1]], [g1[0], y0, g1[1]], Z2, Z2, Z2);
+      }
+      // brick flues at the ends, above the roof with their pots, and a downpipe
+      for (const a of h > 0.3 ? [0.9, len - 0.9] : [len - 0.9]) {
+        const [w0, w1] = wo > 0 ? [0, 0.6] : [-0.6, 0];
+        box('brickP', fr, a - 0.4, a + 0.4, w0, w1, y0, y1 + 1.4, 'travRoof');
+        const [c0, c1] = wo > 0 ? [0.15, 0.45] : [-0.45, -0.15];
+        box('pot', fr, a - 0.15, a + 0.15, c0, c1, y1 + 1.4, y1 + 1.9, 'tile');
+      }
+      const ad = len * (0.25 + 0.5 * h),
+        [d0, d1] = wo > 0 ? [0.05, 0.17] : [-0.17, -0.05];
+      box('metal', fr, ad - 0.06, ad + 0.06, d0, d1, y0, y1, null);
+    }
+    PARTY.length = 0;
   };

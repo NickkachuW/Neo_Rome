@@ -161,6 +161,10 @@
     cor(yG, 0.35);
     if (yBase > yG + 1) cor(yBase, 0.5);
     reliefBase(pt, u0, u1, at, o, yF, yG, yBase, yS, sunk ? yS + GF : yG);
+    // corner sides: an open side faces a street too, so it gets the relief of the front (frames: a along the side wall)
+    const sideFr = (u, s) => (s > 0 ? (a, w) => pt(u - w, a) : (a, w) => pt(u + w, D - a));
+    if (open0) reliefSide(sideFr(u0 + e0, -1), at.wall, D, yF, yBase, u0 * 1.7 + F0[1], o);
+    if (open1) reliefSide(sideFr(u1 - e1, 1), at.wall, D, yF, yBase, u1 * 1.7 + F0[1], o);
     const nb = Math.max(1, Math.round(len / 3.6)),
       bw = len / nb,
       hv = hash2(F0[0] * 0.37 + u0, F0[1] * 0.91);
@@ -332,6 +336,8 @@
         wall(key, T1, T0, yb, yt, yb);
         wall(trim1 ? key : at.party, Bq, T1, yb, yt, yb);
         wall(trim0 ? key : at.party, T0, A, yb, yt, yb);
+        if (trim1) reliefTier(sideFr(a1, 1), key, v, D, 0, yb, yt, a1 * 1.3 + k, o, -1, false);
+        if (trim0) reliefTier(sideFr(a0, -1), key, 0, D - v, 0, yb, yt, a0 * 1.7 + k, o, -1, false);
         // an open loggia of arches across one storey of a taller tier
         const logF = tf >= 3 && hash2(a0 * 2.3 + k, F0[0] * 0.7) < 0.55 ? 1 + ((hash2(k, a1) * (tf - 2)) | 0) : -1;
         reliefTier(pt, key, a0, a1, v, yb, yt, a0 * 1.3 + F0[0], o, logF > 0 && a1 - a0 > 7 ? logF : -1, a1 - a0 > 7);
@@ -532,6 +538,14 @@
       wall(at.tier, K1, K0, yb, yt, yb);
       wall(trim1 || open1 ? at.tier : at.party, Bq, K1, yb, yt, yb);
       wall(trim0 || open0 ? at.tier : at.party, K0, A, yb, yt, yb);
+      if ((trim1 || open1) && !(trim1 && v0 > 0)) {
+        reliefTier(sideFr(u1, 1), at.tier, v0, D, 0, yb, yt, u1 * 1.3 + F0[1], o, -1, false);
+        reliefCrown(sideFr(u1, 1), v0, D, 0, yt, u1 * 1.3, o);
+      }
+      if ((trim0 || open0) && !(trim0 && v0 > 0)) {
+        reliefTier(sideFr(u0, -1), at.tier, 0, D - v0, 0, yb, yt, u0 * 1.7 + F0[1], o, -1, false);
+        reliefCrown(sideFr(u0, -1), 0, D - v0, 0, yt, u0 * 1.7, o);
+      }
       solid([A, Bq, K1, K0], yb, yt);
       reliefCrown(pt, u0 + (trim0 ? v0 : 0), u1 - (trim1 ? v0 : 0), v0, yt, u0 * 1.3 + F0[0], o);
       const roofed = roofTop(pt, u0 + (trim0 ? v0 : 0), u1 - (trim1 ? v0 : 0), v0, D, yt, at, [A, Bq, K1, K0], nOut);
@@ -610,6 +624,9 @@
     if (at.band) neonQuad(at.band, pt(u0 + 0.4, -0.37), pt(u1 - 0.4, -0.37), yG - 0.62, yG - 0.42);
     {
       const t1 = pt(1, 0);
+      // the party walls, for dressing where they stand above a lower neighbour (partyDress, 36-roofs.js)
+      partyNote(pt, u0, -1, D, yF, top, o.rome !== 'step' && !open0 && !trim0);
+      partyNote(pt, u1, 1, D, yF, top, o.rome !== 'step' && !open1 && !trim1);
       W3.ranch.push({
         c: pt((u0 + u1) / 2, 0),
         n: nOut,
