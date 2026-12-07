@@ -7,11 +7,10 @@ function buildTrains(city, profiles) {
       m.castShadow = true;
       return m;
     };
-  for (const o of profiles) {
-    if (o.p.kind !== 'rail' || o.pr.sm.len < 30) continue;
-    const len = o.pr.sm.len,
-      nCars = len > 170 ? 3 : len > 90 ? 2 : 1,
-      cars = [];
+  /* Every line is double track and carries two trains, one each way. A train keeps to the track on its right; at the end
+     of an open line it waits, crosses over to the other track and comes back. */
+  const makeCars = nCars => {
+    const cars = [];
     for (let k = 0; k < nCars; k++) {
       const g = new THREE.Group();
       g.rotation.order = 'YZX';
@@ -26,21 +25,41 @@ function buildTrains(city, profiles) {
       city.add(g);
       cars.push(g);
     }
-    const half = (nCars * 19) / 2;
-    const stops = (W3.stationSpans || []).filter(q => q.o === o).map(q => q.s0);
-    W3.trains.push({
-      pr: o.pr,
-      sm: o.pr.sm,
-      len,
-      cars,
-      half,
-      stops,
-      pos: Math.min(len / 2, half + 1),
-      dir: 1,
-      v: 0,
-      wait: 1,
-      closed: o.pr.sm.closed
-    });
+    return cars;
+  };
+  for (const o of profiles) {
+    if (o.p.kind !== 'rail' || o.pr.sm.len < 30) continue;
+    const len = o.pr.sm.len,
+      nCars = len > 170 ? 3 : len > 90 ? 2 : 1,
+      half = (nCars * 19) / 2,
+      stops = (W3.stationSpans || []).filter(q => q.o === o).map(q => q.s0),
+      closed = o.pr.sm.closed,
+      short = !closed && len <= half * 4 + 8; // too short for two trains to pass: one shuttles
+    for (const dir of short ? [1] : [1, -1]) {
+      const pos = closed
+        ? dir > 0
+          ? 0
+          : len / 2
+        : short
+          ? Math.min(len / 2, half + 1)
+          : dir > 0
+            ? half + 1
+            : len - half - 1;
+      W3.trains.push({
+        pr: o.pr,
+        sm: o.pr.sm,
+        len,
+        cars: makeCars(nCars),
+        half,
+        stops,
+        pos,
+        dir,
+        off: dir * RAIL_TRACK,
+        v: 0,
+        wait: 1 + (dir < 0 ? 3 : 0),
+        closed
+      });
+    }
   }
 }
 const _pa = {};
@@ -52,7 +71,7 @@ function stepTrain(t, dt, vmax) {
       isEnd = false;
     if (t.closed) {
       for (const s of t.stops) {
-        const d = (((s - t.pos) % t.len) + t.len) % t.len;
+        const d = ((((s - t.pos) * t.dir) % t.len) + t.len) % t.len;
         if (d > 1.5 && d < dist) dist = d;
       }
     } else {
@@ -67,14 +86,17 @@ function stepTrain(t, dt, vmax) {
       }
     }
     t.v = Math.min(vmax, t.v + 2.2 * dt, Math.sqrt(Math.max(0, 2 * 1.4 * dist)) + 0.5);
-    t.pos += (t.closed ? 1 : t.dir) * t.v * dt;
+    t.pos += t.dir * t.v * dt;
     if (t.closed) t.pos = ((t.pos % t.len) + t.len) % t.len;
     if (dist <= 0.4) {
       if (isEnd) t.dir = -t.dir;
-      t.wait = isEnd ? 2.5 : 6;
+      t.wait = isEnd ? 4 : 6;
       t.v = 0;
     }
   }
+  // keep to the right-hand track for the direction of travel; at a terminus the train eases across while it waits
+  if (t.off === undefined) t.off = 0;
+  t.off += clamp(t.dir * RAIL_TRACK - t.off, -dt * 1.2, dt * 1.2);
   t.cars.forEach((g, k) => {
     let s = t.pos + (k - (t.cars.length - 1) / 2) * 19;
     if (t.closed) s = ((s % t.len) + t.len) % t.len;
@@ -82,7 +104,8 @@ function stepTrain(t, dt, vmax) {
     const y = profileY(t.pr, s),
       y2 = profileY(t.pr, s + 4),
       y1 = profileY(t.pr, s - 4);
-    g.position.set(_pa.x, y + 0.32, _pa.y);
+    const ni = Math.min(_pa.i, t.sm.n - 1);
+    g.position.set(_pa.x + t.sm.nx[ni] * t.off, y + 0.32, _pa.y + t.sm.ny[ni] * t.off);
     g.rotation.y = -Math.atan2(_pa.ty, _pa.tx);
     g.rotation.z = Math.atan2(y2 - y1, 8);
   });

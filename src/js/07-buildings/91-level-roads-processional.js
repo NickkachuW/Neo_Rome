@@ -242,8 +242,8 @@
           const P = (k, v) => F(k)(0, v);
           const ym = (d0 + d1) / 2;
           for (const sg of [-1, 1]) {
-            const w0 = sg * 4.7,
-              w1 = sg * 6.3,
+            const w0 = sg * (KINDS.rail.road / 2 + 1.7),
+              w1 = sg * (KINDS.rail.road / 2 + 3.3),
               o0 = sg > 0 ? [P(i, w1), P(j, w1)] : [P(j, w1), P(i, w1)],
               o1 = sg > 0 ? [P(j, w0), P(i, w0)] : [P(i, w0), P(j, w0)];
             flat(

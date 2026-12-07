@@ -38,8 +38,10 @@ function buildStations(city, profiles) {
       U = i => (sm.s[i] - sm.s[ia]) / len,
       raised = pr.e[(ia + ib) >> 1] > 2.5;
     for (const sg of [-1, 1]) {
-      plat.grid(m, 2, (r, c, o5) => P(ia + r, sg * (c ? HALF : 1.75), py(ia + r), o5, c * 4.4, sm.s[ia + r] / 2));
-      conc.grid(m, 2, (r, c, o5) => P(ia + r, sg * 1.75, c ? pr.d[ia + r] + 0.1 : py(ia + r), o5, 0, 0));
+      plat.grid(m, 2, (r, c, o5) =>
+        P(ia + r, sg * (c ? HALF : RAIL_TRACK + 1.95), py(ia + r), o5, c * 4.4, sm.s[ia + r] / 2)
+      );
+      conc.grid(m, 2, (r, c, o5) => P(ia + r, sg * (RAIL_TRACK + 1.95), c ? pr.d[ia + r] + 0.1 : py(ia + r), o5, 0, 0));
       conc.grid(m, 2, (r, c, o5) =>
         P(ia + r, sg * HALF, c ? (raised ? pr.d[ia + r] - 1.3 : pr.t[ia + r] - 0.6) : py(ia + r), o5, 0, 0)
       );

@@ -22,11 +22,13 @@ function hash2(x, y) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
+/* rail lines are double track: the track centres sit this far either side of the line's centre */
+const RAIL_TRACK = 2.0;
 const KINDS = {
   street: { label: 'Street', road: 7, walk: 2.5, slope: 0.09 },
   avenue: { label: 'Avenue', road: 14, walk: 4, slope: 0.08 },
   alley: { label: 'Alley', road: 4, walk: 1, slope: 0.1 },
-  rail: { label: 'Rail', road: 6, walk: 1, slope: 0.035 },
+  rail: { label: 'Rail', road: 10, walk: 1, slope: 0.035 }, // two tracks, RAIL_TRACK either side of the centre
   foot: { label: 'Walkway', road: 3.6, walk: 0, slope: 0.14 },
   escal: { label: 'Escalator', road: 3.2, walk: 0.4, slope: 1 },
   trench: { label: 'Excavated via', road: 12, walk: 3, slope: 0.09 },

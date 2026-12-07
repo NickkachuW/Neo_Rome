@@ -2344,15 +2344,18 @@ function makeMaterials() {
       g.fillStyle = '#6d675d';
       g.fillRect(0, 0, w, h);
       speckle(g, w, h, 500, 0.2);
-      g.fillStyle = '#463d35';
-      g.fillRect(36, 6, 56, 11);
-      g.fillRect(36, 38, 56, 11);
-      g.fillStyle = '#2b2d31';
-      g.fillRect(47, 0, 5, 64);
-      g.fillRect(76, 0, 5, 64);
-      g.fillStyle = '#c3c7cc';
-      g.fillRect(48, 0, 2, 64);
-      g.fillRect(77, 0, 2, 64);
+      // two tracks, 4 m apart on a 10 m bed (12.8 px a metre): sleepers 2.6 m long, rails 1.435 m apart
+      for (const c of [38.4, 89.6]) {
+        g.fillStyle = '#463d35';
+        g.fillRect(c - 16.6, 6, 33.2, 11);
+        g.fillRect(c - 16.6, 38, 33.2, 11);
+        for (const r of [-9.2, 9.2]) {
+          g.fillStyle = '#2b2d31';
+          g.fillRect(c + r - 1.5, 0, 3, 64);
+          g.fillStyle = '#c3c7cc';
+          g.fillRect(c + r - 1, 0, 1.4, 64);
+        }
+      }
     })
   });
   m.conc = new L({ color: lin(0xb4b2ab), side: THREE.DoubleSide });
