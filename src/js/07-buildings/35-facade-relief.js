@@ -295,7 +295,61 @@
       for (const k of [0, N])
         face(at(rix, riy, k, z0), at(rox, roy, k, z0), at(rox, roy, k, 0), at(rix, riy, k, 0), [0, -1, 0]);
     };
-    build({ bx, sym, band, paint: c => (col = c) });
+    const tri = (a, b, c, nrm) => {
+      const ux = b[0] - a[0],
+        uy = b[1] - a[1],
+        uz = b[2] - a[2],
+        vx = c[0] - a[0],
+        vy = c[1] - a[1],
+        vz = c[2] - a[2];
+      if ((uy * vz - uz * vy) * nrm[0] + (uz * vx - ux * vz) * nrm[1] + (ux * vy - uy * vx) * nrm[2] < 0)
+        [b, c] = [c, b];
+      for (const v of [a, b, c]) {
+        p.push(...v);
+        n.push(...nrm);
+        uv.push(0, 0);
+        if (col) cl.push(...col);
+      }
+    };
+    // a free-standing box (all six sides but the bottom unless asked)
+    const cb = (x0, x1, y0, y1, z0, z1, bottom) => {
+      bx(x0, x1, y0, y1, z0, z1, bottom ? '' : 'b');
+      face([x1, y0, z1], [x0, y0, z1], [x0, y1, z1], [x1, y1, z1], [0, 0, 1]);
+    };
+    // an upright prism (seg sides) from radius r0 at y0 to r1 at y1, closed on top
+    const prism = (cx, cz, r0, r1, y0, y1, seg, top = true) => {
+      const P = (r, y, k) => [
+        cx + r * Math.cos((2 * Math.PI * k) / seg),
+        y,
+        cz + r * Math.sin((2 * Math.PI * k) / seg)
+      ];
+      for (let k = 0; k < seg; k++) {
+        const a = (2 * Math.PI * (k + 0.5)) / seg,
+          sl = (r0 - r1) / Math.max(1e-6, y1 - y0),
+          l = Math.hypot(1, sl),
+          nr = [Math.cos(a) / l, sl / l, Math.sin(a) / l];
+        face(P(r0, y0, k), P(r0, y0, k + 1), P(r1, y1, k + 1), P(r1, y1, k), nr);
+        if (top && r1 > 1e-3) tri(P(r1, y1, k + 1), P(r1, y1, k), [cx, y1, cz], [0, 1, 0]);
+      }
+    };
+    // a flat quad (alpha pieces): corners a..d, uv rectangle [u0, v0, u1, v1]
+    const card = (a, b, c, d, nrm, r) => {
+      // drawn from both sides by its material, so no winding to fix
+      for (const [v, t] of [
+        [a, [r[0], r[1]]],
+        [b, [r[2], r[1]]],
+        [c, [r[2], r[3]]],
+        [a, [r[0], r[1]]],
+        [c, [r[2], r[3]]],
+        [d, [r[0], r[3]]]
+      ]) {
+        p.push(...v);
+        n.push(...nrm);
+        uv.push(...t);
+        if (col) cl.push(...col);
+      }
+    };
+    build({ bx, sym, band, cb, prism, card, paint: c => (col = c) });
     const g = new THREE.BufferGeometry();
     if (cl.length) g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3));
     g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
@@ -369,6 +423,7 @@
       })
   };
   const reliefFlush = city => {
+    roofFlush(city);
     const M3 = W3.mats.relief,
       mx = new THREE.Matrix4(),
       q = new THREE.Quaternion(),

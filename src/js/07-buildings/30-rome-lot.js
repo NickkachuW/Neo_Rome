@@ -524,9 +524,10 @@
       wall(at.tier, K1, K0, yb, yt, yb);
       wall(trim1 || open1 ? at.tier : at.party, Bq, K1, yb, yt, yb);
       wall(trim0 || open0 ? at.tier : at.party, K0, A, yb, yt, yb);
-      flat('grey', [A, Bq, K1, K0], yt);
       solid([A, Bq, K1, K0], yb, yt);
       reliefCrown(pt, u0 + (trim0 ? v0 : 0), u1 - (trim1 ? v0 : 0), v0, yt, u0 * 1.3 + F0[0], o);
+      const roofed = roofTop(pt, u0 + (trim0 ? v0 : 0), u1 - (trim1 ? v0 : 0), v0, D, yt, at, [A, Bq, K1, K0], nOut);
+      if (!roofed) flat('grey', [A, Bq, K1, K0], yt);
       for (let f = 1; f < rem; f += 2) {
         const y = yb + f * FH,
           hb = hash2(f * 7 + u0, F0[0] + F0[1]);
@@ -538,30 +539,32 @@
         wall('iron', pt(ua, v0 - 1.1), pt(ub, v0 - 1.1), y, y + 1, y);
         if (hb > 0.8 && ub + 1.2 < u1) box('metal', pt, ub + 0.3, ub + 1.1, v0 - 0.6, v0, y + 0.6, y + 1.3, 'grey');
       }
-      const nr = 1 + ((hz * 3) | 0);
-      for (let r = 0; r < nr; r++) {
-        const hr = hash2(r * 31 + u0, F0[1] * 7 + r),
-          w = 2.5 + hr * Math.min(5, len * 0.4),
-          d = 2.5 + hash2(r, hr * 99) * Math.min(5, D * 0.4);
-        const ua = u0 + 0.6 + (len - w - 1.2) * hash2(r * 5.1, hr),
-          va = v0 + 0.6 + (D - v0 - d - 1.2) * hash2(hr, r * 3.3);
-        if (ua < u0 || va < v0 || len - w < 1.2) continue;
-        box(
-          pick(['brickR', 'concR2', 'glassR', 'terraR'], hr),
-          pt,
-          ua,
-          ua + w,
-          va,
-          va + d,
-          yt,
-          yt + 2.6 + hr * 2.5,
-          pick(['tile', 'grey', 'garden'], hash2(hr, 5))
-        );
-      }
-      if (hz > 0.4) {
-        const um = (u0 + u1) / 2,
-          vm = (v0 + D) / 2;
-        box('metal', pt, um - 0.12, um + 0.12, vm - 0.12, vm + 0.12, yt, yt + 6 + hz * 8, 'dark');
+      if (!roofed) {
+        const nr = 1 + ((hz * 3) | 0);
+        for (let r = 0; r < nr; r++) {
+          const hr = hash2(r * 31 + u0, F0[1] * 7 + r),
+            w = 2.5 + hr * Math.min(5, len * 0.4),
+            d = 2.5 + hash2(r, hr * 99) * Math.min(5, D * 0.4);
+          const ua = u0 + 0.6 + (len - w - 1.2) * hash2(r * 5.1, hr),
+            va = v0 + 0.6 + (D - v0 - d - 1.2) * hash2(hr, r * 3.3);
+          if (ua < u0 || va < v0 || len - w < 1.2) continue;
+          box(
+            pick(['brickR', 'concR2', 'glassR', 'terraR'], hr),
+            pt,
+            ua,
+            ua + w,
+            va,
+            va + d,
+            yt,
+            yt + 2.6 + hr * 2.5,
+            pick(['tile', 'grey', 'garden'], hash2(hr, 5))
+          );
+        }
+        if (hz > 0.4) {
+          const um = (u0 + u1) / 2,
+            vm = (v0 + D) / 2;
+          box('metal', pt, um - 0.12, um + 0.12, vm - 0.12, vm + 0.12, yt, yt + 6 + hz * 8, 'dark');
+        }
       }
       if (o.rome === 'twin') {
         const t1 = pt(1, 0);
