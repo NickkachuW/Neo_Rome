@@ -16,6 +16,20 @@
   - The four tall halls are plain boxes with a small tholos on top; they could become basilicas or temple towers.
   - The summit is hard to read at night from far away (the temple is only faintly lit).
   - Level count: 1 to 12 with the slider in the Landmark panel; above about 10 the base flares a lot.
+- **Old Roman bases** (agreed 7 Dec 2026 from mockups in test-out/old_bases_*.png; not built yet): the bases should look
+  old. Cheap, painted into the base textures everywhere and scaled by ageAt (older nearer the forum): rain streaks from
+  sills and keystones, rising damp and moss, soot, uneven brick shades. Geometry, by district:
+  - forum core: sunk, strongly (street risen about 1.4 m, arches half below the pavement, some walled up with later
+    brick, stairs down with railings, bricked-up upper windows)
+  - old town: layers of repair (brick and tufa bands, fallen plaster, iron tie plates, cracks, buttresses, an arch
+    strengthened inside), a mild sunk near the forum
+  - terraces, temple quarter: light weathering only, well kept (temple quarter slightly cleaner); Paris quarter: light
+    plaster repair; imperial skyline: restored, the old stone shown off; outskirts: almost none
+  - inside the megastructure: no rain streaks; soot, drips and rust under pipes, damp, walled-up arches on low levels
+  - spolia (reused mismatched columns, inscriptions, shrines): left out for now (7 Dec 2026)
+- **Facade depth** (mockups in test-out/facade_proposal_*.png): instanced window reveals, sills, lintels, balconies,
+  cornices near the player, painted shadows further away, the detail distance a setting; start with one Rome insula
+  street and measure the frame rate on Nicolas's machine. Glass towers: proud slab edges only, fins read as concrete.
 - **Megastructure interiors, next version** (agreed 7 Dec 2026 from concept sketches; built 7 Dec 2026):
   - Built: streets, gaps, one zone per level with the city's own blocks, dense quarters with towers capped 12 m under
     the deck, a taller open top level, the deck underside. Still to do: pipes and cables are too thin to read from the
