@@ -427,6 +427,84 @@ const VOTES = [
   'CN · HELVIVM · SABINVM · AED · D · R · P',
   'A · VETTIVM · FIRMVM · AED · O · V · F'
 ];
+/* Weathering for the old Roman walls (o.age 0..1). Under the windows: the wall itself, mottled, brick courses where the
+   wall is brick, patches of later repair. Over them: rain streaks from every sill, grime gathered under the cornice lines. */
+function weather(g, S, P, N, o, seed) {
+  const R = (a, b) => hash2(a * 12.9898 + seed * 3.1, b * 78.233 + seed);
+  g.fillStyle = o.wall;
+  g.fillRect(0, 0, S, S);
+  // big soft blotches of darker and lighter wall
+  for (let k = 0; k < 90; k++) {
+    const x = R(k, 1) * S,
+      y = R(k, 2) * S,
+      r = 12 + R(k, 3) * 46,
+      dark = R(k, 4) < 0.6;
+    const c = dark ? `40,30,20,${0.05 + 0.1 * o.age * R(k, 5)}` : `255,245,225,${0.07 * R(k, 5)}`,
+      gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, `rgba(${c})`);
+    gr.addColorStop(1, `rgba(${c.replace(/[^,]+$/, '0')})`);
+    g.fillStyle = gr;
+    g.save();
+    g.translate(x, y);
+    g.rotate(R(k, 7) * 3);
+    g.scale(1, 0.5 + R(k, 6) * 0.5);
+    g.translate(-x, -y);
+    g.fillRect(x - r, y - r, 2 * r, 2 * r);
+    g.restore();
+  }
+  if (o.brick)
+    // brick courses: a darker mortar line every 4 pixels, single bricks a shade off
+    for (let y = 0; y < S; y += 4) {
+      g.fillStyle = 'rgba(70,40,25,0.10)';
+      g.fillRect(0, y, S, 1);
+      for (let x = ((y / 4) % 2) * 5; x < S; x += 10)
+        if (R(x, y) < 0.3) {
+          g.fillStyle = R(y, x) < 0.5 ? 'rgba(60,25,10,0.12)' : 'rgba(255,200,150,0.10)';
+          g.fillRect(x, y + 1, 9, 3);
+        }
+    }
+  // patches of later repair: a rectangle of fresher, paler wall
+  for (let k = 0; k < Math.round(6 * o.age); k++) {
+    const x = R(k, 11) * S,
+      y = R(k, 12) * S,
+      w = 20 + R(k, 13) * 60,
+      h = 14 + R(k, 14) * 40;
+    g.fillStyle = 'rgba(255,235,205,0.16)';
+    g.fillRect(x, y, w, h);
+    if (o.brick) {
+      g.fillStyle = 'rgba(70,40,25,0.10)';
+      for (let yy = y; yy < y + h; yy += 3) g.fillRect(x, yy, w, 1);
+    }
+  }
+}
+function weatherOver(g, S, P, N, o, seed) {
+  const R = (a, b) => hash2(a * 7.31 + seed * 5.7, b * 3.77 + seed * 2.3);
+  for (let fy = 0; fy < N; fy++)
+    for (let fx = 0; fx < N; fx++) {
+      // rain water off the sill: a few dark streaks fading down the wall
+      const x = fx * P + 32,
+        y = fy * P + 53,
+        a = (0.1 + 0.25 * R(fx, fy)) * o.age;
+      for (let k = 0; k < 4; k++) {
+        const xx = x + (R(fx * 5 + k, fy) - 0.5) * 30,
+          w = 2 + R(fx, fy * 5 + k) * 5,
+          l = 10 + R(fx + k, fy + k) * 40 * o.age;
+        const gr = g.createLinearGradient(0, y, 0, y + l);
+        gr.addColorStop(0, `rgba(35,28,20,${a})`);
+        gr.addColorStop(1, 'rgba(35,28,20,0)');
+        g.fillStyle = gr;
+        g.fillRect(xx - w / 2, y, w, l);
+      }
+    }
+  // dirt gathered under each floor line
+  for (let fy = 0; fy < N; fy++) {
+    const gr = g.createLinearGradient(0, fy * P, 0, fy * P + 14);
+    gr.addColorStop(0, `rgba(30,24,18,${0.18 * o.age})`);
+    gr.addColorStop(1, 'rgba(30,24,18,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, fy * P, S, 14);
+  }
+}
 function wallTex(o, seed) {
   const N = 8,
     P = 64,
@@ -434,8 +512,10 @@ function wallTex(o, seed) {
     lit = (fx, fy) => hash2(fx * 7 + seed * 31, fy * 13 + seed * 17) < (o.lit || 0.42);
   const tone = (fx, fy) => LIT[(hash2(fx + seed, fy * 3 + 5) * LIT.length) | 0];
   const paint = (g, emit) => {
-    g.fillStyle = emit ? '#000' : o.wall;
-    g.fillRect(0, 0, S, S);
+    if (emit || !o.age) {
+      g.fillStyle = emit ? '#000' : o.wall;
+      g.fillRect(0, 0, S, S);
+    }
     for (let fy = 0; fy < N; fy++) {
       const y = fy * P;
       if (o.style === 'arched') {
@@ -579,5 +659,10 @@ function wallTex(o, seed) {
   };
   const rx = 1 / (N * o.bay),
     ry = 1 / (N * o.fh);
-  return [canvasTex(S, S, g => paint(g, false), rx, ry), canvasTex(S, S, g => paint(g, true), rx, ry)];
+  const day = g => {
+    if (o.age) weather(g, S, P, N, o, seed);
+    paint(g, false);
+    if (o.age) weatherOver(g, S, P, N, o, seed);
+  };
+  return [canvasTex(S, S, day, rx, ry), canvasTex(S, S, g => paint(g, true), rx, ry)];
 }

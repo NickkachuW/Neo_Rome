@@ -30,13 +30,17 @@
       : clamp(Math.round(F * (0.65 + 0.7 * h)), 3, Math.round(F * 1.6) + 2);
     if (HEIGHT_CAP !== null) floors = Math.min(floors, Math.max(3, Math.floor((HEIGHT_CAP - o.GF) / o.FH) + 1));
     const base = clamp(o.romeBase + (h3 > 0.72 ? 1 : 0) - (h3 < 0.15 ? 1 : 0), 2, floors);
+    /* An old base, weathered: likelier the older the ground (romeBase grows towards the forum), likeliest among the
+       stacked insulae of the old town, rarer where the temple-corporations keep their frontages clean. */
+    const pOld = clamp((o.romeBase - 2) / 3, 0, 1) * (o.rome === 'stack' ? 1.25 : o.formal ? 0.4 : 1),
+      old = GROUND_OVR === null && hash2(h * 91.7, seed + 29) < pOld ? 'O' : ''; // no rain inside the megastructure
     return {
       floors,
       jit: 0,
       base,
       door: 'arcDoor',
-      wall: pick(['brickR', 'travR', 'ochreR', 'terraR', 'brickR', 'travR'], h2),
-      ground: pick(['arcR1', 'arcR2', 'arcR3', 'arcR3', 'arcR1', 'arcR3'], h3),
+      wall: pick(['brickR', 'travR', 'ochreR', 'terraR', 'brickR', 'travR'], h2) + old,
+      ground: pick(['arcR1', 'arcR2', 'arcR3', 'arcR3', 'arcR1', 'arcR3'], h3) + old,
       tier: step
         ? pick(['travArch', 'concR', 'brickArch', 'ochreArch', 'concR', 'travArch'], h4)
         : pick(['concR2', 'concR2', 'brickArch', 'concR', 'terraR'], h4),

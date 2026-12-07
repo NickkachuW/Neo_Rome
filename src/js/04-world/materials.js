@@ -327,6 +327,12 @@ function makeMaterials() {
       fh: 3.3
     }
   });
+  // the Roman walls weather: a little everywhere, an older version ('O') for old ground
+  for (const k of ['travR', 'brickR', 'ochreR', 'terraR']) {
+    walls[k].age = 0.3;
+    walls[k].brick = k === 'brickR';
+    walls[k + 'O'] = Object.assign({}, walls[k], { age: 1 });
+  }
   const glowing = (map, em, k) => {
     const mt = new L({
       map,
@@ -821,7 +827,7 @@ function makeMaterials() {
   };
   for (const k in roofs) m.roof[k] = new L({ color: lin(roofs[k]) });
   /* Rome: arcaded shopfronts with neon, bronze doors, travertine and bronze trim, glowing tubes */
-  const arcR = neon =>
+  const arcR = (neon, old) =>
     canvasTex(
       256,
       256,
@@ -872,6 +878,58 @@ function makeMaterials() {
         }
         g.fillStyle = 'rgba(0,0,0,.28)';
         g.fillRect(0, 244, 256, 12);
+        if (old) {
+          const R = (a, b) => hash2(a * 3.7 + old * 11, b * 5.3 + old);
+          // the stone: blotches, chipped joints, streaks off the arch and the cornice
+          for (let k = 0; k < 40; k++) {
+            const x = R(k, 2) * 256,
+              y = R(k, 3) * 256,
+              r = 8 + R(k, 4) * 26,
+              gr = g.createRadialGradient(x, y, 0, x, y, r);
+            gr.addColorStop(0, `rgba(45,35,25,${0.08 + 0.12 * R(k, 1)})`);
+            gr.addColorStop(1, 'rgba(45,35,25,0)');
+            g.fillStyle = gr;
+            g.fillRect(x - r, y - r, 2 * r, 2 * r);
+          }
+          for (const [x0, x1] of [
+            [0, 34],
+            [222, 256]
+          ])
+            for (let y = 22; y < 256; y += 22) {
+              g.fillStyle = 'rgba(60,45,30,0.35)';
+              g.fillRect(x0 + R(x0, y) * (x1 - x0 - 6), y - 1, 4 + R(y, x0) * 5, 4);
+            }
+          for (const [x, y0, l] of [
+            [128, 24, 30],
+            [16, 14, 120],
+            [240, 14, 140],
+            [40, 120, 90],
+            [216, 120, 90]
+          ])
+            for (let k = 0; k < 3; k++) {
+              const xx = x + (R(x, k) - 0.5) * 14,
+                gr = g.createLinearGradient(0, y0, 0, y0 + l * (0.6 + 0.4 * R(k, x)));
+              gr.addColorStop(0, 'rgba(35,28,20,0.32)');
+              gr.addColorStop(1, 'rgba(35,28,20,0)');
+              g.fillStyle = gr;
+              g.fillRect(xx - 2, y0, 3 + R(k, y0) * 4, l);
+            }
+          // rising damp and moss at the foot of the piers
+          const gd = g.createLinearGradient(0, 256, 0, 170);
+          gd.addColorStop(0, 'rgba(45,50,30,0.6)');
+          gd.addColorStop(0.5, 'rgba(60,60,38,0.25)');
+          gd.addColorStop(1, 'rgba(60,60,38,0)');
+          g.fillStyle = gd;
+          g.fillRect(0, 170, 46, 86);
+          g.fillRect(210, 170, 46, 86);
+          for (let k = 0; k < 50; k++) {
+            const x = R(k, 7) < 0.5 ? R(k, 8) * 44 : 212 + R(k, 8) * 44;
+            g.fillStyle = `rgba(${80 + R(k, 9) * 30},${100 + R(k, 10) * 30},50,${0.25 + 0.35 * R(k, 11)})`;
+            g.beginPath();
+            g.arc(x, 256 - Math.pow(R(k, 12), 2) * 70, 1.5 + R(k, 13) * 4, 0, 7);
+            g.fill();
+          }
+        }
       },
       1 / 3.6,
       1 / 4.8
@@ -917,7 +975,10 @@ function makeMaterials() {
   m.wall.arcR1 = glowing(arcR('#ff3a1e'), arcGlow('#ff3a1e'), 1.1);
   m.wall.arcR2 = glowing(arcR('#ff7a1a'), arcGlow('#ff7a1a'), 1.1);
   m.wall.arcR3 = glowing(arcR(null), arcGlow(null), 1.0);
-  m.bay.arcR1 = m.bay.arcR2 = m.bay.arcR3 = 3.6;
+  m.wall.arcR1O = glowing(arcR('#ff3a1e', 1), arcGlow('#ff3a1e'), 1.1);
+  m.wall.arcR2O = glowing(arcR('#ff7a1a', 2), arcGlow('#ff7a1a'), 1.1);
+  m.wall.arcR3O = glowing(arcR(null, 3), arcGlow(null), 1.0);
+  m.bay.arcR1 = m.bay.arcR2 = m.bay.arcR3 = m.bay.arcR1O = m.bay.arcR2O = m.bay.arcR3O = 3.6;
   m.wall.arcDoor = glowing(
     canvasTex(64, 128, g => {
       g.fillStyle = '#e4d7bb';

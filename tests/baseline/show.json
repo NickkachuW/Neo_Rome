@@ -1,5 +1,5 @@
 {
- "buildMs": 7240,
+ "buildMs": 7402,
  "byMaterial": {
   "LineBasicMaterial:15171b:": 22120,
   "MeshBasicMaterial:197c8c:": 15840,
@@ -90,12 +90,12 @@
   "MeshLambertMaterial:ffffff:64x64": 77690,
   "MeshPhongMaterial:0b3563:": 2
  },
- "drawCalls": 816,
- "hashGeo": 1149437041,
+ "drawCalls": 823,
+ "hashGeo": 1115821610,
  "hashInst": 1398780335,
  "instances": 93891,
  "movers": 26,
- "objects": 816,
+ "objects": 823,
  "solids": 37592,
  "triangles": 8788952
 }
