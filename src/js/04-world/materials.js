@@ -344,6 +344,7 @@ function makeMaterials() {
     return mt;
   };
   m.bay = {};
+  m.fh = {}; // the painted floor height of each wall, for relief that lines up with it
   let ws = 0;
   for (const k in walls) {
     const [map, em] = wallTex(walls[k], ++ws);
@@ -355,6 +356,7 @@ function makeMaterials() {
     });
     m.wall[k].userData.lit = 0.9;
     m.bay[k] = walls[k].bay;
+    m.fh[k] = walls[k].fh;
   }
   const shop = (band, frame) =>
     canvasTex(
@@ -1023,13 +1025,15 @@ function makeMaterials() {
     }),
     1
   );
+  // the neon is the colours of an Italian sunset: red, orange, amber; neonC (once cyan) is a warm white-gold,
+  // neonV (once violet) a deep red, neonK (once pink) apricot
   for (const [k, c] of [
     ['neonP', 0xff3a1e],
     ['neonT', 0xff7a1a],
     ['neonG', 0xffb43c],
-    ['neonC', 0x2fe2ff],
-    ['neonV', 0xb45cff],
-    ['neonK', 0xff5ab4]
+    ['neonC', 0xffdc9a],
+    ['neonV', 0xd0200f],
+    ['neonK', 0xffa060]
   ]) {
     m.wall[k] = new THREE.MeshBasicMaterial({ color: c });
     m.wall[k].userData.neon = new THREE.Color(c);
@@ -1424,23 +1428,23 @@ function makeMaterials() {
     })
   });
   m.wall.holoC = new L({
-    color: lin(0x7ff0ff),
+    color: lin(0xffe2b0),
     transparent: true,
     opacity: 0.42,
     depthWrite: false,
     side: THREE.DoubleSide,
-    emissive: 0x2fe2ff,
+    emissive: 0xffb45a,
     emissiveIntensity: 0
   });
   m.wall.holoC.userData.lit = 0.6;
   m.roof.holoC = m.wall.holoC;
   m.wall.holoV = new L({
-    color: lin(0xd9a8ff),
+    color: lin(0xffb090),
     transparent: true,
     opacity: 0.42,
     depthWrite: false,
     side: THREE.DoubleSide,
-    emissive: 0xb45cff,
+    emissive: 0xff5a2a,
     emissiveIntensity: 0
   });
   m.wall.holoV.userData.lit = 0.6;
@@ -1604,7 +1608,7 @@ function makeMaterials() {
       0.45
     );
   });
-  // street name plaques: blue enamel, white letters, a cyan neon frame that lights at night
+  // street name plaques: blue enamel, white letters, an amber neon frame that lights at night
   [
     'VIA · SACRA',
     'VIA · LATA',
@@ -1633,18 +1637,18 @@ function makeMaterials() {
       g => {
         g.fillStyle = '#000';
         g.fillRect(0, 0, 512, 160);
-        g.strokeStyle = '#2fe2ff';
+        g.strokeStyle = '#ffb43c';
         g.lineWidth = 6;
         g.strokeRect(4, 4, 504, 152);
-        fitText(g, txt, 256, 82, 450, 64, '#9fdcff');
+        fitText(g, txt, 256, 82, 450, 64, '#ffe6c0');
       },
       0.6
     );
   });
   // facade screens and tall vertical neon signs for the imperial skyline
   [
-    ['ROMA · AETERNA', '#2fe2ff', '#16123a'],
-    ['S · P · Q · R', '#b45cff', '#1a0f2a'],
+    ['ROMA · AETERNA', '#ffdc9a', '#22160e'],
+    ['S · P · Q · R', '#d0200f', '#220c0c'],
     ['PANEM · ET · CIRCENSES', '#ff7a1a', '#2a120c']
   ].forEach(([txt, c, bg], i) => {
     m.wall['scr' + i] = glow2(
@@ -1692,7 +1696,7 @@ function makeMaterials() {
     );
   });
   ['ROMA AETERNA', 'SPQR', 'VIA LVCIS', 'AQVILA'].forEach((txt, i) => {
-    const c = ['#2fe2ff', '#b45cff', '#ff7a1a', '#ffb43c'][i];
+    const c = ['#ffdc9a', '#d0200f', '#ff7a1a', '#ffb43c'][i];
     const paint = (g, on) => {
       g.fillStyle = on ? '#000' : '#14121c';
       g.fillRect(0, 0, 64, 512);
@@ -2013,12 +2017,12 @@ function makeMaterials() {
     }
   };
   const MYTH = [
-    ['#c79a4e', '#8a2a20', '#2fe2ff'],
+    ['#c79a4e', '#8a2a20', '#ffdc9a'],
     ['#d4b072', '#7a2420', '#ffb43c'],
-    ['#c9a77a', '#1f3f5a', '#2fe2ff'],
+    ['#c9a77a', '#1f3f5a', '#ff7a1a'],
     ['#d2a36a', '#6a1e1a', '#ff3a1e'],
-    ['#d9b48a', '#8a2a3a', '#ff5ab4'],
-    ['#c9b08a', '#3a2a5a', '#b45cff']
+    ['#d9b48a', '#8a2a3a', '#ffa060'],
+    ['#c9b08a', '#3a2a5a', '#d0200f']
   ];
   MYTH.forEach(([field, frame, nc], k) => {
     const paint = g => {
@@ -2262,8 +2266,8 @@ function makeMaterials() {
     )
   });
   m.tramBody = new L({ color: lin(0xe9dcc0) });
-  m.cyanB = new THREE.MeshBasicMaterial({ color: 0x2fe2ff });
-  m.violetB = new THREE.MeshBasicMaterial({ color: 0xb45cff });
+  m.cyanB = new THREE.MeshBasicMaterial({ color: 0xffdc9a }); // warm white-gold (the name is historic)
+  m.violetB = new THREE.MeshBasicMaterial({ color: 0xd0200f }); // deep red
   m.amberB = new THREE.MeshBasicMaterial({ color: 0xffb04a });
   m.redB = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
   m.envelope = new L({ color: lin(0xd9cdb0) });

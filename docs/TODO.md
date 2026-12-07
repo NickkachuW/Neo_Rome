@@ -106,6 +106,12 @@ the Roman city builder; the visuals above can be built now.
   Not reproducible in the software renderer. NaN/Inf guards were added to the AO, composite and grade passes;
   ask whether it still happens, and whether also on Low.
 - Night streets are very dark between the lamp pools.
+- Towers (portico, sky loggias, piers): the round and arched skyline towers (skyTower kinds 2 and 3) and the era
+  towers have no loggia bands or piers yet; the portico is only on the street front of skyline towers; the loggia
+  columns are the street column, a little heavy for a 7 m storey; portico lanterns are merged boxes (could be one
+  instanced piece).
+- Neon is now sunset-only by material colour (neonC warm white-gold, neonV deep red, neonK apricot); the aqueduct
+  glow (aquaFall/aquaGlow) is still cyan, and the Colossus note in constants.js still says the torch burns cyan.
 
 ## Ideas not started
 - Joined tops for turned tiers (upper tiers at an angle that meet across a block).

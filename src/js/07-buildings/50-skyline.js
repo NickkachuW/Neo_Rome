@@ -1,3 +1,163 @@
+  /* ----- tower detail: piers, sky loggias, cornice lights. Faces are framed like pt: u along the face, v into the tower.
+     Piers, fins, parapets, hedges and louvres are facade-relief stone pieces (RF.stone, instanced, tinted per piece). ----- */
+  const STONE_KEYS = /^(stoneGrid|travR|ivoryW|concR|travArch)$/;
+  const TOWER_BRONZE = [0.5, 0.36, 0.22],
+    TOWER_STONE = [0.98, 0.96, 0.91],
+    TOWER_HEDGE = [0.28, 0.42, 0.2];
+  // the frame of a face from P to Q, its v pointing toward c (inside)
+  const faceFrame = (P, Q, c) => {
+    const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]),
+      tx = (Q[0] - P[0]) / L,
+      tz = (Q[1] - P[1]) / L,
+      s = -tz * (c[0] - P[0]) + tx * (c[1] - P[1]) < 0 ? -1 : 1,
+      nx = -tz * s,
+      nz = tx * s;
+    return { L, pt: (u, v) => [P[0] + tx * u + nx * v, P[1] + tz * u + nz * v] };
+  };
+  const polyFaces = pts => {
+    const c = [pts.reduce((a, q) => a + q[0], 0) / pts.length, pts.reduce((a, q) => a + q[1], 0) / pts.length];
+    return pts.map((P, i) => faceFrame(P, pts[(i + 1) % pts.length], c));
+  };
+  // the four faces of a box() in the order box draws them, so each starts where its painted bays start
+  const rectFaces = (pt, p0, p1, q0, q1) => polyFaces([pt(p0, q0), pt(p1, q0), pt(p1, q1), pt(p0, q1)]);
+  const floorH = key => W3.mats.fh[key] || 3.6;
+  /* Stone shafts: a travertine pier on every second painted bay with a capital block under the tier's cornice, a string
+     course every four floors. Glass shafts keep their marble pilasters and get a marble spandrel band every four floors.
+     ring: the faces belong to one loft(), whose bays are fitted round the whole perimeter rather than per face. */
+  const piers = (key, faces, ya, yz, ring) => {
+    const fh = floorH(key),
+      stone = STONE_KEYS.test(key),
+      w = 0.66;
+    for (const f of faces)
+      for (let y = ya + fh * 4; y < yz - fh * 1.5; y += fh * 4)
+        rfBand(f.pt, 0, f.L, 0, y - (stone ? 0.3 : 0.45), y + 0.05, stone ? 0.32 : 0.4, TOWER_STONE);
+    if (!stone) return;
+    const pier = (f, u) => {
+      u = clamp(u, w / 2, f.L - w / 2);
+      rfPut(RF.stone, f.pt, u, 0, ya + 0.4, w, yz - ya - 1.6, 0.5, TOWER_STONE);
+      rfPut(RF.stone, f.pt, u, 0, yz - 2.2, w + 0.3, 1.4, 0.62, TOWER_STONE);
+    };
+    const bay = BAY[key] || 3.2;
+    if (ring) {
+      // bay boundaries every per/n metres along the perimeter, from the first corner
+      const per = faces.reduce((a, f) => a + f.L, 0),
+        n = Math.max(2, Math.round(per / bay));
+      let s0 = 0;
+      for (const f of faces) {
+        for (let j = Math.ceil((s0 * n) / per / 2) * 2; (j * per) / n < s0 + f.L - 0.2; j += 2)
+          pier(f, (j * per) / n - s0);
+        s0 += f.L;
+      }
+      return;
+    }
+    for (const f of faces) {
+      const n = Math.max(1, Math.round(f.L / bay));
+      for (let j = 0; j <= n; j += 2) pier(f, (j * f.L) / n);
+      if (n % 2) pier(f, f.L);
+    }
+  };
+  // a warm light line under a setback cornice, lit at night
+  const corniceLight = (faces, y) => {
+    for (const f of faces) {
+      const A = f.pt(0, -0.42),
+        B = f.pt(f.L, -0.42);
+      quad('W:megaLamp', P3(A, y - 1.05), P3(B, y - 1.05), P3(B, y - 0.75), P3(A, y - 0.75), Z2, Z2, Z2, Z2);
+    }
+  };
+  /* Sky loggias: on a tier taller than 44 m, every ~42 m two storeys are set back 1.8 m. Alternately a loggia (columns on
+     stone, bronze fins on glass, a parapet with a box hedge, warm glass behind, a lamp line in the soffit) or a plant floor:
+     a dark recess behind deep bronze louvres, planters along its sill, ivy hanging from every other bay. */
+  const loggiaBands = (key, ya, yz) => {
+    if (yz - ya < 44) return [];
+    const fh = floorH(key),
+      out = [];
+    for (let y = ya + Math.round(30 / fh) * fh; y < yz - 22; y += Math.round(42 / fh) * fh) out.push([y, y + 2 * fh]);
+    return out;
+  };
+  const loggia = (pt, p0, p1, q0, q1, y0, y1, open, key) => {
+    const stone = STONE_KEYS.test(key),
+      ins = open ? 1.8 : 2.4,
+      yS = y1 - 1.1;
+    solid(
+      box(
+        open ? (key === 'glassRB' ? 'goldGlass' : 'glassRB') : 'loggiaDark',
+        pt,
+        p0 + ins,
+        p1 - ins,
+        q0 + ins,
+        q1 - ins,
+        y0,
+        y1,
+        null
+      ),
+      y0,
+      y1
+    );
+    flat('travRoof', [pt(p0, q0), pt(p1, q0), pt(p1, q1), pt(p0, q1)], y0);
+    box('marble', pt, p0 - 0.3, p1 + 0.3, q0 - 0.3, q1 + 0.3, yS, y1, 'travRoof');
+    // the soffit under the entablature, seen from below
+    const kS = bk('W:marble'),
+      [A, B, C, D] = [pt(p0, q0), pt(p1, q0), pt(p1, q1), pt(p0, q1)].map(q => P3(q, yS));
+    // both windings: the lot frames are not all of one handedness
+    for (const [p, q, r] of [
+      [A, B, C],
+      [A, C, D],
+      [A, C, B],
+      [A, D, C]
+    ])
+      tri3(kS, p, q, r, Z2, Z2, Z2);
+    for (const f of rectFaces(pt, p0 + ins - 0.05, p1 - ins + 0.05, q0 + ins - 0.05, q1 - ins + 0.05)) {
+      const a = f.pt(0, -0.02),
+        b = f.pt(f.L, -0.02);
+      quad('W:megaLamp', P3(a, yS - 0.35), P3(b, yS - 0.35), P3(b, yS - 0.1), P3(a, yS - 0.1), Z2, Z2, Z2, Z2);
+    }
+    for (const f of rectFaces(pt, p0, p1, q0, q1)) {
+      if (open) {
+        const n = Math.max(2, Math.round(f.L / 4.6));
+        for (let j = 0; j <= n; j++) {
+          const u = clamp((j * f.L) / n, 0.7, f.L - 0.7);
+          if (stone) column(f.pt, u, 0.75, y0, yS, 0.42);
+          else rfPut(RF.stone, f.pt, u, 0.4, y0, 0.3, yS - y0, 0.55, TOWER_BRONZE);
+        }
+        rfPut(RF.stone, f.pt, f.L / 2, 1.7, y0, f.L - 1.4, 1.0, 1.5, [0.9, 0.87, 0.8]);
+        rfPut(RF.stone, f.pt, f.L / 2, 1.6, y0 + 1.0, f.L - 1.8, 0.55, 1.2, TOWER_HEDGE);
+        continue;
+      }
+      // louvres in bays of six between bronze posts, a rail across the middle, a planter on the sill
+      const nb = Math.max(1, Math.round(f.L / 4.6)),
+        bw = f.L / nb;
+      for (let b = 0; b < nb; b++) {
+        const ub = b * bw;
+        rfPut(RF.stone, f.pt, clamp(ub, 0.2, f.L - 0.2), 0.9, y0, 0.4, yS - y0, 0.9, TOWER_BRONZE);
+        for (let k = 1; k < 6; k++)
+          rfPut(RF.stone, f.pt, ub + (k * bw) / 6, 1.6, y0 + 0.9, 0.1, yS - y0 - 0.9, 1.1, TOWER_BRONZE);
+        if (hash2(f.pt(ub, 0)[0] * 0.7, f.pt(ub, 0)[1] * 1.3) > 0.45)
+          wall('vine', f.pt(ub + 0.3, 0.3), f.pt(ub + bw - 0.3, 0.3), yS - 2.2 - 1.6 * hash2(ub, y0), yS, yS - 6);
+      }
+      rfPut(RF.stone, f.pt, f.L - 0.2, 0.9, y0, 0.4, yS - y0, 0.9, TOWER_BRONZE);
+      rfPut(RF.stone, f.pt, f.L / 2, 1.6, y0 + 3.2, f.L - 0.4, 0.14, 1.15, TOWER_BRONZE);
+      rfPut(RF.stone, f.pt, f.L / 2, 0.9, y0, f.L - 0.4, 0.8, 0.9, [0.62, 0.32, 0.2]);
+      rfPut(RF.stone, f.pt, f.L / 2, 0.85, y0 + 0.8, f.L - 0.6, 0.6, 0.8, TOWER_HEDGE);
+    }
+  };
+  // a tier of a stone or glass tower: its box, cut round the loggia bands, piers on the parts between
+  const tierBody = (key, pt, p0, p1, q0, q1, ya, yz) => {
+    const seg = (a, b) => {
+      solid(box(key, pt, p0, p1, q0, q1, a, b, null), a, b);
+      piers(key, rectFaces(pt, p0, p1, q0, q1), a, b);
+    };
+    const bands = loggiaBands(key, ya, yz);
+    let y = ya,
+      k = (hash2(p0 + q0, p1 * 1.7 + q1) * 2) | 0;
+    for (const [l0, l1] of bands) {
+      seg(y, l0);
+      loggia(pt, p0, p1, q0, q1, l0, l1, k++ % 2 === 0, key);
+      y = l1;
+    }
+    seg(y, yz);
+    flat('travRoof', [pt(p0, q0), pt(p1, q0), pt(p1, q1), pt(p0, q1)], yz);
+    return bands;
+  };
   const shaft = (pt, a0, a1, b0, b1, yb, yt, key, hs, opt) => {
     if (a1 - a0 < 6 || b1 - b0 < 6 || yt - yb < 8) return;
     opt = opt || {};
@@ -57,25 +217,35 @@
         last = [a0, a1, b0, b1];
         continue;
       }
-      const c = box(key, pt, a0 + i, a1 - i, b0 + i, b1 - i, ya, yz, 'travRoof');
-      solid(c, ya, yz);
+      const bands = tierBody(key, pt, a0 + i, a1 - i, b0 + i, b1 - i, ya, yz);
       box('marble', pt, a0 + i - 0.5, a1 - i + 0.5, b0 + i - 0.5, b1 - i + 0.5, yz - 0.8, yz, 'travRoof');
-      if (f1 < 1) {
+      corniceLight(rectFaces(pt, a0 + i - 0.1, a1 - i + 0.1, b0 + i - 0.1, b1 - i + 0.1), yz + 0.25);
+      if (f1 < 1 && !STONE_KEYS.test(key)) {
         const p0 = a0 + i,
           p1 = a1 - i,
           q0 = b0 + i,
           q1 = b1 - i,
           nu = Math.max(2, Math.round((p1 - p0) / 4.8)),
           nv = Math.max(2, Math.round((q1 - q0) / 4.8));
-        for (let j = 1; j < nu; j++) {
-          const u = p0 + (j * (p1 - p0)) / nu;
-          box('marble', pt, u - 0.32, u + 0.32, q0 - 0.4, q0, ya + 0.5, yz - 0.8, null);
-          box('marble', pt, u - 0.32, u + 0.32, q1, q1 + 0.4, ya + 0.5, yz - 0.8, null);
+        // marble pilasters on the glass, stopping at the loggia bands
+        const runs = [];
+        let y = ya + 0.5;
+        for (const [l0, l1] of bands) {
+          runs.push([y, l0]);
+          y = l1;
         }
-        for (let j = 1; j < nv; j++) {
-          const v = q0 + (j * (q1 - q0)) / nv;
-          box('marble', pt, p0 - 0.4, p0, v - 0.32, v + 0.32, ya + 0.5, yz - 0.8, null);
-          box('marble', pt, p1, p1 + 0.4, v - 0.32, v + 0.32, ya + 0.5, yz - 0.8, null);
+        runs.push([y, yz - 0.8]);
+        for (const [y0, y1] of runs) {
+          for (let j = 1; j < nu; j++) {
+            const u = p0 + (j * (p1 - p0)) / nu;
+            box('marble', pt, u - 0.32, u + 0.32, q0 - 0.4, q0, y0, y1, null);
+            box('marble', pt, u - 0.32, u + 0.32, q1, q1 + 0.4, y0, y1, null);
+          }
+          for (let j = 1; j < nv; j++) {
+            const v = q0 + (j * (q1 - q0)) / nv;
+            box('marble', pt, p0 - 0.4, p0, v - 0.32, v + 0.32, y0, y1, null);
+            box('marble', pt, p1, p1 + 0.4, v - 0.32, v + 0.32, y0, y1, null);
+          }
         }
         for (const [u, v] of [
           [p0, q0],
@@ -90,14 +260,14 @@
       }
       last = [a0 + i, a1 - i, b0 + i, b1 - i];
       if (f0 === 0) {
-        const uc = (a0 + a1) / 2;
-        neonQuad(
-          hs > 0.75 ? 'neonC' : hs > 0.5 ? 'neonV' : hs > 0.25 ? 'neonP' : 'neonT',
-          pt(uc - 0.6, b0 - 0.06),
-          pt(uc + 0.6, b0 - 0.06),
-          ya + 3,
-          yz - 3
-        );
+        // a neon strip up the front, broken where a loggia band opens the face
+        const uc = (a0 + a1) / 2,
+          nk = hs > 0.75 ? 'neonC' : hs > 0.5 ? 'neonV' : hs > 0.25 ? 'neonP' : 'neonT';
+        let y = ya + 3;
+        for (const [l0, l1] of bands.concat([[yz - 3, yz]])) {
+          if (l0 - y > 2) neonQuad(nk, pt(uc - 0.6, b0 - 0.06), pt(uc + 0.6, b0 - 0.06), y, l0);
+          y = l1 + 1.2;
+        }
       }
     }
     const [p0, p1, q0, q1] = last,
@@ -183,7 +353,71 @@
       'dark'
     );
   };
-  /* Imperial skyline towers, each on a two-storey arcaded Roman podium. pt(u, v) has its front at v0, facing toward smaller v.
+  /* The podium of a skyline tower, 9.6 m: a portico two storeys high. The wall stands PORTICO_D back behind a row of
+     columns on a stylobate with a step, antae at the ends, an entablature with the guild's inscription and a marble soffit,
+     bronze lanterns hung between the columns. */
+  const PORTICO_D = 3.6;
+  // a hanging lantern: a rod from the soffit, a stepped bronze cap, a glass body (lit at night) between corner posts, a base
+  const lantern = (pt, u, v, yTop) => {
+    const B = (h, y0, y1, key, roof) => box(key, pt, u - h, u + h, v - h, v + h, y0, y1, roof);
+    B(0.03, yTop - 1.1, yTop, 'bronzeP', null);
+    B(0.14, yTop - 1.22, yTop - 1.1, 'bronzeP', 'bronzeR');
+    B(0.3, yTop - 1.36, yTop - 1.22, 'bronzeP', 'bronzeR');
+    B(0.22, yTop - 2.0, yTop - 1.36, 'megaLamp', null);
+    for (const [du, dv] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1]
+    ])
+      box(
+        'bronzeP',
+        pt,
+        u + du * 0.24 - 0.035,
+        u + du * 0.24 + 0.035,
+        v + dv * 0.24 - 0.035,
+        v + dv * 0.24 + 0.035,
+        yTop - 2.0,
+        yTop - 1.36,
+        null
+      );
+    B(0.27, yTop - 2.1, yTop - 2.0, 'bronzeP', 'bronzeR');
+    B(0.06, yTop - 2.3, yTop - 2.1, 'bronzeP', null);
+  };
+  const portico = (pt, u0, u1, v0, v1, yF, y0, yP, nOut, hs) => {
+    const yS = yF + 0.45,
+      yE = yP - 1.7,
+      vb = v0 + PORTICO_D;
+    solid(box('travArch', pt, u0, u1, vb, v1, y0, yP, 'travRoof'), y0, yP);
+    wall(pick(['arcR1', 'arcR3', 'arcR2'], hs), pt(u0, vb - 0.05), pt(u1, vb - 0.05), yS, yS + 4.8, yS);
+    door(pt(u0, vb - 0.08), pt(u1, vb - 0.08), nOut, yS, 3, 4.2, 'arcDoor', 0);
+    solid(box('marble', pt, u0, u1, v0, vb, y0, yS, 'travRoof'), y0, yS);
+    box('marble', pt, u0 + 1.4, u1 - 1.4, v0 - 0.9, v0, y0, yF + 0.22, 'travRoof');
+    for (const [a, b] of [
+      [u0, u0 + 1.5],
+      [u1 - 1.5, u1]
+    ])
+      solid(box('travArch', pt, a, b, v0, vb, yS, yE, null), yS, yE);
+    box('marble', pt, u0 - 0.2, u1 + 0.2, v0 - 0.25, vb, yE, yP - 0.7, 'travRoof');
+    const kS = bk('W:marble'),
+      [A, B, C, D] = [pt(u0, v0), pt(u1, v0), pt(u1, vb), pt(u0, vb)].map(q => P3(q, yE));
+    // both windings: the lot frames are not all of one handedness
+    for (const [p, q, r] of [
+      [A, B, C],
+      [A, C, D],
+      [A, C, B],
+      [A, D, C]
+    ])
+      tri3(kS, p, q, r, Z2, Z2, Z2);
+    decal('in' + (((hs * 97) | 0) % INSCR.length), pt, u0 + 1.2, u1 - 1.2, v0 - 0.32, yE + 0.15, yE + 0.85);
+    const nc = Math.max(3, Math.round((u1 - u0 - 3) / 4.2)),
+      sp = (u1 - u0 - 4.4) / nc;
+    for (let j = 0; j <= nc; j++) {
+      column(pt, u0 + 2.2 + j * sp, v0 + 0.9, yS, yE, 0.5);
+      if (j < nc) lantern(pt, u0 + 2.2 + (j + 0.5) * sp, v0 + 1.8, yE);
+    }
+  };
+  /* Imperial skyline towers, each on a two-storey Roman portico. pt(u, v) has its front at v0, facing toward smaller v.
      0: a fluted column with a capital and a gold dome or tholos; 1: a classical-Gothic setback tower with pinnacles and a gilded spire;
      2: an ivory slab with an arched top and a glass bay; 3: a smooth white sculptural tower, tapering and leaning. */
   const skyTower = (kind, pt, u0, u1, v0, v1, yF, y0, H, hs, hs2) => {
@@ -194,21 +428,19 @@
       tan = [t1[0] - o0[0], t1[1] - o0[1]],
       yP = yF + 9.6,
       yT = yF + H;
-    solid(box('travArch', pt, u0, u1, v0, v1, y0, yP, 'travRoof'), y0, yP);
-    wall(pick(['arcR1', 'arcR3', 'arcR2'], hs), pt(u0, v0 - 0.05), pt(u1, v0 - 0.05), yF, yF + 4.8, yF);
-    door(pt(u0, v0 - 0.08), pt(u1, v0 - 0.08), nOut, yF, 3, 4.2, 'arcDoor', 0);
+    portico(pt, u0, u1, v0, v1, yF, y0, yP, nOut, hs);
     box('marble', pt, u0 - 0.4, u1 + 0.4, v0 - 0.4, v1 + 0.4, yP - 0.7, yP, 'travRoof');
-    const sw = Math.min(10, (u1 - u0) * 0.4);
+    // the guild's screen on the recessed wall, between the arcade and the entablature
+    const sh = Math.min(5, (u1 - u0) * 0.2, yP - 7.4 - yF);
     decal(
       'scr' + (((hs * 7) | 0) % 3),
       pt,
-      (u0 + u1) / 2 - sw / 2,
-      (u0 + u1) / 2 + sw / 2,
-      v0 - 0.12,
-      yF + 5.2,
-      yF + 5.2 + sw / 2
+      (u0 + u1) / 2 - sh,
+      (u0 + u1) / 2 + sh,
+      v0 + PORTICO_D - 0.12,
+      yF + 5.4,
+      yF + 5.4 + sh
     );
-    for (const uu of [u0 + 2.2, u1 - 2.2]) decal('banner', pt, uu - 1, uu + 1, v0 - 0.1, yF + 4.9, yP - 1);
     const a0 = u0 + 3,
       a1 = u1 - 3,
       b0 = v0 + 3,
@@ -254,12 +486,14 @@
         const ya = yP + (yT - yP) * f0,
           yz = yP + (yT - yP) * f1;
         loft([C8(r, ya), C8(r, yz)], key, 'travRoof', ya, true);
+        piers(key, polyFaces(C8(r, 0).map(q => [q[0], q[2]])), ya, yz, true);
         solid(
           C8(r, 0).map(q => [q[0], q[2]]),
           ya,
           yz
         );
         loft([C8(r + 0.9, yz - 1.2), C8(r + 0.9, yz)], 'marble', 'travRoof', yz - 1.2, true);
+        loft([C8(r + 0.85, yz - 1.6), C8(r + 0.85, yz - 1.2)], 'megaLamp', 'megaLamp', yz - 1.6, true);
         for (let j = 0; j < 8; j++) {
           const a = (j / 8) * 2 * Math.PI,
             t = 0.35;
@@ -311,8 +545,9 @@
           p1 = a1 - ii,
           q0 = b0 + ii,
           q1 = b1 - ii;
-        solid(box(key, pt, p0, p1, q0, q1, ya, yz, 'travRoof'), ya, yz);
+        tierBody(key, pt, p0, p1, q0, q1, ya, yz);
         box('marble', pt, p0 - 0.4, p1 + 0.4, q0 - 0.4, q1 + 0.4, yz - 0.7, yz, 'travRoof');
+        corniceLight(rectFaces(pt, p0, p1, q0, q1), yz + 0.25);
         if (f1 < 1)
           for (const [u, v] of [
             [p0, q0],

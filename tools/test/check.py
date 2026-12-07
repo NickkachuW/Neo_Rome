@@ -30,7 +30,9 @@ async def main():
     accept = '--accept' in sys.argv; T = time.time(); page = build_page(); bad = False
     os.makedirs(os.path.join(ROOT, 'tests/baseline'), exist_ok=True)
     async with async_playwright() as pw:
-        for city in ['show', 'example', 'mega']:
+        # name cities to check only those (useful when memory is short): npm run check -- mega --accept
+        only = [a for a in sys.argv[1:] if not a.startswith('-')]
+        for city in only or ['show', 'example', 'mega']:
             b, pg, errs = await open_page(pw, 640, 400)
             await pg.goto('file://' + page); await pg.wait_for_function('() => typeof replaceCity === "function"')
             r = await pg.evaluate(FP, CITIES[city]); await b.close()
