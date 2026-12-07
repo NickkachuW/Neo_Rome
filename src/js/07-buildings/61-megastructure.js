@@ -585,6 +585,11 @@
             if (d > 0.5 && (t === ZT.OLD || t === ZT.PARIS || t === ZT.SETBACK)) t = ZT.TOWERS;
             if (t === ZT.TOWERS) floors = Math.round(10 + 10 * d);
           }
+          // in the heart of a quarter some blocks build right up into the deck, their towers taken as extra props for it;
+          // the 5 m deck swallows whatever roof they carry
+          const prop = !top && d > 0.75 && hash2(bl.seed * 17, k + 5) < 0.45;
+          if (!top) HEIGHT_CAP = prop ? ceilY - floorY - 1.5 : ceilY - floorY - 12;
+          if (prop) floors = 26;
           AGE_OVR = clamp(0.15 + 0.85 * d, 0, 1);
           romeBlock(
             { outer: bl.outer, holes: [], type: t, floors, seed: bl.seed, zb: zoneByte(t, Math.min(floors, 60)) },
