@@ -1034,6 +1034,9 @@ function makeMaterials() {
   });
   m.wall.megaSteel = m.roof.megaSteel = new L({ color: lin(0x4c535a) });
   m.roof.megaDeck = new L({ color: lin(0xb3a58b) });
+  // lamps hung under the decks
+  m.wall.megaLamp = m.roof.megaLamp = new L({ color: lin(0xfff0d0), emissive: 0xffc070, emissiveIntensity: 0 });
+  m.wall.megaLamp.userData.lit = 1.6;
   // the travertine band on top of every level, lit from below at night: rings of light round the megastructure
   m.wall.megaBand = new L({ color: lin(0xd9cdb3), emissive: 0xffa060, emissiveIntensity: 0 });
   m.wall.megaBand.userData.lit = 0.55;

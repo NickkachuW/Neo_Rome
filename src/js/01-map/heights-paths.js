@@ -1,4 +1,8 @@
+/* While the megastructure builds the town on one of its decks, the ground is that deck: every building helper that asks
+   for the height of the ground gets the deck's height instead. */
+let GROUND_OVR = null;
 function hAt(x, y) {
+  if (GROUND_OVR !== null) return GROUND_OVR;
   const gx = clamp(x / HC, 0, HN - 1e-6),
     gy = clamp(y / HC, 0, HN - 1e-6);
   const i = gx | 0,

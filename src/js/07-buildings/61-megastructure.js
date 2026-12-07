@@ -43,41 +43,299 @@
       for (const [i, j, k] of tr) tri(key, map(poly2[i]), map(poly2[j]), map(poly2[k]), poly2[i], poly2[j], poly2[k]);
     };
 
-    // which sectors of which levels hold one of the four halls that rise through two levels
-    const halls = [];
-    if (n >= 3)
-      for (let q = 0; q < 4; q++) {
-        const k = 1 + ((hash2(q * 3.1 + cx, cz * 0.7) * (n - 2)) | 0),
-          th = a0 + q * (Math.PI / 2) + 0.35 + hash2(q, cx) * 0.6;
-        if (!halls.some(h => h.k === k && Math.abs(h.th - th) < 0.8)) halls.push({ k, th, w: 0.22 });
-      }
-    const angDist = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
-    // the street plan shared by every level: two ring avenues, with the slots in the deck above them
-    const AVENUES = [
-        [88, 102],
-        [148, 162]
+    /* ----- the plan of every level -----
+       Streets run straight from crossing to crossing on a grid whose crossings are nudged, so they meet at varied angles
+       and bend a little at every crossing: no view runs straight through a level, and no street ends blind (a perimeter
+       street along the arches and a plaza round the core close them all). Each level's grid is turned a little against
+       the one below. The gaps in a deck are a second copy of the same pattern, turned again: where one of its stretches
+       crosses a block it cuts the block in two, with a walkway along each side; streets cross on solid deck. The blocks
+       are filled by the city's own Roman block builder, one zone per level, the imperial skyline always on top. */
+    const PITCH = 58,
+      JIT = 15,
+      SW = 6,
+      ZLEV = [
+        ZT.OLD,
+        ZT.PARIS,
+        ZT.SETBACK,
+        ZT.TOWERS,
+        ZT.OLD,
+        ZT.PDOWN,
+        ZT.SETBACK,
+        ZT.PARIS,
+        ZT.TOWERS,
+        ZT.OLD,
+        ZT.SETBACK
       ],
-      SLOTS = [
-        [91, 99],
-        [151, 159]
-      ];
-    const levelPlan = k => {
-      const ns = 5 + ((hash2(k * 7.7, cx) * 4) | 0),
-        ph = a0 + hash2(k, cz) * 1.3,
-        spokes = [],
-        mids = [];
-      for (let s = 0; s < ns; s++) {
-        spokes.push(ph + (s / ns) * 2 * Math.PI);
-        mids.push(ph + ((s + 0.5) / ns) * 2 * Math.PI);
-      }
-      return { ns, ph, spokes, mids };
-    };
+      ZFL = { [ZT.OLD]: 14, [ZT.PARIS]: 12, [ZT.SETBACK]: 13, [ZT.TOWERS]: 14, [ZT.PDOWN]: 14, [ZT.SKY]: 60 };
     const legsAt = [0, 1, 2, 3].map(j => P2(a0 + Math.PI / 4 + (j * Math.PI) / 2, 84));
-    const inHall = (k, th, r) =>
-      halls.some(
-        h =>
-          (h.k === k || h.k === k - 1) && r > 62 && Math.abs(Math.atan2(Math.sin(th - h.th), Math.cos(th - h.th))) < h.w
+    // keep the side of a convex polygon where A*x + B*y + C >= 0
+    const halfPlane = (poly, A, B, C) => {
+      const out = [];
+      for (let i = 0; i < poly.length; i++) {
+        const p = poly[i],
+          q = poly[(i + 1) % poly.length],
+          dp = A * p[0] + B * p[1] + C,
+          dq = A * q[0] + B * q[1] + C;
+        if (dp >= 0) out.push(p);
+        if (dp >= 0 !== dq >= 0) {
+          const t = dp / (dp - dq);
+          out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
+        }
+      }
+      return out;
+    };
+    // the line through p and q as A*x + B*y + C (unit normal), positive on the side of point o
+    const lineOf = (p, q, o) => {
+      const dx = q[0] - p[0],
+        dy = q[1] - p[1],
+        l = Math.hypot(dx, dy) || 1;
+      let A = -dy / l,
+        B = dx / l,
+        C = -(A * p[0] + B * p[1]);
+      if (o && A * o[0] + B * o[1] + C < 0) {
+        A = -A;
+        B = -B;
+        C = -C;
+      }
+      return [A, B, C];
+    };
+    const segHitsPoly = (p, q, poly) => {
+      if (pointInPoly(p[0], p[1], poly) || pointInPoly(q[0], q[1], poly)) return true;
+      for (let i = 0; i < poly.length; i++) {
+        const a = poly[i],
+          b = poly[(i + 1) % poly.length],
+          d = (q[0] - p[0]) * (b[1] - a[1]) - (q[1] - p[1]) * (b[0] - a[0]);
+        if (Math.abs(d) < 1e-9) continue;
+        const t = ((a[0] - p[0]) * (b[1] - a[1]) - (a[1] - p[1]) * (b[0] - a[0])) / d,
+          u = ((a[0] - p[0]) * (q[1] - p[1]) - (a[1] - p[1]) * (q[0] - p[0])) / d;
+        if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return true;
+      }
+      return false;
+    };
+    const grid = (sd, rot) => {
+      const ca = Math.cos(rot),
+        sa = Math.sin(rot),
+        nn = Math.ceil(240 / PITCH) + 1,
+        N = new Map();
+      for (let i = -nn; i <= nn + 1; i++)
+        for (let j = -nn; j <= nn + 1; j++) {
+          const u = i * PITCH + (i || j ? (hash2(i * 3 + sd, j) - 0.5) * 2 * JIT : 0),
+            v = j * PITCH + (i || j ? (hash2(i, j * 3 + sd) - 0.5) * 2 * JIT : 0);
+          N.set(i + ',' + j, [cx + u * ca - v * sa, cz + u * sa + v * ca]);
+        }
+      return { nn, N, at: (i, j) => N.get(i + ',' + j) };
+    };
+    const rOf = p => Math.hypot(p[0] - cx, p[1] - cz);
+    const toCircle = (a, b, R) => {
+      // the point where the segment from a (inside) to b (outside) crosses the circle of radius R
+      const dx = b[0] - a[0],
+        dy = b[1] - a[1],
+        fx = a[0] - cx,
+        fy = a[1] - cz,
+        A = dx * dx + dy * dy,
+        B = 2 * (fx * dx + fy * dy),
+        Cc = fx * fx + fy * fy - R * R,
+        t = (-B + Math.sqrt(Math.max(0, B * B - 4 * A * Cc))) / (2 * A);
+      return [a[0] + dx * t, a[1] + dy * t];
+    };
+    const plans = [];
+    for (let k = 0; k < n; k++) {
+      const L = G.lv[k],
+        ri = L.r - T,
+        rS = ri - 8,
+        top = k === n - 1,
+        rot = a0 + 0.3 + k * 0.23 + hash2(k, cx) * 0.12,
+        sd = k * 31 + 7 + ((cx * 0.37) | 0),
+        S1 = grid(sd, rot),
+        streets = [],
+        nodes = [];
+      for (let i = -S1.nn; i <= S1.nn; i++)
+        for (let j = -S1.nn; j <= S1.nn; j++) {
+          const p0 = S1.at(i, j);
+          if (rOf(p0) < rS - 10 && (i || j)) nodes.push({ p: p0, i, j });
+          for (const [di, dj] of [
+            [1, 0],
+            [0, 1]
+          ]) {
+            if ((!i && !j) || (i + di === 0 && j + dj === 0)) continue;
+            let p = p0,
+              q = S1.at(i + di, j + dj);
+            const rp = rOf(p),
+              rq = rOf(q);
+            if (rp > rS && rq > rS) continue;
+            if (rp > rS) p = toCircle(q, p, rS);
+            if (rq > rS) q = toCircle(p, q, rS);
+            streets.push([p, q]);
+          }
+        }
+      const peri = [];
+      for (let m = 0; m < 48; m++) peri.push(P2(a0 + (m / 48) * 2 * Math.PI, rS));
+      for (let m = 0; m < 48; m++) streets.push([peri[m], peri[(m + 1) % 48], true]);
+      // the gaps: the same pattern turned again; only some stretches open, kept off the core and the perimeter
+      const gaps = [];
+      if (k > 0) {
+        const S2 = grid(sd + 500, rot + 0.62);
+        for (let i = -S2.nn; i <= S2.nn; i++)
+          for (let j = -S2.nn; j <= S2.nn; j++)
+            for (const [di, dj] of [
+              [1, 0],
+              [0, 1]
+            ]) {
+              if (hash2(i * 7 + di + sd, j * 5 + dj) > 0.42) continue;
+              const p = S2.at(i, j),
+                q = S2.at(i + di, j + dj);
+              if (Math.min(rOf(p), rOf(q)) < 56 || Math.max(rOf(p), rOf(q)) > ri - 24) continue;
+              gaps.push({ p, q, w: 7 + 3 * hash2(i + sd, j) });
+            }
+      }
+      // the disc the blocks must stay inside: within the perimeter street
+      const discC = [];
+      for (let m = 0; m < 64; m++) discC.push(P2(a0 + (m / 64) * 2 * Math.PI, rS - SW));
+      const blocks = [],
+        holes = [];
+      for (let i = -S1.nn; i < S1.nn; i++)
+        for (let j = -S1.nn; j < S1.nn; j++) {
+          if ((i === -1 || i === 0) && (j === -1 || j === 0)) continue; // the plaza round the core
+          const C = [S1.at(i, j), S1.at(i + 1, j), S1.at(i + 1, j + 1), S1.at(i, j + 1)],
+            mid = [(C[0][0] + C[2][0]) / 2, (C[0][1] + C[2][1]) / 2];
+          if (rOf(mid) > ri + 30) continue;
+          let poly = C.slice();
+          for (let e = 0; e < 4 && poly.length >= 3; e++) {
+            const [A, B, Cc] = lineOf(C[e], C[(e + 1) % 4], mid);
+            poly = halfPlane(poly, A, B, Cc - SW);
+          }
+          for (let m = 0; m < 64 && poly.length >= 3; m++) {
+            const [A, B, Cc] = lineOf(discC[m], discC[(m + 1) % 64], [cx, cz]);
+            poly = halfPlane(poly, A, B, Cc);
+          }
+          if (poly.length < 3 || Math.abs(polyArea(poly)) < 300) continue;
+          let pieces = [poly];
+          for (const gp of gaps) {
+            const next = [];
+            for (const pc of pieces) {
+              if (!segHitsPoly(gp.p, gp.q, pc)) {
+                next.push(pc);
+                continue;
+              }
+              const [A, B, Cc] = lineOf(gp.p, gp.q),
+                hw = gp.w / 2,
+                ww = hw + 2.5;
+              const a = halfPlane(pc, A, B, Cc - ww),
+                b = halfPlane(pc, -A, -B, -Cc - ww),
+                hole = halfPlane(halfPlane(pc, A, B, Cc + hw), -A, -B, -Cc + hw);
+              if (a.length >= 3) next.push(a);
+              if (b.length >= 3) next.push(b);
+              if (hole.length >= 3 && Math.abs(polyArea(hole)) > 12) holes.push(hole);
+            }
+            pieces = next;
+          }
+          for (const pc of pieces) {
+            if (Math.abs(polyArea(pc)) < 350) continue;
+            if (
+              top &&
+              legsAt.some(l => pointInPoly(l[0], l[1], pc) || pc.some(q => Math.hypot(q[0] - l[0], q[1] - l[1]) < 16))
+            )
+              continue;
+            const pole = polePoint(pc, []);
+            if (pole.r < 7) continue;
+            blocks.push({ outer: pc, pole, seed: hash2(i * 13 + k, j * 7 + sd) });
+          }
+        }
+      plans.push({ streets, nodes, gaps, holes, blocks, ri, rS, rot, zone: top ? ZT.SKY : ZLEV[k % ZLEV.length] });
+    }
+    W3.megaPlans = plans;
+    const beam = (p, q, wd, key) => {
+      const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]],
+        l = Math.hypot(d[0], d[1], d[2]);
+      if (l < 0.01) return;
+      const t = d.map(x => x / l);
+      let up = Math.abs(t[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+      const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+        nrm = a => {
+          const m = Math.hypot(a[0], a[1], a[2]);
+          return a.map(x => x / m);
+        };
+      const e1 = nrm(cr(t, up)),
+        e2 = nrm(cr(e1, t)),
+        h = wd / 2,
+        off = (o, s1, s2) => [
+          o[0] + (e1[0] * s1 + e2[0] * s2) * h,
+          o[1] + (e1[1] * s1 + e2[1] * s2) * h,
+          o[2] + (e1[2] * s1 + e2[2] * s2) * h
+        ];
+      const cs = [
+        [1, 1],
+        [-1, 1],
+        [-1, -1],
+        [1, -1]
+      ];
+      for (let j = 0; j < 4; j++) {
+        const [a1, a2] = cs[j],
+          [b1, b2] = cs[(j + 1) % 4];
+        quad(
+          'W:' + key,
+          off(p, a1, a2),
+          off(p, b1, b2),
+          off(q, b1, b2),
+          off(q, a1, a2),
+          [0, 0],
+          [wd, 0],
+          [wd, l],
+          [0, l]
+        );
+      }
+    };
+    // a street the way the city builds its regular streets: a 7 m road between 2.5 m walks
+    const street = (p, q, y, e0, e1) => {
+      const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (L < 0.5) return;
+      const ux = (q[0] - p[0]) / L,
+        uy = (q[1] - p[1]) / L,
+        nx = -uy,
+        ny = ux,
+        at = (s, o, yy) => [p[0] + ux * s + nx * o, yy, p[1] + uy * s + ny * o];
+      quad(
+        'R:streetRV',
+        at(0, -3.5, y),
+        at(L, -3.5, y),
+        at(L, 3.5, y),
+        at(0, 3.5, y),
+        [0, 0],
+        [0, L / 8],
+        [1, L / 8],
+        [1, 0]
       );
+      // the walks stop short of the crossings, where the road runs through
+      const s0 = e0 ? 6 : 0,
+        s1 = L - (e1 ? 6 : 0);
+      if (s1 - s0 > 0.5)
+        for (const sg of [-1, 1]) {
+          const o0 = sg * 3.5,
+            o1 = sg * 6;
+          quad(
+            'R:walkRV',
+            at(s0, o0, y + 0.12),
+            at(s1, o0, y + 0.12),
+            at(s1, o1, y + 0.12),
+            at(s0, o1, y + 0.12),
+            [0, s0 / 2],
+            [0, s1 / 2],
+            [1.25, s1 / 2],
+            [1.25, s0 / 2]
+          );
+          quad(
+            'W:marble',
+            at(s0, o0, y),
+            at(s1, o0, y),
+            at(s1, o0, y + 0.12),
+            at(s0, o0, y + 0.12),
+            [s0, 0],
+            [s1, 0],
+            [s1, 0.12],
+            [s0, 0.12]
+          );
+        }
+    };
 
     for (let k = 0; k < n; k++) {
       const L = G.lv[k],
@@ -220,59 +478,60 @@
             t1 = a0 + ((m + 1) / 96) * 2 * Math.PI;
           flat('travRoof', [P2(t1, rNext), P2(t1, r + 0.6), P2(t0, r + 0.6), P2(t0, rNext)], Y1);
         }
-      // the steel deck that is the next level's floor: lamps underneath, the core open in the middle, and long slots
-      // above the ring avenues for light and air, bridged where the beams run along the spokes
-      const plan = levelPlan(k);
+      /* ----- the deck that is the next level's floor: the next level's gaps cut out of it, the core open ----- */
+      const plan = plans[k],
+        floorY = k === 0 ? g : Y0,
+        ceilY = top ? Infinity : Y1 - 5;
       if (!top) {
-        const yd = Y1 - 5;
-        for (let m = 0; m < 96; m++) {
-          const t0 = a0 + (m / 96) * 2 * Math.PI,
-            t1 = a0 + ((m + 1) / 96) * 2 * Math.PI,
-            tm = (t0 + t1) / 2,
-            hall = halls.some(h => h.k === k && angDist(tm, h.th) < h.w),
-            bridge =
-              plan.spokes.some(sp => angDist(tm, sp) * 125 < 8) || plan.mids.some(sp => angDist(tm, sp) * 125 < 8),
-            spans = hall
-              ? [
-                  [RC, 62],
-                  [ri - 22, ri]
-                ]
-              : bridge
-                ? [[RC, ri]]
-                : [
-                    [RC, SLOTS[0][0]],
-                    [SLOTS[0][1], SLOTS[1][0]],
-                    [SLOTS[1][1], ri]
-                  ];
-          for (const [ra, rb] of spans) {
-            if (rb <= ra) continue;
-            const poly = [P2(t1, ra), P2(t1, rb), P2(t0, rb), P2(t0, ra)],
-              ua = (t0 - a0) * 140,
-              ub = (t1 - a0) * 140;
-            flat('megaDeck', poly, Y1);
-            quad(
-              'W:megaCeil',
-              P(t0, ra, yd),
-              P(t1, ra, yd),
-              P(t1, rb, yd),
-              P(t0, rb, yd),
-              [ua, ra],
-              [ub, ra],
-              [ub, rb],
-              [ua, rb]
-            );
-            solid(poly, yd, Y1);
-            for (const re of [ra, rb])
-              if (re !== ri) {
-                wall('megaSteel', P2(t0, re), P2(t1, re), yd, Y1, yd);
-                if (re !== RC || true) {
-                  wall('marble', P2(t0, re), P2(t1, re), Y1, Y1 + 1.1, Y1);
-                  const d = re === ra ? 0.3 : -0.3;
-                  solid([P2(t0, re), P2(t1, re), P2(t1, re + d), P2(t0, re + d)], Y1, Y1 + 1.1);
-                }
+        const yd = Y1 - 5,
+          nxt = plans[k + 1],
+          outer = [],
+          core = [];
+        for (let m = 0; m < 96; m++) outer.push(P2(a0 + (m / 96) * 2 * Math.PI, ri));
+        for (let m = 0; m < 24; m++) core.push(P2(a0 + (m / 24) * 2 * Math.PI, RC));
+        const hl = [core].concat(nxt.holes),
+          V = a => new THREE.Vector2(a[0], a[1]),
+          all = outer.concat(...hl),
+          tris = THREE.ShapeUtils.triangulateShape(
+            outer.map(V),
+            hl.map(h => h.map(V))
+          );
+        for (const [i0, i1, i2] of tris) {
+          const A = all[i0],
+            B = all[i1],
+            C = all[i2];
+          tri3(bk('R:megaDeck'), [A[0], Y1, A[1]], [B[0], Y1, B[1]], [C[0], Y1, C[1]], Z2, Z2, Z2);
+          tri3(bk('W:megaCeil'), [A[0], yd, A[1]], [B[0], yd, B[1]], [C[0], yd, C[1]], A, B, C);
+        }
+        solid(outer, yd, Y1, hl);
+        for (let m = 0; m < 24; m++) wall('megaSteel', core[m], core[(m + 1) % 24], yd, Y1, yd);
+        // the edges of the gaps: steel faces, a railing above, a strip of sunset neon and plants spilling over below
+        nxt.holes.forEach((h, hi) => {
+          for (let e = 0; e < h.length; e++) {
+            const p = h[e],
+              q = h[(e + 1) % h.length],
+              L = Math.hypot(q[0] - p[0], q[1] - p[1]);
+            if (L < 0.3) continue;
+            wall('megaSteel', p, q, yd, Y1, yd);
+            wall('marble', p, q, Y1, Y1 + 1.1, Y1);
+            const nx = -(q[1] - p[1]) / L,
+              ny = (q[0] - p[0]) / L,
+              sg = pointInPoly(p[0] + (q[0] - p[0]) / 2 + nx * 0.5, p[1] + (q[1] - p[1]) / 2 + ny * 0.5, h) ? -1 : 1,
+              o = (a, d) => [a[0] + nx * sg * d, a[1] + ny * sg * d];
+            solid([p, q, o(q, 0.3), o(p, 0.3)], Y1, Y1 + 1.1);
+            wall('neonCore', o(p, 0.25), o(q, 0.25), yd - 0.6, yd - 0.1, yd);
+            if (L > 6 && hash2(hi * 7 + e, k) > (k < 3 ? 0.75 : 0.35))
+              for (let s = 1; s < L - 1; s += 2.2) {
+                const a = [p[0] + ((q[0] - p[0]) * s) / L, p[1] + ((q[1] - p[1]) * s) / L],
+                  b = [
+                    p[0] + ((q[0] - p[0]) * Math.min(L, s + 1.6)) / L,
+                    p[1] + ((q[1] - p[1]) * Math.min(L, s + 1.6)) / L
+                  ],
+                  len = 1.5 + 5 * hash2(s * 3.1 + hi, e);
+                wall('hedge', o(a, 0.6), o(b, 0.6), yd - len, yd, yd - len);
               }
           }
-        }
+        });
       } else {
         // the top of the ring wall, open to the sky
         for (let m = 0; m < 96; m++) {
@@ -288,144 +547,80 @@
           flat('megaDeck', [P2(t1, RC), P2(t1, ri), P2(t0, ri), P2(t0, RC)], g + 0.05);
         }
 
-      /* ----- the town on this level: ring avenues under the light slots, a radial avenue down every sector, blocks between ----- */
-      const floorY = k === 0 ? g : Y0,
-        ceilY = top ? Infinity : Y1 - 5,
-        hMax = top ? 34 : ceilY - floorY - 10,
-        { ns, spokes, mids } = plan,
-        yR = floorY + 0.08;
-      const sectorOf = th => {
-        const d = (((th - plan.ph) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-        return Math.floor(d / ((2 * Math.PI) / ns));
-      };
-      for (const [ra, rb] of AVENUES) {
-        // the floor below has its slot in the middle of the avenue, so only its edges are paved there
-        const parts =
-          k === 0
-            ? [[ra, rb]]
-            : [
-                [ra, ra + 3],
-                [rb - 3, rb]
-              ];
-        for (let m = 0; m < 96; m++) {
-          const t0 = a0 + (m / 96) * 2 * Math.PI,
-            t1 = a0 + ((m + 1) / 96) * 2 * Math.PI;
-          for (const [pa, pb] of parts) flat('megaRoad', [P2(t1, pa), P2(t1, pb), P2(t0, pb), P2(t0, pa)], yR);
-        }
+      /* ----- the streets of this level, and the town: the city's own Roman blocks, this level's zone ----- */
+      const yR = floorY + 0.08;
+      plan.streets.forEach(([p, q, per], si) =>
+        street(p, q, yR + (si % 3) * 0.004, !per && rOf(p) < plan.rS - 1, !per && rOf(q) < plan.rS - 1)
+      );
+      for (const nd of plan.nodes) {
+        const oc = [];
+        for (let m = 0; m < 8; m++)
+          oc.push([nd.p[0] + Math.cos((m / 8) * 2 * Math.PI) * 6.5, nd.p[1] + Math.sin((m / 8) * 2 * Math.PI) * 6.5]);
+        flat('streetRV', oc, yR - 0.01);
       }
-      for (const tm of mids)
-        for (let ra = RC + 4; ra < ri - 2; ra += 24) {
-          const rb = Math.min(ri - 2, ra + 24);
-          flat(
-            'megaRoad',
-            [P2(tm + 6 / ra, ra), P2(tm + 6 / rb, rb), P2(tm - 6 / rb, rb), P2(tm - 6 / ra, ra)],
-            yR + 0.02
+      const zone = plan.zone,
+        floors = ZFL[zone];
+      GROUND_OVR = floorY;
+      try {
+        for (const bl of plan.blocks)
+          romeBlock(
+            { outer: bl.outer, holes: [], type: zone, floors, seed: bl.seed, zb: zoneByte(zone, floors) },
+            floorY,
+            floorY - 2,
+            bl.pole
+          );
+      } finally {
+        GROUND_OVR = null;
+      }
+
+      /* ----- under the deck above: columns at the crossings, girders over the streets, pipes, cables, lamps ----- */
+      if (!top) {
+        const low = k < 3;
+        for (const nd of plan.nodes) {
+          if (rOf(nd.p) < 52) continue;
+          const d = 10,
+            q = [nd.p[0] + Math.cos(plan.rot + Math.PI / 4) * d, nd.p[1] + Math.sin(plan.rot + Math.PI / 4) * d];
+          solid(
+            box('megaSteel', frame(q[0], q[1], plan.rot), -1.5, 1.5, -1.5, 1.5, floorY, ceilY, null),
+            floorY,
+            ceilY
           );
         }
-      // the lowest levels are dark: factories and stores; the higher ones offices and houses; the open top houses and gardens
-      const kinds = top
-        ? ['house', 'house', 'garden', 'house']
-        : k < 2
-          ? ['factory', 'store', 'factory', 'shop']
-          : k < 4
-            ? ['factory', 'office', 'shop', 'house']
-            : ['office', 'house', 'shop', 'office'];
-      const kindOf = s => pick(kinds, hash2(s * 5.3 + k, cx * 0.01 + 3));
-      const bands = [
-        [34, 56],
-        [64, 86],
-        [104, 116],
-        [124, 146],
-        [164, 176]
-      ];
-      for (let rr = 184; rr + 14 < ri - 4; rr += 26) bands.push([rr, Math.min(rr + 18, ri - 4)]);
-      for (const [r0, r1] of bands) {
-        const rm = (r0 + r1) / 2,
-          nc = Math.max(8, Math.round((2 * Math.PI * rm) / 18)),
-          da = (2 * Math.PI) / nc;
-        for (let c = 0; c < nc; c++) {
-          const tA = plan.ph + c * da,
-            tm = tA + da / 2,
-            s = sectorOf(tm),
-            kind = kindOf(s);
-          if (inHall(k, tm, rm)) continue;
-          if (mids.some(sp => angDist(tm, sp) * rm < 13)) continue;
-          if (
-            top &&
-            legsAt.some(([lx, lz]) => Math.hypot(cx + Math.cos(tm) * rm - lx, cz + Math.sin(tm) * rm - lz) < 20)
-          )
-            continue;
-          if (kind === 'factory' && c % 2) continue;
-          const span = kind === 'factory' ? 2 * da : da,
-            lane = c % 3 === 2 || spokes.some(sp => angDist(tA, sp) * rm < 6) ? 5 : 1.4,
-            t0 = tA + lane / rm,
-            t1 = tA + span - 1.4 / rm,
-            hh = hash2(c * 1.7 + k * 13, rm),
-            poly = [P2(t1, r0), P2(t1, r1), P2(t0, r1), P2(t0, r0)];
-          if (kind === 'garden') {
-            flat('garden', poly, floorY + 0.35);
-            continue;
+        plan.streets.forEach(([p, q, per], si) => {
+          if (per) return;
+          const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
+          if (L < 8) return;
+          const ux = (q[0] - p[0]) / L,
+            uy = (q[1] - p[1]) / L,
+            nx = -uy,
+            ny = ux,
+            at = (s, o, y) => [p[0] + ux * s + nx * o, y, p[1] + uy * s + ny * o];
+          beam(at(0, 0, ceilY - 1.6), at(L, 0, ceilY - 1.6), 2.6, 'megaSteel');
+          const hp = hash2(si * 1.7, k + 3);
+          if (hp < (low ? 0.8 : 0.45)) {
+            beam(at(0, 2.6, ceilY - 2.2), at(L, 2.6, ceilY - 2.2), 1.0, 'bronzeP');
+            beam(at(0, 4.4, ceilY - 2.4), at(L, 4.4, ceilY - 2.4), 1.4, 'marble');
+            if (low) beam(at(0, -2.4, ceilY - 2), at(L, -2.4, ceilY - 2), 0.6, 'megaSteel');
           }
-          let h =
-            kind === 'shop' || kind === 'store'
-              ? 8 + 10 * hh
-              : kind === 'house'
-                ? 13 + 17 * hh
-                : kind === 'factory'
-                  ? 15 + 7 * hh
-                  : 20 + 26 * hh + 22 * (1 - rm / ri);
-          h = Math.min(h, hMax);
-          const key =
-              kind === 'factory'
-                ? pick(['brickArch', 'brickArch', 'concR'], hh)
-                : kind === 'store'
-                  ? pick(['concR', 'ochreR'], hh)
-                  : kind === 'office'
-                    ? pick(['travR', 'concR', 'travArch'], hh)
-                    : kind === 'shop'
-                      ? pick(['ochreArch', 'terraR'], hh)
-                      : pick(['terraR', 'ochreR', 'travR', 'ochreArch'], hh),
-            yT = floorY + h;
-          for (let e = 0; e < 4; e++) wall(key, poly[e], poly[(e + 1) % 4], floorY, yT, floorY);
-          if (kind === 'factory') {
-            // a sawtooth roof of steel and north lights
-            const nT = 4;
-            for (let q = 0; q < nT; q++) {
-              const ta = t0 + ((t1 - t0) * q) / nT,
-                tb = t0 + ((t1 - t0) * (q + 1)) / nT;
-              quad('R:megaSteel', P(ta, r0, yT), P(ta, r1, yT), P(tb, r1, yT + 4), P(tb, r0, yT + 4), Z2, Z2, Z2, Z2);
-              quad('W:loggiaDark', P(tb, r0, yT), P(tb, r1, yT), P(tb, r1, yT + 4), P(tb, r0, yT + 4), Z2, Z2, Z2, Z2);
+          if (hash2(si * 2.3, k + 7) < 0.35) {
+            let prev = at(0, -4, ceilY - 2.8);
+            for (let s = 1; s <= 8; s++) {
+              const f = s / 8,
+                cur = at(L * f, -4, ceilY - 2.8 - 6 * Math.sin(Math.PI * f));
+              beam(prev, cur, 0.5, 'loggiaDark');
+              prev = cur;
             }
-          } else flat(kind === 'house' && hh > 0.6 ? 'garden' : hh > 0.4 ? 'tile' : 'travRoof', poly, yT);
-          solid(poly, floorY, yT);
-        }
-      }
-      // the halls that rise through two levels
-      for (const hl of halls.filter(h => h.k === k)) {
-        const t0 = hl.th - hl.w + 10 / 140,
-          t1 = hl.th + hl.w - 10 / 140,
-          rA = 72,
-          rB = ri - 30,
-          poly = [P2(t1, rA), P2(t1, rB), P2(t0, rB), P2(t0, rA)],
-          yT = floorY + LH + 48;
-        for (let e = 0; e < 4; e++) wall('travArch', poly[e], poly[(e + 1) % 4], floorY, yT, floorY);
-        flat('tile', poly, yT);
-        solid(poly, floorY, yT);
-        const pm = P2(hl.th, (rA + rB) / 2);
-        tholos(frame(pm[0], pm[1], 0), 0, 0, 7, yT, true);
-      }
-      // steel columns on the spokes carry the deck above, with a beam under it along each spoke
-      if (!top)
-        for (const sp of spokes) {
-          for (const rc of [60, 120, 180]) {
-            if (rc > ri - 8) continue;
-            const q = P2(sp, rc);
-            solid(box('megaSteel', frame(q[0], q[1], sp), -1.6, 1.6, -1.6, 1.6, floorY, ceilY, null), floorY, ceilY);
           }
-          const rm = (RC + ri) / 2,
-            q = P2(sp, rm);
-          box('megaSteel', frame(q[0], q[1], sp), -(ri - RC) / 2, (ri - RC) / 2, -1.2, 1.2, ceilY - 3.5, ceilY, null);
-        }
+          for (let s = 12; s < L - 6; s += low ? 34 : 22) {
+            const c = at(s, 0, ceilY - 3.4);
+            box('megaLamp', frame(c[0], c[2], 0), -0.5, 0.5, -0.5, 0.5, c[1] - 0.7, c[1], 'megaLamp');
+          }
+          if (!low && hash2(si * 3.7, k) < 0.12) {
+            const c = at(L / 2, 6.5, ceilY - 1.6);
+            box('banner', frame(c[0], c[2], Math.atan2(uy, ux)), -2.2, 2.2, -0.05, 0.05, c[1] - 14, c[1], null);
+          }
+        });
+      }
     }
 
     /* ----- the core: the neon hangs from the dome down to a bronze socket on the ground ----- */
@@ -474,47 +669,6 @@
     }
 
     /* ----- the summit: a steel frame on the top floor, the red marble dome hanging from it, the temple above ----- */
-    const beam = (p, q, wd, key) => {
-      const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]],
-        l = Math.hypot(d[0], d[1], d[2]);
-      if (l < 0.01) return;
-      const t = d.map(x => x / l);
-      let up = Math.abs(t[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
-      const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
-        nrm = a => {
-          const m = Math.hypot(a[0], a[1], a[2]);
-          return a.map(x => x / m);
-        };
-      const e1 = nrm(cr(t, up)),
-        e2 = nrm(cr(e1, t)),
-        h = wd / 2,
-        off = (o, s1, s2) => [
-          o[0] + (e1[0] * s1 + e2[0] * s2) * h,
-          o[1] + (e1[1] * s1 + e2[1] * s2) * h,
-          o[2] + (e1[2] * s1 + e2[2] * s2) * h
-        ];
-      const cs = [
-        [1, 1],
-        [-1, 1],
-        [-1, -1],
-        [1, -1]
-      ];
-      for (let j = 0; j < 4; j++) {
-        const [a1, a2] = cs[j],
-          [b1, b2] = cs[(j + 1) % 4];
-        quad(
-          'W:' + key,
-          off(p, a1, a2),
-          off(p, b1, b2),
-          off(q, b1, b2),
-          off(q, a1, a2),
-          [0, 0],
-          [wd, 0],
-          [wd, l],
-          [0, l]
-        );
-      }
-    };
     const legs = [];
     for (let j = 0; j < 4; j++) {
       const ph = a0 + Math.PI / 4 + (j * Math.PI) / 2,

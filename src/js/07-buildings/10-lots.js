@@ -540,6 +540,10 @@
     let built = 0;
     const openG = (x, y) => M.open[clamp((y / ZC) | 0, 0, ZN - 1) * ZN + clamp((x / ZC) | 0, 0, ZN - 1)];
     const hit = (x, y) => {
+      if (GROUND_OVR !== null) {
+        for (const r of avoid) if (pointInPoly(x, y, r)) return true;
+        return false;
+      }
       if (!openG(x, y)) return true;
       for (const m of S.marks)
         if (Math.hypot(x - m.x, y - m.y) < (MARKS[m.t] || MARKS.gate).r + 12 && pointInPoly(x, y, markShapes.get(m)))
@@ -816,7 +820,8 @@
             for (const u of [t - WW / 2 + 0.8, t, t + WW / 2 - 0.8]) {
               const q = pt(u, v);
               if (
-                !M.open[clamp((q[1] / ZC) | 0, 0, ZN - 1) * ZN + clamp((q[0] / ZC) | 0, 0, ZN - 1)] ||
+                (GROUND_OVR === null &&
+                  !M.open[clamp((q[1] / ZC) | 0, 0, ZN - 1) * ZN + clamp((q[0] / ZC) | 0, 0, ZN - 1)]) ||
                 b.holes.some(h => pointInPoly(q[0], q[1], h)) ||
                 (o.avoid && o.avoid.some(r => pointInPoly(q[0], q[1], r)))
               ) {
