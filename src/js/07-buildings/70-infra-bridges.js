@@ -1,11 +1,14 @@
   /* Above-ground infrastructure: cables sagging across the streets (some strung with lights), pipes bridging
-     between facing buildings, drainpipes, conduits and service runs on the fronts. Densest in the Subura. */
+     between facing buildings, drainpipes, conduits and service runs on the fronts. Densest in the Subura.
+     Pipes have flanged joints every 4 m (up to 12 m above their foot), wall brackets with clamps, curved elbows where a crossing turns down the
+     wall, flanges where they meet a wall, and now and then a valve with a hand wheel. */
   const infra = () => {
     const L = W3.ranch;
     if (!L.length) return;
     const cab = [],
       lights = [],
       pipes = { pipeCu: [], pipeSt: [], pipeRu: [] },
+      elbows = { pipeCu: [], pipeSt: [], pipeRu: [] },
       dens = k => (k === 'stack' ? 1 : k === 'twin' ? 0.9 : 0.42);
     const G = new Map(),
       cell = 44;
@@ -32,7 +35,9 @@
         }
       }
     };
-    const pipe = (key, A, B, r) => pipes[key].push([A, B, r]);
+    // a pipe from A to B; wn = [nx, nz, off] when it runs along a wall at distance off (wall normal n), for brackets;
+    // ends = which ends meet a wall and get a wall flange (1 = A, 2 = B)
+    const pipe = (key, A, B, r, wn, ends) => pipes[key].push([A, B, r, wn || null, ends || 0]);
     const at = (a, u, off, y) => [a.c[0] + a.t[0] * u + a.n[0] * off, y, a.c[1] + a.t[1] * u + a.n[1] * off];
     L.forEach((a, ia) => {
       const cx = (a.c[0] / cell) | 0,
@@ -66,9 +71,16 @@
             A = at(a, a.w * 0.3, 0, y),
             B = at(b, -b.w * 0.3, 0, y);
           if (clash(A, B, y - 1, y + 2)) continue;
-          pipe(key, A, B, r);
-          pipe(key, A, at(a, a.w * 0.3, 0, a.yF), r * 0.8);
-          if (h > 0.84) pipe(key, [A[0], y + 0.9, A[2]], [B[0], y + 0.9, B[2]], r * 0.6);
+          // the crossing and its riser meet in a curved elbow of radius 2r
+          const dx = B[0] - A[0],
+            dz = B[2] - A[2],
+            dl = Math.hypot(dx, dz),
+            e = 2 * r,
+            A1 = [A[0] + (dx / dl) * e, y, A[2] + (dz / dl) * e];
+          pipe(key, A1, B, r, null, 2);
+          pipe(key, [A[0], y - e, A[2]], at(a, a.w * 0.3, 0, a.yF), r);
+          elbows[key].push([A, [dx / dl, 0, dz / dl], e, r]);
+          if (h > 0.84) pipe(key, [A[0], y + 0.9, A[2]], [B[0], y + 0.9, B[2]], r * 0.6, null, 3);
         }
       }
     });
@@ -82,11 +94,12 @@
           h2 > 0.7 ? 'pipeCu' : 'pipeSt',
           at(a, side * (a.w / 2 - 0.55), 0.25, a.yF),
           at(a, side * (a.w / 2 - 0.55), 0.25, a.top + 0.8),
-          0.11 + 0.06 * h2
+          0.11 + 0.06 * h2,
+          [a.n[0], a.n[1], 0.25]
         );
       if (h > 1 - 0.5 * dn) {
         const y = a.yG + 0.55;
-        pipe('pipeRu', at(a, -a.w / 2 + 0.4, 0.32, y), at(a, a.w / 2 - 0.4, 0.32, y), 0.17);
+        pipe('pipeRu', at(a, -a.w / 2 + 0.4, 0.32, y), at(a, a.w / 2 - 0.4, 0.32, y), 0.17, [a.n[0], a.n[1], 0.32]);
       }
       if (dn >= 0.9 && h2 > 0.35) {
         // cable bundles and conduits snaking over the front
@@ -98,7 +111,8 @@
           'pipeSt',
           at(a, -side * (a.w / 2 - 0.9), 0.2, a.yG),
           at(a, -side * (a.w / 2 - 0.9), 0.2, a.top + 0.5),
-          0.08
+          0.08,
+          [a.n[0], a.n[1], 0.2]
         );
       }
     });
@@ -114,30 +128,92 @@
       pts.renderOrder = 5;
       city.add(pts);
     }
-    const geo = new THREE.CylinderGeometry(1, 1, 1, 7),
+    const geo = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true),
+      ringG = new THREE.CylinderGeometry(1, 1, 1, 6),
+      clampG = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true),
+      boxG = new THREE.BoxGeometry(1, 1, 1),
+      elbowG = new THREE.TorusGeometry(1, 0.5, 8, 5, Math.PI / 2),
+      wheelG = new THREE.TorusGeometry(1, 0.1, 4, 10),
       mx = new THREE.Matrix4(),
       q = new THREE.Quaternion(),
       up = new THREE.Vector3(0, 1, 0),
-      dir = new THREE.Vector3();
-    for (const key in pipes) {
-      const list = pipes[key];
-      if (!list.length) continue;
-      const im = new THREE.InstancedMesh(geo, W3.mats[key], list.length);
-      list.forEach(([A, B, r], i) => {
-        dir.set(B[0] - A[0], B[1] - A[1], B[2] - A[2]);
-        const len = dir.length();
-        q.setFromUnitVectors(up, dir.normalize());
-        mx.compose(
-          new THREE.Vector3((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2),
-          q,
-          new THREE.Vector3(r, len, r)
-        );
-        im.setMatrixAt(i, mx);
-      });
-      im.castShadow = true;
+      dir = new THREE.Vector3(),
+      V = (x, y, z) => new THREE.Vector3(x, y, z);
+    const draw = (list, g, mat, shadow) => {
+      if (!list.length) return;
+      const im = new THREE.InstancedMesh(g, mat, list.length);
+      list.forEach((m4, i) => im.setMatrixAt(i, m4));
+      im.castShadow = shadow !== false;
       im.receiveShadow = true;
       city.add(im);
+    };
+    // a cylinder of radius r and length len, centred at c, along the unit vector d
+    const along = (c, d, r, len) => {
+      q.setFromUnitVectors(up, dir.set(d[0], d[1], d[2]));
+      return new THREE.Matrix4().compose(V(c[0], c[1], c[2]), q, V(r, len, r));
+    };
+    const iron = { bracket: [], clamp: [], valve: [], wheel: [] };
+    for (const key in pipes) {
+      const list = pipes[key],
+        tubes = [],
+        rings = [];
+      list.forEach(([A, B, r, wn, ends]) => {
+        const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]],
+          len = Math.hypot(...d),
+          u = d.map(v => v / len),
+          P = s2 => [A[0] + u[0] * s2, A[1] + u[1] * s2, A[2] + u[2] * s2];
+        tubes.push(along(P(len / 2), u, r, len));
+        const yLow = Math.min(A[1], B[1]),
+          seen = y => r >= 0.1 && y < yLow + 12; // fittings only near the street, and not on thin conduits
+        for (let s2 = 4; s2 < len - 0.4; s2 += 4) if (seen(P(s2)[1])) rings.push(along(P(s2), u, r * 1.45, 0.12));
+        if (ends & 1) rings.push(along(P(0.06), u, r * 1.7, 0.12));
+        if (ends & 2) rings.push(along(P(len - 0.06), u, r * 1.7, 0.12));
+        if (wn)
+          for (let s2 = 2; s2 < len - 0.3; s2 += 4) {
+            const c = P(s2);
+            if (!seen(c[1])) continue;
+            const off = wn[2];
+            // a stand-off from the wall to the pipe, and a clamp band round it
+            q.setFromUnitVectors(up, dir.set(wn[0], 0, wn[1]));
+            iron.bracket.push(
+              new THREE.Matrix4().compose(
+                V(c[0] - (wn[0] * off) / 2, c[1], c[2] - (wn[1] * off) / 2),
+                q,
+                V(0.07, off, 0.07)
+              )
+            );
+            iron.clamp.push(along(c, u, r * 1.18, 0.07));
+          }
+        // a valve with a red hand wheel on some risers, at hand height
+        if (wn && Math.abs(u[1]) > 0.9 && len > 6 && hash2(A[0] * 1.3, A[2] * 0.7) > 0.7) {
+          const c = [A[0], Math.min(A[1], B[1]) + 1.6, A[2]];
+          iron.valve.push(along(c, [0, 1, 0], r * 2.1, 0.4));
+          iron.valve.push(along([c[0] + wn[0] * r * 2, c[1], c[2] + wn[1] * r * 2], [wn[0], 0, wn[1]], 0.035, r * 4));
+          q.setFromUnitVectors(V(0, 0, 1), dir.set(wn[0], 0, wn[1]));
+          iron.wheel.push(
+            new THREE.Matrix4().compose(V(c[0] + wn[0] * r * 4, c[1], c[2] + wn[1] * r * 4), q, V(0.28, 0.28, 0.28))
+          );
+        }
+      });
+      // elbows: the torus's local x is up, its local y points back along the crossing, so its quarter runs from the
+      // start of the crossing (corner + d e) to the top of the riser (corner - up e)
+      const els = elbows[key].map(([C, d, e, r]) => {
+        const X = V(0, 1, 0),
+          Y = V(-d[0], 0, -d[2]),
+          Z = new THREE.Vector3().crossVectors(X, Y),
+          m4 = new THREE.Matrix4().makeBasis(X, Y, Z);
+        m4.scale(V(e, e, e));
+        m4.setPosition(C[0] + d[0] * e, C[1] - e, C[2] + d[2] * e);
+        return m4;
+      });
+      draw(tubes, geo, W3.mats[key]);
+      draw(rings, ringG, W3.mats[key]);
+      draw(els, elbowG, W3.mats[key]);
     }
+    draw(iron.bracket, boxG, W3.mats.pipeIron, false);
+    draw(iron.clamp, clampG, W3.mats.pipeIron, false);
+    draw(iron.valve, ringG, W3.mats.pipeIron);
+    draw(iron.wheel, wheelG, W3.mats.pipeWheel, false);
   };
   // does a crossing from A to B, between heights ylo and yhi, run into a raised line, its arcade or a station?
   // Where the line spans a street there is no arcade, so a walkway can pass under the deck there.

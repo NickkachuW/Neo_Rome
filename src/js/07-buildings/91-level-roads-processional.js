@@ -233,31 +233,163 @@
           box('marble', f, -0.3, n * run, w > 0 ? 2.7 : -2.95, w > 0 ? 2.95 : -2.7, yW, yT + 1.0, 'travRoof');
         }
       } else if (p.kind === 'rail' && p.water) {
-        // a trough along the outside of the deck, glowing at night; waterfalls through every fourth arch, and into the river
+        /* The specus: a stone channel along each side of the deck, placed from the rail's half width so it follows the
+           deck: a base slab on stepped corbels, ashlar walls with a coping, dark water with moss at the waterline,
+           stretches covered with slabs, now and then a bronze sluice; lime and damp streaks run down the channel's
+           outer face and the arcade below, where it has leaked for centuries. */
+        const hw = K.road / 2,
+          dwA = hw + 0.6,
+          wi = hw + 1.7,
+          wo = hw + 3.3,
+          T = 0.35,
+          kS = 'W:specus';
         for (let i = 0; i < sm.n - 1; i++) {
           if (pr.e[i] < 2 || pr.e[i + 1] < 2) continue;
           const j = i + 1,
             d0 = pr.d[i] - 0.5,
-            d1 = pr.d[j] - 0.5;
-          const P = (k, v) => F(k)(0, v);
-          const ym = (d0 + d1) / 2;
+            d1 = pr.d[j] - 0.5,
+            s0 = sm.s[i],
+            s1 = sm.s[j],
+            P = (k, v, y) => P3(F(k)(0, v), y),
+            yi = (d0 + d1) / 2;
           for (const sg of [-1, 1]) {
-            const w0 = sg * (KINDS.rail.road / 2 + 1.7),
-              w1 = sg * (KINDS.rail.road / 2 + 3.3),
-              o0 = sg > 0 ? [P(i, w1), P(j, w1)] : [P(j, w1), P(i, w1)],
-              o1 = sg > 0 ? [P(j, w0), P(i, w0)] : [P(i, w0), P(j, w0)];
-            flat(
-              'aquaGlow',
-              sg > 0 ? [P(i, w0), P(j, w0), P(j, w1), P(i, w1)] : [P(i, w1), P(j, w1), P(j, w0), P(i, w0)],
-              ym
-            );
-            wall('marble', o0[0], o0[1], ym - 1.3, ym + 0.8, d0);
-            wall('marble', o1[0], o1[1], ym - 1.3, ym + 0.5, d0);
-            if (i % 3 === 0) {
-              const q = F(i)(0, (w0 + w1) / 2),
-                fq = frame(q[0], q[1], Math.atan2(sm.ny[i], sm.nx[i]));
-              box('marble', fq, -0.4, 0.4, -0.8, 0.8, ym - 2.6, ym - 1.3, 'travRoof');
+            const W = v => sg * v,
+              out = [sm.nx[i] * sg, 0, sm.ny[i] * sg],
+              inn = [-out[0], 0, -out[2]],
+              face = (key, v, ya, yb, dir, vs) =>
+                oquad(key, P(i, W(v), d0 + ya), P(j, W(v), d1 + ya), P(j, W(v), d1 + yb), P(i, W(v), d0 + yb), dir, [
+                  [s0 / (vs || 1), ya],
+                  [s1 / (vs || 1), ya],
+                  [s1 / (vs || 1), yb],
+                  [s0 / (vs || 1), yb]
+                ]),
+              top = (key, v0, v1, y, dir) =>
+                oquad(
+                  key,
+                  P(i, W(v0), d0 + y),
+                  P(j, W(v0), d1 + y),
+                  P(j, W(v1), d1 + y),
+                  P(i, W(v1), d0 + y),
+                  dir || [0, 1, 0],
+                  [
+                    [s0, v0],
+                    [s1, v0],
+                    [s1, v1],
+                    [s0, v1]
+                  ]
+                );
+            // base slab (y relative to the water line d - 0.5): -1.4 to -1.0, from the deck edge to the outer wall
+            top(kS, dwA, wo + T, -1.4, [0, -1, 0]);
+            face(kS, wo + T, -1.4, 0.7, out);
+            // inner wall wi - T .. wi, top at +0.5; outer wall wo .. wo + T, top at +0.7; copings
+            face(kS, wi - T, -1.0, 0.5, inn);
+            face(kS, wi, -1.0, 0.5, out);
+            face(kS, wo, -1.0, 0.7, inn);
+            top(kS, wi - T - 0.06, wi + 0.06, 0.5);
+            top(kS, wo - 0.06, wo + T + 0.06, 0.7);
+            face(kS, wo + T + 0.06, 0.55, 0.7, out);
+            // the water, and moss along the waterline on both walls
+            top('R:aqWater', wi, wo, -0.15);
+            face('W:moss', wi + 0.01, -0.15, 0.2, out);
+            face('W:moss', wo - 0.01, -0.15, 0.25, inn);
+            if (hash2(s0 * 0.7, sg * 3.1) > 0.55) top('R:moss', wo - 0.06, wo + T + 0.06, 0.71);
+            // lime and damp streaks down the channel's outer face and the arcade face under it
+            const st = (v, ya, yb, dir) =>
+              oquad(
+                'W:streak',
+                P(i, W(v), d0 + ya),
+                P(j, W(v), d1 + ya),
+                P(j, W(v), d1 + yb),
+                P(i, W(v), d0 + yb),
+                dir,
+                [
+                  [s0 / 8, 0],
+                  [s1 / 8, 0],
+                  [s1 / 8, 1],
+                  [s0 / 8, 1]
+                ]
+              );
+            st(wo + T + 0.07, -1.4, 0.55, out);
+            // cover slabs over six metres in every thirty
+            if ((s0 + (sg > 0 ? 0 : 15)) % 30 < 6) {
+              top(kS, wi - T, wo + T, 0.92);
+              top(kS, wi - T, wo + T, 0.7, [0, -1, 0]);
+              face(kS, wo + T + 0.02, 0.7, 0.92, out);
             }
+          }
+          // stepped stone corbels under the slab, every third metre or so
+          if (i % 2 === 0)
+            for (const sg of [-1, 1]) {
+              const q = F(i)(0, sg * (dwA + wo + T) * 0.5),
+                fq = frame(q[0], q[1], Math.atan2(sm.ny[i], sm.nx[i])),
+                half = (wo + T - dwA) / 2;
+              box('specus', fq, -half + 0.0, half, -0.35, 0.35, yi - 1.95, yi - 1.4, null);
+              box(
+                'specus',
+                fq,
+                -half + (sg > 0 ? 0 : 0.6),
+                half - (sg > 0 ? 0.6 : 0),
+                -0.3,
+                0.3,
+                yi - 2.55,
+                yi - 1.95,
+                null
+              );
+              box(
+                'specus',
+                fq,
+                -half + (sg > 0 ? 0 : 1.2),
+                half - (sg > 0 ? 1.2 : 0),
+                -0.25,
+                0.25,
+                yi - 3.05,
+                yi - 2.55,
+                null
+              );
+            }
+          // a bronze sluice across the channel every 150 m: two posts, a lintel, a gate, a hand wheel on a screw
+          if (Math.floor(sm.s[i] / 150) !== Math.floor(sm.s[j] / 150))
+            for (const sg of [-1, 1]) {
+              const q = F(i)(0, sg * (wi + wo) * 0.5),
+                fq = frame(q[0], q[1], Math.atan2(sm.ny[i], sm.nx[i])),
+                hv = (wo - wi) / 2 + 0.15;
+              for (const u of [-hv, hv]) box('bronzeP', fq, u - 0.1, u + 0.1, -0.1, 0.1, yi - 1.0, yi + 1.7, 'bronzeR');
+              box('bronzeP', fq, -hv - 0.12, hv + 0.12, -0.12, 0.12, yi + 1.55, yi + 1.75, 'bronzeR');
+              box('bronzeP', fq, -hv + 0.1, hv - 0.1, -0.04, 0.04, yi - 0.9, yi + 0.7, 'bronzeR');
+              box('bronzeP', fq, -0.02, 0.02, -0.02, 0.02, yi + 1.75, yi + 2.15, null);
+              box('redPlain', fq, -0.34, 0.34, -0.03, 0.03, yi + 2.1, yi + 2.18, null);
+              box('redPlain', fq, -0.04, 0.04, -0.03, 0.03, yi + 1.8, yi + 2.48, null);
+            }
+        }
+        // streaks down the arcade: on the spandrel over each arch and down the pier beside it, on both faces
+        for (const a of W3.archFalls) {
+          if (a.id !== p.id) continue;
+          const yD = a.yc + 1.8,
+            u0 = (a.x * 0.37 + a.z * 0.11) % 1;
+          for (const sg of [-1, 1]) {
+            const nx = -a.ez * sg,
+              nz = a.ex * sg,
+              off = (K.road / 2 + 0.6) * 0.92 + 0.04,
+              Pf = (t, y) => [a.x + a.ex * t + nx * off, y, a.z + a.ez * t + nz * off],
+              sq = (t0, t1, ya, yb, us) =>
+                oquad(
+                  'W:streak',
+                  Pf(t0, ya),
+                  Pf(t1, ya),
+                  Pf(t1, yb),
+                  Pf(t0, yb),
+                  [nx, 0, nz],
+                  [
+                    [us, 0],
+                    [us + (t1 - t0) / 8, 0],
+                    [us + (t1 - t0) / 8, 1],
+                    [us, 1]
+                  ]
+                );
+            sq(-a.r * 0.9, a.r * 0.9, a.yc + 0.15, yD, u0);
+            const pc = a.r * 1.25,
+              yb = Math.max(a.g, yD - 11);
+            sq(pc - 0.8, pc + 0.8, yb, yD, (u0 + 0.5) % 1);
           }
         }
         // a curtain of water through the arches: every arch over the river, every second one over land
@@ -279,17 +411,13 @@
               oz = a.ex * off,
               L = [a.x - a.ex * hw * sc + ox, a.z - a.ez * hw * sc + oz],
               Rr = [a.x + a.ex * hw * sc + ox, a.z + a.ez * hw * sc + oz];
-            quad('W:aquaFall', P3(L, top), P3(Rr, top), P3(Rr, g0), P3(L, g0), Z2, Z2, Z2, Z2);
+            quad('W:aqFall', P3(L, top), P3(Rr, top), P3(Rr, g0), P3(L, g0), Z2, Z2, Z2, Z2);
           }
           const fq = frame(a.x, a.z, Math.atan2(a.ez, a.ex));
-          if (wet) box('aquaFall', fq, -hw * 1.3, hw * 1.3, -2.2, 2.2, g0, g0 + 0.4, 'aquaGlow');
+          if (wet) box('aqFall', fq, -hw * 1.3, hw * 1.3, -2.2, 2.2, g0, g0 + 0.4, 'aqWater');
           else {
             box('marble', fq, -hw - 0.9, hw + 0.9, -2.6, 2.6, g0, g0 + 0.8, 'travRoof');
-            flat(
-              'aquaGlow',
-              [fq(-hw - 0.4, -2.1), fq(hw + 0.4, -2.1), fq(hw + 0.4, 2.1), fq(-hw - 0.4, 2.1)],
-              g0 + 0.7
-            );
+            flat('aqWater', [fq(-hw - 0.4, -2.1), fq(hw + 0.4, -2.1), fq(hw + 0.4, 2.1), fq(-hw - 0.4, 2.1)], g0 + 0.7);
           }
         }
       }

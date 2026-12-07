@@ -100,7 +100,7 @@
         column(pt, 8.4, v, yP, yP + Hc, 0.55);
       }
       solid(box('ochreR', pt, -5.5, 5.5, -11, 13, yP, yP + Hc, null), yP, yP + Hc);
-      door(pt(-5.5, -11), pt(5.5, -11), [pt(0, -1)[0] - mk.x, pt(0, -1)[1] - mk.y], yP, 3, 6, 'arcDoor', 0);
+      bronzeDoor(pt, -1.5, 1.5, -11, yP, 6, -1);
       box('marble', pt, -9.4, 9.4, -16.4, 16.4, yP + Hc, yP + Hc + 1.6, 'travRoof');
       pediment(pt, -9.4, 9.4, -16.4, 16.4, yP + Hc + 2.4, 4, 'tile');
       // four legs, a transfer storey with a neon belt, and the corporation's tower above
@@ -297,13 +297,12 @@
       const yb = g - 1,
         yP = yb + 8,
         yC = yP + 17,
-        yE = yC + 2.6,
         U = 17.5,
         V0 = -18.5,
         V1 = 23.5;
       solid(box('travArch', pt, -22, 22, -20, 26, yb, yP, 'travRoof'), yb, yP);
       box('marble', pt, -22.6, 22.6, -20.6, 26.6, yP - 0.9, yP, 'travRoof');
-      neonQuad('neonV', pt(-22.7, -20.7), pt(22.7, -20.7), yP - 0.7, yP - 0.4);
+      neonQuad('neonP', pt(-22.7, -20.7), pt(22.7, -20.7), yP - 0.7, yP - 0.4);
       const n = Math.ceil((yP - g) / 0.3),
         run = 14 / n;
       for (let j = 0; j < n; j++) {
@@ -323,30 +322,49 @@
       for (let v = -5; v <= 22; v += 6) for (const u of [-15, 15]) column(pt, u, v, yP, yC, 1.0);
       for (let c = 0; c < 6; c++) column(pt, -15 + c * 6, 22, yP, yC, 1.0);
       solid(box('travR', pt, -11, 11, -7, 20, yP, yC, 'travRoof'), yP, yC);
-      {
-        const o0 = pt(0, 0),
-          o1 = pt(0, -1);
-        door(pt(-11, -7.06), pt(11, -7.06), [o1[0] - o0[0], o1[1] - o0[1]], yP, 6, 11, 'arcDoor', 0);
+      bronzeDoor(pt, -3, 3, -7, yP, 11, -1);
+      // the entablature as beams over the column rows, so the porch has a coffered ceiling: three fasciae, a frieze
+      const yF = yC + 1.2,
+        yT = yC + 2.6,
+        beams = [
+          [-U, U, V0, -15.5],
+          [-U, U, -12.2, -9.8],
+          [-U, -13.8, V0, V1],
+          [13.8, U, V0, V1],
+          [-U, U, -7, V1]
+        ];
+      for (const [u0, u1, v0, v1] of beams) {
+        for (let k = 0; k < 3; k++) {
+          const e = k * 0.06;
+          box('marble', pt, u0 - e, u1 + e, v0 - e, v1 + e, yC + k * 0.4, yC + (k + 1) * 0.4, null);
+        }
+        box('marble', pt, u0 - 0.2, u1 + 0.2, v0 - 0.2, v1 + 0.2, yF - 0.08, yF, null);
+        box('marble', pt, u0, u1, v0, v1, yF, yT, null);
+        under('marble', pt, u0, u1, v0, v1, yC);
       }
-      box('marble', pt, -U, U, V0, V1, yC, yE, 'travRoof');
-      decal('in' + (((mk.x * 5 + mk.y) | 0) % INSCR.length), pt, -15, 15, V0 - 0.06, yC + 0.3, yE - 0.3, -1);
-      neonQuad('neonC', pt(-U, V0 - 0.1), pt(U, V0 - 0.1), yE - 0.25, yE - 0.05);
-      const sh = new THREE.Shape();
-      sh.moveTo(-U, 0);
-      sh.lineTo(U, 0);
-      sh.lineTo(0, 6.4);
-      sh.lineTo(-U, 0);
-      extrudeV(sh, V1 - V0, (u, v) => pt(u, v), V0, yE, 'marble');
-      for (const sg of [-1, 1]) {
-        const A = P3(pt(sg * (U + 0.6), V0 - 0.6), yE - 0.2),
-          B = P3(pt(sg * (U + 0.6), V1 + 0.6), yE - 0.2),
-          C2 = P3(pt(0, V1 + 0.6), yE + 6.6),
-          D2 = P3(pt(0, V0 - 0.6), yE + 6.6);
-        quad('W:goldR', A, B, C2, D2, Z2, Z2, Z2, Z2);
-        quad('W:goldR', B, A, D2, C2, Z2, Z2, Z2, Z2);
+      for (const [v0, v1] of [
+        [-15.5, -12.2],
+        [-9.8, -7]
+      ]) {
+        under('marble', pt, -13.8, 13.8, v0, v1, yT);
+        for (let u = -13.8 + 1.725; u < 13.7; u += 1.725)
+          box('marble', pt, u - 0.14, u + 0.14, v0, v1, yT - 0.4, yT, null);
+        for (let u = -13.8 + 0.86; u < 13.8; u += 1.725) {
+          const vm = (v0 + v1) / 2;
+          box('marble', pt, u - 0.86, u + 0.86, vm - 0.12, vm + 0.12, yT - 0.4, yT, null);
+          for (const vv of [(v0 + vm) / 2, (vm + v1) / 2]) {
+            box('goldR', pt, u - 0.16, u + 0.16, vv - 0.16, vv + 0.16, yT - 0.12, yT, null);
+            under('goldR', pt, u - 0.16, u + 0.16, vv - 0.16, vv + 0.16, yT - 0.12);
+          }
+        }
       }
-      eagle(pt, 0, V0, yE + 6.4, 2.2);
-      for (const u of [-U, U]) statue(pt, u, V0 + 0.5, yE, 1.2, 'goldR');
+      decal('in' + (((mk.x * 5 + mk.y) | 0) % INSCR.length), pt, -15, 15, V0 - 0.06, yF + 0.15, yT - 0.15, -1);
+      neonQuad('neonT', pt(-U - 0.13, V0 - 0.13), pt(U + 0.13, V0 - 0.13), yF - 0.3, yF - 0.12);
+      const yR = yT + 1.26,
+        hp = 6.4;
+      pediment(pt, -U, U, V0, V1, yR, hp, 'goldR');
+      eagle(pt, 0, V0, yR + hp - 0.2, 2.2);
+      for (const u of [-U, U]) statue(pt, u, V0 + 0.5, yR, 1.2, 'goldR');
       for (const u of [-9, 9]) statue(pt, u, -24, g, 1.3, 'holoC');
     } else if (mk.t === 'hcol') {
       // an honorific column: a pedestal with an inscription, a spiral band of neon winding up the shaft, a gilded figure on top
@@ -370,20 +388,70 @@
         y0,
         y0 + H
       );
+      /* the spiral frieze, as on Trajan's column: a raised band winding nine times up the shaft, crowded with gilded figures
+         (marching, carrying standards), and a thin line of sunset neon along its upper edge */
       const turns = 9,
-        N = 260;
-      let prev = null;
-      for (let i = 0; i <= N; i++) {
-        const t = i / N,
-          a = t * turns * 2 * Math.PI,
-          r = R * (1 - 0.08 * t) + 0.06,
-          q = pt(Math.cos(a) * r, Math.sin(a) * r),
-          y = y0 + 1.6 + t * (H - 3);
-        if (prev) {
-          quad('W:neonC', P3(prev[0], prev[1]), P3(q, y), P3(q, y + 0.32), P3(prev[0], prev[1] + 0.32), Z2, Z2, Z2, Z2);
-          quad('W:neonC', P3(q, y), P3(prev[0], prev[1]), P3(prev[0], prev[1] + 0.32), P3(q, y + 0.32), Z2, Z2, Z2, Z2);
+        N = 270,
+        bandH = (H - 3) / turns - 0.35,
+        Pq = (a, r, y) => P3(pt(Math.cos(a) * r, Math.sin(a) * r), y),
+        kb = 'W:marble';
+      for (let i = 0; i < N; i++) {
+        const t0 = i / N,
+          t1 = (i + 1) / N,
+          a0 = t0 * turns * 2 * Math.PI,
+          a1 = t1 * turns * 2 * Math.PI,
+          r0 = R * (1 - 0.08 * t0),
+          r1 = R * (1 - 0.08 * t1),
+          y0a = y0 + 1.4 + t0 * (H - 3),
+          y1a = y0 + 1.4 + t1 * (H - 3),
+          o0 = r0 + 0.16,
+          o1 = r1 + 0.16,
+          am = (a0 + a1) / 2,
+          out = [Math.cos(am), 0, Math.sin(am)],
+          w = pt(out[0], out[2]),
+          c = pt(0, 0),
+          ow = [w[0] - c[0], 0, w[1] - c[1]];
+        oquad(kb, Pq(a0, o0, y0a), Pq(a1, o1, y1a), Pq(a1, o1, y1a + bandH), Pq(a0, o0, y0a + bandH), ow);
+        oquad(
+          kb,
+          Pq(a0, r0, y0a + bandH),
+          Pq(a1, r1, y1a + bandH),
+          Pq(a1, o1, y1a + bandH),
+          Pq(a0, o0, y0a + bandH),
+          [0, 1, 0]
+        );
+        oquad(kb, Pq(a0, r0, y0a), Pq(a1, r1, y1a), Pq(a1, o1, y1a), Pq(a0, o0, y0a), [0, -1, 0]);
+        oquad(
+          'W:neonT',
+          Pq(a0, o0 + 0.02, y0a + bandH - 0.14),
+          Pq(a1, o1 + 0.02, y1a + bandH - 0.14),
+          Pq(a1, o1 + 0.02, y1a + bandH - 0.04),
+          Pq(a0, o0 + 0.02, y0a + bandH - 0.04),
+          ow
+        );
+        // a figure standing on the band every third step: body, head, and now and then a standard
+        if (i % 3 === 1) {
+          const fy = y0a + 0.05,
+            fh = bandH * 0.72,
+            fr = o0 + 0.12,
+            f = (da, rr, ya, yb2, wd) => {
+              const pa = Pq(am - wd, rr - 0.12, ya),
+                pb = Pq(am + wd, rr - 0.12, ya),
+                pc = Pq(am + wd, rr - 0.12, yb2),
+                pd = Pq(am - wd, rr - 0.12, yb2),
+                qa = Pq(am - wd, rr, ya),
+                qb = Pq(am + wd, rr, ya),
+                qc = Pq(am + wd, rr, yb2),
+                qd = Pq(am - wd, rr, yb2);
+              oquad('W:goldR', qa, qb, qc, qd, ow);
+              oquad('W:goldR', qd, qc, pc, pd, [0, 1, 0]);
+              oquad('W:goldR', pa, qa, qd, pd, [-ow[2], 0, ow[0]]);
+              oquad('W:goldR', qb, pb, pc, qc, [ow[2], 0, -ow[0]]);
+            };
+          f(0, fr, fy, fy + fh * 0.78, 0.085);
+          f(0, fr + 0.02, fy + fh * 0.8, fy + fh, 0.045);
+          if (i % 9 === 4) f(0, fr + 0.03, fy + fh * 0.5, fy + bandH - 0.16, 0.018);
         }
-        prev = [q, y];
       }
       box('marble', pt, -2.9, 2.9, -2.9, 2.9, y0 + H, y0 + H + 1.4, 'travRoof');
       loft(

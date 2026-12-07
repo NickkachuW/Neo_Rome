@@ -19,35 +19,202 @@
       yt
     );
   };
-  // a gable roof whose ridge runs from the front (vf) to the back (vb), with a triangular pediment at each end
-  const pediment = (pt, ua, ub, vf, vb, y, hp, roofKey) => {
+  // a quad (or triangle, d = null) whose front faces the world direction `out`, whatever order its corners come in;
+  // uv: optional texture coordinates for a, b, c, d
+  const oquad = (key, a, b, c, d, out, uv) => {
+    const n0 = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]),
+      n1 = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]),
+      n2 = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]),
+      fw = n0 * out[0] + n1 * out[1] + n2 * out[2] >= 0,
+      k = bk(key);
+    const U = uv || [Z2, Z2, Z2, Z2];
+    if (!d) return fw ? tri3(k, a, b, c, U[0], U[1], U[2]) : tri3(k, c, b, a, U[2], U[1], U[0]);
+    if (fw) quad(key, a, b, c, d, U[0], U[1], U[2], U[3]);
+    else quad(key, d, c, b, a, U[3], U[2], U[1], U[0]);
+  };
+  const dirOf = (pt, du, dv) => {
+    const o = pt(0, 0),
+      e = pt(du, dv);
+    return [e[0] - o[0], 0, e[1] - o[1]];
+  };
+  // the underside of a box, seen from below
+  const under = (key, pt, u0, u1, v0, v1, y) =>
+    oquad('W:' + key, P3(pt(u0, v0), y), P3(pt(u1, v0), y), P3(pt(u1, v1), y), P3(pt(u0, v1), y), [0, -1, 0]);
+  /* figures for pediments, in the blocky style of statue(): seated, and reclining (filling a corner); dir = which way
+     the figure leans (+1 toward +u) */
+  const seated = (pt, u, v, y, s, key, dir) => {
+    const rk = key === 'goldR' ? 'glazedGold' : 'travRoof',
+      B = (a, b, c, d, e, f) =>
+        box(
+          key,
+          pt,
+          u + Math.min(a, b) * s * dir,
+          u + Math.max(a, b) * s * dir,
+          v + c * s,
+          v + d * s,
+          y + e * s,
+          y + f * s,
+          rk
+        );
+    B(-0.5, 0.5, -0.1, 0.45, 0, 0.95);
+    B(0.1, 1.0, -0.3, 0.3, 0.95, 1.3);
+    B(0.75, 1.05, -0.28, 0.28, 0, 1.0);
+    B(-0.45, 0.4, -0.3, 0.3, 1.25, 2.35);
+    B(-0.2, 0.2, -0.22, 0.22, 2.4, 2.95);
+    B(0.35, 0.95, -0.12, 0.12, 2.0, 2.25);
+  };
+  const reclined = (pt, u, v, y, s, key, dir) => {
+    const rk = key === 'goldR' ? 'glazedGold' : 'travRoof',
+      B = (a, b, c, d, e, f) =>
+        box(
+          key,
+          pt,
+          u + Math.min(a, b) * s * dir,
+          u + Math.max(a, b) * s * dir,
+          v + c * s,
+          v + d * s,
+          y + e * s,
+          y + f * s,
+          rk
+        );
+    B(-1.6, 0.4, -0.35, 0.35, 0, 0.6);
+    B(0.2, 1.0, -0.35, 0.35, 0, 1.25);
+    B(0.4, 0.8, -0.22, 0.22, 1.3, 1.8);
+    B(-0.2, 0.3, -0.15, 0.15, 0, 0.95);
+  };
+  /* a gable roof whose ridge runs from the front (vf) to the back (vb), with a pediment at each end: a cornice of
+     bed moulding, dentils and corona along the eaves and up both rakes, the tympanum set back behind them, and on the
+     front a gilded group (a standing figure in the middle, seated ones, attendants, reclining ones in the corners).
+     opts.group = false leaves the group out; opts.groupKey changes its material. */
+  const pediment = (pt, ua, ub, vf, vb, y, hp, roofKey, opts) => {
+    opts = opts || {};
     const um = (ua + ub) / 2,
+      s = Math.max(0.45, Math.min(1.4, hp / 4.4)),
       Q = (u, v, yy) => P3(pt(u, v), yy),
-      kw = bk('W:marble');
-    for (const v of [vf, vb]) tri3(kw, Q(ua, v, y), Q(ub, v, y), Q(um, v, y + hp), Z2, Z2, Z2);
-    quad(
-      'R:' + roofKey,
-      Q(ua - 0.5, vf - 0.5, y - 0.2),
-      Q(um, vf - 0.5, y + hp),
-      Q(um, vb + 0.5, y + hp),
-      Q(ua - 0.5, vb + 0.5, y - 0.2),
-      Z2,
-      Z2,
-      Z2,
-      Z2
-    );
-    quad(
-      'R:' + roofKey,
-      Q(ub + 0.5, vf - 0.5, y - 0.2),
-      Q(ub + 0.5, vb + 0.5, y - 0.2),
-      Q(um, vb + 0.5, y + hp),
-      Q(um, vf - 0.5, y + hp),
-      Z2,
-      Z2,
-      Z2,
-      Z2
-    );
-    box('marble', pt, ua, ub, vf, vb, y - 0.9, y, null);
+      pr = 0.45 * s,
+      rc = 0.5 * s,
+      t = 0.42 * s,
+      UP = [0, 1, 0],
+      DN = [0, -1, 0];
+    // the horizontal cornice: bed moulding, dentils on both ends, the corona and its soffit
+    box('marble', pt, ua, ub, vf, vb, y - 0.9 * s, y - 0.55 * s, null);
+    for (const [ve, sv] of [
+      [vf, -1],
+      [vb, 1]
+    ])
+      for (let u = ua + 0.12 * s; u < ub - 0.2 * s; u += 0.32 * s)
+        box(
+          'marble',
+          pt,
+          u,
+          u + 0.18 * s,
+          Math.min(ve, ve + sv * 0.24 * s),
+          Math.max(ve, ve + sv * 0.24 * s),
+          y - 0.55 * s,
+          y - 0.3 * s,
+          null
+        );
+    box('marble', pt, ua - pr, ub + pr, vf - pr, vb + pr, y - 0.3 * s, y, null);
+    under('marble', pt, ua - pr, ub + pr, vf - pr, vb + pr, y - 0.3 * s);
+    const ue = [ua - pr, ub + pr],
+      yr = u => y + hp * (1 - Math.abs(u - um) / (um - ue[0])); // underside of the rake above u
+    for (const [ve, sv] of [
+      [vf, -1],
+      [vb, 1]
+    ]) {
+      const out = dirOf(pt, 0, sv),
+        vt = ve - sv * rc,
+        vo = ve + sv * pr,
+        vi = vt - sv * 0.05;
+      // the tympanum, set back
+      oquad('W:marble', Q(ue[0], vt, y), Q(ue[1], vt, y), Q(um, vt, y + hp), null, out);
+      box('marble', pt, ua - pr, ub + pr, Math.min(vt, ve), Math.max(vt, ve), y, y + 0.05, null);
+      // the raking cornices: a sloped corona from each eave up to the ridge, dentils under it
+      for (const [i, side] of [
+        [0, -1],
+        [1, 1]
+      ]) {
+        const e = ue[i],
+          A = (v, dy) => Q(e, v, y + dy),
+          R = (v, dy) => Q(um, v, y + hp + dy);
+        oquad('W:marble', A(vo, 0), R(vo, 0), R(vi, 0), A(vi, 0), DN);
+        oquad('W:marble', A(vo, 0), R(vo, 0), R(vo, t), A(vo, t), out);
+        oquad('W:marble', A(vo, t), R(vo, t), R(vi, t), A(vi, t), UP);
+        oquad('W:marble', A(vo, 0), A(vi, 0), A(vi, t), A(vo, t), dirOf(pt, side, 0));
+        for (let u = (i ? ub : ua) - side * 0.15 * s; Math.abs(u - um) > 0.4 * s; u -= side * 0.32 * s) {
+          const yy = yr(u);
+          box(
+            'marble',
+            pt,
+            u - 0.09 * s,
+            u + 0.09 * s,
+            Math.min(vt, ve + sv * 0.2 * s),
+            Math.max(vt, ve + sv * 0.2 * s),
+            yy - 0.24 * s,
+            yy,
+            null
+          );
+        }
+      }
+      // the roof, resting on the rakes
+      if (sv > 0) {
+        for (const i of [0, 1])
+          oquad(
+            'R:' + roofKey,
+            Q(ue[i], vf - pr, y + t * 0.85),
+            Q(um, vf - pr, y + hp + t * 0.85),
+            Q(um, vb + pr, y + hp + t * 0.85),
+            Q(ue[i], vb + pr, y + t * 0.85),
+            UP
+          );
+      }
+      // the gilded group in the front tympanum
+      if (sv < 0 && opts.group !== false && hp > 1.6) {
+        const key = opts.groupKey || 'goldR',
+          vg = vt + sv * 0.38 * s,
+          W = um - ue[0],
+          fit = (u, h) => Math.max(0, (yr(u) - y - 0.25 * s) / h);
+        statue(pt, um, vg, y, Math.min(fit(um + 0.8 * s, 4.3), fit(um - 0.8 * s, 4.3)), key);
+        for (const d of [-1, 1]) {
+          const u1 = um + d * W * 0.27,
+            u2 = um + d * W * 0.5,
+            u3 = um + d * W * 0.76;
+          seated(pt, u1, vg, y, Math.min(fit(u1 + d * 1.1 * s, 3.0), 1.3 * s), key, -d);
+          statue(pt, u2, vg, y, Math.min(fit(u2 + d * 0.8 * s, 4.3), 0.9 * s), key);
+          reclined(pt, u3, vg, y, Math.min(fit(u3 + d * 1.2 * s, 1.85), 1.1 * s), key, -d);
+        }
+      }
+    }
+  };
+  /* bronze doors in a marble frame, on a wall from p (u0) to (u1) at v, facing -v (sv = -1) or +v (sv = 1):
+     an architrave surround, a cornice on consoles, two leaves of four panels with rows of gilt studs, ring handles */
+  const bronzeDoor = (pt, u0, u1, v, yF, h, sv) => {
+    const um = (u0 + u1) / 2,
+      V = (a, b) => [Math.min(v + sv * a, v + sv * b), Math.max(v + sv * a, v + sv * b)],
+      B = (key, a, b, va, vb, ya, yb, rk) => box(key, pt, a, b, ...V(va, vb), ya, yb, rk || null);
+    B('marble', u0 - 0.6, u0, 0, 0.25, yF, yF + h + 0.6, 'travRoof');
+    B('marble', u1, u1 + 0.6, 0, 0.25, yF, yF + h + 0.6, 'travRoof');
+    B('marble', u0 - 0.6, u1 + 0.6, 0, 0.25, yF + h, yF + h + 0.6, 'travRoof');
+    B('marble', u0 - 1.0, u1 + 1.0, 0, 0.55, yF + h + 0.9, yF + h + 1.2, 'travRoof');
+    for (const e of [u0 - 0.75, u1 + 0.75])
+      B('marble', e - 0.15, e + 0.15, 0, 0.45, yF + h + 0.1, yF + h + 0.9, 'travRoof');
+    B('bronzeP', u0, u1, 0, 0.08, yF, yF + h);
+    const ph = (h - 0.4) / 4;
+    for (const [a0, a1] of [
+      [u0 + 0.25, um - 0.15],
+      [um + 0.15, u1 - 0.25]
+    ])
+      for (let k = 0; k < 4; k++) {
+        const y0 = yF + 0.3 + k * ph,
+          y1 = y0 + ph - 0.3;
+        B('bronzeP', a0, a1, 0.08, 0.16, y0, y1);
+        for (let x = a0 + 0.05; x < a1 - 0.02; x += Math.max(0.25, (a1 - a0) / 8))
+          for (const yy of [y0 - 0.13, y1 + 0.06]) B('goldR', x, x + 0.07, 0.08, 0.15, yy, yy + 0.07);
+      }
+    B('loggiaDark', um - 0.04, um + 0.04, 0.08, 0.2, yF, yF + h);
+    for (const d of [-0.45, 0.45])
+      B('goldR', um + d - 0.18, um + d + 0.18, 0.16, 0.22, yF + h * 0.48, yF + h * 0.48 + 0.36);
+    B('marble', u0 - 0.6, u1 + 0.6, -0.6, 0.9, yF, yF + 0.16, 'travRoof'); // the threshold
   };
   // a tower shaft in three setbacks, each with a travertine cornice, ending in a bronze pyramid and a spire
   /* a round temple like the tholos at Delphi: steps, a ring of columns, a low cone of tiles over them, a drum, a steeper cone */

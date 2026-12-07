@@ -181,59 +181,6 @@ function buildRomeStreets(city, profiles) {
     city.add(pts);
   }
 }
-/* every column in the city in one go: shaft, base, capital and three bronze bands; imperial columns stand on porphyry with gold */
-function buildColumns(city) {
-  const L = W3.rcols;
-  if (!L.length) return;
-  const M3 = W3.mats,
-    mx = new THREE.Matrix4(),
-    q = new THREE.Quaternion(),
-    up = new THREE.Vector3(0, 1, 0),
-    boxG = new THREE.BoxGeometry(1, 1, 1),
-    cyl = new THREE.CylinderGeometry(0.86, 1, 1, 14),
-    ring = new THREE.CylinderGeometry(1, 1, 1, 14);
-  const parts = {
-    shaft: [],
-    base: [],
-    ped: [],
-    capM: [],
-    capG: [],
-    bandB: [],
-    bandG: []
-  };
-  for (const [x, z, yb, yt, r, imp, ang] of L) {
-    const H = yt - yb,
-      ped = imp ? Math.min(H * 0.13, 3.4) : 0,
-      y0 = yb + ped,
-      bh = Math.max(0.14, r * 0.2);
-    if (imp) parts.ped.push([x, yb + ped / 2, z, r * 3, ped, r * 3, ang]);
-    parts.base.push([x, y0 + 0.28, z, r * 2.7, 0.56, r * 2.7, ang]);
-    parts.shaft.push([x, (y0 + 0.56 + yt - 0.7) / 2, z, r, yt - 0.7 - y0 - 0.56, r, 0]);
-    (imp ? parts.capG : parts.capM).push([x, yt - 0.35, z, r * 2.9, 0.7, r * 2.9, ang]);
-    for (const y of H > 14 ? [y0 + 0.56 + bh, (y0 + yt) / 2, yt - 0.7 - bh] : [y0 + 0.56 + bh, yt - 0.7 - bh])
-      (imp ? parts.bandG : parts.bandB).push([x, y, z, r * 1.1, bh, r * 1.1, 0]);
-  }
-  const put = (list, geo, mat) => {
-    if (!list.length) return;
-    const im = new THREE.InstancedMesh(geo, mat, list.length);
-    list.forEach((e, i) => {
-      q.setFromAxisAngle(up, e[6]);
-      mx.compose(new THREE.Vector3(e[0], e[1], e[2]), q, new THREE.Vector3(e[3], e[4], e[5]));
-      im.setMatrixAt(i, mx);
-    });
-    im.castShadow = true;
-    im.receiveShadow = true;
-    city.add(im);
-  };
-  put(parts.shaft, cyl, M3.wall.marble);
-  put(parts.base, boxG, M3.wall.marble);
-  put(parts.ped, boxG, M3.wall.porphyry);
-  put(parts.capM, boxG, M3.wall.marble);
-  put(parts.capG, boxG, M3.wall.goldR);
-  put(parts.bandB, ring, M3.wall.bandR);
-  put(parts.bandG, ring, M3.wall.goldR);
-}
-
 /* ---------- trees and lamps ---------- */
 function buildTrees(city, profiles) {
   const trees = [],

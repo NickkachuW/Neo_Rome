@@ -35,6 +35,7 @@
 07-buildings/93-stoas.js
 07-buildings/99-hand-landmarks.js
 08-world/streets-trees-lamps.js
+08-world/columns.js
 08-world/trains-movers.js
 08-world/build-world.js
 08-world/walking.js

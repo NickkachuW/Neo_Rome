@@ -48,3 +48,10 @@ inner-alley-washing | show | 1410 992.1 7.5 0 0.4 10
 old-town-rooftops   | show | 1450 1080 75 -1.2 -0.55 10
 terrace-steps       | show | 339.2 662.2 45 1.74 -0.5 10
 upper-tiers-crown   | show | 1484.0 1034.5 45 -0.46 -0.1 10
+capitol-pediment    | show | 520.0 560.0 59.5 3.14 0.19 10
+capitol-bronze-door | show | 504.0 560.0 47.7 3.14 0.06 10
+spiral-column       | show | 478.8 654.1 44.3 -0.90 0.27 10
+aqueduct-channel    | show | 868.2 443.6 32.6 0.20 -0.88 10
+aqueduct-arcade     | show | 890.0 499.0 2.0 -1.37 0.24 10
+pipe-elbow          | show | 916.3 943.1 20.2 2.40 0.25 10
+steel-bridge        | show | 854.9 795.5 12.5 3.07 -0.13 10
