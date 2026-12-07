@@ -1,5 +1,5 @@
 {
- "buildMs": 8776,
+ "buildMs": 16246,
  "byMaterial": {
   "LineBasicMaterial:15171b:": 16960,
   "MeshBasicMaterial:197c8c:": 11216,
@@ -74,7 +74,7 @@
   "MeshLambertMaterial:cfb686:": 432,
   "MeshLambertMaterial:cfc09f:": 2956,
   "MeshLambertMaterial:d3c5a7:": 3045606,
-  "MeshLambertMaterial:dcc9a4:": 3171278,
+  "MeshLambertMaterial:dcc9a4:": 3565954,
   "MeshLambertMaterial:e6dcc1:": 11960,
   "MeshLambertMaterial:f2f2ee:": 5180,
   "MeshLambertMaterial:ffdea0:": 11300,
@@ -86,7 +86,7 @@
   "MeshLambertMaterial:ffffff:2048x2048": 80000,
   "MeshLambertMaterial:ffffff:256x128": 25360,
   "MeshLambertMaterial:ffffff:256x256": 437134,
-  "MeshLambertMaterial:ffffff:32x64": 91312,
+  "MeshLambertMaterial:ffffff:32x64": 124752,
   "MeshLambertMaterial:ffffff:512x160": 556,
   "MeshLambertMaterial:ffffff:512x256": 76,
   "MeshLambertMaterial:ffffff:512x400": 70256,
@@ -97,12 +97,12 @@
   "MeshLambertMaterial:ffffff:64x64": 94199,
   "MeshPhongMaterial:0b3563:": 2
  },
- "drawCalls": 935,
- "hashGeo": 1496556612,
- "hashInst": 1290788900,
- "instances": 230438,
+ "drawCalls": 937,
+ "hashGeo": 1496543390,
+ "hashInst": 1281362048,
+ "instances": 248602,
  "movers": 27,
- "objects": 935,
+ "objects": 937,
  "solids": 46982,
- "triangles": 14530551
+ "triangles": 14958667
 }

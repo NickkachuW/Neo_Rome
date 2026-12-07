@@ -526,6 +526,7 @@
       wall(trim0 || open0 ? at.tier : at.party, K0, A, yb, yt, yb);
       flat('grey', [A, Bq, K1, K0], yt);
       solid([A, Bq, K1, K0], yb, yt);
+      reliefCrown(pt, u0 + (trim0 ? v0 : 0), u1 - (trim1 ? v0 : 0), v0, yt, u0 * 1.3 + F0[0], o);
       for (let f = 1; f < rem; f += 2) {
         const y = yb + f * FH,
           hb = hash2(f * 7 + u0, F0[0] + F0[1]);

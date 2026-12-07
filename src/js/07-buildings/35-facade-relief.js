@@ -11,7 +11,7 @@
      fits, v = height above yRef; a texture tile is 8 bays by 8 floors, canvas row 0 at the top of the tile, so the
      bottom floor of the tile starts at yRef. Window cells are 64 px: the punched window's glass x 17..47, y 12..50
      (from the cell's top), its sill y 50..53. */
-  const RF = { kit: [], arch: [], arc: [], pil: [], stone: [], shut: [], fbox: [], bloom: [] };
+  const RF = { kit: [], arch: [], arc: [], pil: [], stone: [], shut: [], fbox: [], bloom: [], lite: [], crown: [] };
   const RF_FH = 3.3; // the floor height painted on every Roman wall (walls[k].fh)
   /* Relief only up to RF_H above the lot's street; higher up the paint alone carries the facade (agreed: geometry on the
      lower floors, the texture higher up, to hold the triangle count). rfTop is set by reliefBase for the tiers above:
@@ -50,7 +50,9 @@
   /* Punched windows (brickR, travR, ochreR, terraR and their old versions) between y0 and y1 of a wall from u0 to u1
      at depth v, painted from yRef. skip(uc, y) leaves a window out (a sign hangs over it). String courses at the floor
      lines inside the stretch. */
-  const reliefPunched = (pt, key, u0, u1, v, yRef, y0, y1, seed, skip) => {
+  /* lite: the floors above the relief cap, only sills and lintels and shutters on fewer windows (no string courses,
+     surrounds or flower boxes), to hold the triangle count on the tall tiers */
+  const reliefPunched = (pt, key, u0, u1, v, yRef, y0, y1, seed, skip, lite) => {
     const len = u1 - u0,
       bay = BAY[key] || 3,
       nb = Math.max(1, Math.round(len / bay)),
@@ -66,17 +68,17 @@
       f1 = Math.floor((y1 - yRef) / RF_FH + 1e-3);
     for (let f = f0; f < f1; f++) {
       const y = yRef + f * RF_FH;
-      if (f > f0) rfBand(pt, u0, u1, v, y - 0.09, y + 0.09, 0.12, st);
+      if (f > f0 && !lite) rfBand(pt, u0, u1, v, y - 0.09, y + 0.09, 0.12, st);
       for (let i = 0; i < nb; i++) {
         const uc = u0 + (i + 0.5) * bw;
         if (skip && skip(uc, y)) continue;
-        rfPut(RF.kit, pt, uc, v, y, sx, 1, 1, st);
+        rfPut(lite ? RF.lite : RF.kit, pt, uc, v, y, sx, 1, 1, st);
         const h = hash2(uc * 1.7 + seed * 13.1, y * 0.91 + seed);
-        if (h < shutP) {
+        if (h < (lite ? shutP * 0.45 : shutP)) {
           const k = 0.85 + 0.3 * hash2(h * 31, f);
           rfPut(RF.shut, pt, uc, v, y, sx, 1, 1, [sc[0] * k, sc[1] * k, sc[2] * k]);
         }
-        if (hash2(h * 17.3, uc) < boxP) {
+        if (!lite && hash2(h * 17.3, uc) < boxP) {
           rfPut(RF.fbox, pt, uc, v, y, sx, 1, 1, null);
           rfPut(RF.bloom, pt, uc, v, y, sx, 1, 1, BLOOM[(hash2(uc, h * 7) * BLOOM.length) | 0]);
         }
@@ -122,17 +124,35 @@
   const reliefTier = (pt, key, a0, a1, v, yb, yt, seed, o, skipF, topCornice) => {
     // a terrace tier is done whole if it starts low enough; the tall straight tiers of the old town stop at rfTop
     const cap = o.rome === 'step' ? (yb < rfTop ? yt : yb) : Math.min(yt, rfTop);
-    if (!rfOn(o) || a1 - a0 < 3 || cap - yb < RF_FH - 0.1) return;
-    const k = key.replace(/O$/, '');
-    if (k === 'travArch' || k === 'brickArch' || k === 'ochreArch')
-      reliefArched(pt, key, a0, a1, v, yb, cap, seed, skipF, topCornice, cap < yt);
-    else if (k === 'brickR' || k === 'travR' || k === 'ochreR' || k === 'terraR') {
-      reliefPunched(pt, key, a0, a1, v, yb, yb, cap, seed, null);
+    if (!rfOn(o) || a1 - a0 < 3 || (cap - yb < RF_FH - 0.1 && (o.rome === 'step' || cap >= yt))) return;
+    const k = key.replace(/O$/, ''),
+      full = cap - yb >= RF_FH - 0.1; // a straight tier starting right under the cap gets only the light kit
+    if (k === 'travArch' || k === 'brickArch' || k === 'ochreArch') {
+      if (full) reliefArched(pt, key, a0, a1, v, yb, cap, seed, skipF, topCornice, cap < yt);
+      // above the cap: the entablature at every unit of two floors, nothing else
+      const st = rfStone(seed, false);
+      if (cap < yt)
+        for (let y = yb + (Math.floor((cap - yb) / RF_FH / 2 + 1e-3) + 1) * 2 * RF_FH; y < yt - 1; y += 2 * RF_FH)
+          rfBand(pt, a0, a1, v, y - 0.2, y + 0.12, 0.2, st);
+    } else if (k === 'brickR' || k === 'travR' || k === 'ochreR' || k === 'terraR') {
+      if (full) reliefPunched(pt, key, a0, a1, v, yb, yb, cap, seed, null);
       if (cap < yt) {
-        const y = yb + Math.floor((cap - yb) / RF_FH + 1e-3) * RF_FH;
-        rfBand(pt, a0, a1, v, y - 0.09, y + 0.09, 0.12, rfStone(seed, key.endsWith('O')));
+        // where the full relief stops: a heavier string course, as if a later age built on from here, then the light kit
+        const y = yb + Math.floor((cap - yb) / RF_FH + 1e-3) * RF_FH,
+          st = rfStone(seed, key.endsWith('O'));
+        rfBand(pt, a0, a1, v, y - 0.2, y + 0.15, 0.3, st);
+        rfBand(pt, a0, a1, v, y + 0.15, y + 0.25, 0.18, st);
+        reliefPunched(pt, key, a0, a1, v, yb, y, yt, seed, null, true);
       }
     }
+  };
+  /* The crown of a straight tier: a cornice on corbels (modiglioni) along the front at its top yt, in bays of about 3 m */
+  const reliefCrown = (pt, a0, a1, v, yt, seed, o) => {
+    if (!rfOn(o) || a1 - a0 < 3) return;
+    const nb = Math.max(1, Math.round((a1 - a0) / 3)),
+      bw = (a1 - a0) / nb,
+      st = rfStone(seed, false);
+    for (let i = 0; i < nb; i++) rfPut(RF.crown, pt, a0 + (i + 0.5) * bw, v, yt, bw / 3, 1, 1, st);
   };
   // arched terrace tiers with relief carry their own pilasters on the bays; romeLot leaves its plain ones out there
   const reliefHasPilasters = (key, o, yb) => rfOn(o) && yb < rfTop && /^(trav|brick|ochre)Arch$/.test(key);
@@ -295,6 +315,19 @@
         bx(-0.93, 0.93, 0.6, 0.74, -0.21);
       }),
     shut: () => rfGeo(({ sym }) => sym(0.88, 1.44, 0.74, 2.68, -0.07, -0.02, 't')),
+    // the light kit above the cap: sill and a plain lintel
+    lite: () =>
+      rfGeo(({ bx }) => {
+        bx(-0.95, 0.95, 2.68, 2.88, -0.12);
+        bx(-0.93, 0.93, 0.6, 0.74, -0.21);
+      }),
+    // a 3 m bay of the crowning cornice, hanging from the top of the tier: frieze, corbels, a projecting slab
+    crown: () =>
+      rfGeo(({ bx }) => {
+        bx(-1.5, 1.5, -0.62, -0.32, -0.22, 0, 'lr');
+        for (let k = 0; k < 4; k++) bx(-1.31 + k * 0.75, -1.11 + k * 0.75, -0.32, -0.04, -0.55, -0.22, 't');
+        bx(-1.5, 1.5, -0.04, 0.24, -0.8, 0, 'lr');
+      }),
     // a terracotta flower box on the sill with a bed of leaves; the flowers are their own piece, tinted per window
     fbox: () =>
       rfGeo(({ bx, paint }) => {
