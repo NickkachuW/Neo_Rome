@@ -2422,6 +2422,8 @@ function makeMaterials() {
   m.pipeCu = new L({ color: lin(0xa8673a) });
   m.pipeSt = new L({ color: lin(0x8b9196) });
   m.pipeRu = new L({ color: lin(0x6e4a34) });
+  m.pipeIron = new L({ color: lin(0x3a3936) }); // brackets, clamps and valve bodies on the pipes
+  m.pipeWheel = new L({ color: lin(0x8a2a22) }); // valve hand wheels
   m.trainBody = new L({ color: lin(0xece6d6) });
   m.trainStripe = new L({ color: lin(0x2443a8) });
   m.trainDark = new L({ color: lin(0x23272e) });
