@@ -55,3 +55,12 @@ aqueduct-channel    | show | 868.2 443.6 32.6 0.20 -0.88 10
 aqueduct-arcade     | show | 890.0 499.0 2.0 -1.37 0.24 10
 pipe-elbow          | show | 916.3 943.1 20.2 2.40 0.25 10
 steel-bridge        | show | 854.9 795.5 12.5 3.07 -0.13 10
+river-overview      | river | saved 0
+river-downtown-peak | river | saved 1
+river-embankment    | river | saved 2
+river-three-levels  | river | saved 3
+river-second-peak   | river | saved 4
+river-garden-avenue | river | saved 5
+river-mega-ridge    | river | saved 6
+river-palatine      | river | saved 7
+river-forum         | river | saved 8

@@ -45,7 +45,7 @@ function disposeGroup(g) {
 
 /* ---------- terrain ---------- */
 function groundTexture() {
-  const G = Math.min(2048, W3.renderer.capabilities.maxTextureSize),
+  const G = Math.min(WORLD > 1600 ? 4096 : 2048, W3.renderer.capabilities.maxTextureSize),
     c = document.createElement('canvas');
   c.width = c.height = G;
   const g = c.getContext('2d'),
@@ -188,7 +188,7 @@ function buildTerrain(city) {
   W3.exCtx = null;
   if (ex.length || isRome()) {
     // a mask of where the ground is dug away; the terrain shader drops those pixels so the trenches are open to the sky
-    const N = 2048,
+    const N = Math.min(WORLD > 1600 ? 4096 : 2048, W3.renderer.capabilities.maxTextureSize),
       k = N / WORLD,
       c = document.createElement('canvas');
     c.width = c.height = N;

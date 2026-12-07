@@ -3,7 +3,7 @@ import os, subprocess, json
 from playwright.async_api import async_playwright
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'test-out')
-CITIES = {'show': 'showcaseCity', 'example': 'exampleCity', 'hill': 'hillCity', 'rome': 'romeCity', 'mega': 'megaCity'}
+CITIES = {'show': 'showcaseCity', 'example': 'exampleCity', 'hill': 'hillCity', 'rome': 'romeCity', 'mega': 'megaCity', 'river': 'riverCity'}
 
 def build_page():
     """Run the build, then write test-out/page.html that loads three.js from node_modules instead of the CDN."""
@@ -34,7 +34,10 @@ async def load_city(pg, page, city, region=None):
     await pg.evaluate(f"() => replaceCity({CITIES[city]}, '')")
 
 async def enter_walk(pg, movers=False):
-    await pg.click('#view-walk'); await pg.wait_for_function('() => W3.builtVersion === cityVersion', timeout=300000)
+    await pg.evaluate('() => { W3.tileSync = true; }')
+    # clicked from inside the page: a large city keeps the page busy longer than a Playwright click waits
+    await pg.evaluate("() => document.getElementById('view-walk').click()")
+    await pg.wait_for_function('() => W3.builtVersion === cityVersion', timeout=900000, polling=1000)
     # trains, trams and craft are somewhere else on every run; hidden unless asked for, so runs compare cleanly
     if not movers: await pg.evaluate('() => { if (W3.moving) W3.moving.visible = false; }')
 

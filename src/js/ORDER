@@ -6,6 +6,7 @@
 02-cities/city-io.js
 02-cities/example-cities.js
 02-cities/mega-city.js
+02-cities/river-city.js
 03-editor/history.js
 03-editor/map-draw.js
 03-editor/map-input.js
@@ -37,6 +38,7 @@
 08-world/streets-trees-lamps.js
 08-world/columns.js
 08-world/trains-movers.js
+08-world/tiles.js
 08-world/build-world.js
 08-world/walking.js
 09-app/save.js

@@ -3,6 +3,7 @@
    aqueduct carrying a maglev line past it, an imperial skyline in the north-east for scale, villas and a terraced
    sanctuary on a hill in the west. Saved views look at it from the city, inside its levels and under its dome. */
 function megaCity() {
+  setWorld(1600);
   const C = [800, 800],
     NL = 8,
     dC = (x, y) => Math.hypot(x - C[0], y - C[1]);

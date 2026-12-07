@@ -1,4 +1,9 @@
 function buildBuildings(city, blocks) {
+  /* A large city is built in pieces (see tiles.js): the blocks of one tile with what grows from them, or the rest
+     (stations, excavated and level roads, street life, stoas, the landmarks), once. A small city is built whole. */
+  const PART = W3.buildPart || 'all',
+    REST = PART !== 'blocks',
+    markOk = W3.markOk || (() => true);
   const markShapes = new Map();
   for (const m of S.marks) markShapes.set(m, markShape(m));
   W3.pdDepth = null;
@@ -186,7 +191,8 @@ function buildBuildings(city, blocks) {
       x0: Infinity,
       x1: -Infinity,
       z0: Infinity,
-      z1: -Infinity
+      z1: -Infinity,
+      t: W3.tileId || 0
     };
     for (const q of outer) {
       if (q[0] < s.x0) s.x0 = q[0];
@@ -194,13 +200,14 @@ function buildBuildings(city, blocks) {
       if (q[1] < s.z0) s.z0 = q[1];
       if (q[1] > s.z1) s.z1 = q[1];
     }
-    W3.solids.push(s);
+    if (!s.t) W3.solids.push(s); // a tile's solids live only in the grid, and leave with the tile
     for (let gx = (s.x0 / 40) | 0; gx <= ((s.x1 / 40) | 0); gx++)
       for (let gz = (s.z0 / 40) | 0; gz <= ((s.z1 / 40) | 0); gz++) {
         const key = gx * 1024 + gz;
         let l = W3.solidGrid.get(key);
         if (!l) W3.solidGrid.set(key, (l = []));
         l.push(s);
+        if (W3.tileKeys) W3.tileKeys.add(key);
       }
   };
   // a door set just proud of a wall, with an optional canopy

@@ -185,12 +185,24 @@ function buildRomeStreets(city, profiles) {
 function buildTrees(city, profiles) {
   const trees = [],
     P = 5.5,
-    N = Math.floor(WORLD / P);
-  for (let j = 0; j < N; j++)
-    for (let i = 0; i < N; i++) {
+    N = Math.floor(WORLD / P),
+    // a tile of a large city plants only its own ground (tiles.js)
+    TR = W3.treeRect,
+    inR = (x, z) => !TR || (x >= TR.x0 && x < TR.x1 && z >= TR.z0 && z < TR.z1);
+  for (
+    let j = TR ? Math.max(0, Math.floor(TR.z0 / P) - 1) : 0;
+    j < (TR ? Math.min(N, Math.ceil(TR.z1 / P) + 1) : N);
+    j++
+  )
+    for (
+      let i = TR ? Math.max(0, Math.floor(TR.x0 / P) - 1) : 0;
+      i < (TR ? Math.min(N, Math.ceil(TR.x1 / P) + 1) : N);
+      i++
+    ) {
       const r = hash2(i * 3 + 1, j * 5 + 2),
         x = (i + hash2(i, j)) * P,
         z = (j + hash2(j + 99, i)) * P;
+      if (!inR(x, z)) continue;
       const k = Math.min(ZN - 1, (z / ZC) | 0) * ZN + Math.min(ZN - 1, (x / ZC) | 0);
       if (!M.open[k] || M.h[k] < 0.8 || (W3.formal && W3.formal[k])) continue;
       const zt = zoneType(S.zone[k]);
@@ -230,7 +242,7 @@ function buildTrees(city, profiles) {
         const off = sgn * (K.road / 2 + K.walk * 0.55),
           x = sm.x[i] + sm.nx[i] * off,
           z = sm.y[i] + sm.ny[i] * off;
-        if (x < 0 || z < 0 || x >= WORLD || z >= WORLD) continue;
+        if (x < 0 || z < 0 || x >= WORLD || z >= WORLD || !inR(x, z)) continue;
         if (M.carA[Math.min(ZN - 1, (z / ZC) | 0) * ZN + Math.min(ZN - 1, (x / ZC) | 0)] > 30) continue;
         trees.push({
           x,

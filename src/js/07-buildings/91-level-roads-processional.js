@@ -1,16 +1,19 @@
   /* ----- Rome: level roads on slopes: retaining walls where the ground rises, terrace walls and balustrades where it falls ----- */
-  if (ROME) {
+  if (ROME && REST) {
     if (W3.exCtx && W3.cutQuads.length) {
       const c = W3.exCtx,
         k = W3.exK;
       c.fillStyle = '#000';
-      c.beginPath();
-      for (const q of W3.cutQuads) {
-        c.moveTo(q[0][0] * k, q[0][1] * k);
-        for (let j = 1; j < 4; j++) c.lineTo(q[j][0] * k, q[j][1] * k);
-        c.closePath();
+      // filled a few dozen at a time: one path of thousands of overlapping quads takes minutes to fill
+      for (let i0 = 0; i0 < W3.cutQuads.length; i0 += 48) {
+        c.beginPath();
+        for (const q of W3.cutQuads.slice(i0, i0 + 48)) {
+          c.moveTo(q[0][0] * k, q[0][1] * k);
+          for (let j = 1; j < 4; j++) c.lineTo(q[j][0] * k, q[j][1] * k);
+          c.closePath();
+        }
+        c.fill();
       }
-      c.fill();
       W3.exTex.needsUpdate = true;
     }
     for (const r of W3.retain) {
@@ -32,7 +35,7 @@
     }
   }
   /* ----- Rome: processional ways, grand stairways, aqueducts that carry water ----- */
-  if (ROME)
+  if (ROME && REST)
     for (const o of W3.profiles) {
       const p = o.p,
         pr = o.pr,

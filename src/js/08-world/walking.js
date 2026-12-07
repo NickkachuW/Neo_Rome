@@ -214,6 +214,7 @@ function frame(ts) {
     sx = Math.round((cam.position.x + (d.x / l) * a) / 8) * 8;
     sz = Math.round((cam.position.z + (d.z / l) * a) / 8) * 8;
   }
+  if (W3.tiles) tilesUpdate(cam.position.x, cam.position.z, W3.tileSync);
   W3.sun.target.position.set(sx, fy, sz);
   W3.sun.position.set(sx + W3.sunDir.x * 800, fy + W3.sunDir.y * 800, sz + W3.sunDir.z * 800);
   renderView();

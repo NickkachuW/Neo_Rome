@@ -1,6 +1,6 @@
   /* ----- Rome: street life. Junctions get fountain roundabouts (two wide ways) or a name plaque and a hologram,
      the forum squares get market stalls. ----- */
-  if (ROME) {
+  if (ROME && REST) {
     const wide = k => k === 'avenue' || k === 'triumph',
       named = k => wide(k) || k === 'street';
     const car = q =>
@@ -198,7 +198,7 @@
   }
   /* ----- Rome: where a raised street passes a building, the deck reaches the facade and the building gets a shopfront at deck level:
      doors, an awning, a lamp. A second ground floor on the deck. ----- */
-  if (ROME)
+  if (ROME && REST)
     for (const o of W3.profiles) {
       const p = o.p,
         pr = o.pr,

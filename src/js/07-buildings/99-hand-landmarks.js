@@ -1,5 +1,6 @@
   /* ----- landmarks placed by hand ----- */
   for (const mk of S.marks) {
+    if (!markOk(mk)) continue;
     const g = Math.max(hAt(mk.x, mk.y), SHORE),
       pt = frame(mk.x, mk.y, mk.a);
     if (ROME) {

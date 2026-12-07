@@ -90,7 +90,8 @@ function packMeta() {
     }),
     spawn: { x: S.spawn.x, y: S.spawn.y, a: S.spawn.a },
     sun: S.sun,
-    style: MODE.cur
+    style: MODE.cur,
+    world: WORLD
   };
 }
 function applyCity(c) {
@@ -98,8 +99,11 @@ function applyCity(c) {
   c = migrateCity(c);
   if (!c) return false;
   const hm = S.hm.slice(),
-    zone = S.zone.slice();
+    zone = S.zone.slice(),
+    W0 = WORLD;
+  setWorld(+c.meta.world || 1600);
   if (!unpackTerrain(c.terrain) || !unpackZones(c.zones)) {
+    setWorld(W0);
     S.hm.set(hm);
     S.zone.set(zone);
     return false;
@@ -128,8 +132,8 @@ function applyCity(c) {
     }));
   const sp = c.meta.spawn || {};
   S.spawn = {
-    x: clamp(+sp.x || 800, 0, WORLD),
-    y: clamp(+sp.y || 800, 0, WORLD),
+    x: clamp(+sp.x || WORLD / 2, 0, WORLD),
+    y: clamp(+sp.y || WORLD / 2, 0, WORLD),
     a: +sp.a || 0
   };
   S.sun = clamp(isFinite(+c.meta.sun) ? +c.meta.sun : 9, 0, 24);
@@ -156,14 +160,15 @@ function packCity() {
 }
 
 /* ================= starting maps ================= */
-function blankCity() {
+function blankCity(W) {
+  setWorld(W || 1600);
   S.paths = [];
   S.stations = [];
   S.marks = [];
   S.views = [];
   S.hm.fill(4);
   S.zone.fill(0);
-  S.spawn = { x: 800, y: 800, a: 0 };
+  S.spawn = { x: WORLD / 2, y: WORLD / 2, a: 0 };
   S.sun = 9;
   dirty.heights = dirty.roads = dirty.terrainLayer = dirty.zoneLayer = true;
   cityVersion++;

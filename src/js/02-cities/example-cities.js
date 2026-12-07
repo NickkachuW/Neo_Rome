@@ -1,4 +1,5 @@
 function exampleCity() {
+  setWorld(1600);
   const rcx = y => 760 + 120 * Math.sin((y - 200) / 230) + 40 * Math.sin(y / 97);
   for (let j = 0; j < HV; j++)
     for (let i = 0; i < HV; i++) {
@@ -142,6 +143,7 @@ function exampleCity() {
 
 /* a terraced peninsula between two rivers: steep ground, contour streets, escalators, rail through a building, old town */
 function hillCity() {
+  setWorld(1600);
   const ys = x => 1240 + 55 * Math.sin(x / 290),
     xe = y => 1290 + 45 * Math.sin(y / 240 + 1);
   const dS = (x, y) => ys(x) - y,
@@ -277,6 +279,7 @@ function hillCity() {
 /* Rome that never fell: the Tiber on the west, the forum in the middle, the Palatine with the palace to the south,
    the Subura's stacked towers to the north-east, the Campus Martius with its temples by the river bend, aqueducts carrying maglevs */
 function romeCity() {
+  setWorld(1600);
   const rcx = y => 330 + 150 * Math.sin(y / 330 + 0.4);
   const bump = (x, y, cx, cy, r, h) => h * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * r * r));
   for (let j = 0; j < HV; j++)
@@ -543,6 +546,7 @@ function romeCity() {
 /* The showcase: everything Neo Rome can do in one city. A narrow river between stone embankments with a lower walk,
    bridges at every height and some over each other, and five views recreated from the inspiration pictures. */
 function showcaseCity() {
+  setWorld(1600);
   const rcx = y => 800 + 110 * Math.sin(y / 280 + 0.3);
   const bump = (x, y, cx, cy, r, h) => h * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * r * r));
   const CAP = [470, 560],

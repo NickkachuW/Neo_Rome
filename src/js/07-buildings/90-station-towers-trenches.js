@@ -1,5 +1,5 @@
   /* ----- towers built over stations: the train runs through the middle floors ----- */
-  for (const sp of W3.stationSpans) {
+  for (const sp of REST ? W3.stationSpans : []) {
     if (!sp.cover) continue;
     const pr = sp.o.pr,
       sm = pr.sm,
@@ -29,7 +29,7 @@
   }
   /* ----- Rome: excavated streets. The trench: the old street 6 m down with bars and shops in its walls, stairs, arched bridges
      and strings of lights. The glass deck: walk on glass over the ruins. The cryptoporticus: a frescoed vault under the street. ----- */
-  if (ROME) {
+  if (ROME && REST) {
     const lightPts = [],
       cab = [];
     const addDeck = (x, z, y, hw) => {

@@ -454,14 +454,18 @@
           p.dep - 0.3,
           yF,
           y0,
-          clamp(Fl * 3.6, 70, Math.min(200, Math.min(p.u1 - p.u0, p.dep) * 5)),
+          T.supertall
+            ? clamp(Fl * 3.4, 70, Math.min(420, Math.min(p.u1 - p.u0, p.dep) * 12))
+            : clamp(Fl * 3.6, 70, Math.min(200, Math.min(p.u1 - p.u0, p.dep) * 5)),
           hsA,
           hsB
         );
         return;
       }
       if (o.skyline) {
-        const H = clamp(Fl * 3.6 * (0.75 + 0.5 * hsB), 70, Math.min(220, Math.min(p.u1 - p.u0, p.dep) * 5));
+        const H = T.supertall
+          ? clamp(Fl * 3.4 * (0.85 + 0.3 * hsB), 70, Math.min(440, Math.min(p.u1 - p.u0, p.dep) * 12))
+          : clamp(Fl * 3.6 * (0.75 + 0.5 * hsB), 70, Math.min(220, Math.min(p.u1 - p.u0, p.dep) * 5));
         skyTower(((hsA * 4 + k) % 4) | 0, pt, p.u0 + 0.3, p.u1 - 0.3, 0.3, p.dep - 0.3, yF, y0, H, hsA, hsB);
         return;
       }

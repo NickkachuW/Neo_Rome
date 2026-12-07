@@ -1,6 +1,21 @@
 # Open work
 
 ## Next up
+- **River city and tiles, follow-ups** (built 7 Dec 2026: `02-cities/river-city.js` from `tools/city2/`, `08-world/tiles.js`,
+  `setWorld`). The approved plan is tools/city2/map, sections (re-run plot.py and sections.py to draw them).
+  - Building a tile stalls the game for 0.15 to 0.45 s (the megastructure 1.4 s, the worst tile 2.4 s) on this
+    machine; build tiles in slices over several frames, or in a worker, if it shows on Nicolas's machine.
+  - 4700 draw calls with 17 tiles built (each tile has its own merged meshes): merge per material across tiles or
+    raise the tile size if the frame rate suffers. Frame rate not measured on Nicolas's machine.
+  - Collision for a tile appears only once it is built: flying fast into an unbuilt tile you can pass through its
+    massing for a moment.
+  - Trees come from each tile's own 400 m square; a block that crosses into the next square may get its trees
+    before its buildings and keep a tree inside a wall in rare spots.
+  - Skybridges and pipes only join towers in the same tile.
+  - The skyline rule for the river city (towers up to 12 times their width on deep plots past 36 floors) is for large
+    cities only; it answers the slenderness question for them, the small cities keep 5 times width.
+  - Landmarks that stood on a road were moved up to 84 m (export.py prints them); streets crossing a landmark
+    are dropped whole.
 - **Facade relief, follow-ups** (built 7 Dec 2026 in `07-buildings/35-facade-relief.js`, from the mockups in
   test-out/facade_proposal_rome.png and facade_proposal_order.png). Roman street fronts now carry instanced stone on the
   painted features: window surrounds, sills, lintels with keystones, open shutters (some houses none), flower boxes,

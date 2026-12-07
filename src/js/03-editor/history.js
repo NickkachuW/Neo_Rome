@@ -1,11 +1,12 @@
 function histSnap(what, prev) {
   return {
     paths: !prev || what.paths ? JSON.stringify(packPaths()) : prev.paths,
-    zone: !prev || what.zone ? S.zone.slice() : prev.zone,
-    hm: !prev || what.hm ? S.hm.slice() : prev.hm,
+    zone: !prev || what.zone || prev.world !== WORLD ? S.zone.slice() : prev.zone,
+    hm: !prev || what.hm || prev.world !== WORLD ? S.hm.slice() : prev.hm,
     spawn: JSON.stringify(S.spawn),
     stations: JSON.stringify(S.stations),
-    marks: JSON.stringify(S.marks)
+    marks: JSON.stringify(S.marks),
+    world: WORLD
   };
 }
 function histReset() {
@@ -23,6 +24,7 @@ function commit(what) {
   onCityChanged(what);
 }
 function histRestore(s) {
+  setWorld(s.world || 1600);
   S.paths = unpackPaths(JSON.parse(s.paths));
   S.zone.set(s.zone);
   S.hm.set(s.hm);

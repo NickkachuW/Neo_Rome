@@ -1,11 +1,28 @@
 'use strict';
 /* ================= constants and helpers ================= */
-const WORLD = 1600; // metres per side
-const HN = 200,
-  HC = WORLD / HN,
-  HV = HN + 1; // height grid: 8 m cells
-const ZN = 800,
-  ZC = WORLD / ZN; // zone grid: 2 m cells
+/* The world is square. Its side is set per city (setWorld); the cells stay the same size, only their number changes. */
+let WORLD = 1600; // metres per side
+let HN = 200,
+  HV = HN + 1; // height grid
+const HC = 8; // 8 m cells
+let ZN = 800; // zone grid
+const ZC = 2; // 2 m cells
+/* Change the world size (a multiple of 32 m): every grid sized by it is made anew, empty. */
+function setWorld(W) {
+  W = Math.max(512, Math.round((+W || 1600) / 32) * 32);
+  if (W === WORLD && S.hm.length === HV * HV) return;
+  WORLD = W;
+  HN = W / HC;
+  HV = HN + 1;
+  ZN = W / ZC;
+  S.hm = new Float32Array(HV * HV).fill(4);
+  S.zone = new Uint8Array(ZN * ZN);
+  for (const k in M) M[k] = new M[k].constructor(ZN * ZN);
+  maskCanvas = null;
+  tLayer.width = tLayer.height = zLayer.width = zLayer.height = ZN;
+  dirty.heights = dirty.roads = dirty.terrainLayer = dirty.zoneLayer = true;
+  if (typeof fitView === 'function' && ED.w) fitView();
+}
 const WATER = 0,
   SHORE = 0.35,
   DECK_CLEAR = 3.2;

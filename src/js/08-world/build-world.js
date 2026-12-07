@@ -32,17 +32,35 @@ function buildWorld() {
   W3.megaCores = [];
   W3.sunkLots = [];
   W3.megaArcs = [];
-  buildBuildings(city, extractBlocks().filter(near));
-  buildRomeStreets(city, profiles);
-  buildColumns(city);
-  buildTrees(city, profiles);
-  buildLamps(city, profiles);
+  W3.tiles = null;
+  if (tiledWorld()) {
+    // a large city: what is not a block is built once, the blocks tile by tile around the player (tiles.js)
+    W3.buildPart = 'rest';
+    W3.markOk = m => m.t !== 'mega';
+    try {
+      buildBuildings(city, []);
+    } finally {
+      W3.buildPart = null;
+      W3.markOk = null;
+    }
+    buildRomeStreets(city, profiles);
+    buildColumns(city);
+    buildLamps(city, profiles);
+    tilesInit(city, extractBlocks().filter(near));
+    tilesUpdate(R ? R.x : S.spawn.x, R ? R.z : S.spawn.y, true);
+  } else {
+    buildBuildings(city, extractBlocks().filter(near));
+    buildRomeStreets(city, profiles);
+    buildColumns(city);
+    buildTrees(city, profiles);
+    buildLamps(city, profiles);
+  }
   // everything that moves (trains, trams, flying craft, airships) in one group, so tests can hide it
   const moving = (W3.moving = new THREE.Group());
   city.add(moving);
   buildTrains(moving, profiles);
   W3.movers = [];
-  if (W3.megaCores.length) W3.movers.push(megaCoreFlicker);
+  if (W3.megaCores.length || (W3.tiles && S.marks.some(m => m.t === 'mega'))) W3.movers.push(megaCoreFlicker);
   buildMovers(moving, profiles);
   // three r128 culls instanced meshes by the bounds of one copy at the origin; keep them all drawn
   city.traverse(o => {

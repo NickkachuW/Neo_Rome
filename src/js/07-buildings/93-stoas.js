@@ -1,6 +1,6 @@
   /* ----- Rome: every station a stoa on the viaduct; where a via runs underneath, the middle becomes a triumphal arch ----- */
-  if (ROME)
-    for (const sp of W3.stationSpans) {
+  if (ROME && REST)
+    for (const sp of REST ? W3.stationSpans : []) {
       if (sp.cover) continue;
       const pr = sp.o.pr,
         sm = pr.sm,

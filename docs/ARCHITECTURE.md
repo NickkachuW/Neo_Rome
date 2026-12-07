@@ -17,13 +17,13 @@ A first map of the code. Each section names the files to open for a kind of chan
 |---|---|
 | `00-core` | constants (`WORLD`, grid sizes), road kinds `KINDS`, landmark tables `MARKS_R`, zone tables `ZONES_R`; the state `S` |
 | `01-map` | heights `hAt`, path sampling (`samplePath`, `pathAt`), polygon tools (inset, simplify, pole), `extractBlocks()`: the street grid cut into city blocks |
-| `02-cities` | saving and loading the city format; the built-in cities: example, hill, Rome, `showcaseCity()` with its saved viewpoints, `megaCity()` (the megastructure city, `mega-city.js`) |
+| `02-cities` | saving and loading the city format; the built-in cities: example, hill, Rome, `showcaseCity()` with its saved viewpoints, `megaCity()` (the megastructure city, `mega-city.js`), `riverCity()` (the 3.2 km river city, `river-city.js`, written by `tools/city2/export.py` from `design.py`) |
 | `03-editor` | undo/redo, map drawing, map mouse and keyboard tools |
 | `04-world` | canvas textures (`canvasTex`, `wallTex`), every material (`makeMaterials`), scene setup `initWorld`, sky, sun, haze |
 | `05-gfx` | the High graphics pipeline: depth AO, bloom, light shafts, colour grade (`gfxBuild`, `renderView`) |
 | `06-build` | terrain mesh, roads and bridges (`pathProfile`: a road's height along its length), stations, lot helpers |
 | `07-buildings` | `buildBuildings(city, blocks)`, in pieces (below) |
-| `08-world` | Rome street furniture, trees, lamps, every column (`columns.js`: Attic base, fluted shaft, Corinthian capital, instanced), trains, movers (trams, flying craft, airships), `buildWorld`, walking and collision |
+| `08-world` | Rome street furniture, trees, lamps, every column (`columns.js`: Attic base, fluted shaft, Corinthian capital, instanced), trains, movers (trams, flying craft, airships), `buildWorld`, `tiles.js` (large cities built in tiles around the player), walking and collision |
 | `09-app` | autosave (localStorage and IndexedDB), menus, views, dialogs |
 
 ### `07-buildings`: one function in pieces
@@ -45,7 +45,7 @@ A first map of the code. Each section names the files to open for a kind of chan
 
 ## Conventions that matter
 
-- **Coordinates:** map `(x, y)` in metres is world `(x, z)`; height is `y`. `WORLD = 1600`.
+- **Coordinates:** map `(x, y)` in metres is world `(x, z)`; height is `y`. `WORLD` is 1600 for most cities and set per city by `setWorld(W)` (saved as `meta.world`); the cells stay 8 m (heights) and 2 m (zones), only their number changes.
 - **Merged geometry:** `quad('W:key', ...)` adds to the wall bucket for material `m.wall[key]`; `'R:key'` adds to
   the roof bucket `m.roof[key]`. Wall UVs are in metres, so textures tile with `canvasTex(..., 1/20, 1/20)` (20 m a tile).
 - **Frames:** `frame(cx, cy, angle)` returns `pt(u, v)`: u along the street, v into the block. Most building code is
@@ -57,6 +57,16 @@ A first map of the code. Each section names the files to open for a kind of chan
   the build check relies on it.
 - **Single file at the end:** no imports between files. Everything is joined into one script in the order in
   `src/js/ORDER`, so a file can use anything defined in an earlier one (and functions defined anywhere).
+
+## Large cities: tiles
+
+A city larger than 1.6 km (`tiledWorld()`) is not built whole. `buildWorld` builds once what is not a block:
+terrain, roads, stations, and `buildBuildings` with `W3.buildPart = 'rest'` (station towers, excavated and level roads,
+street life, stoas, landmarks except the megastructure). Then `tilesInit` groups the blocks into 400 m tiles by where
+their middle lies (the megastructure is a tile of its own) and builds a plain massing for each. Every frame
+`tilesUpdate` drops the tiles left behind and builds the nearest missing one with `W3.buildPart = 'blocks'`
+(blocks, skybridges, pipes, columns, trees of the tile's square). Solids built for a tile carry its id (`s.t`) and
+leave the grid with it. `W3.tileSync = true` (set by the test tools) builds every needed tile at once.
 
 ## Testing hooks
 

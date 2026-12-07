@@ -131,6 +131,9 @@ $('mi-show').addEventListener('click', () =>
 $('mi-mega').addEventListener('click', () =>
   replaceCity(megaCity, 'Megastructure city loaded. Open Walk and pick a place from Viewpoints, top left.')
 );
+$('mi-river').addEventListener('click', () =>
+  replaceCity(riverCity, 'River city loaded, 3.2 km a side. Open Walk: the city builds in tiles around you as you go.')
+);
 $('mi-rome').addEventListener('click', () =>
   replaceCity(romeCity, 'Example city loaded. Open Walk, or Ride train to ride the aqueducts.')
 );
