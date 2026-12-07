@@ -16,6 +16,21 @@
   - The four tall halls are plain boxes with a small tholos on top; they could become basilicas or temple towers.
   - The summit is hard to read at night from far away (the temple is only faintly lit).
   - Level count: 1 to 12 with the slider in the Landmark panel; above about 10 the base flares a lot.
+- **Megastructure interiors, next version** (agreed 7 Dec 2026 from concept sketches; not built yet):
+  - One zone of the game per level, filled with the game's own buildings (the same block-filling the city uses), capped
+    under the deck above (about 65 m). The top level is always the imperial skyline (white imperial towers), which
+    can rise above the rim.
+  - Streets: straight from crossing to crossing on a grid whose crossings are nudged (up to about 15 m), so streets
+    meet at varied angles and bend slightly at every crossing; no dead ends (a perimeter street along the arches and a
+    square round the core close every street); no view straight through a level. Each level's network is turned a
+    little against the one below. Streets look like the game's regular Street (road 7 m, walk 2.5 m), not the
+    Excavated via.
+  - Gaps in the decks: a second copy of the same street pattern, turned about 35 degrees, with about 4 in 10 of its
+    stretches open to the level below; a walkway and railing along each edge; streets cross gaps on short bridges.
+    Gaps split blocks like roads do; pieces too small for a proper building become walkway or planting.
+  - Replaces the current ring avenues, radial avenues, light slots and hand-made interior buildings.
+  - Risks: running the city's block extraction and zone builders on decks 80 m up; roughly double the triangles of
+    the current megastructure city.
 - **Design of the megastructure, as agreed** (sketches 6 Dec 2026):
   - Levels of open Roman brick arches, about 80 m each, piers lined up; a brick ring beam on each carries the steel
     deck of the next level. The arches are open and only structural. Top level open to the sky.
