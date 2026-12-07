@@ -19,16 +19,18 @@
       yt
     );
   };
-  // a quad (or triangle, d = null) whose front faces the world direction `out`, whatever order its corners come in
-  const oquad = (key, a, b, c, d, out) => {
+  // a quad (or triangle, d = null) whose front faces the world direction `out`, whatever order its corners come in;
+  // uv: optional texture coordinates for a, b, c, d
+  const oquad = (key, a, b, c, d, out, uv) => {
     const n0 = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]),
       n1 = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]),
       n2 = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]),
       fw = n0 * out[0] + n1 * out[1] + n2 * out[2] >= 0,
       k = bk(key);
-    if (!d) return fw ? tri3(k, a, b, c, Z2, Z2, Z2) : tri3(k, c, b, a, Z2, Z2, Z2);
-    if (fw) quad(key, a, b, c, d, Z2, Z2, Z2, Z2);
-    else quad(key, d, c, b, a, Z2, Z2, Z2, Z2);
+    const U = uv || [Z2, Z2, Z2, Z2];
+    if (!d) return fw ? tri3(k, a, b, c, U[0], U[1], U[2]) : tri3(k, c, b, a, U[2], U[1], U[0]);
+    if (fw) quad(key, a, b, c, d, U[0], U[1], U[2], U[3]);
+    else quad(key, d, c, b, a, U[3], U[2], U[1], U[0]);
   };
   const dirOf = (pt, du, dv) => {
     const o = pt(0, 0),

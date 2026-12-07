@@ -1470,6 +1470,89 @@ function makeMaterials() {
     emissiveIntensity: 0
   });
   m.roof.aquaGlow.userData.lit = 0.9;
+  /* the aqueduct channel (91-level-roads-processional): travertine blocks of the specus, its water (dark green by day,
+     a faint warm glow from lamps at night), the curtains falling through the arches, soft streaks of lime and damp
+     down the stone, moss */
+  m.wall.specus = new L({
+    map: canvasTex(
+      256,
+      128,
+      (g, w, h) => {
+        for (let r = 0; r < 2; r++)
+          for (let c = -1; c < 3; c++) {
+            const x = c * 128 + (r ? 64 : 0),
+              t = hash2(c + 5, r + 11);
+            g.fillStyle = `rgb(${(214 + 18 * t) | 0},${(202 + 16 * t) | 0},${(176 + 14 * t) | 0})`;
+            g.fillRect(x, r * 64, 128, 64);
+            g.fillStyle = 'rgba(70,58,40,0.45)';
+            g.fillRect(x, r * 64, 2, 64);
+          }
+        g.fillStyle = 'rgba(70,58,40,0.45)';
+        g.fillRect(0, 0, w, 2);
+        g.fillRect(0, 64, w, 2);
+        speckle(g, w, h, 900, 0.12);
+      },
+      1 / 2.4,
+      1 / 1.1
+    )
+  });
+  m.roof.specus = m.wall.specus;
+  m.roof.aqWater = new L({ color: lin(0x3c6560), emissive: 0xff9a40, emissiveIntensity: 0 });
+  m.roof.aqWater.userData.lit = 0.16;
+  m.wall.aqFall = new L({
+    color: lin(0xe4eee8),
+    transparent: true,
+    opacity: 0.7,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    emissive: 0xffb060,
+    emissiveIntensity: 0
+  });
+  m.wall.aqFall.userData.lit = 0.45;
+  const softTex = (paint, rx, ry) => {
+    const t = canvasTex(256, 256, paint, rx, ry);
+    return { map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 };
+  };
+  // streaks: u along the wall (one tile = 8 m), v from the top (0) down (1); each streak fades toward its foot
+  m.wall.streak = new L(
+    softTex((g, w, h) => {
+      for (let i = 0; i < 26; i++) {
+        const x = hash2(i, 3) * w,
+          sw = 4 + hash2(i, 5) * 14,
+          len = (0.25 + 0.75 * hash2(i, 7)) * h,
+          lime = hash2(i, 9) > 0.55,
+          gr = g.createLinearGradient(0, 0, 0, len);
+        const c = lime ? '232,224,204' : '96,70,52';
+        gr.addColorStop(0, `rgba(${c},${lime ? 0.75 : 0.5})`);
+        gr.addColorStop(1, `rgba(${c},0)`);
+        g.fillStyle = gr;
+        g.beginPath();
+        g.ellipse(x, 0, sw / 2, len, 0, 0, Math.PI);
+        g.fill();
+      }
+    })
+  );
+  // moss: soft green blotches on a transparent ground
+  m.roof.moss = new L(
+    softTex(
+      (g, w, h) => {
+        for (let i = 0; i < 60; i++) {
+          const x = hash2(i, 13) * w,
+            y = hash2(i, 17) * h,
+            r = 6 + hash2(i, 19) * 26,
+            gr = g.createRadialGradient(x, y, 0, x, y, r),
+            t = hash2(i, 23);
+          gr.addColorStop(0, `rgba(${(70 + 30 * t) | 0},${(96 + 26 * t) | 0},${(44 + 10 * t) | 0},0.85)`);
+          gr.addColorStop(1, 'rgba(70,96,44,0)');
+          g.fillStyle = gr;
+          g.fillRect(x - r, y - r, 2 * r, 2 * r);
+        }
+      },
+      1 / 4,
+      1 / 4
+    )
+  );
+  m.wall.moss = m.roof.moss;
   m.wall.fall = new L({
     color: lin(0x9fd2f0),
     transparent: true,
