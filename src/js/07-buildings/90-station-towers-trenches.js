@@ -48,10 +48,312 @@
           l.push(e);
         }
     };
+    /* ----- the garden avenue: an avenue dug three storeys deep in steps. Every step is an arcade of shops with a planter
+       on its edge and ivy falling over the arches; a paved walkway at the bottom with a runnel of water; stairs between
+       the levels, stone footbridges across at the two lower levels, and a bridge under every street that crosses. ----- */
+    const gardenVia = o => {
+      const p = o.p,
+        pr = o.pr,
+        sm = pr.sm,
+        n = sm.n,
+        E = EXC[p.kind],
+        K = KINDS[p.kind],
+        XS = [3, 7, 11], // |v| of the three risers
+        LV = E.d / 3,
+        tot = K.road / 2 + K.walk;
+      if (n < 2) return;
+      const F = i => (u, v) => [sm.x[i] + sm.ny[i] * u + sm.nx[i] * v, sm.y[i] - sm.nx[i] * u + sm.ny[i] * v];
+      const PV = (i, v) => F(i)(0, v),
+        dS = i => pr.d[i];
+      const near = s => {
+        let lo = 0,
+          hi = n - 1;
+        while (hi - lo > 1) {
+          const m = (lo + hi) >> 1;
+          if (sm.s[m] <= s) lo = m;
+          else hi = m;
+        }
+        return Math.abs(sm.s[lo] - s) <= Math.abs(sm.s[hi] - s) ? lo : hi;
+      };
+      const cross = excCross(p, sm),
+        inCross = (s, pad = 0) => cross.some(([a, b]) => s > a - pad && s < b + pad);
+      const L0 = sm.s[0],
+        L1 = sm.s[n - 1];
+      // stairs: every ~38 m, the level and the side turning over; footbridges every ~70 m at the two lower levels
+      const stairs = [],
+        fbs = [];
+      for (let s0 = L0 + 14, k = 0; s0 + 8 < L1 - 6; s0 += 38, k++)
+        if (!inCross(s0, 6) && !inCross(s0 + 8, 6)) stairs.push({ s0, L: k % 3, side: k % 2 ? -1 : 1 });
+      for (let s0 = L0 + 33, k = 0; s0 < L1 - 12; s0 += 70, k++)
+        if (!inCross(s0, 8)) fbs.push({ s0, L: k % 2 ? 2 : 1 });
+      const stairTopIn = (sa, sb, L, side) =>
+        stairs.some(st => st.L === L && st.side === side && st.s0 < sb && st.s0 + 7.6 > sa);
+      // the floor of the walkway and the paving of the terraces, sample by sample so it follows the slope
+      for (let i = 0; i < n - 1; i++) {
+        const j = i + 1,
+          ya = dS(i) - E.d,
+          yb = dS(j) - E.d;
+        const band = (key, v0, v1, dy, us) =>
+          quad(
+            key,
+            P3(PV(i, v0), ya + dy),
+            P3(PV(j, v0), yb + dy),
+            P3(PV(j, v1), yb + dy),
+            P3(PV(i, v1), ya + dy),
+            [v0 / us, sm.s[i] / us],
+            [v0 / us, sm.s[j] / us],
+            [v1 / us, sm.s[j] / us],
+            [v1 / us, sm.s[i] / us]
+          );
+        band('R:streetRV', -XS[0], XS[0], 0.02, 8);
+        band('R:waterR', -0.25, 0.25, 0.04, 2);
+        for (const sg of [-1, 1]) {
+          const a = sg < 0 ? -1 : 1;
+          for (let L = 1; L <= 2; L++) {
+            const va = a * XS[L - 1],
+              vb = a * XS[L];
+            band('R:walkRV', Math.min(va, vb), Math.max(va, vb), L * LV + 0.02, 2);
+          }
+          // the street-level walk along the edge
+          quad(
+            'R:walkRV',
+            P3(PV(i, sg * XS[2]), dS(i) + 0.07),
+            P3(PV(j, sg * XS[2]), dS(j) + 0.07),
+            P3(PV(j, sg * tot), dS(j) + 0.07),
+            P3(PV(i, sg * tot), dS(i) + 0.07),
+            [0, sm.s[i] / 2],
+            [0, sm.s[j] / 2],
+            [K.walk / 2, sm.s[j] / 2],
+            [K.walk / 2, sm.s[i] / 2]
+          );
+        }
+        // walking: the floor is the walkway; the terraces, stairs and bridges are solids on it; under a crossing the street is a lid
+        const mid = (sm.s[i] + sm.s[j]) / 2,
+          lid = inCross(mid);
+        addPit(
+          sm.x[i],
+          sm.y[i],
+          sm.x[j],
+          sm.y[j],
+          XS[2] - 0.05,
+          ya,
+          yb,
+          lid ? dS(i) + 0.02 : null,
+          lid ? dS(j) + 0.02 : null
+        );
+      }
+      // the arcades, in straight pieces of two bays
+      const cuts = [0];
+      for (let i = 1; i < n; i++) if (sm.s[i] - sm.s[cuts[cuts.length - 1]] >= 8.8 || i === n - 1) cuts.push(i);
+      for (let c = 0; c < cuts.length - 1; c++) {
+        const i0 = cuts[c],
+          i1 = cuts[c + 1],
+          Fc = F(i0),
+          len = sm.s[i1] - sm.s[i0],
+          sa = sm.s[i0],
+          sb = sm.s[i1],
+          yb = (dS(i0) + dS(i1)) / 2 - E.d,
+          nb = Math.max(1, Math.round(len / 4.4)),
+          bw = len / nb,
+          hh = hash2(i0 * 3.7 + sm.x[0], sm.y[0]);
+        for (const sg of [-1, 1])
+          for (let L = 0; L < 3; L++) {
+            const x = XS[L],
+              y0 = yb + L * LV,
+              y1 = y0 + LV;
+            const sh = new THREE.Shape();
+            sh.moveTo(0, 0);
+            sh.lineTo(len, 0);
+            sh.lineTo(len, LV);
+            sh.lineTo(0, LV);
+            sh.lineTo(0, 0);
+            for (let k = 0; k < nb; k++) {
+              const x0 = k * bw + 0.6,
+                x1 = (k + 1) * bw - 0.6,
+                r = (x1 - x0) / 2,
+                ys = LV - 0.55 - r;
+              if (r < 0.5 || ys < 1.2) continue;
+              const hp = new THREE.Path();
+              hp.moveTo(x0, 0.05);
+              hp.lineTo(x1, 0.05);
+              hp.lineTo(x1, ys);
+              hp.absarc((x0 + x1) / 2, ys, r, 0, Math.PI, false);
+              hp.lineTo(x0, 0.05);
+              sh.holes.push(hp);
+            }
+            const key = L === 1 ? 'ochreR' : pick(['brickP', 'brickR'], hash2(hh * 7 + L, sg));
+            extrudeV(sh, 0.6, Fc, sg > 0 ? x : -x - 0.6, y0, key);
+            // the gallery behind: its floor, the shopfronts at the back, the ceiling under the terrace above
+            const gA = sg * (x + 0.6),
+              gB = sg * (x + 2.6);
+            flat('travRoof', [Fc(0, gA), Fc(len, gA), Fc(len, gB), Fc(0, gB)], y0 + 0.03);
+            wall(pick(['arcR1', 'arcR2', 'arcR3'], hash2(hh + L, sg * 3)), Fc(0, gB), Fc(len, gB), y0, y1, y0);
+            wall('loggiaDark', Fc(0, gA), Fc(len, gA), y1 - 0.35, y1 - 0.3, y1);
+            // the cornice, the planter on the edge above and the ivy falling over the arches
+            box('marble', Fc, 0, len, sg > 0 ? x - 0.25 : -x, sg > 0 ? x : -x + 0.25, y1 - 0.5, y1 - 0.2, 'travRoof');
+            // no planter where the stairs come up, nor at street level where a bridge joins
+            if (!stairTopIn(sa, sb, L, sg) && !(L === 2 && cross.some(([za, zb]) => za < sb && zb > sa))) {
+              box('marble', Fc, 0, len, sg > 0 ? x : -x - 0.85, sg > 0 ? x + 0.85 : -x, y1, y1 + 0.55, 'hedge');
+              wall('iron', Fc(0, sg * (x + 0.05)), Fc(len, sg * (x + 0.05)), y1 + 0.55, y1 + 1.1, y1 + 0.55);
+              solid(
+                [Fc(0, sg * x), Fc(len, sg * x), Fc(len, sg * (x + 0.85)), Fc(0, sg * (x + 0.85))],
+                y1 - 0.5,
+                y1 + 1.1
+              );
+              if (hash2(c * 5 + L, sg + hh) > 0.12) {
+                const lv = 1.8 + 1.4 * hash2(c + L * 3, sg * 7);
+                wall(
+                  'vine',
+                  Fc(0.2, sg * (x - 0.1)),
+                  Fc(len - 0.2, sg * (x - 0.1)),
+                  y1 - 0.2 - lv,
+                  y1 - 0.2,
+                  y1 - 0.2 - lv
+                );
+              }
+            }
+            if (L < 2 && hash2(c * 3 + L, sg * 11) > 0.55) {
+              // a small tree in a big pot on the terrace
+              const v = sg * (XS[L + 1] - 1.0);
+              box('pot', Fc, len / 2 - 0.45, len / 2 + 0.45, v - 0.45, v + 0.45, y1, y1 + 0.8, 'hedge');
+              box('hedge', Fc, len / 2 - 0.8, len / 2 + 0.8, v - 0.8, v + 0.8, y1 + 1.3, y1 + 2.6, 'hedge');
+            }
+          }
+        // the stepped ground the terraces stand on (walkable), the gallery ceilings
+        for (const sg of [-1, 1]) {
+          for (let L = 1; L <= 2; L++) {
+            const va = sg * XS[L - 1],
+              vb = sg * XS[L];
+            solid([Fc(0, va), Fc(len, va), Fc(len, vb), Fc(0, vb)], yb - 0.5, yb + L * LV);
+          }
+          solid(
+            [Fc(0, sg * XS[2]), Fc(len, sg * XS[2]), Fc(len, sg * (XS[2] + 0.6)), Fc(0, sg * (XS[2] + 0.6))],
+            yb - 0.5,
+            yb + E.d + 1.1
+          );
+        }
+      }
+      // a bridge for every street that crosses or meets the avenue: a stone vault from wall to wall, paved on top
+      for (const [z0, z1] of cross) {
+        const i = near((z0 + z1) / 2),
+          Fz = F(i),
+          u0 = z0 - sm.s[i],
+          u1 = z1 - sm.s[i],
+          yb = dS(i) - E.d,
+          h = XS[2],
+          Hb = E.d,
+          sh = new THREE.Shape();
+        sh.moveTo(-h, Hb - 4.2);
+        sh.lineTo(-h, Hb);
+        sh.lineTo(h, Hb);
+        sh.lineTo(h, Hb - 4.2);
+        sh.quadraticCurveTo(0, Hb + 1.0, -h, Hb - 4.2);
+        extrudeV(sh, u1 - u0, (xx, zz) => Fz(u0 + zz, xx), 0, yb, 'ashlar');
+        const y = dS(i) + 0.06;
+        quad(
+          'R:streetRV',
+          P3(Fz(u0, -h), y),
+          P3(Fz(u1, -h), y),
+          P3(Fz(u1, h), y),
+          P3(Fz(u0, h), y),
+          [0, 0],
+          [(u1 - u0) / 8, 0],
+          [(u1 - u0) / 8, (2 * h) / 8],
+          [0, (2 * h) / 8]
+        );
+        for (const [u, d] of [
+          [u0, -0.5],
+          [u1, 0.5]
+        ]) {
+          box('marble', Fz, Math.min(u, u + d), Math.max(u, u + d), -h, h, dS(i), dS(i) + 1.0, 'travRoof');
+          solid([Fz(u, -h), Fz(u + d, -h), Fz(u + d, h), Fz(u, h)], dS(i) - 1, dS(i) + 1.0);
+          wall('vine', Fz(u + d * 1.1, -h + 0.4), Fz(u + d * 1.1, h - 0.4), dS(i) - 2.6, dS(i) - 0.1, dS(i) - 2.6);
+        }
+      }
+      // the stairs: a flight against the riser, rising along the avenue
+      for (const st of stairs) {
+        const L = st.L,
+          i = near(st.s0),
+          Fs = F(i),
+          y0 = dS(i) - E.d + L * LV,
+          N = Math.ceil(LV / 0.18),
+          dy = LV / N,
+          vin = st.side * (XS[L] - 1.6),
+          vout = st.side * (XS[L] - 0.02);
+        for (let k = 0; k < N; k++) {
+          const u0 = k * 0.3,
+            yt = y0 + (k + 1) * dy,
+            poly = [Fs(u0, vin), Fs(u0, vout), Fs(u0 + 0.3, vout), Fs(u0 + 0.3, vin)];
+          flat('travRoof', poly, yt);
+          wall('marble', poly[0], poly[1], yt - dy, yt, yt - dy);
+          wall('marble', poly[3], poly[0], y0, yt, y0);
+          solid(poly, y0 - 0.2, yt);
+        }
+        wall('iron', Fs(0, vin), Fs(N * 0.3, vin), y0 + 0.9, y0 + LV + 1.0, y0 + 0.9);
+      }
+      // stone footbridges at the lower levels, ivy hanging from them
+      for (const fb of fbs) {
+        const i = near(fb.s0),
+          Fb = F(i),
+          h = XS[fb.L - 1],
+          yb = dS(i) - E.d,
+          Hb = fb.L * LV + 0.25,
+          ptX = (xx, zz) => Fb(zz - 1.5, xx);
+        const sh = new THREE.Shape();
+        sh.moveTo(-h - 0.4, Hb - 1.8);
+        sh.lineTo(-h - 0.4, Hb);
+        sh.lineTo(h + 0.4, Hb);
+        sh.lineTo(h + 0.4, Hb - 1.8);
+        sh.quadraticCurveTo(0, Hb + 0.1, -h - 0.4, Hb - 1.8);
+        extrudeV(sh, 3, ptX, 0, yb, 'marble');
+        for (const u of [-1.5, 1.5]) {
+          wall('iron', Fb(u, -h), Fb(u, h), yb + Hb, yb + Hb + 1.05, yb + Hb);
+          wall(
+            'vine',
+            Fb(u + (u < 0 ? -0.05 : 0.05), -h + 0.3),
+            Fb(u + (u < 0 ? -0.05 : 0.05), h - 0.3),
+            yb + Hb - 2.2,
+            yb + Hb - 0.1,
+            yb + Hb - 2.2
+          );
+        }
+        quad(
+          'R:walkRV',
+          P3(Fb(-1.5, -h), yb + Hb + 0.01),
+          P3(Fb(1.5, -h), yb + Hb + 0.01),
+          P3(Fb(1.5, h), yb + Hb + 0.01),
+          P3(Fb(-1.5, h), yb + Hb + 0.01),
+          [0, 0],
+          [1.5, 0],
+          [1.5, h],
+          [0, h]
+        );
+        solid([Fb(-1.5, -h - 0.4), Fb(1.5, -h - 0.4), Fb(1.5, h + 0.4), Fb(-1.5, h + 0.4)], yb + Hb - 0.6, yb + Hb);
+        for (const u of [-1.55, 1.45])
+          solid([Fb(u, -h), Fb(u + 0.1, -h), Fb(u + 0.1, h), Fb(u, h)], yb + Hb, yb + Hb + 1.05);
+      }
+      // the two ends: a wall across with a grand stair down the middle
+      for (const [i, dir] of [
+        [0, -1],
+        [n - 1, 1]
+      ]) {
+        const A = PV(i, -XS[2]),
+          B = PV(i, XS[2]),
+          Ao = F(i)(dir * 0.6, -XS[2]),
+          Bo = F(i)(dir * 0.6, XS[2]);
+        wall('brickP', A, B, dS(i) - E.d - 0.2, dS(i), dS(i) - E.d);
+        solid([A, B, Bo, Ao], dS(i) - E.d - 0.5, dS(i) + 1.1);
+        wall('marble', A, B, dS(i), dS(i) + 1, dS(i));
+      }
+    };
     for (const o of W3.profiles) {
       const p = o.p,
         E = EXC[p.kind];
       if (!E) continue;
+      if (E.garden) {
+        gardenVia(o);
+        continue;
+      }
       const pr = o.pr,
         sm = pr.sm,
         K = KINDS[p.kind],

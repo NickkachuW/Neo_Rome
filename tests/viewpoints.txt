@@ -38,3 +38,5 @@ mega-open-top       | mega | saved 5
 mega-dome-night     | mega | saved 6
 mega-night-ne       | mega | saved 7
 mega-morning-hill   | mega | saved 8
+garden-avenue-bottom | show | 330.0 800.0 -5.1 0.00 0.08 12
+garden-avenue-bridge | show | 186.0 800.0 -5.1 0.00 0.18 12

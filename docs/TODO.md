@@ -26,6 +26,12 @@
   - The four tall halls are plain boxes with a small tholos on top; they could become basilicas or temple towers.
   - The summit is hard to read at night from far away (the temple is only faintly lit).
   - Level count: 1 to 12 with the slider in the Landmark panel; above about 10 the base flares a lot.
+- **Garden avenue** (built 7 Dec 2026, kind `gardenvia`, in the showcase city at y 800 west of the river): an avenue
+  22 m wide dug 13 m deep in three steps, all pedestrian (no cars): arcades of shops on every step, planters and ivy over
+  the arches, a paved walkway with a runnel at the bottom, footbridges at the two lower levels, stairs, a vault under every
+  street that crosses or ends at it. The dig mask now also hides the sea plane inside excavations. Still to do: the
+  tram at street level along both edges (Nicolas allowed one); the crossing where two garden avenues meet (a sunken
+  piazza); vines are the flat vine texture, could be fuller; walking down the stairs works but untested in long walks.
 - **Old Roman bases** (agreed 7 Dec 2026 from mockups in test-out/old_bases_*.png; painted weathering built 7 Dec 2026,
   geometry not yet): the bases should look
   old. Cheap, painted into the base textures everywhere and scaled by ageAt (older nearer the forum): rain streaks from

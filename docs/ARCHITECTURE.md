@@ -41,7 +41,7 @@ A first map of the code. Each section names the files to open for a kind of chan
 | `61-megastructure` | `megaStructure`: the imperial megastructure (levels of arches, steel decks with light slots, a town per level, the neon core, the summit frame, dome and temple). Its thickening rules are `megaGrowth(n)` in `00-core/constants.js` |
 | `70-infra-bridges` | pipes and conduits, `clash` tests, skybridges between towers |
 | `80-blocks` | `romeBlock`, and the main loop over all blocks that decides what each block becomes |
-| `90-...` to `99-...` | towers over stations, excavated streets, level roads with retaining walls, processional ways and aqueduct water, street life (fountains, stalls, plaques, holograms), deck shops, station stoas, hand-placed landmarks |
+| `90-...` to `99-...` | towers over stations, excavated streets (and the garden avenue, `gardenVia`: three stepped levels of arcades with hanging gardens, footbridges, stairs and a vault under every street that crosses or meets it; `excCross` in constants.js finds those), level roads with retaining walls, processional ways and aqueduct water, street life (fountains, stalls, plaques, holograms), deck shops, station stoas, hand-placed landmarks |
 
 ## Conventions that matter
 

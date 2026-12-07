@@ -34,17 +34,65 @@ const KINDS = {
   crypto: { label: 'Cryptoporticus', road: 10, walk: 2.5, slope: 0.09 },
   triumph: { label: 'Via triumphalis', road: 14, walk: 5, slope: 0.08 },
   gstair: { label: 'Grand stairway', road: 12, walk: 0.5, slope: 1 },
-  quay: { label: 'Embankment', road: 4, walk: 8, slope: 1 }
+  quay: { label: 'Embankment', road: 4, walk: 8, slope: 1 },
+  gardenvia: { label: 'Garden avenue', road: 22, walk: 2, slope: 0.06 }
 };
 /* Rome's excavated streets: the old street level kept open below the modern one. Inner width and depth of the cut. */
 const EXC = {
   trench: { w: 10, d: 6.5 },
   glassvia: { w: 10, d: 5 },
-  crypto: { w: 8, d: 6.8 }
+  crypto: { w: 8, d: 6.8 },
+  // the hanging-garden avenue: three levels of arcades stepping down to a walkway; it runs on under every crossing
+  gardenvia: { w: 22, d: 13, garden: true }
 };
+/* where other roads cross an excavated street that runs under them: [s0, s1] along it */
+function excCross(p, sm) {
+  sm = sm || samplePath(p);
+  const hit = new Uint8Array(sm.n),
+    out = [];
+  for (const q of S.paths) {
+    if (q === p || q.kind === 'rail' || (q.level && q.level !== 'ground')) continue;
+    const qs = samplePath(q),
+      lim = KINDS[q.kind].road / 2 + KINDS[q.kind].walk + 0.5;
+    for (let j = 0; j < qs.n; j++)
+      for (let i = 0; i < sm.n; i++)
+        if (
+          Math.abs(qs.x[j] - sm.x[i]) < lim &&
+          Math.abs(qs.y[j] - sm.y[i]) < lim &&
+          Math.hypot(qs.x[j] - sm.x[i], qs.y[j] - sm.y[i]) < lim
+        )
+          hit[i] = 1;
+    // a street that ends at the avenue's edge gets a bridge across too, so the city stays joined up
+    const tot = KINDS[p.kind].road / 2 + KINDS[p.kind].walk;
+    for (const e of [0, qs.n - 1]) {
+      let bi = -1,
+        bd = 1e9;
+      for (let i = 0; i < sm.n; i++) {
+        const d = Math.hypot(qs.x[e] - sm.x[i], qs.y[e] - sm.y[i]);
+        if (d < bd) {
+          bd = d;
+          bi = i;
+        }
+      }
+      if (bd < tot + 12 && bi > 0 && bi < sm.n - 1)
+        for (let i = 0; i < sm.n; i++) if (Math.abs(sm.s[i] - sm.s[bi]) < lim) hit[i] = 1;
+    }
+  }
+  let a = -1;
+  for (let i = 0; i <= sm.n; i++) {
+    const h = i < sm.n && hit[i];
+    if (h && a < 0) a = i;
+    if (!h && a >= 0) {
+      out.push([sm.s[a] - 1.5, sm.s[i - 1] + 1.5]);
+      a = -1;
+    }
+  }
+  return out;
+}
 /* the stretches of an excavated street that are actually dug out: it stops short of every crossing with another road */
 function excRuns(p, sm) {
   sm = sm || samplePath(p);
+  if (EXC[p.kind].garden) return sm.n > 1 ? [[0, sm.n - 1]] : [];
   const E = EXC[p.kind],
     ok = new Uint8Array(sm.n).fill(1),
     others = [];

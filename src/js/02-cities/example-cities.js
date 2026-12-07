@@ -595,7 +595,8 @@ function showcaseCity() {
     [60, 200, 1],
     [1540, 200, 1]
   ]); // low
-  P('avenue', [
+  // the garden avenue: dug three storeys deep, arcades and hanging gardens down its sides, the cross streets bridge over it
+  P('gardenvia', [
     [60, 800, 1],
     [560, 800, 1]
   ]);

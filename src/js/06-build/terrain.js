@@ -273,7 +273,27 @@ function buildTerrain(city) {
     o[3] = o[4] = 0;
   });
   city.add(ap.mesh(W3.mats.apron));
-  const w = new THREE.Mesh(new THREE.PlaneGeometry(16000, 16000), W3.mats.water);
+  // the water never shows inside an excavation dug below it (the garden avenue goes 13 m down): the same dig mask hides it
+  let wm = W3.mats.water;
+  if (W3.exTex) {
+    wm = wm.clone();
+    const prev = W3.mats.water.onBeforeCompile;
+    wm.onBeforeCompile = (sh, r) => {
+      if (prev) prev.call(wm, sh, r);
+      sh.uniforms.exMask = { value: W3.exTex };
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vExW;')
+        .replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nvExW = (modelMatrix * vec4(position, 1.0)).xz / ' + WORLD.toFixed(1) + ';'
+        );
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vExW; uniform sampler2D exMask;')
+        .replace('void main() {', 'void main() {\n  if (texture2D(exMask, vExW).a > 0.5) discard;');
+    };
+    wm.customProgramCacheKey = () => 'water-exmask';
+  }
+  const w = new THREE.Mesh(new THREE.PlaneGeometry(16000, 16000), wm);
   w.rotation.x = -Math.PI / 2;
   w.position.set(C, WATER, C);
   w.renderOrder = 2;
