@@ -161,6 +161,10 @@
     cor(yG, 0.35);
     if (yBase > yG + 1) cor(yBase, 0.5);
     reliefBase(pt, u0, u1, at, o, yF, yG, yBase, yS, sunk ? yS + GF : yG);
+    // corner sides: an open side faces a street too, so it gets the relief of the front (frames: a along the side wall)
+    const sideFr = (u, s) => (s > 0 ? (a, w) => pt(u - w, a) : (a, w) => pt(u + w, D - a));
+    if (open0) reliefSide(sideFr(u0 + e0, -1), at.wall, D, yF, yBase, u0 * 1.7 + F0[1], o);
+    if (open1) reliefSide(sideFr(u1 - e1, 1), at.wall, D, yF, yBase, u1 * 1.7 + F0[1], o);
     const nb = Math.max(1, Math.round(len / 3.6)),
       bw = len / nb,
       hv = hash2(F0[0] * 0.37 + u0, F0[1] * 0.91);
@@ -332,6 +336,8 @@
         wall(key, T1, T0, yb, yt, yb);
         wall(trim1 ? key : at.party, Bq, T1, yb, yt, yb);
         wall(trim0 ? key : at.party, T0, A, yb, yt, yb);
+        if (trim1) reliefTier(sideFr(a1, 1), key, v, D, 0, yb, yt, a1 * 1.3 + k, o, -1, false);
+        if (trim0) reliefTier(sideFr(a0, -1), key, 0, D - v, 0, yb, yt, a0 * 1.7 + k, o, -1, false);
         // an open loggia of arches across one storey of a taller tier
         const logF = tf >= 3 && hash2(a0 * 2.3 + k, F0[0] * 0.7) < 0.55 ? 1 + ((hash2(k, a1) * (tf - 2)) | 0) : -1;
         reliefTier(pt, key, a0, a1, v, yb, yt, a0 * 1.3 + F0[0], o, logF > 0 && a1 - a0 > 7 ? logF : -1, a1 - a0 > 7);
@@ -413,12 +419,16 @@
         if (v > vp + 0.5) {
           const pa0 = u0 + (trim0 ? vp : 0),
             pa1 = u1 - (trim1 ? vp : 0);
-          flat('garden', [pt(pa0 + 0.2, vp + 0.2), pt(pa1 - 0.2, vp + 0.2), pt(a1, v), pt(a0, v)], yb + 0.05);
-          if (pa1 - pa0 > 3) box('hedge', pt, pa0 + 0.5, pa1 - 0.5, vp + 0.3, vp + 0.95, yb, yb + 0.9, 'hedge');
+          if (!terraceStep(pt, pa0, pa1, vp, v, a0, a1, yb)) {
+            flat('garden', [pt(pa0 + 0.2, vp + 0.2), pt(pa1 - 0.2, vp + 0.2), pt(a1, v), pt(a0, v)], yb + 0.05);
+            if (pa1 - pa0 > 3) box('hedge', pt, pa0 + 0.5, pa1 - 0.5, vp + 0.3, vp + 0.95, yb, yb + 0.9, 'hedge');
+          }
           if (pa1 - pa0 > 3 && hash2(pa0 * 1.7 + k, vp * 3.1 + F0[1]) < 0.6)
             wall('vine', pt(pa0 + 0.4, vp - 0.05), pt(pa1 - 0.4, vp - 0.05), yb + 0.9 - 3.3, yb + 0.9, yb + 0.9 - 3.3);
         }
-        flat(last ? 'garden' : 'travRoof', [A, Bq, T1, T0], yt);
+        const paved = last && ROME && GROUND_OVR === null && !lawnHere(A, yt);
+        if (paved) flatUV('cotto', [A, Bq, T1, T0], yt);
+        else flat(last ? 'garden' : 'travRoof', [A, Bq, T1, T0], yt);
         solid([A, Bq, T1, T0], yb, yt);
         if (last && a1 - a0 > 5 && D - v > 5) {
           const hk = hash2(a0 * 1.3 + F0[0], D * 2.1 + F0[1]),
@@ -446,7 +456,11 @@
               d = Math.min(4.2, Dd * 0.45),
               pu = hk < 0.19 ? a1 - 1 - w : a0 + 1;
             box(pick(['ochreR', 'terraR', 'travR'], hk * 7), pt, pu, pu + w, D - 1 - d, D - 1, yt, yt + 3.1, 'tile');
-            box('tile', pt, pu - 0.3, pu + w + 0.3, D - 1.3 - d, D - 0.7, yt + 3.1, yt + 3.35, 'tile');
+            if (ROME && GROUND_OVR === null) {
+              // a hipped roof of coppi and a chimney
+              hipRoof(pt, pu - 0.3, pu + w + 0.3, D - 1.3 - d, D - 0.7, yt + 3.1, 0.45);
+              rfPut(RO.chim, pt, pu + w - 0.8, D - 1.8, yt + 2.5, 1, 0.9, 1, null);
+            } else box('tile', pt, pu - 0.3, pu + w + 0.3, D - 1.3 - d, D - 0.7, yt + 3.1, yt + 3.35, 'tile');
             door(
               pt(pu + w * 0.3, D - 1 - d - 0.02),
               pt(pu + w * 0.7, D - 1 - d - 0.02),
@@ -524,9 +538,20 @@
       wall(at.tier, K1, K0, yb, yt, yb);
       wall(trim1 || open1 ? at.tier : at.party, Bq, K1, yb, yt, yb);
       wall(trim0 || open0 ? at.tier : at.party, K0, A, yb, yt, yb);
-      flat('grey', [A, Bq, K1, K0], yt);
+      if ((trim1 || open1) && !(trim1 && v0 > 0)) {
+        reliefTier(sideFr(u1, 1), at.tier, v0, D, 0, yb, yt, u1 * 1.3 + F0[1], o, -1, false);
+        reliefCrown(sideFr(u1, 1), v0, D, 0, yt, u1 * 1.3, o);
+      }
+      if ((trim0 || open0) && !(trim0 && v0 > 0)) {
+        reliefTier(sideFr(u0, -1), at.tier, 0, D - v0, 0, yb, yt, u0 * 1.7 + F0[1], o, -1, false);
+        reliefCrown(sideFr(u0, -1), 0, D - v0, 0, yt, u0 * 1.7, o);
+      }
       solid([A, Bq, K1, K0], yb, yt);
-      for (let f = 1; f < rem; f += 2) {
+      reliefCrown(pt, u0 + (trim0 ? v0 : 0), u1 - (trim1 ? v0 : 0), v0, yt, u0 * 1.3 + F0[0], o);
+      const roofed = roofTop(pt, u0 + (trim0 ? v0 : 0), u1 - (trim1 ? v0 : 0), v0, D, yt, at, [A, Bq, K1, K0], nOut);
+      if (!roofed) flat('grey', [A, Bq, K1, K0], yt);
+      const gallery = innerGallery(pt, u0, u1, yb, rem, FH, o, F0);
+      for (let f = 1; f < rem && !gallery; f += 2) {
         const y = yb + f * FH,
           hb = hash2(f * 7 + u0, F0[0] + F0[1]);
         if (hb < 0.35) continue;
@@ -537,30 +562,32 @@
         wall('iron', pt(ua, v0 - 1.1), pt(ub, v0 - 1.1), y, y + 1, y);
         if (hb > 0.8 && ub + 1.2 < u1) box('metal', pt, ub + 0.3, ub + 1.1, v0 - 0.6, v0, y + 0.6, y + 1.3, 'grey');
       }
-      const nr = 1 + ((hz * 3) | 0);
-      for (let r = 0; r < nr; r++) {
-        const hr = hash2(r * 31 + u0, F0[1] * 7 + r),
-          w = 2.5 + hr * Math.min(5, len * 0.4),
-          d = 2.5 + hash2(r, hr * 99) * Math.min(5, D * 0.4);
-        const ua = u0 + 0.6 + (len - w - 1.2) * hash2(r * 5.1, hr),
-          va = v0 + 0.6 + (D - v0 - d - 1.2) * hash2(hr, r * 3.3);
-        if (ua < u0 || va < v0 || len - w < 1.2) continue;
-        box(
-          pick(['brickR', 'concR2', 'glassR', 'terraR'], hr),
-          pt,
-          ua,
-          ua + w,
-          va,
-          va + d,
-          yt,
-          yt + 2.6 + hr * 2.5,
-          pick(['tile', 'grey', 'garden'], hash2(hr, 5))
-        );
-      }
-      if (hz > 0.4) {
-        const um = (u0 + u1) / 2,
-          vm = (v0 + D) / 2;
-        box('metal', pt, um - 0.12, um + 0.12, vm - 0.12, vm + 0.12, yt, yt + 6 + hz * 8, 'dark');
+      if (!roofed) {
+        const nr = 1 + ((hz * 3) | 0);
+        for (let r = 0; r < nr; r++) {
+          const hr = hash2(r * 31 + u0, F0[1] * 7 + r),
+            w = 2.5 + hr * Math.min(5, len * 0.4),
+            d = 2.5 + hash2(r, hr * 99) * Math.min(5, D * 0.4);
+          const ua = u0 + 0.6 + (len - w - 1.2) * hash2(r * 5.1, hr),
+            va = v0 + 0.6 + (D - v0 - d - 1.2) * hash2(hr, r * 3.3);
+          if (ua < u0 || va < v0 || len - w < 1.2) continue;
+          box(
+            pick(['brickR', 'concR2', 'glassR', 'terraR'], hr),
+            pt,
+            ua,
+            ua + w,
+            va,
+            va + d,
+            yt,
+            yt + 2.6 + hr * 2.5,
+            pick(['tile', 'grey', 'garden'], hash2(hr, 5))
+          );
+        }
+        if (hz > 0.4) {
+          const um = (u0 + u1) / 2,
+            vm = (v0 + D) / 2;
+          box('metal', pt, um - 0.12, um + 0.12, vm - 0.12, vm + 0.12, yt, yt + 6 + hz * 8, 'dark');
+        }
       }
       if (o.rome === 'twin') {
         const t1 = pt(1, 0);
@@ -575,6 +602,7 @@
         });
       }
     }
+    if (o.inner) innerCourt(pt, u0, u1, D, yF, yG, yBase, top, at, o, F0);
     // a blade sign standing out from the front, the trade's name in neon letters
     const signP = dist === 's' ? 0.85 : dist === 'm' ? 0.45 : 0.3;
     if (!o.inner && len > 5 && top - yG > 6 && hash2(u1 * 1.7 + F0[1], F0[0] * 0.3) < signP) {
@@ -598,6 +626,9 @@
     if (at.band) neonQuad(at.band, pt(u0 + 0.4, -0.37), pt(u1 - 0.4, -0.37), yG - 0.62, yG - 0.42);
     {
       const t1 = pt(1, 0);
+      // the party walls, for dressing where they stand above a lower neighbour (partyDress, 36-roofs.js)
+      partyNote(pt, u0, -1, D, yF, top, o.rome !== 'step' && !open0 && !trim0);
+      partyNote(pt, u1, 1, D, yF, top, o.rome !== 'step' && !open1 && !trim1);
       W3.ranch.push({
         c: pt((u0 + u1) / 2, 0),
         n: nOut,

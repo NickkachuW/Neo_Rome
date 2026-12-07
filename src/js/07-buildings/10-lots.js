@@ -737,7 +737,7 @@
       const rin = r - alley,
         D2 = Math.min(Dm, rin - keep);
       if (D2 < 6) break;
-      const io = Object.assign({}, o, { depth: D2, inner: true, gaps: true }),
+      const io = Object.assign({}, o, { depth: D2, inner: true, gaps: true, alley }),
         seed = (b.seed + 0.31 * level) % 1,
         fl = Math.max(o.old || o.houses ? 1 : 2, Math.round(b.floors * 0.85));
       for (const poly of fieldLoops(F, inset + alley, 150))

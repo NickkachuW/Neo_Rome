@@ -44,3 +44,7 @@ tower-portico       | show | 926.9 803.1 9.0 -2.234 0.031 10
 tower-loggia        | show | 883.3 808.1 46.0 -1.134 0.078 10
 tower-plant-floor   | show | 1529.0 265.0 60.0 3.142 0.004 10
 tower-neon-night    | show | 1259.4 859.6 120.0 -1.396 0.201 21
+inner-alley-washing | show | 1410 992.1 7.5 0 0.4 10
+old-town-rooftops   | show | 1450 1080 75 -1.2 -0.55 10
+terrace-steps       | show | 339.2 662.2 45 1.74 -0.5 10
+upper-tiers-crown   | show | 1484.0 1034.5 45 -0.46 -0.1 10

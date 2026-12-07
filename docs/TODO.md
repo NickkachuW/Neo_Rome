@@ -11,9 +11,21 @@
   - measure the frame rate on Nicolas's machine; if it drags, a detail distance (chunk the instances, hide far ones)
   - windows are still painted flat behind the surrounds (no recess, glass not set back); the arcade is not a real
     arcade (no depth behind the arches) as in the mockup
-  - side walls of corner lots, inner lots (courtyards), plain/infill blocks and the tiers above 24 m stay flat
+  - (done 7 Dec 2026, see Roman blocks below: corner sides, inner lots, tiers above 24 m; plain blocks still flat)
   - the old balconies and the 4.6 m pilasters of terrace tiers above the relief height do not line up with the bays
   - no fluting on the pilasters, no dentils, no closed shutters, no window railings (balconettes) yet
+- **Roman blocks beyond the relief, follow-ups** (built 7 Dec 2026 from the approved sheets in
+  /home/claude/proposals/blocks/; `07-buildings/36-roofs.js` plus small hooks in 30-rome-lot.js, 35-facade-relief.js,
+  10-lots.js `infill` (o.alley) and a grouped block in materials.js): upper tiers (string course at the cap, light kit
+  above, crowning cornice), old-town rooftops (coppi hip roofs, tank roofs, cotto terraces with washing), terrace steps
+  (cotto, parapet, planter, lemons, parasols; one in four keeps its lawn), corner side relief and party-wall dressing
+  (plasterP, one fitted fresco, ghost roof, flues, downpipe), inner courts (light relief, galleries, washing across
+  alleys, buttress arches). About +3.05 M triangles, +16 draw calls in the showcase. Still to do:
+  - plain() blocks and roofKitPoly tops still carry the lawn; turned tiers keep their lawn tops
+  - step-lot corners: the base side still shows the party paint (ads), only the tiers get relief
+  - party dressing only for straight lots and only where the neighbour's front corner matches within 0.8 m
+  - alpha cards (washing, aerials) cast no shadow; no night lamps in the alleys yet
+  - frame rate not measured on Nicolas's machine
 - **Glass towers facade depth** (mockup test-out/facade_proposal_glass.png): proud slab edges only, fins read as concrete.
 - **Phase 3 of the restructure:** split src/js/04-world/materials.js and src/js/07-buildings/60-landmarks.js further;
   brief template for subagents.
