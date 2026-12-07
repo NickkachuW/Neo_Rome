@@ -550,7 +550,8 @@
       reliefCrown(pt, u0 + (trim0 ? v0 : 0), u1 - (trim1 ? v0 : 0), v0, yt, u0 * 1.3 + F0[0], o);
       const roofed = roofTop(pt, u0 + (trim0 ? v0 : 0), u1 - (trim1 ? v0 : 0), v0, D, yt, at, [A, Bq, K1, K0], nOut);
       if (!roofed) flat('grey', [A, Bq, K1, K0], yt);
-      for (let f = 1; f < rem; f += 2) {
+      const gallery = innerGallery(pt, u0, u1, yb, rem, FH, o, F0);
+      for (let f = 1; f < rem && !gallery; f += 2) {
         const y = yb + f * FH,
           hb = hash2(f * 7 + u0, F0[0] + F0[1]);
         if (hb < 0.35) continue;
@@ -601,6 +602,7 @@
         });
       }
     }
+    if (o.inner) innerCourt(pt, u0, u1, D, yF, yG, yBase, top, at, o, F0);
     // a blade sign standing out from the front, the trade's name in neon letters
     const signP = dist === 's' ? 0.85 : dist === 'm' ? 0.45 : 0.3;
     if (!o.inner && len > 5 && top - yG > 6 && hash2(u1 * 1.7 + F0[1], F0[0] * 0.3) < signP) {

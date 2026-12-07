@@ -439,3 +439,65 @@
     }
     PARTY.length = 0;
   };
+  /* Courts and alleys of the inner lots (o.inner, from infill): the light relief on their fronts, downpipes, AC units and
+     pots at the doors, washing strung across the alley and now and then a brick buttress arch thrown over it to the
+     building opposite; on some stacked lots a ringhiera gallery (an iron-railed walkway on stone corbels) on every floor
+     of the tier in place of the balconies. o.alley: the alley's width in front of the lot. */
+  const innerOn = o => ROME && GROUND_OVR === null && o.inner;
+  const innerGallery = (pt, u0, u1, yb, rem, FH, o, F0) => {
+    if (!innerOn(o) || o.rome !== 'stack' || u1 - u0 < 6 || rem < 2) return false;
+    if (hash2(u0 * 2.9 + F0[0] * 0.3, F0[1] * 0.7 + 1.1) > 0.35) return false;
+    const st = rfStone(u0, false);
+    for (let f = 1; f < rem; f++) {
+      const y = yb + f * FH;
+      box('marble', pt, u0 + 0.15, u1 - 0.15, -1.15, 0, y - 0.18, y, 'travRoof');
+      wall('iron', pt(u0 + 0.15, -1.15), pt(u1 - 0.15, -1.15), y, y + 1.05, y);
+      wall('iron', pt(u1 - 0.15, -1.15), pt(u0 + 0.15, -1.15), y, y + 1.05, y);
+      for (let u = u0 + 0.5; u < u1 - 0.3; u += 2) rfPut(RF.stone, pt, u, 0, y - 0.62, 0.22, 0.44, 0.95, st);
+    }
+    return true;
+  };
+  const innerCourt = (pt, u0, u1, D, yF, yG, yBase, top, at, o, F0) => {
+    if (!innerOn(o) || u1 - u0 < 4) return;
+    const len = u1 - u0,
+      h = hash2(u0 * 1.31 + F0[0] * 0.17, F0[1] * 0.43 + 2.9),
+      seed = u0 * 1.9 + F0[1],
+      A = o.alley || 5.5;
+    // the light relief on the base floors and on a punched tier (the tier starts at yBase)
+    if (yBase - yG > 2) reliefPunched(pt, at.wall, u0, u1, 0, yG, yG, yBase, seed, null, true);
+    if (o.rome === 'stack' && /^(brick|trav|ochre|terra)R$/.test(at.tier) && top - yBase > 3)
+      reliefPunched(pt, at.tier, u0, u1, 0, yBase, yBase, top, seed + 3, null, true);
+    box('metal', pt, u1 - 0.42, u1 - 0.3, -0.17, -0.05, yF, top, null); // a downpipe
+    if (h < 0.6)
+      rfPut(RO.ac, pt, u0 + len * (0.3 + 0.4 * h), -0.3, yG + 3.3 * (1 + (((h * 7) % 3) | 0)) + 0.4, 1, 1, 1, null);
+    if (h > 0.5) rfPut(RO.pot, pt, u0 + len * 0.5 + 1.6, -0.45, yF, 0.9, 0.9, 0.9, null);
+    // washing across the alley, a little above the arcade, never higher than the lower floors
+    if (A < 7 && h < 0.55) {
+      const uc = u0 + len * (0.25 + 0.5 * hash2(h, 3.3)),
+        pr = (a, w) => pt(uc - w, a);
+      for (let j = 0; j < (h < 0.2 ? 2 : 1); j++) {
+        const y = yG + 0.8 + 3.3 * j;
+        if (y + 2.1 < Math.min(top, yG + 9)) rfPut(RO.wash, pr, -A / 2, 0.6 * j, y, A, 1, 1, null);
+      }
+    }
+    // a brick buttress arch over the alley at the lot's edge
+    if (A < 7 && hash2(h * 5.1, 7.7) < 0.22 && top - yF > 11) {
+      const yA = yG + 2,
+        sh = new THREE.Shape();
+      sh.moveTo(0, 0);
+      sh.lineTo(A, 0);
+      sh.lineTo(A, 2.6);
+      sh.lineTo(0, 2.6);
+      sh.lineTo(0, 0);
+      const hp = new THREE.Path();
+      hp.moveTo(0, 0);
+      hp.lineTo(A, 0);
+      hp.lineTo(A, 0.4);
+      hp.absarc(A / 2, 0.4, A / 2, 0, Math.PI, false);
+      hp.lineTo(0, 0);
+      sh.holes.push(hp);
+      extrudeV(sh, 0.9, (x, d) => pt(u0 + 0.1 + d, -x), 0, yA, 'brickP');
+      box('marble', pt, u0 + 0.05, u0 + 1.05, -A, 0, yA + 2.6, yA + 2.75, 'travRoof');
+      solid([pt(u0 + 0.1, 0), pt(u0 + 1.0, 0), pt(u0 + 1.0, -A), pt(u0 + 0.1, -A)], yA + 0.4 + A / 2 - 0.2, yA + 2.75);
+    }
+  };

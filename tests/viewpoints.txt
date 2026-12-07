@@ -38,3 +38,7 @@ mega-open-top       | mega | saved 5
 mega-dome-night     | mega | saved 6
 mega-night-ne       | mega | saved 7
 mega-morning-hill   | mega | saved 8
+inner-alley-washing | show | 1410 992.1 7.5 0 0.4 10
+old-town-rooftops   | show | 1450 1080 75 -1.2 -0.55 10
+terrace-steps       | show | 339.2 662.2 45 1.74 -0.5 10
+upper-tiers-crown   | show | 1484.0 1034.5 45 -0.46 -0.1 10
