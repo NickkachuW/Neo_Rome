@@ -9,19 +9,19 @@
     // a brick stack, a stone slab, two cheeks and a little tiled cap (comignolo); 2.7 m
     chim: () =>
       rfGeo(({ cb, paint }) => {
-        paint([0.6, 0.31, 0.21]);
+        paint([0.32, 0.08, 0.036]);
         cb(-0.35, 0.35, 0, 2.2, -0.3, 0.3);
         cb(-0.4, -0.24, 2.3, 2.62, -0.3, 0.3);
         cb(0.24, 0.4, 2.3, 2.62, -0.3, 0.3);
-        paint([0.84, 0.79, 0.7]);
+        paint([0.68, 0.6, 0.45]);
         cb(-0.45, 0.45, 2.2, 2.3, -0.4, 0.4, true);
-        paint([0.66, 0.34, 0.2]);
+        paint([0.4, 0.1, 0.04]);
         cb(-0.44, 0.44, 2.62, 2.72, -0.4, 0.4, true);
       }),
     // a water tank on a steel stand: legs, a platform, the drum and its lid (tinted: galvanised or rust)
     tank: () =>
       rfGeo(({ cb, prism, paint }) => {
-        paint([0.25, 0.26, 0.28]);
+        paint([0.05, 0.055, 0.06]);
         for (const [x, z] of [
           [-0.55, -0.55],
           [0.45, -0.55],
@@ -36,16 +36,16 @@
       }),
     vent: () =>
       rfGeo(({ prism, paint }) => {
-        paint([0.52, 0.55, 0.57]);
+        paint([0.23, 0.26, 0.28]);
         prism(0, 0, 0.1, 0.1, 0, 1.3, 6, false);
-        paint([0.42, 0.45, 0.47]);
+        paint([0.15, 0.17, 0.19]);
         prism(0, 0, 0.24, 0.05, 1.3, 1.55, 6);
       }),
     ac: () =>
       rfGeo(({ cb, paint }) => {
-        paint([0.86, 0.85, 0.82]);
+        paint([0.7, 0.68, 0.63]);
         cb(-0.45, 0.45, 0, 0.65, -0.3, 0.3);
-        paint([0.3, 0.32, 0.33]);
+        paint([0.07, 0.08, 0.09]);
         cb(-0.25, 0.25, 0.12, 0.52, -0.34, -0.3);
       }),
     // the aerial: two crossed cards cut from the alpha atlas (rows 128..255)
@@ -60,18 +60,18 @@
     // a lemon tree (or a clipped bay) in a terracotta pot
     pot: () =>
       rfGeo(({ cb, prism, paint }) => {
-        paint([0.68, 0.36, 0.22]);
+        paint([0.45, 0.12, 0.047]);
         prism(0, 0, 0.22, 0.3, 0, 0.45, 6);
-        paint([0.36, 0.26, 0.18]);
+        paint([0.1, 0.055, 0.03]);
         cb(-0.04, 0.04, 0.45, 0.95, -0.04, 0.04);
-        paint([0.25, 0.42, 0.17]);
+        paint([0.07, 0.17, 0.033]);
         prism(0, 0, 0.08, 0.52, 0.85, 1.35, 6, false);
         prism(0, 0, 0.52, 0.02, 1.35, 1.95, 6);
       }),
     // a parasol on a pole with its weighted foot (the canopy tinted)
     para: () =>
       rfGeo(({ cb, prism, paint }) => {
-        paint([0.92, 0.9, 0.85]);
+        paint([0.8, 0.77, 0.7]);
         cb(-0.03, 0.03, 0, 2.4, -0.03, 0.03);
         prism(0, 0, 0.3, 0.3, 0, 0.06, 6);
         paint([1, 1, 1]);
@@ -104,9 +104,10 @@
   const flatUV = (key, pts, y) => {
     const k = bk('R:' + key);
     for (let i = 1; i < pts.length - 1; i++) {
-      const a = pts[0],
-        b = pts[i],
+      const a = pts[0];
+      let b = pts[i],
         c = pts[i + 1];
+      if ((b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]) < 0) [b, c] = [c, b]; // face up
       tri3(k, [a[0], y, a[1]], [b[0], y, b[1]], [c[0], y, c[1]], [a[0], a[1]], [b[0], b[1]], [c[0], c[1]]);
     }
   };
@@ -257,7 +258,7 @@
           1,
           1,
           1,
-          rust && i === 1 ? [0.5, 0.26, 0.17] : [0.42, 0.44, 0.46]
+          rust && i === 1 ? [0.21, 0.055, 0.025] : [0.26, 0.28, 0.3]
         );
       for (let i = 0; i < 3; i++) {
         const u = a0 + 1.2 + (W - 2.4) * hash2(h * 31 + i, 4.4),
@@ -309,7 +310,36 @@
         1,
         1,
         1,
-        hash2(h2, 4) < 0.6 ? [0.84, 0.34, 0.16] : [0.92, 0.87, 0.76]
+        hash2(h2, 4) < 0.6 ? [0.6, 0.1, 0.03] : [0.8, 0.72, 0.55]
       );
+    return true;
+  };
+  /* Terrace steps of the stepped insulae: cotto behind a stone parapet, a planter trough, lemons in pots and now and
+     then a parasol or a little pergola. About one step in four keeps its lawn, so the city stays green from the air.
+     Returns false where the caller keeps the lawn and hedge. */
+  const lawnHere = (q, s) => hash2(q[0] * 0.91 + s, q[1] * 1.37 + 2.3) < 0.25;
+  const terraceStep = (pt, pa0, pa1, vp, v, a0, a1, yb) => {
+    if (!ROME || GROUND_OVR !== null || pa1 - pa0 < 4) return false;
+    const c0 = pt(pa0, vp);
+    if (lawnHere(c0, vp)) return false;
+    flatUV('cotto', [pt(pa0 + 0.2, vp + 0.2), pt(pa1 - 0.2, vp + 0.2), pt(a1, v), pt(a0, v)], yb + 0.05);
+    box('marble', pt, pa0 + 0.2, pa1 - 0.2, vp + 0.05, vp + 0.3, yb, yb + 0.95, 'travRoof');
+    box('pot', pt, pa0 + 0.5, pa1 - 0.5, vp + 0.3, vp + 0.8, yb, yb + 0.7, 'hedgeTop');
+    const h = hash2(c0[0] * 0.53 + vp, c0[1] * 0.29 + 4.1),
+      vm = (vp + 0.8 + v) / 2;
+    for (let u = pa0 + 1.4; u < pa1 - 1; u += 3.7)
+      if (hash2(u * 1.9, h) < 0.55) rfPut(RO.pot, pt, u, v - 0.6, yb, 1, 1, 1, null);
+    if (h < 0.4 && v - vp > 2.8) {
+      const u = pa0 + 2 + (pa1 - pa0 - 4) * hash2(h, 5.5);
+      rfPut(RO.para, pt, u, vm, yb, 1, 1, 1, hash2(h, 6.1) < 0.6 ? [0.6, 0.1, 0.03] : [0.8, 0.72, 0.55]);
+    } else if (h > 0.8 && pa1 - pa0 > 8 && v - vp > 3) {
+      // a little pergola with a cane mat against the tier behind
+      const pu = pa0 + 1 + (pa1 - pa0 - 6) * hash2(h, 7.7),
+        q0 = vp + 1,
+        q1 = v - 0.1;
+      for (const u of [pu, pu + 4]) box('bronzeP', pt, u - 0.07, u + 0.07, q0 - 0.07, q0 + 0.07, yb, yb + 2.4, null);
+      box('bronzeP', pt, pu - 0.1, pu + 4.1, q0 - 0.08, q0 + 0.08, yb + 2.4, yb + 2.55, 'bronzeR');
+      flat('lutece', [pt(pu, q0), pt(pu + 4, q0), pt(pu + 4, q1), pt(pu, q1)], yb + 2.58);
+    }
     return true;
   };

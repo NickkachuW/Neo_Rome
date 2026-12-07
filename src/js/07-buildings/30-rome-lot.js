@@ -413,12 +413,16 @@
         if (v > vp + 0.5) {
           const pa0 = u0 + (trim0 ? vp : 0),
             pa1 = u1 - (trim1 ? vp : 0);
-          flat('garden', [pt(pa0 + 0.2, vp + 0.2), pt(pa1 - 0.2, vp + 0.2), pt(a1, v), pt(a0, v)], yb + 0.05);
-          if (pa1 - pa0 > 3) box('hedge', pt, pa0 + 0.5, pa1 - 0.5, vp + 0.3, vp + 0.95, yb, yb + 0.9, 'hedge');
+          if (!terraceStep(pt, pa0, pa1, vp, v, a0, a1, yb)) {
+            flat('garden', [pt(pa0 + 0.2, vp + 0.2), pt(pa1 - 0.2, vp + 0.2), pt(a1, v), pt(a0, v)], yb + 0.05);
+            if (pa1 - pa0 > 3) box('hedge', pt, pa0 + 0.5, pa1 - 0.5, vp + 0.3, vp + 0.95, yb, yb + 0.9, 'hedge');
+          }
           if (pa1 - pa0 > 3 && hash2(pa0 * 1.7 + k, vp * 3.1 + F0[1]) < 0.6)
             wall('vine', pt(pa0 + 0.4, vp - 0.05), pt(pa1 - 0.4, vp - 0.05), yb + 0.9 - 3.3, yb + 0.9, yb + 0.9 - 3.3);
         }
-        flat(last ? 'garden' : 'travRoof', [A, Bq, T1, T0], yt);
+        const paved = last && ROME && GROUND_OVR === null && !lawnHere(A, yt);
+        if (paved) flatUV('cotto', [A, Bq, T1, T0], yt);
+        else flat(last ? 'garden' : 'travRoof', [A, Bq, T1, T0], yt);
         solid([A, Bq, T1, T0], yb, yt);
         if (last && a1 - a0 > 5 && D - v > 5) {
           const hk = hash2(a0 * 1.3 + F0[0], D * 2.1 + F0[1]),
@@ -446,7 +450,11 @@
               d = Math.min(4.2, Dd * 0.45),
               pu = hk < 0.19 ? a1 - 1 - w : a0 + 1;
             box(pick(['ochreR', 'terraR', 'travR'], hk * 7), pt, pu, pu + w, D - 1 - d, D - 1, yt, yt + 3.1, 'tile');
-            box('tile', pt, pu - 0.3, pu + w + 0.3, D - 1.3 - d, D - 0.7, yt + 3.1, yt + 3.35, 'tile');
+            if (ROME && GROUND_OVR === null) {
+              // a hipped roof of coppi and a chimney
+              hipRoof(pt, pu - 0.3, pu + w + 0.3, D - 1.3 - d, D - 0.7, yt + 3.1, 0.45);
+              rfPut(RO.chim, pt, pu + w - 0.8, D - 1.8, yt + 2.5, 1, 0.9, 1, null);
+            } else box('tile', pt, pu - 0.3, pu + w + 0.3, D - 1.3 - d, D - 0.7, yt + 3.1, yt + 3.35, 'tile');
             door(
               pt(pu + w * 0.3, D - 1 - d - 0.02),
               pt(pu + w * 0.7, D - 1 - d - 0.02),
