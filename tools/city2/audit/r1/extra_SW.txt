@@ -1,0 +1,17 @@
+# extra cameras asked for by the SW reviewer: <spot id> x z y yaw pitch
+# the triumphal gate and the last crossing from the north, far enough back to see the gate opening and what stands behind it
+special-1000-3142 1000 3112 1.7 1.57 0.1
+# the escalator where it meets street#142: standing on the spot, looking up along the escalator (the first photo showed no escalator)
+special-866-1680 868 1683 1.7 -2.23 0.1
+# the foot of the elevated avenue's ramp from the ground, looking up along it
+landing-1055-1626 1040 1630 1.7 -0.2 0.05
+# the grand stairway crossing street#144, from 12 m before it at eye level
+special-704-1781 692.9 1777.4 1.7 0.306 -0.1
+# the grand stairway crossing street#143, from 10 m before it (pale-blue patch and grey wedge)
+special-712-1710 702.7 1707.7 1.7 0.233 -0.1
+# the top of the grand stairway from street#142, looking down the stairs
+special-720-1640 720 1637 1.7 1.57 -0.25
+# the cobbled forecourt with the footway slivers, from 9 m up
+hub-979-1827 969 1791 9 1.32 -0.5
+# the cryptoporticus square over avenue#9 from the south side, to see its other edge
+hub-490-1701 493 1725 1.7 -1.57 -0.05

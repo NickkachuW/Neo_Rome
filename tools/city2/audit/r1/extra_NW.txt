@@ -1,0 +1,17 @@
+# extra cameras asked for by the NW reviewer: <spot id> x z y yaw pitch
+# the low ramp across street#199, from 10 m before it at eye level
+over-1235-1277 1227 1283 1.7 -0.62 0
+# the real crossing of the rail loop over avenue#9 (about 502, 1478): where do the piers stand
+sharp-503-1465 504 1452 1.7 1.6 0.2
+# the end of the high rail line, looking up along it from the alley below
+landing-800-1480 844 1501 1.7 -2.73 0.5
+# the tilted slab at the west end of the excavated via, from the other side
+special-560-1290 590 1299 1.7 -2.84 0
+# the cryptoporticus crossing slab from the side, along the cryptoporticus
+special-784-1584 755 1593 1.7 -0.31 0
+# the excavated via under avenue#6, close to the crossing square at eye level
+special-855-1192 845 1188.5 1.7 0.32 -0.1
+# the blank grey block under the elevated avenue on the quay, from the other side
+over-1407-1548 1432 1549 1.7 3.12 0.1
+# an alley crossing of the glass-deck via, standing on the crossing itself (three spots were hidden by piers)
+special-401-1466 401 1466 1.7 -0.33 0

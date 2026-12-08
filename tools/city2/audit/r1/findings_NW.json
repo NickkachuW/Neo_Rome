@@ -1,0 +1,537 @@
+[
+ {
+  "id": "sharp-924-329",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-1006-36",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-312-1120",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-142-1153",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-855-1192",
+  "verdict": "odd",
+  "label": "crossing-square",
+  "severity": 2,
+  "what": "Where the excavated via crosses the avenue at a slant, a long skewed wedge of pale paving covers the left lane and the median while the right lane keeps its dark flagstones; a pale-blue sliver shows beside the right kerb.",
+  "cause": "crossing square covers only part of the road or leaves the old paving showing",
+  "best": "a"
+ },
+ {
+  "id": "sharp-519-1112",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-515-1188",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 1,
+  "what": "A pointed tongue of small cobbles lies on the big flagstones of the avenue in the right-hand lane.",
+  "cause": "street or alley paving drawn over the avenue (or the other way) at a shallow or 30-degree join",
+  "best": "s"
+ },
+ {
+  "id": "sharp-512-1265",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-503-1465",
+  "verdict": "odd",
+  "label": "level-clash",
+  "severity": 1,
+  "what": "The rail viaduct crosses the avenue at a slant right at this junction: a brick pier stands in line with the median and the paving under it turns into a wedge of cobbles. The photos do not show the foot of the pier clearly.",
+  "cause": "spot list uses the straight plan line; the built rail is a smooth curve up to 85 m from it",
+  "best": "a"
+ },
+ {
+  "id": "special-504-1430",
+  "verdict": "odd",
+  "label": "crossing-square",
+  "severity": 2,
+  "what": "Left of the avenue, where the glass-deck via comes in, a slab of ground hangs above a gap: lower houses and a pale-blue patch show underneath it at pavement level.",
+  "cause": "crossing square tilted or lifted off the ground where a special road is in a cut or on a slope",
+  "best": "s"
+ },
+ {
+  "id": "sharp-1560-162",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-1560-315",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-1560-476",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "A wedge of small cobbles from the side street covers the right-hand lane of the avenue up to the median and runs out past the yellow edge line.",
+  "cause": "street or alley paving drawn over the avenue (or the other way) at a shallow or 30-degree join",
+  "best": "s"
+ },
+ {
+  "id": "special-993-1144",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-939-1164",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-1128-80",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "The pale quay paving is laid over half of the street that runs beside it: the cobbles are cut off along a straight line, and a bare grey wall drops from the leftover footway to the park.",
+  "cause": "quay pavement drawn over the street beside it",
+  "best": "s"
+ },
+ {
+  "id": "special-560-1290",
+  "verdict": "wrong",
+  "label": "crossing-square",
+  "severity": 3,
+  "what": "A huge tan slab tilts up across the street and over the ground floors on the right, with brick arcade piers poking through it.",
+  "cause": "crossing square tilted or lifted off the ground where a special road is in a cut or on a slope",
+  "best": "s"
+ },
+ {
+  "id": "special-784-1584",
+  "verdict": "wrong",
+  "label": "crossing-square",
+  "severity": 3,
+  "what": "The crossing with the cryptoporticus is a pale slab the size of a small plaza that rises over the street like a ramp; its edge hangs above the ground with pale blue showing under it and a bare grey wall beside it.",
+  "cause": "crossing square tilted or lifted off the ground where a special road is in a cut or on a slope",
+  "best": "s"
+ },
+ {
+  "id": "special-1000-1434",
+  "verdict": "odd",
+  "label": "special-road-clash",
+  "severity": 2,
+  "what": "The cobbles of the street run as a narrow strip through the pale paving of the via triumphalis and head straight into a white statue pedestal.",
+  "cause": "crossing square covers only part of the road or leaves the old paving showing",
+  "best": "s"
+ },
+ {
+  "id": "special-1000-1535",
+  "verdict": "wrong",
+  "label": "crossing-square",
+  "severity": 3,
+  "what": "A big tan slab hangs tilted above the via triumphalis, from head height upward, across the whole width between the buildings.",
+  "cause": "crossing square tilted or lifted off the ground where a special road is in a cut or on a slope",
+  "best": "s"
+ },
+ {
+  "id": "special-466-1444",
+  "verdict": "odd",
+  "label": "building-in-road",
+  "severity": 2,
+  "what": "Brick arcade piers stand on the paving of the alley on both sides and leave a gap of about two metres; at the far end the pale slab of the crossing stands up across the alley.",
+  "cause": "arcade piers of alley-side buildings set forward into the alley",
+  "best": "s"
+ },
+ {
+  "id": "special-401-1466",
+  "verdict": "inconclusive",
+  "what": "The camera stands behind an arcade pier; the crossing with the glass-deck via is not in view.",
+  "cause": "camera stands behind an arcade pier"
+ },
+ {
+  "id": "special-337-1488",
+  "verdict": "inconclusive",
+  "what": "The camera stands behind an arcade pier; the crossing with the glass-deck via is not in view.",
+  "cause": "camera stands behind an arcade pier"
+ },
+ {
+  "id": "special-300-1500",
+  "verdict": "inconclusive",
+  "what": "An arcade pier fills half the picture; the end of the glass-deck via is not in view.",
+  "cause": "camera stands behind an arcade pier"
+ },
+ {
+  "id": "special-996-1357",
+  "verdict": "wrong",
+  "label": "junction-shape",
+  "severity": 3,
+  "what": "At the north end of the via triumphalis the alley runs into a tangle of pointed pavement wedges and dark triangles of paving, with a bare grey slab lying across the right side and a pale-blue patch in the pavement on the left; from above the via ends in a small hook.",
+  "cause": "special road end snapped to the next road by a short extra segment: a hooked stub and spikes",
+  "best": "s"
+ },
+ {
+  "id": "special-822-1203",
+  "verdict": "inconclusive",
+  "what": "The crossing with the excavated via is 20 m ahead and hidden; what the photo shows is the alley mouth on the avenue (see bg-special-822-1203_s)."
+ },
+ {
+  "id": "special-759-1224",
+  "verdict": "odd",
+  "label": "crossing-square",
+  "severity": 1,
+  "what": "At the crossing a pale band stands across the alley like a step, and a bare grey slab runs along the right-hand footway.",
+  "cause": "crossing square tilted or lifted off the ground where a special road is in a cut or on a slope",
+  "best": "s"
+ },
+ {
+  "id": "special-630-1266",
+  "verdict": "odd",
+  "label": "crossing-square",
+  "severity": 2,
+  "what": "The alley ends against a pale slab about four metres tall where the excavated via crosses.",
+  "cause": "crossing square tilted or lifted off the ground where a special road is in a cut or on a slope",
+  "best": "s"
+ },
+ {
+  "id": "special-664-1376",
+  "verdict": "wrong",
+  "label": "crossing-square",
+  "severity": 2,
+  "what": "An eight-sided tan slab stands up like a hoarding across the top of the alley, wider than the alley and cutting into the plots on both sides.",
+  "cause": "crossing square tilted or lifted off the ground where a special road is in a cut or on a slope",
+  "best": "s"
+ },
+ {
+  "id": "special-568-1409",
+  "verdict": "wrong",
+  "label": "crossing-square",
+  "severity": 2,
+  "what": "An eight-sided tan slab stands up like a hoarding across the top of the alley, wider than the alley and its footways.",
+  "cause": "crossing square tilted or lifted off the ground where a special road is in a cut or on a slope",
+  "best": "s"
+ },
+ {
+  "id": "special-988-1586",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 2,
+  "what": "Where the street reaches the via triumphalis two pavings lie over each other at different heights, pale footway bands cross the carriageway at angles and the stepping stones sit half on the pavement.",
+  "cause": "crossing square covers only part of the road or leaves the old paving showing",
+  "best": "s"
+ },
+ {
+  "id": "special-992-1468",
+  "verdict": "odd",
+  "label": "special-road-clash",
+  "severity": 1,
+  "what": "A triumphal column on its red pedestal stands on the corner of the kerb at the mouth of the street, and a bare grey slab lies on the left footway.",
+  "cause": "median or triumphal columns placed without their island or on the kerb",
+  "best": "s"
+ },
+ {
+  "id": "special-740-1350",
+  "verdict": "wrong",
+  "label": "crossing-square",
+  "severity": 2,
+  "what": "At the east end of the glass-deck via a tan slab lies tilted across the end of the street, rising to door height on the right, with bare grey blocks and a pale-blue patch beside it.",
+  "cause": "crossing square tilted or lifted off the ground where a special road is in a cut or on a slope",
+  "best": "s"
+ },
+ {
+  "id": "special-860-1560",
+  "verdict": "odd",
+  "label": "special-road-clash",
+  "severity": 2,
+  "what": "The cobbled surface of the cryptoporticus ends as a raised slab with a sharp edge beside the paving of the alley, and a pale ramp carries on uphill.",
+  "cause": "crossing square tilted or lifted off the ground where a special road is in a cut or on a slope",
+  "best": "s"
+ },
+ {
+  "id": "hub-977-303",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 1,
+  "what": "A pale grey triangle of paving lies on the cream footway at the corner.",
+  "cause": "avenue kerb and edge line not opened where a side road joins",
+  "best": "s"
+ },
+ {
+  "id": "hub-521-1085",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 1,
+  "what": "At this ten-road junction the yellow edge line and kerb band of the avenue run unbroken across the mouth of a side street, and the carriageway is cut into many small wedges.",
+  "cause": "avenue kerb and edge line not opened where a side road joins",
+  "best": "s"
+ },
+ {
+  "id": "hub-1079-755",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-444-1095",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-350-1114",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 1,
+  "what": "A strip of alley flagstones carries on across the cobbled street, and an arcade pier stands at its edge.",
+  "cause": "street or alley paving drawn over the avenue (or the other way) at a shallow or 30-degree join",
+  "best": "s"
+ },
+ {
+  "id": "hub-152-1153",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-994-1240",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 1,
+  "what": "A rectangle of alley flagstones lies over the cobbles, and from above a short hooked stub of road curls round the obelisk in the plaza.",
+  "cause": "special road end snapped to the next road by a short extra segment: a hooked stub and spikes",
+  "best": "a"
+ },
+ {
+  "id": "hub-866-1193",
+  "verdict": "wrong",
+  "label": "crossing-square",
+  "severity": 2,
+  "what": "A long thin tan slab hangs across the whole view above the ground where the excavated via crosses the avenue, a pointed triangle of dark flagstones lies in the cobbles, and bare grey slabs with pale-blue gaps lie along the right.",
+  "cause": "crossing square tilted or lifted off the ground where a special road is in a cut or on a slope",
+  "best": "s"
+ },
+ {
+  "id": "hub-789-1169",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-498-1551",
+  "verdict": "odd",
+  "label": "building-in-road",
+  "severity": 1,
+  "what": "Two plain fat columns stand directly on the flagstones of the avenue, with no island under them.",
+  "cause": "median or triumphal columns placed without their island or on the kerb",
+  "best": "s"
+ },
+ {
+  "id": "hub-507-1430",
+  "verdict": "odd",
+  "label": "special-road-clash",
+  "severity": 1,
+  "what": "Where the glass-deck via cuts into the slope beside the avenue there are bare grey walls and a pale-blue patch, and a yellow avenue dash lies on the end of the alley.",
+  "cause": "bare grey or tan slabs of a ground cut standing above the pavement",
+  "best": "s"
+ },
+ {
+  "id": "hub-1560-551",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-995-1440",
+  "verdict": "wrong",
+  "label": "crossing-square",
+  "severity": 3,
+  "what": "A huge tan slab is lifted above the pale paving of the via triumphalis across the whole view, with a dark triangle on it and a pale-blue strip under its right edge.",
+  "cause": "crossing square tilted or lifted off the ground where a special road is in a cut or on a slope",
+  "best": "s"
+ },
+ {
+  "id": "hub-994-1348",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-553-524",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-18-1183",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 1,
+  "what": "A pointed tip of dark alley flagstones pokes into the cobbles in the middle of the junction.",
+  "cause": "street or alley paving drawn over the avenue (or the other way) at a shallow or 30-degree join",
+  "best": "s"
+ },
+ {
+  "id": "over-1270-1578",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-1407-1548",
+  "verdict": "odd",
+  "label": "level-clash",
+  "severity": 2,
+  "what": "Under the elevated avenue a huge blank grey block with notches stands on the quay, and a pale fin of water stands up beside the brick pier.",
+  "cause": "viaduct piers and abutments as blank or footway-filling blocks",
+  "best": "s"
+ },
+ {
+  "id": "landing-1197-1220",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 2,
+  "what": "At the foot of the ramp a hooked tongue of cream pavement lies across the cobbles, and the ramp and the ground street run side by side.",
+  "cause": "elevated street ramp still low where it meets a ground street",
+  "best": "s"
+ },
+ {
+  "id": "over-1235-1277",
+  "verdict": "wrong",
+  "label": "level-clash",
+  "severity": 2,
+  "what": "The ramp of the high street crosses this street only about two metres up (2.4 m by the ramp formula): a low grey band and a sloping deck lie right across the carriageway.",
+  "cause": "elevated street ramp still low where it meets a ground street",
+  "best": "s"
+ },
+ {
+  "id": "over-521-1067",
+  "verdict": "inconclusive",
+  "what": "No rail here in the built city: the avenue is clear. The built rail crosses avenue#9 at about (502, 1478) instead, see sharp-503-1465.",
+  "cause": "spot list uses the straight plan line; the built rail is a smooth curve up to 85 m from it"
+ },
+ {
+  "id": "over-533-898",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-1063-863",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-1528-956",
+  "verdict": "odd",
+  "label": "level-clash",
+  "severity": 1,
+  "what": "The solid brick piers of the viaduct fill both footways flush with the kerb, and a patch of cobbles lies on the avenue under it.",
+  "cause": "viaduct piers and abutments as blank or footway-filling blocks",
+  "best": "s"
+ },
+ {
+  "id": "over-939-868",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-794-879",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-625-891",
+  "verdict": "inconclusive",
+  "what": "The built crossing is about 50 m away at (602, 846) and the camera looks away from it.",
+  "cause": "spot list uses the straight plan line; the built rail is a smooth curve up to 85 m from it"
+ },
+ {
+  "id": "over-548-1286",
+  "verdict": "inconclusive",
+  "what": "No rail here in the built city. The street photo shows the tilted slab of special-560-1290.",
+  "cause": "spot list uses the straight plan line; the built rail is a smooth curve up to 85 m from it"
+ },
+ {
+  "id": "over-569-1454",
+  "verdict": "inconclusive",
+  "what": "No rail here in the built city: the street is clear.",
+  "cause": "spot list uses the straight plan line; the built rail is a smooth curve up to 85 m from it"
+ },
+ {
+  "id": "over-586-1591",
+  "verdict": "inconclusive",
+  "what": "The built crossing is about 50 m west at (535, 1575), out of view (see bg-over-586-1591_s for the street itself).",
+  "cause": "spot list uses the straight plan line; the built rail is a smooth curve up to 85 m from it"
+ },
+ {
+  "id": "over-534-1174",
+  "verdict": "inconclusive",
+  "what": "No rail here in the built city: the street is clear.",
+  "cause": "spot list uses the straight plan line; the built rail is a smooth curve up to 85 m from it"
+ },
+ {
+  "id": "over-1412-932",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-1250-900",
+  "verdict": "ok"
+ },
+ {
+  "id": "landing-800-1480",
+  "verdict": "odd",
+  "label": "level-clash",
+  "severity": 2,
+  "what": "Seen from above, the high rail line simply stops: the deck and its tracks end in a blunt cut among the houses on the hilltop, with no station, buffer or portal. The street photo does not show it.",
+  "cause": "high rail line ends without a terminus",
+  "best": "a"
+ },
+ {
+  "id": "over-936-1539",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-1549-1397",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-843-1499",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-1472-1479",
+  "verdict": "ok"
+ },
+ {
+  "id": "mark-1076-1152",
+  "verdict": "ok"
+ },
+ {
+  "id": "bg-special-401-1466_s",
+  "verdict": "odd",
+  "label": "building-in-road",
+  "severity": 2,
+  "what": "Brick arcade piers of the buildings stand on the paving of the alley itself and narrow it to a slot.",
+  "cause": "arcade piers of alley-side buildings set forward into the alley",
+  "best": "s"
+ },
+ {
+  "id": "bg-special-337-1488_s",
+  "verdict": "odd",
+  "label": "building-in-road",
+  "severity": 2,
+  "what": "Brick arcade piers of the buildings stand on the paving of the alley itself and narrow it to a slot.",
+  "cause": "arcade piers of alley-side buildings set forward into the alley",
+  "best": "s"
+ },
+ {
+  "id": "bg-special-300-1500_s",
+  "verdict": "odd",
+  "label": "building-in-road",
+  "severity": 2,
+  "what": "Brick arcade piers of the buildings stand on the paving of the alley itself and narrow it to a slot.",
+  "cause": "arcade piers of alley-side buildings set forward into the alley",
+  "best": "s"
+ },
+ {
+  "id": "bg-special-630-1266_s",
+  "verdict": "odd",
+  "label": "building-in-road",
+  "severity": 2,
+  "what": "Brick arcade piers of the buildings stand on the paving of the alley itself and narrow it to a slot.",
+  "cause": "arcade piers of alley-side buildings set forward into the alley",
+  "best": "s"
+ },
+ {
+  "id": "bg-special-822-1203_s",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 2,
+  "what": "The kerb and yellow edge line of the avenue run straight across the mouth of the alley, whose paving and footways carry on at both sides of it; a bare grey slab lies along the right footway and a pale-blue patch shows in the left one.",
+  "cause": "avenue kerb and edge line not opened where a side road joins",
+  "best": "s"
+ },
+ {
+  "id": "bg-over-586-1591_s",
+  "verdict": "odd",
+  "label": "floating-or-buried",
+  "severity": 2,
+  "what": "A tan slab rises out of the right-hand pavement to window height and a tan step lies across the street ahead, with a bare grey wall on the left.",
+  "cause": "bare grey or tan slabs of a ground cut standing above the pavement",
+  "best": "s"
+ }
+]

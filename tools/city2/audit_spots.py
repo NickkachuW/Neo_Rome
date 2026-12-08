@@ -26,9 +26,13 @@ R = {'pagoda': 25, 'temple': 31, 'gate': 15, 'strand': 40, 'mast': 52, 'mega': 2
      'nymph': 24, 'basilica': 50, 'colossus': 14, 'capitol': 40, 'hcol': 9, 'cavea': 44, 'harbour': 70, 'sanct': 46, 'rotunda': 30}
 roads = []
 BYNAME = {}
+_g = os.path.join(HERE, 'audit/geom.json')
+GEOM = json.load(open(_g)) if os.path.exists(_g) else None
+if GEOM and len(GEOM) != len(D['paths']): GEOM = None   # the plan changed since it was written: run audit_geom.py
 for n, (kind, level, h, closed, water, curved, flat) in enumerate(D['paths']):
     pts = [(flat[j], flat[j + 1]) for j in range(0, len(flat), 2)]
     if closed: pts = pts + [pts[0]]
+    if GEOM: pts = [tuple(q) for q in GEOM[n]['pts']]   # the line as the game draws it (smooth for rail, quays, curves)
     roads.append(dict(n=n, kind=kind, level=level, h=h, L=LineString(pts), closed=closed))
 BYNAME.update({f"{r['kind']}#{r['n']}": r for r in roads})
 ground = [r for r in roads if r['level'] != 'elev' and r['kind'] != 'rail']

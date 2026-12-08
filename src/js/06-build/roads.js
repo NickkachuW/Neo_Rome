@@ -576,7 +576,6 @@ function buildPaths(city, profiles) {
     const m = s.mesh(mat, shadow);
     if (m) city.add(m);
   };
-  add(G.square, M3.walkR);
   // these pieces are laid without regard to which way round their grids run: seen from either side
   const both = m => {
     const c = (W3.dsMats = W3.dsMats || new Map()).get(m) || m.clone();
@@ -584,6 +583,7 @@ function buildPaths(city, profiles) {
     W3.dsMats.set(m, c);
     return c;
   };
+  add(G.square, both(M3.walkR));
   add(G.patch, both(ROME ? M3.avenueR : M3.avenue));
   add(G.island, both(M3.roof.garden));
   add(G.kerb, both(ROME ? M3.walkR : M3.walk));
@@ -707,7 +707,14 @@ function crossingSquares(profiles, strip) {
           cz = sa.y[i];
         if (done.some(d => Math.hypot(d[0] - cx, d[1] - cz) < 30)) continue;
         done.push([cx, cz]);
-        let poly = inter(band(a, i, 40), band(b, j, 40));
+        // only a true crossing gets a square (under 30 degrees it is a shallow join); the square is as long as the
+        // corridors' overlap, no longer
+        const ua = [-sa.ny[i], sa.nx[i]],
+          ub = [-sb.ny[j], sb.nx[j]],
+          sin = Math.abs(ua[0] * ub[1] - ua[1] * ub[0]);
+        if (sin < 0.5) continue;
+        const totA = KINDS[a.p.kind].road / 2 + KINDS[a.p.kind].walk;
+        let poly = inter(band(a, i, Math.min(40, totB / sin + 3)), band(b, j, Math.min(40, totA / sin + 3)));
         if (poly.length < 3) continue;
         // rounded corners: push the vertices out a little along their bisectors, then cut each corner
         const mx = poly.reduce((s, q) => s + q[0], 0) / poly.length,
@@ -721,36 +728,50 @@ function crossingSquares(profiles, strip) {
             d2 = Math.hypot(nx[0] - p[0], nx[1] - p[1]),
             r = Math.min(2.5, d1 / 3, d2 / 3),
             g = 0.6 / Math.hypot(p[0] - mx, p[1] - mz);
+          if (d1 < 0.05 || d2 < 0.05) continue;
           const q = [p[0] + (p[0] - mx) * g, p[1] + (p[1] - mz) * g];
           round.push([q[0] + ((pv[0] - p[0]) * r) / d1, q[1] + ((pv[1] - p[1]) * r) / d1]);
           round.push([q[0] + ((nx[0] - p[0]) * r) / d2, q[1] + ((nx[1] - p[1]) * r) / d2]);
         }
-        // height: a plane through the meeting point that follows both roads' slopes
-        const ya = a.pr.d[i],
-          yb = b.pr.d[j],
-          ga =
-            (a.pr.d[Math.min(sa.n - 1, i + 1)] - a.pr.d[Math.max(0, i - 1)]) /
-            Math.max(0.1, sa.s[Math.min(sa.n - 1, i + 1)] - sa.s[Math.max(0, i - 1)]),
-          gb =
-            (b.pr.d[Math.min(sb.n - 1, j + 1)] - b.pr.d[Math.max(0, j - 1)]) /
-            Math.max(0.1, sb.s[Math.min(sb.n - 1, j + 1)] - sb.s[Math.max(0, j - 1)]),
-          ua = [-sa.ny[i], sa.nx[i]],
-          ub = [-sb.ny[j], sb.nx[j]],
-          det = ua[0] * ub[1] - ua[1] * ub[0],
-          y0 = Math.max(ya, yb) + 0.36;
-        strip.fan(
-          round.map(q => {
-            const dx = q[0] - cx,
-              dz = q[1] - cz;
-            let y = y0;
-            if (Math.abs(det) > 0.2) {
-              const s1 = (dx * ub[1] - dz * ub[0]) / det,
-                s2 = (ua[0] * dz - ua[1] * dx) / det;
-              y += s1 * ga + s2 * gb;
+        if (round.length < 3) continue;
+        /* height: every point takes the height of the roads (and the ground) right there, so on a slope the square
+           bends with both roads and never stands off them. (A single tilted plane through the meeting point, as
+           first built, rose metres above the street on hills.) Edges are cut into 4 m pieces so it can bend. */
+        const dAt = (o, sm, x, z, k0) => {
+          let best = k0,
+            bd = Infinity;
+          for (let k = Math.max(0, k0 - 50); k < Math.min(sm.n, k0 + 50); k++) {
+            const dd = (sm.x[k] - x) ** 2 + (sm.y[k] - z) ** 2;
+            if (dd < bd) {
+              bd = dd;
+              best = k;
             }
-            return [q[0], y, q[1], q[0] / 2, q[1] / 2];
-          })
-        );
+          }
+          return o.pr.d[best];
+        };
+        const LIFT = 0.3,
+          yAt = (x, z) => Math.max(dAt(a, sa, x, z, i), dAt(b, sb, x, z, j), hAt(x, z)) + LIFT,
+          V = q => [q[0], yAt(q[0], q[1]), q[1], q[0] / 2, q[1] / 2],
+          ring = [];
+        for (let k = 0; k < round.length; k++) {
+          const p = round[k],
+            q = round[(k + 1) % round.length],
+            n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 4));
+          for (let t = 0; t < n; t++) ring.push([p[0] + ((q[0] - p[0]) * t) / n, p[1] + ((q[1] - p[1]) * t) / n]);
+        }
+        const C = V([mx, mz]);
+        for (let k = 0; k < ring.length; k++) {
+          const P = V(ring[k]),
+            Q = V(ring[(k + 1) % ring.length]);
+          strip.fan([C, P, Q]);
+          // a skirt down into the road, so the edge reads as a kerb and nothing shows under it
+          strip.fan([
+            P,
+            Q,
+            [Q[0], Q[1] - LIFT - 0.5, Q[2], Q[3], Q[4] + 0.4],
+            [P[0], P[1] - LIFT - 0.5, P[2], P[3], P[4] + 0.4]
+          ]);
+        }
       }
     }
 }
@@ -809,19 +830,24 @@ function shallowJoins(profiles, G) {
           loc = (x, z) => [(x - ox) * ux + (z - oz) * uz, (x - ox) * nx + (z - oz) * ny],
           wor = (s, v) => [ox + ux * s + nx * v, oz + uz * s + ny * v],
           // heights from the nearest samples of both roads, so the island and the patch sit above whichever is higher
-          nearY = (o, sm, x, z, k0) => {
+          // a road's height at a point, or nothing when the point lies outside its corridor (a street climbing a
+          // hill 100 m away must not lift a patch on the avenue)
+          nearY = (o, sm, x, z, k0, reach) => {
             let best = k0,
               bd = Infinity;
-            for (let k = Math.max(0, k0 - 60); k < Math.min(sm.n, k0 + 60); k++) {
+            for (let k = Math.max(0, k0 - 120); k < Math.min(sm.n, k0 + 120); k++) {
               const dd = (sm.x[k] - x) ** 2 + (sm.y[k] - z) ** 2;
               if (dd < bd) {
                 bd = dd;
                 best = k;
               }
             }
-            return o.pr.d[best];
+            return bd > reach * reach ? -Infinity : o.pr.d[best];
           },
-          yAt = (x, z) => Math.max(nearY(a, sa, x, z, i), nearY(b, sb, x, z, end), hAt(x, z)),
+          yAt = (x, z) => {
+            const ya = nearY(a, sa, x, z, i, 1e9);
+            return Math.max(ya, nearY(b, sb, x, z, end, tB + 1), Math.min(hAt(x, z), ya + 0.3));
+          },
           yA = (s, v) => {
             const w = wor(s, v || 0);
             return yAt(w[0], w[1]);
