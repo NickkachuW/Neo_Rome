@@ -1,27 +1,29 @@
 /* ---------- trains ---------- */
 function buildTrains(city, profiles) {
-  const M3 = W3.mats,
-    box = (w, h, d, mat, y) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-      m.position.y = y;
-      m.castShadow = true;
-      return m;
-    };
+  const M3 = W3.mats;
   /* Every line is double track and carries two trains, one each way. A train keeps to the track on its right; at the end
      of an open line it waits, crosses over to the other track and comes back. */
-  const makeCars = nCars => {
+  /* Cars you can walk in: the car at the front of the train (for its first run) is a panorama car with glass from the
+     floor nearly to the roof, a glass roof strip and two armchairs at the front window; the cars behind are metro cars
+     with benches along both walls. Each car is a group of merged meshes (one per material), built once per kind. */
+  const makeCars = (nCars, dir) => {
     const cars = [];
     for (let k = 0; k < nCars; k++) {
-      const g = new THREE.Group();
+      const lead = dir > 0 ? k === nCars - 1 : k === 0,
+        type = lead ? 'pano' : 'metro',
+        ends = [k === 0 ? (lead ? 'glass' : 'closed') : 'gang', k === nCars - 1 ? (lead ? 'glass' : 'closed') : 'gang'],
+        tpl = trainCarTpl(type, ends, lead ? dir : 0),
+        g = new THREE.Group();
       g.rotation.order = 'YZX';
-      const R = isRome();
-      g.add(
-        box(18, 2.9, 2.9, R ? M3.mBody : M3.trainBody, 2.35),
-        box(18.04, R ? 0.18 : 0.4, 2.94, R ? M3.mStripe : M3.trainStripe, 1.5),
-        box(16.4, 0.95, 2.96, R ? M3.mDark : M3.trainWin, 2.95),
-        box(17.4, 0.3, 2.5, R ? M3.mRoof : M3.trainRoof, 3.95),
-        box(16, 0.7, 2.3, R ? M3.mStripe : M3.trainDark, 0.55)
-      );
+      const inner = new THREE.Group();
+      for (const [mk, geo, isInner] of tpl.geoms) {
+        const me = new THREE.Mesh(geo, M3[mk]);
+        me.castShadow = mk !== 'trainLight';
+        me.receiveShadow = true;
+        (isInner ? inner : g).add(me);
+      }
+      g.add(inner);
+      g.userData = { tpl, inner };
       city.add(g);
       cars.push(g);
     }
@@ -49,7 +51,7 @@ function buildTrains(city, profiles) {
         pr: o.pr,
         sm: o.pr.sm,
         len,
-        cars: makeCars(nCars),
+        cars: makeCars(nCars, dir),
         half,
         stops,
         pos,
@@ -61,6 +63,201 @@ function buildTrains(city, profiles) {
       });
     }
   }
+}
+/* One kind of car, in car coordinates: x along the car (-9..9, +x the way the track runs), y up from the rail, z across.
+   ends = [end at -x, end at +x], each 'gang' (a gangway to the next car), 'closed' or 'glass' (a front window);
+   front = the end the armchairs of a panorama car face (+1, -1, or 0 for none). Returns merged geometry per material,
+   the seats (where you sit and which way you look) and the furniture you walk around. */
+const TRAIN_FY = 1.05, // floor over the car's origin
+  TRAIN_HW = 1.35, // half width inside
+  TRAIN_CEIL = 3.35;
+const _carTpl = {};
+function trainCarTpl(type, ends, front) {
+  const key = type + ends.join() + front;
+  if (_carTpl[key]) return _carTpl[key];
+  const FY = TRAIN_FY,
+    HW = TRAIN_HW,
+    CE = TRAIN_CEIL,
+    buckets = {},
+    seats = [],
+    blocks = [];
+  // a box from (x0, y0, z0) to (x1, y1, z1) in material mk; inner: part of the interior (hidden from far away)
+  const B = (mk, x0, x1, y0, y1, z0, z1, inner) => {
+    if (x0 > x1) [x0, x1] = [x1, x0];
+    if (z0 > z1) [z0, z1] = [z1, z0];
+    if (x1 - x0 < 1e-3 || y1 - y0 < 1e-3 || z1 - z0 < 1e-3) return;
+    const geo = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).toNonIndexed();
+    geo.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    const k = mk + (inner ? '|in' : '');
+    (buckets[k] = buckets[k] || []).push(geo);
+  };
+  const pano = type === 'pano',
+    sill = FY + (pano ? 0.45 : 0.75),
+    head = pano ? CE : FY + 2.1,
+    bays = pano
+      ? [0, 1, 2, 3, 4, 5, 6].map(i => {
+          // at the front the last window runs on to the corner, so the front armchairs see sideways too
+          const a = -8.2 + i * 2.4,
+            b = a + 2.1;
+          return front > 0 && i === 6 ? [a, 8.75] : front < 0 && i === 0 ? [-8.75, b] : [a, b];
+        })
+      : [
+          [-7.7, -4.5],
+          [-2.5, 2.5],
+          [4.5, 7.7]
+        ],
+    doors = pano ? [] : [-3.5, 3.5];
+  // underframe (the orange under-light of the old cars), floor slab and floor
+  B('mStripe', -8, 8, 0.2, 0.9, -1.15, 1.15);
+  B('mBody', -9, 9, 0.9, FY, -1.45, 1.45);
+  B('trainFloor', -8.95, 8.95, FY, FY + 0.01, -HW, HW, true);
+  // side walls: an outer shell and an inner lining, with the windows left open
+  for (const sd of [-1, 1]) {
+    const wall = (x0, x1, y0, y1) => {
+      B('mBody', x0, x1, y0, y1, sd * 1.39, sd * 1.45);
+      B('trainLining', x0, x1, y0, y1, sd * HW, sd * 1.39, true);
+    };
+    wall(-9, 9, FY, sill);
+    if (head < CE) wall(-9, 9, head, CE);
+    let x = -9;
+    for (const [a, b] of bays) {
+      wall(x, a, sill, head);
+      x = b;
+    }
+    wall(x, 9, sill, head);
+    // window frames, the sill rail inside, the neon stripe outside
+    for (const [a, b] of bays) {
+      B('trainBronze', a - 0.04, a, sill, head, sd * 1.33, sd * 1.46);
+      B('trainBronze', b, b + 0.04, sill, head, sd * 1.33, sd * 1.46);
+    }
+    B('trainBronze', -8.95, 8.95, sill - 0.05, sill + 0.01, sd * (HW - 0.06), sd * 1.46, true);
+    B('mStripe', -9.02, 9.02, 1.41, 1.59, sd * 1.45, sd * 1.47);
+    for (const d of doors) {
+      B('trainDoor', d - 0.65, d + 0.65, FY, FY + 2.1, sd * 1.45, sd * 1.5);
+      B('mStripe', d - 0.68, d + 0.68, FY + 2.1, FY + 2.16, sd * 1.45, sd * 1.51);
+      B('mStripe', d - 0.01, d + 0.01, FY + 0.1, FY + 2.05, sd * 1.5, sd * 1.51);
+    }
+  }
+  // end walls
+  ends.forEach((e, i) => {
+    const sx = i ? 1 : -1,
+      x0 = sx * 8.95,
+      x1 = sx * 9,
+      wallE = (z0, z1, y0, y1) => {
+        B('mBody', x1, x1 - sx * 0.04, y0, y1, z0, z1);
+        B('trainLining', x0, x1 - sx * 0.04, y0, y1, z0, z1, true);
+      };
+    if (e === 'gang') {
+      wallE(-HW, -0.45, FY, CE);
+      wallE(0.45, HW, FY, CE);
+      wallE(-0.45, 0.45, FY + 2.05, CE);
+      B('trainBronze', x0, x1, FY, FY + 2.05, -0.5, -0.45, true);
+      B('trainBronze', x0, x1, FY, FY + 2.05, 0.45, 0.5, true);
+      // gangway: a floor plate and bellows reaching half way to the next car
+      B('trainFloor', sx * 9, sx * 9.5, FY - 0.05, FY, -0.45, 0.45);
+      for (const sz of [-1, 1]) B('mBody', sx * 9, sx * 9.48, FY, FY + 2.1, sz * 0.45, sz * 0.55);
+      B('mBody', sx * 9, sx * 9.48, FY + 2.05, FY + 2.15, -0.55, 0.55);
+    } else if (e === 'glass') {
+      wallE(-HW, HW, FY, FY + 0.55);
+      wallE(-HW, -1.2, FY + 0.55, CE);
+      wallE(1.2, HW, FY + 0.55, CE);
+      wallE(-1.2, 1.2, FY + 2.25, CE);
+      B('trainBronze', x0, x1 + sx * 0.04, FY + 0.5, FY + 0.56, -1.2, 1.2);
+      B('trainBronze', x0, x1 + sx * 0.04, FY + 0.55, FY + 2.25, -0.02, 0.02);
+      // head lamps
+      for (const sz of [-1, 1]) B('trainLight', x1, x1 + sx * 0.03, FY + 0.15, FY + 0.35, sz * 0.9, sz * 1.15);
+    } else {
+      wallE(-HW, HW, FY, CE);
+      B('trainDoor', x1, x1 + sx * 0.04, FY, FY + 2.0, -0.45, 0.45);
+      for (const sz of [-1, 1]) B('mStripe', x1, x1 + sx * 0.05, FY + 0.15, FY + 0.35, sz * 0.9, sz * 1.15);
+    }
+  });
+  // ceiling and roof; the panorama car has a glass strip down the middle with bronze ribs
+  if (pano) {
+    for (const sz of [-1, 1]) {
+      B('trainCeil', -8.95, 8.95, CE - 0.02, CE, sz * 0.75, sz * HW, true);
+      B('mBody', -9, 9, CE, CE + 0.45, sz * 0.75, sz * 1.45);
+      B('mRoof', -8.7, 8.7, CE + 0.45, CE + 0.5, sz * 0.8, sz * 1.25);
+      B('trainLight', -8.5, 8.5, CE - 0.05, CE - 0.02, sz * 0.78, sz * 0.84);
+    }
+    for (const sx of [-1, 1]) B('mBody', sx * 8.4, sx * 9, CE, CE + 0.45, -0.75, 0.75);
+    for (let x = -8.0; x <= 8.01; x += 1.6) B('trainBronze', x - 0.04, x + 0.04, CE + 0.35, CE + 0.45, -0.75, 0.75);
+    B('trainBronze', -8.4, 8.4, CE + 0.4, CE + 0.45, -0.03, 0.03);
+  } else {
+    B('trainCeil', -8.95, 8.95, CE - 0.02, CE, -HW, HW, true);
+    B('mBody', -9, 9, CE, CE + 0.45, -1.45, 1.45);
+    B('mRoof', -8.7, 8.7, CE + 0.45, CE + 0.75, -1.25, 1.25);
+    B('trainLight', -8.5, 8.5, CE - 0.05, CE - 0.02, -0.06, 0.06);
+  }
+  // furniture
+  if (pano) {
+    // armchairs turned to the glass, one per window, and two at the front window looking ahead
+    for (let i = 0; i < 7; i++) {
+      const xc = -7.15 + i * 2.4;
+      if (front && xc * front > 5.5) continue;
+      for (const sd of [-1, 1]) {
+        B('trainSeatC', xc - 0.35, xc + 0.35, FY, FY + 0.45, sd * 1.22, sd * 0.62, true);
+        B('trainSeatC', xc - 0.35, xc + 0.35, FY + 0.3, FY + 1.15, sd * 0.62, sd * 0.52, true);
+        for (const ax of [-1, 1])
+          B('trainBronze', xc + ax * 0.35, xc + ax * 0.3, FY + 0.45, FY + 0.7, sd * 1.2, sd * 0.55, true);
+        blocks.push([xc - 0.36, xc + 0.36, sd * 1.25, sd * 0.5]);
+        seats.push({ x: xc, z: sd * 0.92, yaw: sd * (Math.PI / 2), sx: xc, sz: sd * 0.25 });
+      }
+    }
+    if (front) {
+      const xc = front * 7.7;
+      for (const sz of [-1, 1]) {
+        B('trainSeatC', xc - 0.32, xc + 0.32, FY, FY + 0.45, sz * 0.4, sz * 1.1, true);
+        B('trainSeatC', xc - front * 0.32, xc - front * 0.42, FY + 0.3, FY + 1.15, sz * 0.4, sz * 1.1, true);
+        blocks.push([xc - front * 0.45, xc + front * 0.35, sz * 0.38, sz * 1.15]);
+        seats.push({ x: xc, z: sz * 0.75, yaw: front > 0 ? 0 : Math.PI, sx: xc - front * 1.0, sz: 0 });
+      }
+    }
+  } else {
+    // benches along both walls under the windows, facing the aisle; bronze poles at the doors, a rail overhead
+    for (const [a, b] of bays)
+      for (const sd of [-1, 1]) {
+        B('trainSeatA', a, b, FY, FY + 0.45, sd * HW, sd * (HW - 0.5), true);
+        B('trainSeatA', a, b, FY + 0.45, FY + 0.95, sd * HW, sd * (HW - 0.08), true);
+        blocks.push([a, b, sd * HW, sd * (HW - 0.52)]);
+        for (let x = a + 0.4; x < b - 0.2; x += 0.65)
+          seats.push({ x, z: sd * 1.05, yaw: -sd * (Math.PI / 2), sx: x, sz: sd * 0.35 });
+      }
+    for (const d of doors)
+      for (const sz of [-1, 1]) {
+        B('trainBronze', d - 0.025, d + 0.025, FY, CE, sz * 0.675, sz * 0.725, true);
+        blocks.push([d - 0.06, d + 0.06, sz * 0.64, sz * 0.76]);
+      }
+    for (const sz of [-1, 1]) B('trainBronze', -8.6, 8.6, FY + 2.0, FY + 2.04, sz * 0.83, sz * 0.87, true);
+  }
+  const geoms = [];
+  for (const k in buckets) {
+    const list = buckets[k],
+      n = list.reduce((t, g) => t + g.attributes.position.count, 0),
+      pos = new Float32Array(n * 3),
+      nor = new Float32Array(n * 3),
+      uv = new Float32Array(n * 2);
+    let o = 0;
+    for (const g of list) {
+      pos.set(g.attributes.position.array, o * 3);
+      nor.set(g.attributes.normal.array, o * 3);
+      uv.set(g.attributes.uv.array, o * 2);
+      o += g.attributes.position.count;
+      g.dispose();
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.computeBoundingSphere();
+    const [mk, inner] = k.split('|');
+    geoms.push([mk, geo, !!inner]);
+  }
+  for (const b of blocks) {
+    if (b[2] > b[3]) [b[2], b[3]] = [b[3], b[2]];
+    if (b[0] > b[1]) [b[0], b[1]] = [b[1], b[0]];
+  }
+  return (_carTpl[key] = { geoms, seats, blocks, ends });
 }
 const _pa = {};
 function stepTrain(t, dt, vmax) {
@@ -108,6 +305,9 @@ function stepTrain(t, dt, vmax) {
     g.position.set(_pa.x + t.sm.nx[ni] * t.off, y + 0.32, _pa.y + t.sm.ny[ni] * t.off);
     g.rotation.y = -Math.atan2(_pa.ty, _pa.tx);
     g.rotation.z = Math.atan2(y2 - y1, 8);
+    // the interior only near the camera
+    const c = W3.camera.position;
+    g.userData.inner.visible = (g.position.x - c.x) ** 2 + (g.position.z - c.z) ** 2 < 90000;
   });
 }
 

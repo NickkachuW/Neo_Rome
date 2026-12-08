@@ -172,18 +172,112 @@ function stepWalk(dt) {
   cam.position.set(P.x, P.y + 1.7, P.z);
   cam.lookAt(P.x + cy * cp, P.y + 1.7 + Math.sin(P.pitch), P.z + sy * cp);
 }
-function stepRide() {
-  const t = W3.trains[W3.ride.line % W3.trains.length],
-    R = W3.ride,
-    dir = t.closed ? 1 : t.dir;
-  let s = t.pos + dir * (t.half + 0.6);
-  if (t.closed) s = ((s % t.len) + t.len) % t.len;
-  pathAt(t.sm, s, _pa);
-  const y = profileY(t.pr, s) + 3.3,
-    yaw = Math.atan2(_pa.ty * dir, _pa.tx * dir) + R.yaw,
+/* Riding: you are inside a car of the train. W3.ride holds the car, your place in it (x along, z across, in the car's
+   own coordinates), where you look (relative to the car) and the seat you sit on (-1 standing). Walk through the
+   cars by their gangways; E sits on the nearest seat or stands up again. */
+function rideBoard() {
+  const R = W3.ride,
+    t = W3.trains[R.line % W3.trains.length];
+  if (!t) return;
+  const n = t.cars.length,
+    lead = t.dir > 0 ? n - 1 : 0;
+  R.train = t;
+  R.car = lead;
+  R.x = -t.dir * 4.5;
+  R.z = 0;
+  R.seat = -1;
+  R.yaw = t.dir > 0 ? 0 : Math.PI;
+  R.pitch = 0;
+}
+function rideFree(t, car, x, z) {
+  const tp = t.cars[car].userData.tpl,
+    r = 0.25;
+  if (Math.abs(x) > 8.95 - r) {
+    // only through a gangway, and only within the train
+    if (Math.abs(z) > 0.45 - r) return false;
+    if (tp.ends[x > 0 ? 1 : 0] !== 'gang') return false;
+  }
+  if (Math.abs(z) > TRAIN_HW - r) return false;
+  for (const b of tp.blocks) if (x > b[0] - r && x < b[1] + r && z > b[2] - r && z < b[3] + r) return false;
+  return true;
+}
+function stepRide(dt) {
+  const R = W3.ride,
+    K = W3.keys;
+  if (!R.train || R.train !== W3.trains[R.line % W3.trains.length]) rideBoard();
+  const t = R.train;
+  if (!t) return;
+  const ePress = K.has('e') && !R.eHeld;
+  R.eHeld = K.has('e');
+  let tp = t.cars[R.car].userData.tpl;
+  if (ePress) {
+    if (R.seat >= 0) {
+      const st = tp.seats[R.seat];
+      R.x = st.sx;
+      R.z = st.sz;
+      R.seat = -1;
+    } else {
+      let best = -1,
+        bd = 1.6 * 1.6;
+      tp.seats.forEach((st, i) => {
+        const d = (st.x - R.x) ** 2 + (st.z - R.z) ** 2;
+        if (d < bd) {
+          bd = d;
+          best = i;
+        }
+      });
+      if (best >= 0) {
+        R.seat = best;
+        R.yaw = tp.seats[best].yaw;
+        R.pitch = 0;
+      }
+    }
+  }
+  if (R.seat < 0) {
+    let f = 0,
+      s = 0;
+    if (K.has('w') || K.has('arrowup')) f += 1;
+    if (K.has('s') || K.has('arrowdown')) f -= 1;
+    if (K.has('d')) s += 1;
+    if (K.has('a')) s -= 1;
+    if (K.has('arrowleft')) R.yaw -= 1.9 * dt;
+    if (K.has('arrowright')) R.yaw += 1.9 * dt;
+    const sp = K.has('shift') ? 3.2 : 1.6,
+      cy = Math.cos(R.yaw),
+      sy = Math.sin(R.yaw);
+    let dx = cy * f - sy * s,
+      dz = sy * f + cy * s;
+    const l = Math.hypot(dx, dz);
+    if (l > 0) {
+      dx = (dx / l) * sp * dt;
+      dz = (dz / l) * sp * dt;
+      if (rideFree(t, R.car, R.x + dx, R.z + dz)) {
+        R.x += dx;
+        R.z += dz;
+      } else if (rideFree(t, R.car, R.x + dx, R.z)) R.x += dx;
+      else if (rideFree(t, R.car, R.x, R.z + dz)) R.z += dz;
+      // through the gangway into the next car (cars stand 19 m apart along the track)
+      if (R.x > 9.5 && R.car < t.cars.length - 1) {
+        R.car++;
+        R.x -= 19;
+      } else if (R.x < -9.5 && R.car > 0) {
+        R.car--;
+        R.x += 19;
+      }
+      tp = t.cars[R.car].userData.tpl;
+    }
+  }
+  const g = t.cars[R.car],
+    st = R.seat >= 0 ? tp.seats[R.seat] : null,
+    eye = R._eye || (R._eye = new THREE.Vector3()),
+    dir = R._dir || (R._dir = new THREE.Vector3()),
     cp = Math.cos(R.pitch);
-  W3.camera.position.set(_pa.x, y, _pa.y);
-  W3.camera.lookAt(_pa.x + Math.cos(yaw) * cp, y + Math.sin(R.pitch), _pa.y + Math.sin(yaw) * cp);
+  g.updateMatrixWorld();
+  eye.set(st ? st.x : R.x, TRAIN_FY + (st ? 1.2 : 1.62), st ? st.z : R.z);
+  g.localToWorld(eye);
+  dir.set(Math.cos(R.yaw) * cp, Math.sin(R.pitch), Math.sin(R.yaw) * cp).transformDirection(g.matrixWorld);
+  W3.camera.position.copy(eye);
+  W3.camera.lookAt(eye.x + dir.x, eye.y + dir.y, eye.z + dir.z);
 }
 function look(dx, dy) {
   const o = APP.view === 'train' ? W3.ride : W3.player;
@@ -197,7 +291,7 @@ function frame(ts) {
   const v = W3.ride.kmh / 3.6;
   for (const t of W3.trains) stepTrain(t, dt, v);
   if (W3.movers) for (const m of W3.movers) m(dt);
-  if (APP.view === 'train' && W3.trains.length) stepRide();
+  if (APP.view === 'train' && W3.trains.length) stepRide(dt);
   else stepWalk(dt);
   const cam = W3.camera;
   W3.sky.position.copy(cam.position);
@@ -282,7 +376,22 @@ function setHudHelp() {
       '#Esc',
       ' frees the mouse.'
     ]);
-  else add(['Click or drag the view to look out of the train. ', '#Esc', ' frees the mouse.']);
+  else
+    add([
+      'Click the view to look around. ',
+      '#W',
+      ' ',
+      '#A',
+      ' ',
+      '#S',
+      ' ',
+      '#D',
+      ' walk through the train, ',
+      '#E',
+      ' sit down or stand up, ',
+      '#Esc',
+      ' frees the mouse.'
+    ]);
   $('row-speed').hidden = APP.view !== 'train' || !W3.trains.length;
   $('btn-next-line').hidden = APP.view !== 'train' || W3.trains.length < 2;
 }
@@ -307,7 +416,7 @@ function enterWorld(mode) {
       worldMsg('Something in this map could not be built in 3D. Go back to the map and undo the last change.');
       return;
     }
-    W3.ride.yaw = W3.ride.pitch = 0;
+    W3.ride.train = null;
     worldMsg(
       mode === 'train' && !W3.trains.length
         ? 'There is no rail line yet. Go back to the map and draw one with the Rail tool.'

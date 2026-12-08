@@ -1,6 +1,13 @@
 # Open work
 
 ## Next up
+- **Train interior, follow-ups** (built 8 Dec 2026 from /home/claude/proposals/train sketch sheet; Nicolas chose a
+  panorama car at the front and "Metro of the Empire" cars behind; Ride train puts you inside, WASD walks through the
+  cars, E sits or stands; `trainCarTpl` in trains-movers.js, `stepRide` in walking.js, test with tools/test/ride.py).
+  Still open: boarding at stations (doors opening, walking on and off), no glass in the windows (open openings),
+  the panorama car is only at the front for the train's first run (after a terminus it is the rear car), gangway
+  bellows don't bend on curves, +2 draw calls per car (interior hidden past 300 m), frame rate not measured on
+  Nicolas's machine.
 - **Audit programme** (agreed with Nicolas 8 Dec 2026): every feature goes through the same round, and he sees a
   before/after sheet and a scoreboard after each: photograph (one render queue, tools/city2/audit_render.py, cameras
   tested for open air and saved in cams.json), four reviewer agents (brief: tools/city2/audit/BRIEF.md, graded

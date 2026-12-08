@@ -2366,6 +2366,21 @@ function makeMaterials() {
   });
   m.mDark.userData.lit = 0.7;
   m.mRoof = new L({ color: lin(0x8a6a3a) });
+  /* the train interior (08-world/trains-movers.js): warm wood, red benches, bronze, a glowing ceiling at night */
+  const tl = (hex, em, k) => {
+    const mt = new L({ color: lin(hex), emissive: em, emissiveIntensity: 0 });
+    mt.userData.lit = k;
+    return mt;
+  };
+  m.trainLining = tl(0x3a2a20, 0xffb070, 0.1);
+  m.trainFloor = tl(0x5a4a3c, 0xffb070, 0.08);
+  m.trainCeil = tl(0x4a382c, 0xffc890, 0.4);
+  m.trainSeatA = tl(0xa8442a, 0xff8050, 0.12);
+  m.trainSeatC = tl(0xc8a46a, 0xffa060, 0.1);
+  m.trainBronze = tl(0xd9a24a, 0xffc070, 0.2);
+  m.trainDoor = tl(0x4a3022, 0xffa060, 0.05);
+  m.trainLight = new THREE.MeshBasicMaterial({ color: 0xffd59a });
+  m.trainLit = [m.trainLining, m.trainFloor, m.trainCeil, m.trainSeatA, m.trainSeatC, m.trainBronze, m.trainDoor];
   for (const k in m.wall) m.wall[k].side = THREE.DoubleSide;
   for (const k in m.roof) m.roof[k].side = THREE.DoubleSide;
   const road = lines =>
