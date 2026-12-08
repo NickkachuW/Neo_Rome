@@ -1,6 +1,14 @@
 # Open work
 
 ## Next up
+- **Road audit of the river city** (8 Dec 2026, tools/city2/audit_*.py, findings in tools/city2/audit/findings_*.json).
+  Plan mistakes fixed (riverside street, doubled streets along the via triumphalis, the riverbanks and the
+  megastructure ring, doubled avenues, dead ends). Waiting for Nicolas to choose from the sketches
+  (tools/city2/audit_sketches.py): special-road crossings (A crossing square / B street runs through, stairs end on a
+  landing), shallow joins (A bend the street / B pointed island), garden avenue (bridges at crossings, stair up to
+  the quay). Also open: blue slivers (water plane showing where the ground is cut; limit the water to the river),
+  the 12 m elevated avenue landing too close to crossings (low headroom), the rail viaduct into a tower on the
+  bank, column pedestals of the via triumphalis on the kerb.
 - **River city and tiles, follow-ups** (built 7 Dec 2026: `02-cities/river-city.js` from `tools/city2/`, `08-world/tiles.js`,
   `setWorld`). The approved plan is tools/city2/map, sections (re-run plot.py and sections.py to draw them).
   - Building a tile stalls the game for 0.15 to 0.45 s (the megastructure 1.4 s, the worst tile 2.4 s) on this
