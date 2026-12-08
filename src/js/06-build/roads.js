@@ -127,7 +127,6 @@ function buildPaths(city, profiles) {
       conc: new Strip(),
       railing: new Strip(),
       square: new Strip(),
-      patch: new Strip(),
       island: new Strip(),
       kerb: new Strip()
     },
@@ -570,8 +569,15 @@ function buildPaths(city, profiles) {
         l.push({ x: sm.x[i], z: sm.y[i], y: pr.d[i] + lay, hw: dw });
       }
   });
-  if (ROME) crossingSquares(profiles, G.square);
-  if (ROME) shallowJoins(profiles, G);
+  if (ROME) {
+    // where ground roads meet: flagstone squares, planted islands, and nothing paved twice (see the end of this file)
+    const cw = roadCarriageways(profiles);
+    W3.joinStats = {};
+    crossingSquares(profiles, G.square);
+    shallowJoins(profiles, G, cw);
+    cutRoadOverlaps(G, cw);
+    lowerCutFloors(cw);
+  }
   const add = (s, mat, shadow) => {
     const m = s.mesh(mat, shadow);
     if (m) city.add(m);
@@ -584,7 +590,6 @@ function buildPaths(city, profiles) {
     return c;
   };
   add(G.square, both(M3.walkR));
-  add(G.patch, both(ROME ? M3.avenueR : M3.avenue));
   add(G.island, both(M3.roof.garden));
   add(G.kerb, both(ROME ? M3.walkR : M3.walk));
   add(G.walk, ROME ? M3.walkR : M3.walk);
@@ -636,10 +641,287 @@ function buildPaths(city, profiles) {
   }
 }
 
+/* ---------- where ground roads meet ----------
+   Every ground road is drawn as its own strip (carriageway plus two pavements), so where two meet, one lies on the
+   other. Three things put that right, all called at the end of buildPaths:
+   cutRoadOverlaps: nothing is paved twice (pavements open for every carriageway, a narrower road stops at the edge
+     of a wider one's carriageway);
+   crossingSquares: one square of flagstones where a special road crosses or meets an ordinary one;
+   shallowJoins: a kerbed, planted island in the wedge where a street runs into an avenue at a shallow angle. */
+const ROAD_RANK = { avenue: 4, triumph: 4, street: 3, alley: 2, foot: 1 };
+
+/* The carriageway of every ground road that buildPaths draws, as one convex quad per 2 m of road, in a 16 m grid.
+   Each quad comes in three sizes: `full` (the carriageway itself), `inner` (10.5 cm narrower a side: a road's own
+   pavement starts 10 cm inside its carriageway edge, and must not be cut by it) and `whole` (with both pavements). */
+function roadCarriageways(profiles) {
+  const CELL = 16,
+    grid = new Map(),
+    quads = [];
+  const ccwConvex = q => {
+    let pos = 0,
+      neg = 0;
+    for (let k = 0; k < 4; k++) {
+      const a = q[k],
+        b = q[(k + 1) % 4],
+        c = q[(k + 2) % 4],
+        cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+      if (cr > 1e-9) pos++;
+      else if (cr < -1e-9) neg++;
+    }
+    if (pos && neg) return null; // folded over itself on the inside of a very tight bend
+    return neg ? q.slice().reverse() : q;
+  };
+  profiles.forEach((o, pi) => {
+    const rank = ROAD_RANK[o.p.kind];
+    if (!rank || rank < 2) return;
+    const pr = o.pr,
+      sm = pr.sm,
+      half = KINDS[o.p.kind].road / 2;
+    for (let i = 0; i + 1 < sm.n; i++) {
+      const j = i + 1;
+      // only where the road lies on the ground: a deck cuts nothing below it (and has kerb walls of its own)
+      if (pr.e[i] > 0.5 || pr.e[j] > 0.5) continue;
+      const mk = h =>
+        ccwConvex([
+          [sm.x[i] - sm.nx[i] * h * sm.ms[i], sm.y[i] - sm.ny[i] * h * sm.ms[i]],
+          [sm.x[j] - sm.nx[j] * h * sm.ms[j], sm.y[j] - sm.ny[j] * h * sm.ms[j]],
+          [sm.x[j] + sm.nx[j] * h * sm.ms[j], sm.y[j] + sm.ny[j] * h * sm.ms[j]],
+          [sm.x[i] + sm.nx[i] * h * sm.ms[i], sm.y[i] + sm.ny[i] * h * sm.ms[i]]
+        ]);
+      const full = mk(half),
+        inner = mk(half - 0.105),
+        whole = mk(half + KINDS[o.p.kind].walk);
+      if (!full || !inner || !whole) continue;
+      const q = {
+        pi,
+        rank,
+        full,
+        inner,
+        whole,
+        y: (pr.d[i] + pr.d[j]) / 2,
+        x0: 1e9,
+        x1: -1e9,
+        z0: 1e9,
+        z1: -1e9,
+        mark: -1
+      };
+      for (const c of full) {
+        q.x0 = Math.min(q.x0, c[0]);
+        q.x1 = Math.max(q.x1, c[0]);
+        q.z0 = Math.min(q.z0, c[1]);
+        q.z1 = Math.max(q.z1, c[1]);
+      }
+      quads.push(q);
+      for (let cx = Math.floor(q.x0 / CELL); cx <= Math.floor(q.x1 / CELL); cx++)
+        for (let cz = Math.floor(q.z0 / CELL); cz <= Math.floor(q.z1 / CELL); cz++) {
+          const key = cx * 4096 + cz;
+          let l = grid.get(key);
+          if (!l) grid.set(key, (l = []));
+          l.push(q);
+        }
+    }
+  });
+  let stamp = 0;
+  // every quad whose box touches the box x0..x1, z0..z1, each once
+  const near = (x0, x1, z0, z1, out) => {
+    out.length = 0;
+    stamp++;
+    for (let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx++)
+      for (let cz = Math.floor(z0 / CELL); cz <= Math.floor(z1 / CELL); cz++) {
+        const l = grid.get(cx * 4096 + cz);
+        if (!l) continue;
+        for (const q of l) {
+          if (q.mark === stamp || q.x1 < x0 || q.x0 > x1 || q.z1 < z0 || q.z0 > z1) continue;
+          q.mark = stamp;
+          out.push(q);
+        }
+      }
+    return out;
+  };
+  const inQuad = (P, x, z) => {
+    for (let k = 0; k < 4; k++) {
+      const a = P[k],
+        b = P[(k + 1) % 4];
+      if ((b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]) < 0) return false;
+    }
+    return true;
+  };
+  const tmp = [];
+  // is the point in the carriageway of a ground road (other than the roads in `skip`) at about height y?
+  const covered = (x, z, y, skip) => {
+    for (const q of near(x, x, z, z, tmp))
+      if (!(skip && skip.includes(q.pi)) && Math.abs(q.y - y) < 1.5 && inQuad(q.full, x, z)) return true;
+    return false;
+  };
+  // the lowest carriageway (other than at `skip` height and above) that overlaps the convex quad P in plan
+  const lowestUnder = (P, yRef) => {
+    let x0 = 1e9,
+      x1 = -1e9,
+      z0 = 1e9,
+      z1 = -1e9;
+    for (const c of P) {
+      x0 = Math.min(x0, c[0]);
+      x1 = Math.max(x1, c[0]);
+      z0 = Math.min(z0, c[1]);
+      z1 = Math.max(z1, c[1]);
+    }
+    let lo = Infinity;
+    const mx = (P[0][0] + P[1][0] + P[2][0] + P[3][0]) / 4,
+      mz = (P[0][1] + P[1][1] + P[2][1] + P[3][1]) / 4;
+    for (const q of near(x0, x1, z0, z1, tmp)) {
+      if (q.y >= lo || yRef - q.y > 2.5 || q.y > yRef) continue;
+      let hit = inQuad(q.full, mx, mz);
+      for (let k = 0; k < 4 && !hit; k++)
+        hit = inQuad(q.full, P[k][0], P[k][1]) || inQuad(P, q.full[k][0], q.full[k][1]);
+      if (hit) lo = q.y;
+    }
+    return lo;
+  };
+  return { near, covered, lowestUnder };
+}
+
+/* Under every level road's cut lies a stone floor 12 cm below the road's centre line (91-level-roads, from
+   W3.cutQuads), so the eye finds stone at the edge of the cut. Where the cut runs across a lower road that joins it,
+   the floor stood above that road's carriageway: a flat cream band across the avenue. It goes 12 cm under the
+   lowest carriageway there. */
+function lowerCutFloors(cw) {
+  let n = 0;
+  for (const q of W3.cutQuads) {
+    // the corners may run either way round
+    const P = q.slice(0, 4),
+      a2 = (P[1][0] - P[0][0]) * (P[2][1] - P[0][1]) - (P[1][1] - P[0][1]) * (P[2][0] - P[0][0]),
+      C = a2 < 0 ? P.slice().reverse() : P,
+      lo = cw.lowestUnder(C, Math.max(q[4], q[5]));
+    if (lo < Math.max(q[4], q[5])) {
+      q[4] = Math.min(q[4], lo);
+      q[5] = Math.min(q[5], lo);
+      n++;
+    }
+  }
+  W3.joinStats.floors = n;
+}
+
+/* Ground roads used to lie over each other wherever they met, kept apart only by a few centimetres of height. On any
+   slope (a level road takes its height from its own centre line) the one underneath came up through the other: a
+   pavement band across a carriageway, a wedge of cobbles on an avenue, a kerb across the mouth of a side street.
+   Now the overlaps are cut out of the strips before the meshes are made, by width rank (via and avenue, then street,
+   alley, walkway):
+   - no pavement lies in any carriageway: the kerb opens wherever a road joins or crosses;
+   - no carriageway lies in the carriageway of a wider road: the wider road runs whole, the narrower stops at its edge;
+   - a walkway stops at the outer edge of a road's pavement: on the pavement and in the road it is not laid again.
+   Only where the two are on the same level (a road passing under a deck is left alone). What is left of a cut
+   triangle keeps the triangle's own plane and texture, so no height is invented anywhere. */
+function cutRoadOverlaps(G, cw) {
+  const st = (W3.joinStats.cut = { walk: 0, street: 0, alley: 0, foot: 0 });
+  // one polygon ([x, y, z, u, v] corners) cut by the line a -> b: the part to its left and the part to its right
+  const split = (poly, a, b, inn, out) => {
+    inn.length = out.length = 0;
+    const ex = b[0] - a[0],
+      ez = b[1] - a[1],
+      n = poly.length;
+    let sp = ex * (poly[0][2] - a[1]) - ez * (poly[0][0] - a[0]);
+    for (let k = 0; k < n; k++) {
+      const p = poly[k],
+        q = poly[(k + 1) % n],
+        sq = ex * (q[2] - a[1]) - ez * (q[0] - a[0]);
+      if (sp >= -1e-7) inn.push(p);
+      if (sp <= 1e-7) out.push(p);
+      if ((sp > 1e-7 && sq < -1e-7) || (sp < -1e-7 && sq > 1e-7)) {
+        const t = sp / (sp - sq),
+          m = [0, 0, 0, 0, 0];
+        for (let c = 0; c < 5; c++) m[c] = p[c] + (q[c] - p[c]) * t;
+        inn.push(m);
+        out.push(m);
+      }
+      sp = sq;
+    }
+  };
+  const area = poly => {
+    let a2 = 0;
+    for (let k = 0; k < poly.length; k++) {
+      const p = poly[k],
+        q = poly[(k + 1) % poly.length];
+      a2 += p[0] * q[2] - q[0] * p[2];
+    }
+    return Math.abs(a2) / 2;
+  };
+  const cand = [],
+    A = [],
+    B = [];
+  for (const [name, minRank, which] of [
+    ['walk', 2, 'inner'],
+    ['street', 4, 'full'],
+    ['alley', 3, 'full'],
+    ['foot', 2, 'whole']
+  ]) {
+    const s = G[name],
+      pos = s.pos,
+      uv = s.uv,
+      old = s.idx,
+      idx = [];
+    const V = k => [pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2], uv[k * 2], uv[k * 2 + 1]];
+    for (let t = 0; t < old.length; t += 3) {
+      const i0 = old[t],
+        i1 = old[t + 1],
+        i2 = old[t + 2],
+        ax = pos[i0 * 3],
+        az = pos[i0 * 3 + 2],
+        bx = pos[i1 * 3],
+        bz = pos[i1 * 3 + 2],
+        cx = pos[i2 * 3],
+        cz = pos[i2 * 3 + 2],
+        y = (pos[i0 * 3 + 1] + pos[i1 * 3 + 1] + pos[i2 * 3 + 1]) / 3;
+      cw.near(Math.min(ax, bx, cx), Math.max(ax, bx, cx), Math.min(az, bz, cz), Math.max(az, bz, cz), cand);
+      let polys = null;
+      for (const q of cand) {
+        /* on the same level: under the other road by up to 1.5 m (hidden by it anyway), above it by up to 2.5 m (a
+           level road keeps its centre line's height across its width, so on a slope its edge can stand that far above
+           the road it joins; a deck, from 0.5 m up, is not in the quads at all) */
+        // (a walkway follows the ground, which beside a level road in a cutting can lie anywhere below it: cut
+        // whatever of it lies under a road, or less than 4 m above it, or the cut leaves a sawtooth)
+        if (q.rank < minRank || y - q.y > (name === 'foot' ? 4 : 2.5) || (name !== 'foot' && q.y - y > 1.5)) continue;
+        const Q = q[which],
+          src = polys || [[V(i0), V(i1), V(i2)]];
+        let next = null;
+        for (let pk = 0; pk < src.length; pk++) {
+          let rest = src[pk];
+          const outs = [];
+          for (let e = 0; e < 4 && rest.length >= 3; e++) {
+            split(rest, Q[e], Q[(e + 1) % 4], A, B);
+            if (B.length >= 3 && area(B) > 1e-5) outs.push(B.slice());
+            rest = A.slice();
+          }
+          if (rest.length >= 3 && area(rest) > 1e-4) {
+            // part of this piece lies in the carriageway: keep only what fell outside
+            if (!next) next = src.slice(0, pk);
+            for (const o of outs) next.push(o);
+          } else if (next) next.push(src[pk]);
+        }
+        if (next) polys = next;
+      }
+      if (!polys) {
+        idx.push(i0, i1, i2);
+        continue;
+      }
+      st[name]++;
+      for (const poly of polys) {
+        const base = pos.length / 3;
+        for (const p of poly) {
+          pos.push(p[0], p[1], p[2]);
+          uv.push(p[3], p[4]);
+        }
+        for (let k = 1; k + 1 < poly.length; k++) idx.push(base, base + k, base + k + 1);
+      }
+    }
+    s.idx = idx;
+  }
+}
+
 /* Where a special road (via triumphalis, excavated or glass-deck via, cryptoporticus, walkway) crosses or meets a street,
-   avenue or alley at ground level, the two roads used to lay their pavements across each other: bands, spikes and
-   kerbs in the carriageway. Now the place where their corridors overlap becomes one square of flagstones, laid just
-   above both, tilted with both roads, its corners rounded: one surface, like a raised crossing. */
+   avenue or alley at ground level, the place where their corridors overlap becomes one square of flagstones, laid just
+   above both, its corners rounded: one surface, like a raised crossing. The square is centred where the two centre
+   lines come closest and covers the whole overlap of the two corridors: all of it at a crossing, and right across the
+   road that runs through where the other ends on it. */
 const SQUARE_KINDS = new Set(['triumph', 'trench', 'glassvia', 'crypto', 'foot']),
   PLAIN_KINDS = new Set(['street', 'avenue', 'alley']);
 function crossingSquares(profiles, strip) {
@@ -653,19 +935,32 @@ function crossingSquares(profiles, strip) {
         best = i;
       }
     }
-    return best;
+    return [best, Math.sqrt(bd)];
   };
-  // the corridor of a road around point i: a quad L m either way along it (cut at the road's ends), tot m either side
-  const band = (o, i, L) => {
+  const boxOf = sm => {
+    const b = [1e9, 1e9, -1e9, -1e9];
+    for (let i = 0; i < sm.n; i++) {
+      b[0] = Math.min(b[0], sm.x[i]);
+      b[1] = Math.min(b[1], sm.y[i]);
+      b[2] = Math.max(b[2], sm.x[i]);
+      b[3] = Math.max(b[3], sm.y[i]);
+    }
+    return b;
+  };
+  const tot = o => KINDS[o.p.kind].road / 2 + KINDS[o.p.kind].walk;
+  /* the corridor of a road around point i: a quad L m either way along it, tot m either side. It stops at an end of
+     the road, unless that end lies inside the other road `ot`: then the other road runs through, and the square has
+     to reach across all of it. */
+  const band = (o, i, L, ot) => {
     const sm = o.pr.sm,
-      K = KINDS[o.p.kind],
-      tot = K.road / 2 + K.walk,
-      ux = -sm.ny[i],
-      uz = sm.nx[i],
-      a = Math.max(-L, -sm.s[i]),
-      b = Math.min(L, sm.len - sm.s[i]),
+      w = tot(o),
+      ux = sm.ny[i], // forward along the road: the normal is (nx, ny) = (-ty, tx)
+      uz = -sm.nx[i],
+      inside = k => near(ot.pr.sm, sm.x[k], sm.y[k])[1] < tot(ot),
+      a = sm.s[i] < L && !inside(0) ? -sm.s[i] : -L,
+      b = sm.len - sm.s[i] < L && !inside(sm.n - 1) ? sm.len - sm.s[i] : L,
       P = (t, v) => [sm.x[i] + ux * t + sm.nx[i] * v, sm.y[i] + uz * t + sm.ny[i] * v];
-    return [P(a, -tot), P(b, -tot), P(b, tot), P(a, tot)];
+    return [P(a, -w), P(b, -w), P(b, w), P(a, w)];
   };
   const clip = (poly, A, B) => {
     // keep the part of poly left of the line A->B
@@ -692,33 +987,66 @@ function crossingSquares(profiles, strip) {
     return r;
   };
   const sp = profiles.filter(o => SQUARE_KINDS.has(o.p.kind) && o.p.level === 'ground'),
-    pl = profiles.filter(o => PLAIN_KINDS.has(o.p.kind) && o.p.level === 'ground'),
+    // the widest ordinary roads first: where several cross a special road at one place, the square is theirs
+    pl = profiles
+      .filter(o => PLAIN_KINDS.has(o.p.kind) && o.p.level === 'ground')
+      .sort((p, q) => ROAD_RANK[q.p.kind] - ROAD_RANK[p.p.kind]),
+    boxes = new Map(pl.map(o => [o, boxOf(o.pr.sm)])),
     done = [];
-  for (const a of sp)
-    for (const b of pl) {
+  let count = 0;
+  for (const b of pl)
+    for (const a of sp) {
       const sa = a.pr.sm,
-        sb = b.pr.sm;
-      // where the two meet: sample the special road and keep the points inside the other's corridor
-      const totB = KINDS[b.p.kind].road / 2 + KINDS[b.p.kind].walk;
+        sb = b.pr.sm,
+        totA = tot(a),
+        totB = tot(b),
+        bb = boxes.get(b),
+        ba = boxes.get(a) || boxOf(sa);
+      boxes.set(a, ba);
+      if (ba[0] > bb[2] + totB || ba[2] < bb[0] - totB || ba[1] > bb[3] + totB || ba[3] < bb[1] - totB) continue;
+      // every stretch of the special road inside the other's corridor is one meeting; its middle is where the two
+      // centre lines come closest
+      const meets = [];
+      let cur = null;
       for (let i = 0; i < sa.n; i++) {
-        const j = near(sb, sa.x[i], sa.y[i]);
-        if (j < 0 || Math.hypot(sb.x[j] - sa.x[i], sb.y[j] - sa.y[i]) > totB) continue;
+        if (sa.x[i] < bb[0] - totB || sa.x[i] > bb[2] + totB || sa.y[i] < bb[1] - totB || sa.y[i] > bb[3] + totB) {
+          cur = null;
+          continue;
+        }
+        const [j, d] = near(sb, sa.x[i], sa.y[i]);
+        if (j < 0 || d > totB) {
+          cur = null;
+          continue;
+        }
+        if (!cur) meets.push((cur = { i, j, d }));
+        else if (d < cur.d) Object.assign(cur, { i, j, d });
+      }
+      for (const { i, j } of meets) {
         const cx = sa.x[i],
           cz = sa.y[i];
-        if (done.some(d => Math.hypot(d[0] - cx, d[1] - cz) < 30)) continue;
-        done.push([cx, cz]);
-        // only a true crossing gets a square (under 30 degrees it is a shallow join); the square is as long as the
-        // corridors' overlap, no longer
-        const ua = [-sa.ny[i], sa.nx[i]],
-          ub = [-sb.ny[j], sb.nx[j]],
-          sin = Math.abs(ua[0] * ub[1] - ua[1] * ub[0]);
-        if (sin < 0.5) continue;
-        const totA = KINDS[a.p.kind].road / 2 + KINDS[a.p.kind].walk;
-        let poly = inter(band(a, i, Math.min(40, totB / sin + 3)), band(b, j, Math.min(40, totA / sin + 3)));
+        // only a true crossing gets a square (under 30 degrees it is a shallow join), and only where the two roads
+        // are on one level
+        const ua = [sa.ny[i], -sa.nx[i]],
+          ub = [sb.ny[j], -sb.nx[j]],
+          sin = Math.abs(ua[0] * ub[1] - ua[1] * ub[0]),
+          cos = Math.abs(ua[0] * ub[0] + ua[1] * ub[1]);
+        if (sin < 0.5 || Math.abs(a.pr.d[i] - b.pr.d[j]) > 1 || a.pr.e[i] > 0.3 || b.pr.e[j] > 0.3) continue;
+        // where the overlap runs on for over twice the wider road's width, the two merge rather than cross: no square
+        // (it would lie as a long band across the road; their pavements are cut by cutRoadOverlaps)
+        if ((totA + totB * cos) / sin > 2.2 * Math.max(totA, totB)) continue;
+        // the overlap of two corridors is a parallelogram: this far along each road from the middle
+        const poly = inter(
+          band(a, i, Math.min(60, (totB + totA * cos) / sin + 0.5), b),
+          band(b, j, Math.min(60, (totA + totB * cos) / sin + 0.5), a)
+        );
         if (poly.length < 3) continue;
-        // rounded corners: push the vertices out a little along their bisectors, then cut each corner
         const mx = poly.reduce((s, q) => s + q[0], 0) / poly.length,
-          mz = poly.reduce((s, q) => s + q[1], 0) / poly.length;
+          mz = poly.reduce((s, q) => s + q[1], 0) / poly.length,
+          R = Math.max(...poly.map(q => Math.hypot(q[0] - mx, q[1] - mz)));
+        // one square a place: not where a square of a wider road already lies
+        if (done.some(d => Math.hypot(d[0] - mx, d[1] - mz) < Math.max(30, (d[2] + R) * 0.8))) continue;
+        done.push([mx, mz, R]);
+        // rounded corners: push the vertices out a little along their bisectors, then cut each corner
         const round = [];
         for (let k = 0; k < poly.length; k++) {
           const p = poly[k],
@@ -734,9 +1062,10 @@ function crossingSquares(profiles, strip) {
           round.push([q[0] + ((nx[0] - p[0]) * r) / d2, q[1] + ((nx[1] - p[1]) * r) / d2]);
         }
         if (round.length < 3) continue;
-        /* height: every point takes the height of the roads (and the ground) right there, so on a slope the square
-           bends with both roads and never stands off them. (A single tilted plane through the meeting point, as
-           first built, rose metres above the street on hills.) Edges are cut into 4 m pieces so it can bend. */
+        /* height: every point takes the height of the two roads right there, so on a slope the square bends with
+           both and never stands off them. The ground counts only as far as it lies at the roads' own level: beside a
+           level road cut into a slope it stands metres higher, and must not lift a corner. Edges are cut into 4 m
+           pieces so the square can bend. */
         const dAt = (o, sm, x, z, k0) => {
           let best = k0,
             bd = Infinity;
@@ -750,7 +1079,10 @@ function crossingSquares(profiles, strip) {
           return o.pr.d[best];
         };
         const LIFT = 0.3,
-          yAt = (x, z) => Math.max(dAt(a, sa, x, z, i), dAt(b, sb, x, z, j), hAt(x, z)) + LIFT,
+          yAt = (x, z) => {
+            const yr = Math.max(dAt(a, sa, x, z, i), dAt(b, sb, x, z, j));
+            return Math.max(yr, Math.min(hAt(x, z), yr + 0.3)) + LIFT;
+          },
           V = q => [q[0], yAt(q[0], q[1]), q[1], q[0] / 2, q[1] / 2],
           ring = [];
         for (let k = 0; k < round.length; k++) {
@@ -772,20 +1104,29 @@ function crossingSquares(profiles, strip) {
             [P[0], P[1] - LIFT - 0.5, P[2], P[3], P[4] + 0.4]
           ]);
         }
+        count++;
       }
     }
+  W3.joinStats.squares = count;
 }
 
-/* A street or alley that meets an avenue (or the via triumphalis) at under 30 degrees used to lay its cobbles over half
-   the avenue. Now the avenue's paving is laid again over the street where the two overlap, so the avenue runs whole and
-   the street merges into it as a lane; and the narrow wedge between the street's near edge and the avenue's
-   carriageway becomes a kerbed, planted island ending in a rounded point. */
-function shallowJoins(profiles, G) {
-  W3.joinStats = { joins: 0, patches: 0, islands: 0 };
-  const big = profiles.filter(o => (o.p.kind === 'avenue' || o.p.kind === 'triumph') && o.p.level === 'ground'),
-    small = profiles.filter(
-      o => (o.p.kind === 'street' || o.p.kind === 'alley') && o.p.level === 'ground' && !o.p.closed
-    );
+/* A street or alley that runs into an avenue (or the via triumphalis) at a shallow angle, up to 40 degrees. The paving
+   is put right by cutRoadOverlaps: the avenue runs whole and the street merges into it through the avenue's pavement.
+   Here the narrow wedge between the avenue's kerb and the street's near edge becomes a kerbed, planted island that
+   starts in a point where the two roads part and ends blunt where the gap between them is 4 m. It follows both roads
+   sample by sample, so it bends with them, and it takes its height from the two roads right there: where they are
+   not on one level (a bridge approach, a street climbing away), or where a third road lies in the wedge, it stops. */
+function shallowJoins(profiles, G, cw) {
+  const st = W3.joinStats;
+  st.joins = st.islands = 0;
+  const big = [],
+    small = [];
+  profiles.forEach((o, pi) => {
+    if (o.p.level !== 'ground') return;
+    const r = ROAD_RANK[o.p.kind];
+    if (r === 4) big.push([o, pi]);
+    else if ((r === 3 || r === 2) && !o.p.closed) small.push([o, pi]);
+  });
   const nearest = (sm, x, z) => {
     let best = 0,
       bd = Infinity;
@@ -798,119 +1139,109 @@ function shallowJoins(profiles, G) {
     }
     return [best, Math.sqrt(bd)];
   };
-  for (const a of big) {
+  const COS = Math.cos((40 * Math.PI) / 180);
+  for (const [a, piA] of big) {
     const sa = a.pr.sm,
       KA = KINDS[a.p.kind],
       hA = KA.road / 2,
       tA = hA + KA.walk;
-    for (const b of small) {
+    for (const [b, piB] of small) {
       const sb = b.pr.sm,
         KB = KINDS[b.p.kind],
-        hB = KB.road / 2,
-        tB = hB + KB.walk;
+        hB = KB.road / 2;
       for (const end of [0, sb.n - 1]) {
         const [i, d] = nearest(sa, sb.x[end], sb.y[end]);
         if (d > tA + 1) continue;
-        // the street's direction toward its end, against the avenue's
-        const back = end ? Math.max(0, end - 4) : Math.min(sb.n - 1, 4),
-          dx = sb.x[end] - sb.x[back],
-          dz = sb.y[end] - sb.y[back],
+        // the street's direction away from its end, against the avenue's
+        const step = end ? -1 : 1,
+          back = clamp(end + step * 4, 0, sb.n - 1),
+          dx = sb.x[back] - sb.x[end],
+          dz = sb.y[back] - sb.y[end],
           L = Math.hypot(dx, dz) || 1,
-          ux = -sa.ny[i],
-          uz = sa.nx[i],
-          cos = Math.abs((dx * ux + dz * uz) / L);
-        if (cos < Math.cos((30 * Math.PI) / 180)) continue;
-        W3.joinStats.joins++;
-        // local frame of the avenue at i: along (ux, uz), across (nx, ny)
-        const nx = sa.nx[i],
-          ny = sa.ny[i],
-          ox = sa.x[i],
-          oz = sa.y[i],
-          side = Math.sign((sb.x[back] - ox) * nx + (sb.y[back] - oz) * ny) || 1,
-          loc = (x, z) => [(x - ox) * ux + (z - oz) * uz, (x - ox) * nx + (z - oz) * ny],
-          wor = (s, v) => [ox + ux * s + nx * v, oz + uz * s + ny * v],
-          // heights from the nearest samples of both roads, so the island and the patch sit above whichever is higher
-          // a road's height at a point, or nothing when the point lies outside its corridor (a street climbing a
-          // hill 100 m away must not lift a patch on the avenue)
-          nearY = (o, sm, x, z, k0, reach) => {
-            let best = k0,
-              bd = Infinity;
-            for (let k = Math.max(0, k0 - 120); k < Math.min(sm.n, k0 + 120); k++) {
-              const dd = (sm.x[k] - x) ** 2 + (sm.y[k] - z) ** 2;
-              if (dd < bd) {
-                bd = dd;
-                best = k;
-              }
+          along = (dx * sa.ny[i] - dz * sa.nx[i]) / L; // the avenue runs forward along (ny, -nx)
+        if (Math.abs(along) < COS) continue;
+        st.joins++;
+        const dir = along > 0 ? 1 : -1, // which way along the avenue the street leaves
+          side = Math.sign((sb.x[back] - sa.x[i]) * sa.nx[i] + (sb.y[back] - sa.y[i]) * sa.ny[i]) || 1;
+        /* walk along the avenue from the join; at each of its samples, where does the street's centre line cross the
+           avenue's normal there, and how wide is the gap between the avenue's kerb and the street's near edge? */
+        const rows = [];
+        let k2 = end; // the street sample to search from
+        for (let k = i, n = 0; k >= 0 && k < sa.n && n < 45; k += dir, n++) {
+          const tx = sa.ny[k],
+            tz = -sa.nx[k],
+            al = q => (sb.x[q] - sa.x[k]) * tx + (sb.y[q] - sa.y[k]) * tz;
+          // the first pair of street samples that straddles the normal (searching on from the last one found)
+          let q = k2,
+            found = false;
+          for (let m = 0; m < 60 && q + step >= 0 && q + step < sb.n; m++, q += step) {
+            const a0 = al(q),
+              a1 = al(q + step);
+            if (a0 * dir <= 0 && a1 * dir >= 0 && a0 !== a1) {
+              found = true;
+              break;
             }
-            return bd > reach * reach ? -Infinity : o.pr.d[best];
-          },
-          yAt = (x, z) => {
-            const ya = nearY(a, sa, x, z, i, 1e9);
-            return Math.max(ya, nearY(b, sb, x, z, end, tB + 1), Math.min(hAt(x, z), ya + 0.3));
-          },
-          yA = (s, v) => {
-            const w = wor(s, v || 0);
-            return yAt(w[0], w[1]);
+          }
+          if (!found) {
+            if (rows.length) break;
+            continue;
+          }
+          k2 = q;
+          const a0 = al(q),
+            a1 = al(q + step),
+            f = a0 / (a0 - a1),
+            px = lerp(sb.x[q], sb.x[q + step], f),
+            pz = lerp(sb.y[q], sb.y[q + step], f),
+            v = ((px - sa.x[k]) * sa.nx[k] + (pz - sa.y[k]) * sa.ny[k]) * side,
+            sl = Math.hypot(sb.x[q + step] - sb.x[q], sb.y[q + step] - sb.y[q]) || 1,
+            c = Math.abs(((sb.x[q + step] - sb.x[q]) * tx + (sb.y[q + step] - sb.y[q]) * tz) / sl),
+            gap = v - hB / Math.max(0.5, c) - hA * sa.ms[k], // from the avenue's kerb to the street's near edge
+            ya = a.pr.d[k],
+            yb = lerp(b.pr.d[q], b.pr.d[q + step], f),
+            w = clamp(gap - 1.2, 0, 2.8),
+            P = off => [sa.x[k] + sa.nx[k] * side * off, sa.y[k] + sa.ny[k] * side * off],
+            row = {
+              in: P(hA * sa.ms[k] + 0.3),
+              out: P(hA * sa.ms[k] + 0.3 + w),
+              top: Math.max(ya, yb),
+              bot: Math.min(ya, yb),
+              w
+            };
+          // one level, on the ground, and no third road in the wedge: or the island ends here
+          const ok =
+            Math.abs(ya - yb) <= 0.6 &&
+            a.pr.e[k] <= 0.3 &&
+            Math.max(b.pr.e[q], b.pr.e[q + step]) <= 0.3 &&
+            !cw.covered(row.in[0], row.in[1], row.top, [piA, piB]) &&
+            !cw.covered(row.out[0], row.out[1], row.top, [piA, piB]);
+          if (gap < 1.2) {
+            if (rows.length && rows[rows.length - 1].w > 0) break; // the roads close in again
+            if (ok)
+              rows[0] = row; // the last sample before the wedge opens: the island's point
+            else rows.length = 0;
+            continue;
+          }
+          if (!ok) break;
+          rows.push(row);
+          if (gap >= 4) break;
+        }
+        while (rows.length && rows[rows.length - 1].w < 1) rows.pop();
+        if (rows.length < 3) continue;
+        st.islands++;
+        const nr = rows.length,
+          put = (o5, q, y) => {
+            o5[0] = q[0];
+            o5[1] = y;
+            o5[2] = q[1];
+            o5[3] = q[0] / 3;
+            o5[4] = q[1] / 3;
           };
-        // the street's centreline in the avenue's frame, sampled back from its end over the stretch inside the avenue
-        const pts = [];
-        for (let k = end, n = 0; n < sb.n; n++, k += end ? -1 : 1) {
-          if (k < 0 || k >= sb.n) break;
-          const q = loc(sb.x[k], sb.y[k]);
-          pts.push(q);
-          if (Math.abs(q[1]) > tA + tB + 2) break;
-        }
-        if (pts.length < 3) continue;
-        // the street's near edge (toward the avenue) as a line v = v0 + m (s - s0), fitted from the end and the last point
-        const p0 = pts[0],
-          p1 = pts[pts.length - 1],
-          m = (p1[1] - p0[1]) / (p1[0] - p0[0] || 1e-3),
-          edge = s => p0[1] + m * (s - p0[0]) - side * hB * Math.sqrt(1 + m * m),
-          kerbV = side * hA;
-        // 1. the avenue laid again over the overlap: from where the street's far walk enters the carriageway to its end
-        const sFar = p0[0] + (side * (hA + 0.5) - (p0[1] + side * tB * Math.sqrt(1 + m * m))) / (m || 1e-3),
-          s0 = Math.min(p0[0], sFar) - 2,
-          s1 = Math.max(p0[0], sFar) + 2;
-        if (Math.abs(s1 - s0) > 160) continue;
-        const ns = Math.max(2, Math.ceil((s1 - s0) / 4) + 1);
-        W3.joinStats.patches++;
-        G.patch.grid(ns, 2, (r, c, o5) => {
-          const s = s0 + ((s1 - s0) * r) / (ns - 1),
-            v = c ? hA : -hA,
-            w = wor(s, v);
-          o5[0] = w[0];
-          o5[2] = w[1];
-          o5[1] = yA(s, v) + 0.34;
-          o5[3] = (v + hA) / KA.road;
-          o5[4] = (sa.s[i] + s) / 8;
-        });
-        // 2. the island: between the avenue's kerb and the street's near edge, from the tip to where the gap is 4 m
-        const gap = s => side * (edge(s) - kerbV), // how far the street's near edge lies outside the kerb
-          sTip = p0[0] + (kerbV + side * hB * Math.sqrt(1 + m * m) - p0[1]) / (m || 1e-3);
-        const dir = Math.sign(p1[0] - p0[0]) || 1,
-          sEnd = sTip + dir * Math.min(60, 4 / Math.max(0.05, Math.abs(m)));
-        const ring = [];
-        const NS = 10;
-        for (let k = 0; k <= NS; k++) {
-          const s = sTip + ((sEnd - sTip) * k) / NS,
-            g = Math.max(0, gap(s) - 1.2);
-          ring.push([s, kerbV + side * 0.3]);
-          ring.push([s, kerbV + side * (0.3 + g)]);
-        }
-        if (Math.abs(gap(sEnd)) < 1.2) continue;
-        W3.joinStats.islands++;
-        const top = (r, c, o5, lift) => {
-          const q = ring[r * 2 + c],
-            w = wor(q[0], q[1]);
-          o5[0] = w[0];
-          o5[2] = w[1];
-          o5[1] = yA(q[0], q[1]) + lift;
-          o5[3] = w[0] / 3;
-          o5[4] = w[1] / 3;
-        };
-        G.island.grid(NS + 1, 2, (r, c, o5) => top(r, c, o5, 0.52));
-        for (const c of [0, 1]) G.kerb.grid(NS + 1, 2, (r, cc, o5) => top(r, c, o5, cc ? 0.52 : 0.2));
-        G.kerb.grid(2, 2, (r, cc, o5) => top(NS, cc, o5, r ? 0.52 : 0.2)); // the blunt end of the island
+        G.island.grid(nr, 2, (r, c, o5) => put(o5, c ? rows[r].out : rows[r].in, rows[r].top + 0.52));
+        // the kerb: both long sides and the blunt end, from the top down into whichever road lies lower
+        for (const key of ['in', 'out'])
+          G.kerb.grid(nr, 2, (r, c, o5) => put(o5, rows[r][key], c ? rows[r].top + 0.52 : rows[r].bot + 0.1));
+        const e = rows[nr - 1];
+        G.kerb.grid(2, 2, (r, c, o5) => put(o5, c ? e.out : e.in, r ? e.top + 0.52 : e.bot + 0.1));
       }
     }
   }
