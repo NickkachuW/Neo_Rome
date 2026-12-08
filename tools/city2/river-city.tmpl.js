@@ -1,10 +1,11 @@
 /* The river city: the second showcase, 3.2 km a side (four times the others), built in tiles around the player.
-   A river from north to south-east with embankments; the Palatine with villas and pines, a long ridge in the north-east,
-   two lower hills. Two skyline peaks whose heights rise exponentially toward their middles: the imperial downtown east of
-   the river (to 120 floors) and a second peak round a giant-order plaza. The forum and its core under the Palatine. Every
-   district has two families of straight streets at its own angles, never square, from avenue to avenue: no dead ends.
-   Three roads cross the river one over another at 12, 28 and 44 m; a double-track rail loop on a viaduct; every road
-   kind, every shade and one of each landmark. Generated from tools/city2/design.py (export.py writes this file). */
+   A river from north to south-east, its bends rounded, with embankments that follow it; the Palatine with villas and
+   pines, a long ridge in the north-east, two lower hills. Two skyline peaks whose heights rise exponentially toward
+   their middles: the imperial downtown east of the river (to 120 floors) and a second peak round a giant-order plaza.
+   The forum and its core under the Palatine. Every district has two families of straight streets at its own angles,
+   never square, from avenue to avenue: no dead ends. Three roads cross the river one over another at 12, 28 and 44 m;
+   a double-track rail loop on a viaduct; an aqueduct carrying rail from the ridge to a terminus on the Palatine; every
+   road kind, every shade and one of each landmark. Generated from tools/city2/design.py (export.py writes this file). */
 const RIVER_CITY = __DATA__;
 
 function riverCity() {
@@ -12,9 +13,23 @@ function riverCity() {
   setWorld(D.world);
   const RV = D.river,
     half = D.riverW / 2;
+  // The river's line is the plan's rounded course as points every 15 m; the quays are the same line moved sideways,
+  // so water, banks and quays agree. Only distances under REACH matter (water, then the banks coming down to it), so
+  // each 80 m square lists the pieces of the line that can come that near: exact below REACH, Infinity beyond.
+  const REACH = half + 40,
+    RG = 80,
+    RN = Math.ceil(D.world / RG),
+    near = Array.from({ length: RN * RN }, () => []);
+  for (let i = 0; i + 1 < RV.length; i++) {
+    const c0 = v => clamp(Math.floor((v - REACH) / RG), 0, RN - 1),
+      c1 = v => clamp(Math.floor((v + REACH) / RG), 0, RN - 1);
+    for (let b = c0(Math.min(RV[i][1], RV[i + 1][1])); b <= c1(Math.max(RV[i][1], RV[i + 1][1])); b++)
+      for (let a = c0(Math.min(RV[i][0], RV[i + 1][0])); a <= c1(Math.max(RV[i][0], RV[i + 1][0])); a++)
+        near[b * RN + a].push(i);
+  }
   const riverDist = (x, y) => {
     let best = Infinity;
-    for (let i = 0; i + 1 < RV.length; i++)
+    for (const i of near[clamp(Math.floor(y / RG), 0, RN - 1) * RN + clamp(Math.floor(x / RG), 0, RN - 1)])
       best = Math.min(best, distSeg(x, y, RV[i][0], RV[i][1], RV[i + 1][0], RV[i + 1][1]));
     return best;
   };
@@ -142,9 +157,10 @@ function riverCity() {
       S.zone[k] = zoneByte(z, 8);
     }
 
-  S.paths = D.paths.map(([kind, level, h, closed, water, curved, flat]) => {
+  // a path through three or more points is drawn as a smooth curve unless its points are corners (the ring)
+  S.paths = D.paths.map(([kind, level, h, closed, water, corner, flat]) => {
     const pts = [];
-    for (let i = 0; i + 1 < flat.length; i += 2) pts.push({ x: flat[i], y: flat[i + 1], c: curved });
+    for (let i = 0; i + 1 < flat.length; i += 2) pts.push({ x: flat[i], y: flat[i + 1], c: corner });
     return { id: nextId++, kind, level, h, closed: !!closed, water: !!water, pts };
   });
   S.stations = D.stations.map(([x, y, cover]) => ({ x, y, cover }));

@@ -13,8 +13,27 @@ def h01(a, b):  # deterministic hash in [0, 1)
     return v - math.floor(v)
 
 # ---------------- terrain ----------------
-RIVER = [(1150, -40), (1290, 480), (1170, 980), (1380, 1480), (1880, 1760), (2280, 2200), (2470, 2700), (2900, 2900), (3260, 2960)]
+RIVER_CTRL = [(1150, -40), (1290, 480), (1170, 980), (1380, 1480), (1880, 1760), (2280, 2200), (2470, 2700), (2900, 2900), (3260, 2960)]
 RIVER_W = 90
+def rounded(ctrl, R, step):
+    """The course through the control points with every bend rounded to an arc of radius R, as points every `step` m.
+    The water, the banks, the quays and the districts are all cut from this one line, so they agree everywhere (the
+    game smooths a path through few points on its own, which moved the quays up to 43 m off the angular river)."""
+    out = [ctrl[0]]
+    for a, v, b in zip(ctrl, ctrl[1:], ctrl[2:]):
+        l1, l2 = math.hypot(v[0] - a[0], v[1] - a[1]), math.hypot(b[0] - v[0], b[1] - v[1])
+        d1, d2 = ((v[0] - a[0]) / l1, (v[1] - a[1]) / l1), ((b[0] - v[0]) / l2, (b[1] - v[1]) / l2)
+        turn = math.atan2(d1[0] * d2[1] - d1[1] * d2[0], d1[0] * d2[0] + d1[1] * d2[1])
+        t = min(R * math.tan(abs(turn) / 2), 0.45 * l1, 0.45 * l2)
+        r = t / math.tan(abs(turn) / 2); sg = 1 if turn > 0 else -1
+        cx, cy = v[0] - d1[0] * t - d1[1] * r * sg, v[1] - d1[1] * t + d1[0] * r * sg   # the arc's centre
+        a0 = math.atan2(v[1] - d1[1] * t - cy, v[0] - d1[0] * t - cx)
+        n = max(2, int(abs(turn) * r / 4))
+        out += [(cx + r * math.cos(a0 + turn * i / n), cy + r * math.sin(a0 + turn * i / n)) for i in range(n + 1)]
+    L = LineString(out + [ctrl[-1]])
+    n = round(L.length / step)
+    return [tuple(round(c, 1) for c in L.interpolate(i / n, normalized=True).coords[0]) for i in range(n + 1)]
+RIVER = rounded(RIVER_CTRL, 250, 15)
 river_line = LineString(RIVER)
 river_poly = river_line.buffer(RIVER_W / 2, cap_style=2)
 HILLS = [  # (x, y, height, radius x, radius y, angle): gaussian hills
@@ -66,12 +85,18 @@ AVE = [  # straight avenues between nodes
 avenues = [LineString([N[a], N[b]]) for a, b in (e.split('-') for e in AVE)]
 border = box(0, 0, W, W)
 # the quays: along both banks, the edges of the river districts
-quay_l = river_line.parallel_offset(RIVER_W / 2 + 6, 'left')
-quay_r = river_line.parallel_offset(RIVER_W / 2 + 6, 'right')
-land = border.difference(river_poly.buffer(4))
-faces = [f for f in polygonize(unary_union(avenues + [border.exterior, quay_l, quay_r, river_poly.exterior])) if f.area > 4000]
-faces = [f.intersection(land) for f in faces]
-faces = [g for f in faces for g in (f.geoms if isinstance(f, MultiPolygon) else [f]) if g.area > 4000]
+def river_faces(rline):
+    rpoly = rline.buffer(RIVER_W / 2, cap_style=2)
+    ql, qr = rline.parallel_offset(RIVER_W / 2 + 6, 'left'), rline.parallel_offset(RIVER_W / 2 + 6, 'right')
+    land = border.difference(rpoly.buffer(4))
+    fs = [f for f in polygonize(unary_union(avenues + [border.exterior, ql, qr, rpoly.exterior])) if f.area > 4000]
+    fs = [f.intersection(land) for f in fs]
+    return [g for f in fs for g in (f.geoms if isinstance(f, MultiPolygon) else [f]) if g.area > 4000], ql, qr
+faces, quay_l, quay_r = river_faces(river_line)
+# A district keeps its number, kind, street angles and street origin from the face it had along the river's angular
+# control line, so rounding the river only moves the riverside edge of the districts on it: every street elsewhere
+# stays where it was.
+faces0 = river_faces(LineString(RIVER_CTRL))[0]
 
 # ---------------- districts: a zone, heights, a street grid at its own angles ----------------
 def district_kind(c):
@@ -90,23 +115,31 @@ def district_kind(c):
     # elsewhere the common kinds take turns, stepped insulae the most often
     return (['SETBACK', 'OLD', 'SETBACK', 'PARIS', 'SETBACK'][int(h01(round(x / 50), round(y / 50)) * 5)], 7 + 10 * h01(x, y))
 districts = []
-for k, f in enumerate(faces):
-    c = f.representative_point()
+def face_now(f0):
+    best = max(faces, key=lambda g: g.intersection(f0).area)
+    return best if best.intersection(f0).area > 0.5 * min(best.area, f0.area) else None
+taken = set()
+for k, f0 in enumerate(faces0):
+    f = face_now(f0)
+    if f is None or id(f) in taken: print('  district', k, 'has no face of its own along the rounded river'); continue
+    taken.add(id(f))
+    c = f0.representative_point()
     zone, fl = district_kind(c)
     # park strips along the river and one big park
-    if f.distance(river_line) < RIVER_W / 2 + 60 and f.area < 30000 and zone in ('SETBACK', 'OLD', 'PARIS'): zone, fl = 'PARK', 0
+    if f0.distance(LineString(RIVER_CTRL)) < RIVER_W / 2 + 60 and f0.area < 30000 and zone in ('SETBACK', 'OLD', 'PARIS'): zone, fl = 'PARK', 0
     if 2900 < c.x and c.y > 2500: zone, fl = 'PARK', 0
     th = math.radians(10 + 70 * h01(k, 3))            # the district's first street direction
     ph = math.radians(62 + 50 * h01(k, 7))            # angle between its two street families: never quite square
     big = zone in ('SKY', 'DECK', 'TOWERS')
     pitch = 95 if big else 130 if zone in ('HOUSES', 'FOREST', 'PARK') else 70
-    districts.append(dict(poly=f, zone=zone, floors=fl, th=th, ph=ph, pitch=pitch, k=k))
+    districts.append(dict(poly=f, zone=zone, floors=fl, th=th, ph=ph, pitch=pitch, k=k, c0=f0.centroid, area0=f0.area))
+if len(taken) < len(faces): print('  ', len(faces) - len(taken), 'new faces along the rounded river have no district')
 
 streets, alleys = [], []
 def family(d, ang, pitch, kind_list, shrink=6):
     f = d['poly'].buffer(-shrink)
     if f.is_empty: return
-    c = d['poly'].centroid
+    c = d['c0']
     ux, uy = math.cos(ang), math.sin(ang)
     nx, ny = -uy, ux
     R = 2500
@@ -120,7 +153,7 @@ def family(d, ang, pitch, kind_list, shrink=6):
         for seg in (ln.geoms if hasattr(ln, 'geoms') else [ln]):
             if seg.length > 25 and seg.geom_type == 'LineString': kind_list.append(list(seg.coords))
 for d in districts:
-    if d['zone'] in ('PLAZA', 'FOREST', 'PARK') and d['poly'].area < 60000: continue
+    if d['zone'] in ('PLAZA', 'FOREST', 'PARK') and d['area0'] < 60000: continue
     family(d, d['th'], d['pitch'], streets)
     family(d, d['th'] + d['ph'], d['pitch'] * 1.25, streets)
     if d['zone'] == 'OLD': family(d, d['th'] + d['ph'] / 2, 34, alleys)  # alleys cut diagonally through the old town
@@ -131,8 +164,11 @@ def S(kind, pts, **o): special.append(dict(kind=kind, pts=pts, **o))
 S('triumph', [(1000, 3200), (1000, 2620), (1000, 1820), (1000, 1360)])  # from the south gate up to the forum
 # the hanging-garden avenue: it cannot cross the river 13 m down, so it runs from the avenue to the quay on each bank,
 # with a footbridge between the two ends
-S('gardenvia', [(1960, 2500), (2329, 2475)]); S('gardenvia', [(2437, 2468), (2700, 2450)])
-S('foot', [(2329, 2475), (2437, 2468)], level='bridge')
+# (its two quay ends lie where its line meets the edges of the river districts, wherever the river runs)
+gv = LineString([N['h1'], N['h3']])
+gq = sorted(((round(q.x), round(q.y)) for ql in (quay_l, quay_r) for q in [gv.intersection(ql)]), key=lambda q: q[0])
+S('gardenvia', [N['h1'], gq[0]]); S('gardenvia', [gq[1], N['h3']])
+S('foot', [gq[0], gq[1]], level='bridge')
 S('trench', [(560, 1290), (980, 1150)])                                 # old town excavations
 S('glassvia', [(300, 1500), (740, 1350)])
 S('crypto', [(420, 1700), (860, 1560)])
