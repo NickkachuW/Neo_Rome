@@ -1,0 +1,17 @@
+# extra cameras asked for by the SE reviewer: <spot id> x z y yaw pitch
+# west river end of the garden avenue: the stair and the footbridge landing, from the quay, raised to clear the grey block that hid the first photo
+special-2335-2475 2340 2490 6 -2.204 -0.25
+# the same stair from inside the cut, standing on the garden avenue floor and looking east at it
+special-2335-2475 2300 2477 1.7 0 0.1
+# east river end: from above the east quay looking east down into the cut, to see the stair and how the footbridge and the water behind the quay meet
+special-2431-2468 2432 2468 6 -0.03 -0.3
+# east end wall of the garden avenue and the wedge with the yellow stripe, from the west side
+special-2700-2450 2675 2452 5 -0.08 -0.25
+# west end wall of the garden avenue, from the east side looking back west along the cut
+special-1960-2500 1990 2497 5 3.1 -0.3
+# a street bridge seen from the floor of the cut (street#399 and the alley bridge beside it), looking west
+special-2141-2488 2170 2486 1.7 3.09 0.1
+# the broken join of street#522 and the quay at the river mouth, from further back and higher
+sharp-3177-3001 3140 2985 8 0.41 -0.25
+# the viaduct piers on street#401 from 8 m before them at eye level
+over-1889-2206 1886.6 2198.4 1.7 1.262 0

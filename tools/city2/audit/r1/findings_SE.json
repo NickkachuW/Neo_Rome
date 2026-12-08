@@ -1,0 +1,385 @@
+[
+ {
+  "id": "sharp-1637-1946",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-1960-2500",
+  "verdict": "odd",
+  "label": "special-road-clash",
+  "severity": 1,
+  "what": "Avenue#33 runs with its lanes and yellow lines straight up to the plain grey end wall of the cut, and at the left end of that wall a short sloping strip with a yellow edge line pokes up above it; no way down into the garden avenue shows from here.",
+  "cause": "garden avenue's road strip climbs to street level in its last few metres and pokes through the end wall of the cut",
+  "best": "s"
+ },
+ {
+  "id": "sharp-1984-2622",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-2713-1640",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-2696-1700",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Fan-pattern alley cobbles cover the avenue's left lane inside the yellow line for some fifteen metres before the dark slabs start again.",
+  "cause": "street paving drawn over the avenue at a shallow join",
+  "best": "s"
+ },
+ {
+  "id": "sharp-2554-1917",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-2388-1757",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-2263-1638",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-2700-2450",
+  "verdict": "wrong",
+  "label": "special-road-clash",
+  "severity": 2,
+  "what": "At the east end of the garden avenue a dark wedge of road with a thick yellow stripe stands up like a tent against the grey end wall, about chest high, right beside the avenue's lane; from above the garden avenue's yellow lines run on across the avenue's west carriageway to the fountain.",
+  "cause": "garden avenue's road strip climbs to street level in its last few metres and pokes through the end wall of the cut",
+  "best": "s"
+ },
+ {
+  "id": "sharp-2866-3071",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-2761-2679",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-2286-2478",
+  "verdict": "ok",
+  "what": "Street#397 ends at the parapet of the cut, which reads fine; the bare grey patch to the right is filed under hub-2282-2478."
+ },
+ {
+  "id": "special-2205-2483",
+  "verdict": "ok",
+  "what": "Bridge deck carries the cobbles across between cream parapets, arcade visible below on the right; seen from 23 m, not from the cut."
+ },
+ {
+  "id": "special-2141-2488",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-2060-2493",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-3185-2790",
+  "verdict": "ok",
+  "what": "The pale crossing band lies flat across the cobbles."
+ },
+ {
+  "id": "special-3061-2716",
+  "verdict": "ok",
+  "what": "The pale crossing band lies flat across the cobbles and looks neat from above."
+ },
+ {
+  "id": "special-2920-2614",
+  "verdict": "odd",
+  "label": "crossing-square",
+  "severity": 2,
+  "what": "The pale crossing reaches only to the middle of the street: a cream tongue with a rounded end covers the left half of the cobbles; from above the footpath doubles back in a hairpin to reach this point a second time.",
+  "cause": "crossing square covers only part of the road or leaves the old paving showing",
+  "best": "s"
+ },
+ {
+  "id": "special-2630-2455",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-2569-2459",
+  "verdict": "ok",
+  "what": "Street#511 ends at the parapet of the cut; no bridge here, which matches the map."
+ },
+ {
+  "id": "special-2490-2464",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-3177-3001",
+  "verdict": "wrong",
+  "label": "level-clash",
+  "severity": 3,
+  "what": "Where the street meets the east quay at the river mouth a fan of thin cream blades shoots up into the sky, a tan slab and the cream quay deck hang in the air with pale blue showing under them, and a blank grey wall cuts across; from above the street's cobbles lie as a dark wedge on the quay paving. The camera may be standing inside the broken piece, so the size of it is uncertain.",
+  "cause": "street and quay joined at 28 degrees and at different heights near the end of the quay",
+  "best": "s"
+ },
+ {
+  "id": "special-2097-2491",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-2011-2496",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-2335-2475",
+  "verdict": "inconclusive",
+  "what": "Street photo is blocked: a blank grey block taller than a person stands on the quay cobbles right in front of the camera, with a pale-blue see-through box beside it; tan slabs with gaps hang at the upper left. Neither photo shows the two-flight stair or how the footbridge meets the quay. Extra cameras asked for.",
+  "best": "a"
+ },
+ {
+  "id": "special-2431-2468",
+  "verdict": "odd",
+  "label": "floating-or-buried",
+  "severity": 2,
+  "what": "From above the footbridge does not land on the east quay: it passes across the promenade and on over a strip of water behind the quay to the foot of the tower, so the quay stands like a causeway with water on both sides. The street photo is taken inside the hollow brick body of the bridge and shows nothing.",
+  "cause": "quay drawn as a smooth curve away from the old bank: water and ragged bare bank left beside it",
+  "best": "a"
+ },
+ {
+  "id": "special-2248-2480",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-2528-2462",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-1699-1901",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-1964-2498",
+  "verdict": "odd",
+  "label": "special-road-clash",
+  "severity": 1,
+  "what": "Seen from the south-west the grey end wall of the cut stands across the end of avenue#33, and two tan and yellow sloping pieces stick up above it like the ends of a ramp.",
+  "cause": "garden avenue's road strip climbs to street level in its last few metres and pokes through the end wall of the cut",
+  "best": "s"
+ },
+ {
+  "id": "hub-1680-2485",
+  "verdict": "odd",
+  "label": "building-in-road",
+  "severity": 2,
+  "what": "A brick arcade pier stands right in front of the camera on the line of the alley and a second one stands a few metres to the right, leaving a narrow passage; the hub beyond them looks fine.",
+  "cause": "arcade piers of alley-side buildings set forward into the alley",
+  "best": "s"
+ },
+ {
+  "id": "hub-2255-1631",
+  "verdict": "ok",
+  "what": "The kerbed green island with its tree reads well."
+ },
+ {
+  "id": "hub-2698-2452",
+  "verdict": "odd",
+  "label": "special-road-clash",
+  "severity": 1,
+  "what": "Same east end as special-2700-2450 seen from the east: the dark wedge with the yellow stripe shows above a long low grey wall beside the fountain.",
+  "cause": "garden avenue's road strip climbs to street level in its last few metres and pokes through the end wall of the cut",
+  "best": "s"
+ },
+ {
+  "id": "hub-2955-2373",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-2607-1974",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-2282-2478",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 1,
+  "what": "Right of the street a patch of plain grey ground with a wavy, ragged edge lies between the footways (from above it is the inside of a kerbed triangle), and a short cream wall stub stands between two cobbled surfaces.",
+  "cause": "leftover ground between footways has no paving: bare grey patch with a ragged edge",
+  "best": "s"
+ },
+ {
+  "id": "hub-2148-2486",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-2221-2482",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-2462-2467",
+  "verdict": "odd",
+  "label": "floating-or-buried",
+  "severity": 2,
+  "what": "From above a strip of pale water with a scalloped, ragged shore lies between the east quay and the buildings, and a narrow cream path bridges it to the river end of the garden avenue. At street level the alley ends at a wall with two arch tops at pavement height and, above it, two blank grey wedge-shaped walls forming a shallow V (the stair, seen side-on and untextured).",
+  "cause": "quay drawn as a smooth curve away from the old bank: water and ragged bare bank left beside it",
+  "best": "a"
+ },
+ {
+  "id": "hub-1770-2489",
+  "verdict": "odd",
+  "label": "see-through",
+  "severity": 2,
+  "what": "In the right-hand footway, beside a tree, lies a pale-blue patch several metres long with a grey block behind it; no cut is visible here.",
+  "cause": "pale-blue patches in the pavement beside cuts",
+  "best": "s"
+ },
+ {
+  "id": "hub-2366-1738",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-2772-2776",
+  "verdict": "wrong",
+  "label": "level-clash",
+  "severity": 2,
+  "what": "A dark wedge of road with a thick yellow line on top sticks up out of the avenue's surface in the right lane, with its grey sides showing, just before the bridge approach.",
+  "cause": "avenue surface of the bridge approach rising through the road it joins",
+  "best": "s"
+ },
+ {
+  "id": "landing-1619-1848",
+  "verdict": "ok",
+  "what": "From above the ramp comes down beside a brick side wall and ends on an open paved square; the street photo looks across the square and does not show the ramp itself."
+ },
+ {
+  "id": "over-1607-2126",
+  "verdict": "ok",
+  "what": "Piers stand behind the trees on both sides; all lanes are clear."
+ },
+ {
+  "id": "over-2686-1740",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-2604-1964",
+  "verdict": "inconclusive",
+  "what": "No rail shows in either photo; the avenue itself looks fine under the tower's overhang.",
+  "cause": "spot list uses the straight plan line; the built rail is a smooth curve"
+ },
+ {
+  "id": "over-2640-1865",
+  "verdict": "inconclusive",
+  "what": "No rail over the street in the street photo; from above the track runs past the left edge of the picture.",
+  "cause": "spot list uses the straight plan line; the built rail is a smooth curve"
+ },
+ {
+  "id": "over-2206-2229",
+  "verdict": "inconclusive",
+  "what": "No rail at the spot; the viaduct crosses the street some 60 m further on, too far to judge.",
+  "cause": "spot list uses the straight plan line; the built rail is a smooth curve"
+ },
+ {
+  "id": "over-2055-2218",
+  "verdict": "odd",
+  "label": "level-clash",
+  "severity": 2,
+  "what": "The brick piers of the viaduct appear to stand out past the footways onto the cobbles on both sides, so the street squeezes through an opening about half its width; seen from 25 m, so not certain.",
+  "cause": "viaduct pier standing in the road below",
+  "best": "s"
+ },
+ {
+  "id": "over-1889-2206",
+  "verdict": "wrong",
+  "label": "level-clash",
+  "severity": 2,
+  "what": "Both brick piers of the viaduct appear to stand on the cobbles: the left one covers about a quarter of the roadway and the right one stands where the right lane should be, leaving a slot about half the street wide.",
+  "cause": "viaduct pier standing in the road below",
+  "best": "s"
+ },
+ {
+  "id": "over-1730-2173",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-2540-2140",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-2467-2248",
+  "verdict": "ok",
+  "what": "Both piers stand on the footways and the street passes clear between them."
+ },
+ {
+  "id": "over-2344-2239",
+  "verdict": "inconclusive",
+  "what": "The street photo looks along the quay away from the viaduct and the view from above only catches the last arches at the edge of the picture.",
+  "cause": "spot list uses the straight plan line; the built rail is a smooth curve"
+ },
+ {
+  "id": "mark-2950-2930",
+  "verdict": "ok"
+ },
+ {
+  "id": "mark-2672-1976",
+  "verdict": "ok",
+  "what": "From above the rail passes cleanly between the two legs of the tower and under its span."
+ },
+ {
+  "id": "open-2237-2266",
+  "verdict": "ok",
+  "what": "Looks closed: from above the viaduct passes between the buildings without cutting through a tower, though a low green-roofed building and a narrow one press right against its sides; the street photo is low and far and does not add much."
+ },
+ {
+  "id": "open-2268-2364",
+  "verdict": "inconclusive",
+  "what": "Tall buildings hide the water edge from above and the street photo looks along the alley, so the building at the water edge cannot be checked."
+ },
+ {
+  "id": "bg-open-2268-2364_s",
+  "verdict": "odd",
+  "label": "building-in-road",
+  "severity": 2,
+  "what": "Brick arcade piers stand on the cobbles of the alley on both sides, one of them well into the right half.",
+  "cause": "arcade piers of alley-side buildings set forward into the alley",
+  "best": "s"
+ },
+ {
+  "id": "bg-special-2097-2491_s",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 1,
+  "what": "A plain dark-grey wedge of bare ground lies between the alley's footway and the lawn on the right, and the lawn edge is ragged.",
+  "cause": "leftover ground between footways has no paving: bare grey patch with a ragged edge",
+  "best": "s"
+ },
+ {
+  "id": "bg-hub-2255-1631_s",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 1,
+  "what": "A dark-grey blob of bare ground with a wavy outline lies in the cream footway on the right.",
+  "cause": "leftover ground between footways has no paving: bare grey patch with a ragged edge",
+  "best": "s"
+ },
+ {
+  "id": "bg-special-2335-2475_a",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 2,
+  "what": "Between the west quay promenade and the water runs a zig-zag of cream and grey wedges with blotchy green and grey ground, instead of a clean quay edge.",
+  "cause": "quay drawn as a smooth curve away from the old bank: water and ragged bare bank left beside it",
+  "best": "a"
+ },
+ {
+  "id": "bg-over-2344-2239_a",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 1,
+  "what": "Along the water side of the east quay runs a ragged, scalloped strip of pale bare bank; at eye level it shows as a blurred pale smear at the waterline.",
+  "cause": "quay drawn as a smooth curve away from the old bank: water and ragged bare bank left beside it",
+  "best": "a"
+ },
+ {
+  "id": "bg-hub-2772-2776_a",
+  "verdict": "odd",
+  "label": "see-through",
+  "severity": 2,
+  "what": "Beside the bridge abutment a jagged hole opens between the quay promenade and the lower street: pale blue with grey-green peaks of ground shows through it.",
+  "cause": "quay drawn as a smooth curve away from the old bank: water and ragged bare bank left beside it",
+  "best": "a"
+ }
+]
