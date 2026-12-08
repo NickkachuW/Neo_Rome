@@ -113,14 +113,10 @@ function stepTrain(t, dt, vmax) {
 
 /* a road that keeps level across its width: remember where to cut the ground, where to build walls, and the height to walk on */
 function levelRoad(p, pr, sm, n, tot) {
-  const onRoad = (x, z) => {
-    if (x < 0 || z < 0 || x >= WORLD || z >= WORLD) return true;
-    return M.roadA[Math.min(ZN - 1, (z / ZC) | 0) * ZN + Math.min(ZN - 1, (x / ZC) | 0)] > 128;
-  };
   const E = (i, v) => [sm.x[i] + sm.nx[i] * v * sm.ms[i], sm.y[i] + sm.ny[i] * v * sm.ms[i]];
   for (let i = 0; i < n; i++) {
     if (pr.e[i] > 0.3) continue;
-    const o = { x: sm.x[i], z: sm.y[i], y: pr.t[i], r: tot + 0.25 },
+    const o = { x: sm.x[i], z: sm.y[i], y: pr.t[i], r: tot + 0.25, p },
       cx = (o.x / 12) | 0,
       cz = (o.z / 12) | 0;
     for (let a = -1; a <= 1; a++)
@@ -131,6 +127,9 @@ function levelRoad(p, pr, sm, n, tot) {
         l.push(o);
       }
     if (i === n - 1 || pr.e[i + 1] > 0.3) continue;
+    /* the ground cut under this piece of road, and both of its sides. Whether a side really cuts into the ground, and
+       what closes it (a retaining wall, a terrace wall, a step down to another road), is decided once every level road
+       is known (07-buildings/91-level-roads-processional.js) */
     W3.cutQuads.push([
       E(i, -tot - 0.2),
       E(i + 1, -tot - 0.2),
@@ -138,28 +137,51 @@ function levelRoad(p, pr, sm, n, tot) {
       E(i, tot + 0.2),
       pr.t[i],
       pr.t[i + 1],
-      tot
+      tot,
+      p,
+      // the road's own heights: [4] and [5] are the floor's, which may be lowered under a lower carriageway (roads.js)
+      pr.t[i],
+      pr.t[i + 1]
     ]);
-    for (const sg of [-1, 1]) {
-      const g0 = hAt(...E(i, sg * (tot + 0.8))),
-        g1 = hAt(...E(i + 1, sg * (tot + 0.8))),
-        y0 = pr.t[i],
-        y1 = pr.t[i + 1];
-      if (Math.abs(g0 - y0) < 0.06 && Math.abs(g1 - y1) < 0.06) continue;
-      const pr2 = E(i, sg * (tot + 1.8)),
-        pr3 = E(i + 1, sg * (tot + 1.8));
-      if (onRoad(...pr2) || onRoad(...pr3)) continue;
+    for (const sg of [-1, 1])
       W3.retain.push({
         a: E(i, sg * (tot + 0.15)),
         b: E(i + 1, sg * (tot + 0.15)),
-        ya: y0,
-        yb: y1,
-        ga: g0,
-        gb: g1,
-        sg
+        oa: E(i, sg * (tot + 0.8)),
+        ob: E(i + 1, sg * (tot + 0.8)),
+        fa: E(i, sg * (tot + 1.8)),
+        fb: E(i + 1, sg * (tot + 1.8)),
+        ya: pr.t[i],
+        yb: pr.t[i + 1],
+        sg,
+        p
       });
-    }
+    // the open end of the road, where the path itself ends (in a junction, or against something else)
+    if (i === 0) W3.retain.push(levelEnd(sm, pr, 0, 1, tot, p, E));
+    if (i + 1 === n - 1) W3.retain.push(levelEnd(sm, pr, n - 1, n - 2, tot, p, E));
   }
+}
+// the edge across a level road's end, facing away from the road (k2 is the sample next to the end k)
+function levelEnd(sm, pr, k, k2, tot, p, E) {
+  const tx = sm.x[k] - sm.x[k2],
+    tz = sm.y[k] - sm.y[k2],
+    l = Math.hypot(tx, tz) || 1,
+    sh = (q, d) => [q[0] + (tx / l) * d, q[1] + (tz / l) * d],
+    a = E(k, -tot - 0.2),
+    b = E(k, tot + 0.2);
+  return {
+    a: sh(a, -0.05),
+    b: sh(b, -0.05),
+    oa: sh(a, 0.6),
+    ob: sh(b, 0.6),
+    fa: sh(a, 1.6),
+    fb: sh(b, 1.6),
+    ya: pr.t[k],
+    yb: pr.t[k],
+    sg: 0,
+    p,
+    end: true
+  };
 }
 
 /* ---------- movers: trams in the processional ways, flying craft in sky lanes over the avenues, airships circling ----------

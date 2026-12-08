@@ -1,51 +1,137 @@
   /* ----- Rome: level roads on slopes: retaining walls where the ground rises, terrace walls and balustrades where it falls ----- */
   if (ROME && REST) {
+    /* What lies just outside a level road: another level road (its height), or else the ground. A wall at the side of a
+       cut goes from the road to that surface, so where two level roads meet at different heights the step between them
+       is closed, and no wall stands up to the height of ground that a neighbouring road has dug away. */
+    const surfOut = (q, p) => {
+      const l = W3.levelGrid.get(((q[0] / 12) | 0) * 1024 + ((q[1] / 12) | 0));
+      let best = null,
+        bd = Infinity;
+      if (l)
+        for (const o of l) {
+          if (o.p === p) continue;
+          const d2 = (o.x - q[0]) ** 2 + (o.z - q[1]) ** 2;
+          if (d2 < o.r * o.r && d2 < bd) {
+            bd = d2;
+            best = o;
+          }
+        }
+      return best ? { y: best.y, road: true } : { y: hAt(q[0], q[1]), road: false };
+    };
+    const onRoad = (x, z) =>
+      x < 0 ||
+      z < 0 ||
+      x >= WORLD ||
+      z >= WORLD ||
+      M.roadA[Math.min(ZN - 1, (z / ZC) | 0) * ZN + Math.min(ZN - 1, (x / ZC) | 0)] > 128;
+    const lerpP = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    // stone with courses: uv in metres / 2.6 gives blocks of about 0.8 by 0.33 m
+    const stoneQuad = (A, B, ya0, yb0, ya1, yb1) => {
+      const L = Math.hypot(B[0] - A[0], B[1] - A[1]) / 2.6;
+      for (const [P, Q, y0, y1, y2, y3, u0, u1] of [
+        [A, B, ya0, yb0, yb1, ya1, 0, L],
+        [B, A, yb0, ya0, ya1, yb1, L, 0]
+      ])
+        quad(
+          'W:blockStone',
+          P3(P, y0),
+          P3(Q, y1),
+          P3(Q, y2),
+          P3(P, y3),
+          [u0, y0 / 2.6],
+          [u1, y1 / 2.6],
+          [u1, y2 / 2.6],
+          [u0, y3 / 2.6]
+        );
+    };
     if (W3.exCtx && W3.cutQuads.length) {
       const c = W3.exCtx,
-        k = W3.exK;
-      c.fillStyle = '#000';
+        k = W3.exK,
+        halves = [];
+      /* Each half of a cut quad (centre line to one edge) is dug out only where the ground there rises above the road.
+         Where the road runs on a fill the ground stays: the road lies on top of it and the wall at its side closes the
+         bank. (Dug away under a fill, the mask's 0.8 m pixels left holes in the low ground at the foot of the bank,
+         with the sky seen through them.) */
+      for (const q of W3.cutQuads) {
+        const m0 = lerpP(q[0], q[3], 0.5),
+          m1 = lerpP(q[1], q[2], 0.5);
+        for (const [e0, e1] of [
+          [q[0], q[1]],
+          [q[3], q[2]]
+        ]) {
+          let rise = -Infinity;
+          for (const t of [0, 0.5, 1])
+            for (const f of [0.25, 0.5, 0.75, 1]) {
+              const P = lerpP(lerpP(m0, e0, f), lerpP(m1, e1, f), t);
+              rise = Math.max(rise, hAt(P[0], P[1]) - lerp(q[8], q[9], t));
+            }
+          if (rise > 0.04) halves.push([m0, m1, e1, e0, q[4], q[5], q[6], q[7]]);
+        }
+      }
       // filled a few dozen at a time: one path of thousands of overlapping quads takes minutes to fill
-      for (let i0 = 0; i0 < W3.cutQuads.length; i0 += 48) {
+      c.fillStyle = '#000';
+      for (let i0 = 0; i0 < halves.length; i0 += 48) {
         c.beginPath();
-        for (const q of W3.cutQuads.slice(i0, i0 + 48)) {
-          c.moveTo(q[0][0] * k, q[0][1] * k);
-          for (let j = 1; j < 4; j++) c.lineTo(q[j][0] * k, q[j][1] * k);
+        for (const h of halves.slice(i0, i0 + 48)) {
+          c.moveTo(h[0][0] * k, h[0][1] * k);
+          for (let j = 1; j < 4; j++) c.lineTo(h[j][0] * k, h[j][1] * k);
           c.closePath();
         }
         c.fill();
       }
       W3.exTex.needsUpdate = true;
-      /* under every cut, a floor just below the road: where the road's own surfaces leave a gap at the edge of the cut
-         (at junctions, where no retaining wall stands), the eye finds stone there, not the sky through the ground */
-      for (const q of W3.cutQuads) {
-        const w = (q[6] + 1.2) / (q[6] + 0.2),
-          mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
-          m0 = mid(q[0], q[3]),
-          m1 = mid(q[1], q[2]),
-          out = (m, e) => [m[0] + (e[0] - m[0]) * w, m[1] + (e[1] - m[1]) * w],
-          A = P3(out(m0, q[0]), q[4] - 0.12),
-          B = P3(out(m1, q[1]), q[5] - 0.12),
-          C = P3(out(m1, q[2]), q[5] - 0.12),
-          D = P3(out(m0, q[3]), q[4] - 0.12);
-        quad('R:travRoof', A, B, C, D, Z2, Z2, Z2, Z2);
-        quad('R:travRoof', D, C, B, A, Z2, Z2, Z2, Z2);
+      /* under every dug half, a floor just below the road: where the road's own surfaces leave a gap at the edge of the
+         cut (the mask's edge is ragged at 0.8 m a pixel), the eye finds stone, not the sky through the ground. It reaches
+         1 m past the cut only where the ground there is higher still, so it never lies over anything lower; its height
+         is the quad's [4], [5], which roads.js (lowerCutFloors) lowers under any lower carriageway the cut crosses. */
+      for (const h of halves) {
+        const [m0, m1, e1, e0, y0, y1, tot] = h,
+          wide = (q, y) => hAt(q[0], q[1]) > y + 0.1,
+          ext = (tot + 1.2) / (tot + 0.2),
+          o0 = lerpP(m0, e0, ext),
+          o1 = lerpP(m1, e1, ext),
+          w = wide(o0, y0) && wide(o1, y1),
+          A = w ? o0 : e0,
+          B = w ? o1 : e1;
+        quad('R:travRoof', P3(m0, y0 - 0.12), P3(m1, y1 - 0.12), P3(B, y1 - 0.12), P3(A, y0 - 0.12), Z2, Z2, Z2, Z2);
+        quad('R:travRoof', P3(A, y0 - 0.12), P3(B, y1 - 0.12), P3(m1, y1 - 0.12), P3(m0, y0 - 0.12), Z2, Z2, Z2, Z2);
       }
     }
+    /* the sides (and open ends) of level roads: wherever the surface outside stands higher or lower than the road, a
+       stone wall closes the step. Against the ground: a retaining wall with a coping where the ground rises, a terrace
+       wall (with a balustrade when the drop is deep) where it falls. Against another level road: a plain step. */
     for (const r of W3.retain) {
-      const up = (r.ga + r.gb) / 2 > (r.ya + r.yb) / 2;
-      const Ya0 = Math.min(r.ya, r.ga) - (up ? 0.05 : 0.6),
-        Yb0 = Math.min(r.yb, r.gb) - (up ? 0.05 : 0.6),
-        Ya1 = Math.max(r.ya, r.ga) + (up ? 0.25 : 0.02),
-        Yb1 = Math.max(r.yb, r.gb) + (up ? 0.25 : 0.02);
-      quad('W:ashlar', P3(r.a, Ya0), P3(r.b, Yb0), P3(r.b, Yb1), P3(r.a, Ya1), Z2, Z2, Z2, Z2);
-      quad('W:ashlar', P3(r.b, Yb0), P3(r.a, Ya0), P3(r.a, Ya1), P3(r.b, Yb1), Z2, Z2, Z2, Z2);
-      if (!up && Math.min(r.ya - r.ga, r.yb - r.gb) > 1.2) {
+      const A = surfOut(r.oa, r.p),
+        B = surfOut(r.ob, r.p),
+        ga = A.y,
+        gb = B.y,
+        road = A.road || B.road,
+        // two level roads: their pavements lie 0.14 to 0.3 m over their heights, so a smaller step closes itself
+        tol = road ? 0.12 : 0.06;
+      if (Math.abs(ga - r.ya) < tol && Math.abs(gb - r.yb) < tol) continue;
+      const up = (ga + gb) / 2 > (r.ya + r.yb) / 2,
+        open = !road && !onRoad(...r.fa) && !onRoad(...r.fb),
+        Ya0 = Math.min(r.ya, ga) - (up ? 0.05 : 0.6),
+        Yb0 = Math.min(r.yb, gb) - (up ? 0.05 : 0.6),
+        // against a higher road the step stops under its paving (at a grazing angle any more shows as a line on it)
+        top = up ? (road ? 0.1 : 0.25) : 0.02,
+        Ya1 = Math.max(r.ya, ga) + top,
+        Yb1 = Math.max(r.yb, gb) + top;
+      stoneQuad(r.a, r.b, Ya0, Yb0, Ya1, Yb1);
+      if (up && !road) {
+        // the coping: a band of travertine over the top of the wall and on over the ragged edge of the cut
+        const t = 0.6 / Math.hypot(r.oa[0] - r.a[0], r.oa[1] - r.a[1]),
+          Ao = lerpP(r.a, r.oa, t),
+          Bo = lerpP(r.b, r.ob, t),
+          Ai = lerpP(r.a, r.oa, -0.15 * t),
+          Bi = lerpP(r.b, r.ob, -0.15 * t);
+        quad('R:travRoof', P3(Ai, Ya1), P3(Bi, Yb1), P3(Bo, Yb1), P3(Ao, Ya1), Z2, Z2, Z2, Z2);
+        quad('R:travRoof', P3(Ao, Ya1), P3(Bo, Yb1), P3(Bi, Yb1), P3(Ai, Ya1), Z2, Z2, Z2, Z2);
+        stoneQuad(Ai, Bi, Ya1 - 0.12, Yb1 - 0.12, Ya1, Yb1);
+      }
+      if (!up && open && !r.end && Math.min(r.ya - ga, r.yb - gb) > 1.2) {
         quad('W:marble', P3(r.a, r.ya), P3(r.b, r.yb), P3(r.b, r.yb + 1.0), P3(r.a, r.ya + 1.0), Z2, Z2, Z2, Z2);
         quad('W:marble', P3(r.b, r.yb), P3(r.a, r.ya), P3(r.a, r.ya + 1.0), P3(r.b, r.yb + 1.0), Z2, Z2, Z2, Z2);
-      }
-      if (up && Math.min(r.ga - r.ya, r.gb - r.yb) > 1.0) {
-        const o = (q, d) => [q[0] + Math.sign(r.sg) * 0, q[1]];
-        flat('travRoof', [r.a, r.b, r.b, r.a].map(o), Math.max(r.ga, r.gb) + 0.25);
       }
     }
   }
