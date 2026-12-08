@@ -84,12 +84,80 @@
         W3.profiles.some(q => {
           if (q.p.kind !== 'quay') return false;
           const qs = q.pr.sm;
-          for (let k = 0; k < qs.n; k++) if (Math.hypot(qs.x[k] - sm.x[i], qs.y[k] - sm.y[i]) < 18) return true;
+          for (let k = 0; k < qs.n; k++) if (Math.hypot(qs.x[k] - sm.x[i], qs.y[k] - sm.y[i]) < 30) return true;
           return false;
         });
-      const qA = atQuay(0),
-        qB = atQuay(n - 1),
-        STAIR = 30; // the stair and its landing take the last 30 m
+      /* the quay stair: two flights up the middle of the walkway with a landing between. It arrives where the walkway
+         across the river starts, at that bridge's deck height (or at street level if none starts here). */
+      const SW = XS[0] - 0.1, // half width of the stair, just inside the lowest arcade
+        SRUN = 0.3,
+        SLAND = 3;
+      const stairAt = i0 => {
+        if (!atQuay(i0)) return null;
+        const into = i0 === 0 ? 1 : -1;
+        /* where the end runs under the embankment's paved top (9 m on the land side of the quay wall), the stair comes
+           up at the inner edge of that pavement instead, at its height */
+        let i = i0,
+          yTop = dS(i0),
+          capped = false;
+        for (const q of W3.profiles) {
+          if (q.p.kind !== 'quay') continue;
+          const qs = q.pr.sm;
+          let k = -1,
+            bd = 30;
+          for (let j = 0; j < qs.n; j++) {
+            const d = Math.hypot(qs.x[j] - sm.x[i0], qs.y[j] - sm.y[i0]);
+            if (d < bd) {
+              bd = d;
+              k = j;
+            }
+          }
+          if (k < 0) continue;
+          const QF = (j, v) => [qs.x[j] + qs.nx[j] * v, qs.y[j] + qs.ny[j] * v];
+          let mid = 0;
+          while (mid < qs.n - 1 && qs.s[mid] < qs.len / 2) mid++;
+          const w = hAt(...QF(mid, 12)) < hAt(...QF(mid, -12)) ? 1 : -1,
+            lx = -w * qs.nx[k],
+            lz = -w * qs.ny[k],
+            dLand = (sm.x[i0] - qs.x[k]) * lx + (sm.y[i0] - qs.y[k]) * lz,
+            cosA = into * (sm.ny[i0] * lx - sm.nx[i0] * lz);
+          if (dLand > 9.3 || cosA < 0.3) continue;
+          i = near(sm.s[i0] + (into * (9.6 - dLand)) / cosA);
+          let a = 0,
+            c = 0;
+          for (let j = Math.max(0, k - 3); j <= Math.min(qs.n - 1, k + 3); j++) {
+            a += Math.max(WATER + 3.2, hAt(...QF(j, -w * 12)));
+            c++;
+          }
+          yTop = Math.max(dS(i), a / c);
+          capped = true;
+        }
+        if (!capped)
+          for (const q of W3.profiles) {
+            if (q.p.kind !== 'foot' || q.p.level === 'ground') continue;
+            const qs = q.pr.sm;
+            for (const k of [0, qs.n - 1])
+              if (Math.hypot(qs.x[k] - sm.x[i], qs.y[k] - sm.y[i]) < 4) yTop = Math.max(yTop, q.pr.d[k]);
+          }
+        // the foot of the stair lies where the floor is, a flight's length in from the end (the floor slopes)
+        let total = ((yTop - (dS(i) - E.d)) / 0.18) * SRUN + SLAND,
+          yF = dS(i) - E.d,
+          N = 1;
+        for (let it = 0; it < 4; it++) {
+          yF = dS(near(sm.s[i] + into * total)) - E.d;
+          N = Math.ceil((yTop - yF) / 0.18);
+          total = N * SRUN + SLAND;
+        }
+        let yBase = yF;
+        for (let k = 0; k < n; k++) if (Math.abs(sm.s[k] - sm.s[i]) <= total + 1) yBase = Math.min(yBase, dS(k) - E.d);
+        const shift = Math.abs(sm.s[i] - sm.s[i0]);
+        return { ie: i, shift, yF, yBase: yBase - 0.3, yTop, N, dy: (yTop - yF) / N, half: Math.ceil(N / 2), total };
+      };
+      const qA = stairAt(0),
+        qB = stairAt(n - 1),
+        STAIR = Math.max(qA ? qA.total + qA.shift : 0, qB ? qB.total + qB.shift : 0) + 2; // what the stair takes at the end
+      // a crossing that overlaps the stair at a quay end: no vault there, only decks either side of the stair
+      const inStairZone = (a, b) => (qA && a < L0 + STAIR) || (qB && b > L1 - STAIR);
       // stairs: every ~38 m, the level and the side turning over; footbridges every ~70 m at the two lower levels
       const stairs = [],
         fbs = [];
@@ -142,7 +210,7 @@
         }
         // walking: the floor is the walkway; the terraces, stairs and bridges are solids on it; under a crossing the street is a lid
         const mid = (sm.s[i] + sm.s[j]) / 2,
-          lid = inCross(mid);
+          lid = inCross(mid) && !inStairZone(mid, mid);
         addPit(
           sm.x[i],
           sm.y[i],
@@ -239,48 +307,93 @@
               vb = sg * XS[L];
             solid([Fc(0, va), Fc(len, va), Fc(len, vb), Fc(0, vb)], yb - 0.5, yb + L * LV);
           }
+          // the edge of the cut: a planter and railing to lean on, but where a street crosses only the street's surface
           solid(
             [Fc(0, sg * XS[2]), Fc(len, sg * XS[2]), Fc(len, sg * (XS[2] + 0.6)), Fc(0, sg * (XS[2] + 0.6))],
             yb - 0.5,
-            yb + E.d + 1.1
+            yb + E.d + (cross.some(([za, zb]) => za < sb && zb > sa) ? 0 : 1.1)
           );
         }
       }
       /* a bridge for every street that crosses or meets the avenue, as wide as the street and turned with it: a stone
          vault from wall to wall, paved on top, a parapet along each edge, ivy hanging under; the garden runs on below */
+      /* every street that crosses or ends at the avenue gets its own bridge, even where several fall in one stretch
+         under the street level (one vault for the whole stretch left the others' road floating over the garden) */
+      const sites = [];
       for (const [z0, z1] of cross) {
-        const i = near((z0 + z1) / 2),
-          Fz = F(i),
-          cx = sm.x[i],
+        const ia = near(z0),
+          ib = near(z1);
+        let x0 = Infinity,
+          x1 = -Infinity,
+          y0 = Infinity,
+          y1 = -Infinity;
+        for (let j = ia; j <= ib; j++) {
+          x0 = Math.min(x0, sm.x[j]);
+          x1 = Math.max(x1, sm.x[j]);
+          y0 = Math.min(y0, sm.y[j]);
+          y1 = Math.max(y1, sm.y[j]);
+        }
+        const found = [];
+        for (const q of W3.profiles) {
+          if (q === o || q.p.kind === 'rail' || q.p.level !== 'ground' || EXC[q.p.kind]) continue;
+          const qs = q.pr.sm,
+            Kq = KINDS[q.p.kind],
+            lim = Kq.road / 2 + Kq.walk + 0.5;
+          let bd = Infinity,
+            bi = -1,
+            bk = -1;
+          for (let k = 0; k < qs.n; k++) {
+            if (qs.x[k] < x0 - 40 || qs.x[k] > x1 + 40 || qs.y[k] < y0 - 40 || qs.y[k] > y1 + 40) continue;
+            for (let j = ia; j <= ib; j++) {
+              const dd = (qs.x[k] - sm.x[j]) ** 2 + (qs.y[k] - sm.y[j]) ** 2;
+              if (dd < bd) {
+                bd = dd;
+                bi = j;
+                bk = k;
+              }
+            }
+          }
+          if (bi < 0) continue;
+          if (Math.sqrt(bd) < lim) {
+            found.push([bi, q, bk]);
+            continue;
+          }
+          // a street that ends short of the avenue, as excCross counts it
+          for (const e of [0, qs.n - 1]) {
+            let ed = Infinity,
+              ej = -1;
+            for (let j = ia; j <= ib; j++) {
+              const dd = Math.hypot(qs.x[e] - sm.x[j], qs.y[e] - sm.y[j]);
+              if (dd < ed) {
+                ed = dd;
+                ej = j;
+              }
+            }
+            if (ed < tot + 12) {
+              found.push([ej, q, e]);
+              break;
+            }
+          }
+        }
+        if (!found.length) found.push([near((z0 + z1) / 2), null, 0]);
+        for (const f of found) sites.push([z0, z1, ...f]);
+      }
+      // a bridge's band along the avenue: u from uL(v) to uR(v) about sample i, turned with its street
+      const siteBand = ([z0, z1, i, bq, bk]) => {
+        const cx = sm.x[i],
           cz = sm.y[i],
-          yb = dS(i) - E.d,
-          h = XS[2],
-          Hb = E.d,
           ax = sm.ny[i],
           az = -sm.nx[i],
           nx = sm.nx[i],
           nz = sm.ny[i];
-        // the street that crosses here: its direction and its full width
-        let best = null,
-          bd = Infinity;
-        for (const q of W3.profiles) {
-          if (q === o || q.p.kind === 'rail' || q.p.level !== 'ground' || EXC[q.p.kind]) continue;
-          const qs = q.pr.sm;
-          for (let k = 0; k < qs.n; k++) {
-            const dd = (qs.x[k] - cx) ** 2 + (qs.y[k] - cz) ** 2;
-            if (dd < bd) {
-              bd = dd;
-              best = [q, k];
-            }
-          }
-        }
         let uL = () => z0 - sm.s[i],
           uR = () => z1 - sm.s[i];
-        if (best && Math.sqrt(bd) < 30) {
-          const [q, k] = best,
-            qs = q.pr.sm,
-            Kq = KINDS[q.p.kind],
-            hw = Kq.road / 2 + Kq.walk + 0.3,
+        if (bq) {
+          const qs = bq.pr.sm,
+            k = bk,
+            Kq = KINDS[bq.p.kind],
+            // a metre beyond the street's walks: the level road's cut floor reaches that far and must not show from below
+            hw = Kq.road / 2 + Kq.walk + 1.3,
             // across the street (its normal), in the avenue's frame
             apt = ax * qs.nx[k] + az * qs.ny[k],
             npt = nx * qs.nx[k] + nz * qs.ny[k],
@@ -288,9 +401,141 @@
           if (Math.abs(apt) > 0.35) {
             const ua = v => (-hw - off - v * npt) / apt,
               ub = v => (hw - off - v * npt) / apt;
-            uL = v => Math.min(ua(v), ub(v));
-            uR = v => Math.max(ua(v), ub(v));
+            // only if the street's line meets the avenue within the stretch it was found in (a street that ends short
+            // of the avenue at a slant would otherwise put its bridge far along the garden)
+            const mid = sm.s[i] + (Math.min(ua(0), ub(0)) + Math.max(ua(0), ub(0))) / 2;
+            if (mid > z0 - 1 && mid < z1 + 1) {
+              uL = v => Math.min(ua(v), ub(v));
+              uR = v => Math.max(ua(v), ub(v));
+            }
           }
+        }
+        return { uL, uR };
+      };
+      const spans = sites.map(st => {
+        const b = siteBand(st);
+        return [sm.s[st[2]] + b.uL(0), sm.s[st[2]] + b.uR(0)];
+      });
+      /* a parapet edge is built only where the cut lies open beside the bridge: not beyond the avenue's ends, nor on
+         another bridge's deck (at a junction several streets cross at once) */
+      const edgeOpen = (sE, me) =>
+        sE > L0 + 0.3 && sE < L1 - 0.3 && !spans.some((sp, k) => k !== me && sE > sp[0] + 0.3 && sE < sp[1] - 0.3);
+      sites.forEach((site, me) => {
+        const [z0, z1, i] = site,
+          Fz = F(i),
+          yb = dS(i) - E.d,
+          h = XS[2],
+          Hb = E.d,
+          ax = sm.ny[i],
+          az = -sm.nx[i],
+          { uL, uR } = siteBand(site);
+        const y = dS(i) + 0.06;
+        if (inStairZone(z0, z1)) {
+          /* beside the quay stair: a stone deck on each side over the terraces, a parapet along the stair */
+          for (const sg of [-1, 1]) {
+            const va = sg * SW,
+              vb = sg * h,
+              c0 = Fz(uL(va), va),
+              c1 = Fz(uR(va), va),
+              c2 = Fz(uR(vb), vb),
+              c3 = Fz(uL(vb), vb),
+              ring = sg > 0 ? [c0, c1, c2, c3] : [c3, c2, c1, c0];
+            const tuv = q => [q[0] / 8, q[1] / 8];
+            quad('R:streetRV', P3(ring[0], y), P3(ring[1], y), P3(ring[2], y), P3(ring[3], y), ...ring.map(tuv));
+            quad(
+              'R:streetRV',
+              P3(ring[3], y),
+              P3(ring[2], y),
+              P3(ring[1], y),
+              P3(ring[0], y),
+              ...[3, 2, 1, 0].map(k => tuv(ring[k]))
+            );
+            flat('travRoof', ring, dS(i) - 0.7);
+            flat('travRoof', ring.slice().reverse(), dS(i) - 0.7);
+            solid(ring, dS(i) - 0.7, dS(i));
+            for (const [A, B] of [
+              [c1, c0],
+              [c0, c3],
+              [c2, c1]
+            ])
+              for (const [P, Q] of [
+                [A, B],
+                [B, A]
+              ])
+                quad(
+                  'W:blockStone',
+                  P3(P, dS(i) - 0.7),
+                  P3(Q, dS(i) - 0.7),
+                  P3(Q, y),
+                  P3(P, y),
+                  [0, 0],
+                  [Math.hypot(Q[0] - P[0], Q[1] - P[1]) / 4, 0],
+                  [Math.hypot(Q[0] - P[0], Q[1] - P[1]) / 4, 0.19],
+                  [0, 0.19]
+                );
+            // carried on the stair side by a stone wall from the floor, beside the stair's cheek
+            const qz = qA && z0 < L0 + STAIR ? qA : qB,
+              vw = sg * (SW + 0.6),
+              w0 = Fz(uL(va), va),
+              w1 = Fz(uR(va), va),
+              w2 = Fz(uR(vw), vw),
+              w3 = Fz(uL(vw), vw),
+              yw = qz.yBase,
+              L4 = Math.hypot(w1[0] - w0[0], w1[1] - w0[1]) / 4;
+            for (const [P, Q] of [
+              [w0, w1],
+              [w2, w3],
+              [w1, w2],
+              [w3, w0]
+            ]) {
+              quad(
+                'W:blockStone',
+                P3(P, yw),
+                P3(Q, yw),
+                P3(Q, dS(i) - 0.7),
+                P3(P, dS(i) - 0.7),
+                [0, yw / 4],
+                [L4, yw / 4],
+                [L4, (dS(i) - 0.7) / 4],
+                [0, (dS(i) - 0.7) / 4]
+              );
+              quad(
+                'W:blockStone',
+                P3(Q, yw),
+                P3(P, yw),
+                P3(P, dS(i) - 0.7),
+                P3(Q, dS(i) - 0.7),
+                [L4, yw / 4],
+                [0, yw / 4],
+                [0, (dS(i) - 0.7) / 4],
+                [L4, (dS(i) - 0.7) / 4]
+              );
+            }
+            solid([w0, w1, w2, w3], yw, dS(i));
+            const Pa = c0,
+              Pb = c1;
+            wall('marble', sg > 0 ? Pa : Pb, sg > 0 ? Pb : Pa, dS(i), dS(i) + 1.0, dS(i));
+            wall('marble', sg > 0 ? Pb : Pa, sg > 0 ? Pa : Pb, dS(i), dS(i) + 1.0, dS(i));
+            solid(
+              [Pa, Pb, Fz(uR(va + sg * 0.3), va + sg * 0.3), Fz(uL(va + sg * 0.3), va + sg * 0.3)],
+              dS(i) - 1,
+              dS(i) + 1.0
+            );
+            // the street's own edges, as on a whole bridge
+            for (const [A, B, d] of [
+              [c0, c3, -0.5],
+              [c1, c2, 0.5]
+            ]) {
+              if (!edgeOpen(sm.s[i] + (d < 0 ? uL(0) : uR(0)) + d, me)) continue;
+              const Ao = [A[0] + ax * d, A[1] + az * d],
+                Bo = [B[0] + ax * d, B[1] + az * d];
+              wall('marble', A, B, dS(i), dS(i) + 1.0, dS(i));
+              wall('marble', Bo, Ao, dS(i), dS(i) + 1.0, dS(i));
+              flat('travRoof', [A, B, Bo, Ao], dS(i) + 1.0);
+              solid([A, B, Bo, Ao], dS(i) - 1, dS(i) + 1.0);
+            }
+          }
+          return;
         }
         const len = uR(0) - uL(0);
         const sh = new THREE.Shape();
@@ -299,9 +544,8 @@
         sh.lineTo(h, Hb);
         sh.lineTo(h, Hb - 4.2);
         sh.quadraticCurveTo(0, Hb + 1.0, -h, Hb - 4.2);
-        extrudeV(sh, len, (xx, zz) => Fz(uL(xx) + zz, xx), 0, yb, 'ashlar');
-        const y = dS(i) + 0.06,
-          c0 = Fz(uL(-h), -h),
+        extrudeV(sh, len, (xx, zz) => Fz(uL(xx) + zz, xx), 0, yb, 'blockStone');
+        const c0 = Fz(uL(-h), -h),
           c1 = Fz(uR(-h), -h),
           c2 = Fz(uR(h), h),
           c3 = Fz(uL(h), h);
@@ -321,6 +565,7 @@
           [c0, c3, -0.5],
           [c1, c2, 0.5]
         ]) {
+          if (!edgeOpen(sm.s[i] + (d < 0 ? uL(0) : uR(0)) + d, me)) continue;
           const Ao = [A[0] + ax * d, A[1] + az * d],
             Bo = [B[0] + ax * d, B[1] + az * d];
           wall('marble', A, B, dS(i), dS(i) + 1.0, dS(i));
@@ -331,7 +576,7 @@
             Bv = [B[0] + ax * d * 1.1, B[1] + az * d * 1.1];
           wall('vine', Av, Bv, dS(i) - 2.6, dS(i) - 0.1, dS(i) - 2.6);
         }
-      }
+      });
       // the stairs: a flight against the riser, rising along the avenue
       for (const st of stairs) {
         const L = st.L,
@@ -405,51 +650,129 @@
           Bo = F(i)(dir * 0.6, XS[2]);
         wall('brickP', A, B, dS(i) - E.d - 0.2, dS(i), dS(i) - E.d);
         if (!(i === 0 ? qA : qB)) {
-          solid([A, B, Bo, Ao], dS(i) - E.d - 0.5, dS(i) + 1.1);
-          wall('marble', A, B, dS(i), dS(i) + 1, dS(i));
+          // under a street that crosses the end the wall stops at the street's surface: no parapet standing in the road
+          const covered = inCross(sm.s[i]);
+          solid([A, B, Bo, Ao], dS(i) - E.d - 0.5, covered ? dS(i) : dS(i) + 1.1);
+          if (!covered) wall('marble', A, B, dS(i), dS(i) + 1, dS(i));
           continue;
         }
-        /* the quay end: two flights up the middle of the walkway with a landing between, arriving at street level on
-           the embankment; the parapet across the end leaves the stair's width open */
-        const Fs = F(i),
-          W = XS[0],
-          y0 = dS(i) - E.d,
-          N = Math.ceil(E.d / 0.18),
-          dy = E.d / N,
-          run = 0.32,
-          land = 3,
-          half = Math.ceil(N / 2),
-          total = N * run + land,
-          u = k => -dir * total + dir * (k * run + (k >= half ? land : 0));
+        /* the quay end: two flights up the middle of the walkway with a landing between, arriving where the walkway
+           over the river starts. Each side: a stone cheek wall from the floor, a stone parapet on it and an iron rail. */
+        const q = i === 0 ? qA : qB,
+          ie = q.ie,
+          Fs = F(ie),
+          { yF, yBase, yTop, N, dy, half, total } = q,
+          W = SW,
+          T = 0.3, // the parapet's thickness, inside the stair's width
+          u = k => -dir * total + dir * (k * SRUN + (k >= half ? SLAND : 0)),
+          stoneQ = (P, Q, ya, yb, za, zb) => {
+            // a stone face from P (ya at the foot, yb at the top) to Q (za, zb), both ways round, 4 m to a tile
+            const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]) / 4;
+            quad(
+              'W:blockStone',
+              P3(P, ya),
+              P3(Q, za),
+              P3(Q, zb),
+              P3(P, yb),
+              [0, ya / 4],
+              [L, za / 4],
+              [L, zb / 4],
+              [0, yb / 4]
+            );
+            quad(
+              'W:blockStone',
+              P3(Q, za),
+              P3(P, ya),
+              P3(P, yb),
+              P3(Q, zb),
+              [L, za / 4],
+              [0, ya / 4],
+              [0, yb / 4],
+              [L, zb / 4]
+            );
+          };
         for (let k = 0; k < N; k++) {
           const ua = u(k),
-            ub = ua + dir * run,
-            yt = y0 + (k + 1) * dy,
-            poly = [Fs(ua, -W), Fs(ua, W), Fs(ub, W), Fs(ub, -W)];
-          flat('travRoof', poly, yt);
-          wall('marble', poly[1], poly[0], yt - dy, yt, yt - dy);
-          wall('ashlar', poly[0], poly[3], y0, yt, y0);
-          wall('ashlar', poly[2], poly[1], y0, yt, y0);
-          solid(poly, y0 - 0.2, yt);
+            ub = ua + dir * SRUN,
+            yt = yF + (k + 1) * dy,
+            poly = [Fs(ua, -W + T), Fs(ua, W - T), Fs(ub, W - T), Fs(ub, -W + T)];
+          flat('travRoof', dir > 0 ? poly : poly.slice().reverse(), yt);
+          wall('marble', dir > 0 ? poly[1] : poly[0], dir > 0 ? poly[0] : poly[1], yt - dy, yt, yt - dy);
+          solid([Fs(ua, -W), Fs(ua, W), Fs(ub, W), Fs(ub, -W)], yBase, yt);
+          for (const sg of [-1, 1])
+            solid([Fs(ua, sg * (W - T)), Fs(ua, sg * W), Fs(ub, sg * W), Fs(ub, sg * (W - T))], yt, yt + 1.1);
           if (k === half - 1) {
-            // the landing
-            const la = ub,
-              lb = ub + dir * land,
-              lp = [Fs(la, -W), Fs(la, W), Fs(lb, W), Fs(lb, -W)];
-            flat('travRoof', lp, yt);
-            wall('ashlar', lp[0], lp[3], y0, yt, y0);
-            wall('ashlar', lp[2], lp[1], y0, yt, y0);
-            solid(lp, y0 - 0.2, yt);
+            const lp = [Fs(ub, -W + T), Fs(ub, W - T), Fs(ub + dir * SLAND, W - T), Fs(ub + dir * SLAND, -W + T)];
+            flat('travRoof', dir > 0 ? lp : lp.slice().reverse(), yt);
+            solid([Fs(ub, -W), Fs(ub, W), Fs(ub + dir * SLAND, W), Fs(ub + dir * SLAND, -W)], yBase, yt);
+            for (const sg of [-1, 1])
+              solid(
+                [
+                  Fs(ub, sg * (W - T)),
+                  Fs(ub, sg * W),
+                  Fs(ub + dir * SLAND, sg * W),
+                  Fs(ub + dir * SLAND, sg * (W - T))
+                ],
+                yt,
+                yt + 1.1
+              );
           }
         }
+        // the stair's front at its foot
+        stoneQ(Fs(u(0), -W), Fs(u(0), W), yBase, yBase, yF + 0.6, yF + 0.6);
+        flat('travRoof', [Fs(u(0), -W), Fs(u(0), W), Fs(u(0) + dir * 0.02, W), Fs(u(0) + dir * 0.02, -W)], yF + 0.6);
+        // the cheeks and parapets, flight by flight: the stone runs from the floor to 0.6 m over the steps, the rail above
+        const yL = yF + half * dy,
+          runs = [
+            [u(0), u(half - 1) + dir * SRUN, yF, yL],
+            [u(half - 1) + dir * SRUN, u(half), yL, yL],
+            [u(half), u(N - 1) + dir * SRUN, yL, yTop]
+          ];
+        for (const sg of [-1, 1])
+          for (const [a0, a1, ya, yb] of runs) {
+            const Po = Fs(a0, sg * W),
+              Qo = Fs(a1, sg * W),
+              Pi = Fs(a0, sg * (W - T)),
+              Qi = Fs(a1, sg * (W - T));
+            stoneQ(Po, Qo, yBase, ya + 0.6, yBase, yb + 0.6); // the outer face, down to the floor
+            stoneQ(Pi, Qi, ya, ya + 0.6, yb, yb + 0.6); // the inner face, over the treads
+            quad('R:travRoof', P3(Po, ya + 0.6), P3(Qo, yb + 0.6), P3(Qi, yb + 0.6), P3(Pi, ya + 0.6), Z2, Z2, Z2, Z2);
+            quad('R:travRoof', P3(Pi, ya + 0.6), P3(Qi, yb + 0.6), P3(Qo, yb + 0.6), P3(Po, ya + 0.6), Z2, Z2, Z2, Z2);
+            const Pr = Fs(a0, sg * (W - T / 2)),
+              Qr = Fs(a1, sg * (W - T / 2)),
+              L = Math.hypot(Qr[0] - Pr[0], Qr[1] - Pr[1]);
+            for (const [P, Q, l0, l1] of [
+              [Pr, Qr, 0, L],
+              [Qr, Pr, L, 0]
+            ]) {
+              const y1 = P === Pr ? ya : yb,
+                y2 = P === Pr ? yb : ya;
+              quad(
+                'W:iron',
+                P3(P, y1 + 0.6),
+                P3(Q, y2 + 0.6),
+                P3(Q, y2 + 1.1),
+                P3(P, y1 + 1.1),
+                [l0, 0],
+                [l1, 0],
+                [l1, 0.5],
+                [l0, 0.5]
+              );
+            }
+          }
+        // where the stair comes up short of the end (under the embankment's pavement), a wall across behind it
+        if (ie !== i) wall('brickP', PV(ie, -XS[2]), PV(ie, XS[2]), dS(ie) - E.d - 0.2, dS(ie), dS(ie) - E.d);
+        // the end of the cut either side of the stair: the wall up to street level, a parapet on it
         for (const sg of [-1, 1]) {
-          wall('iron', Fs(-dir * total, sg * (W + 0.05)), Fs(0, sg * (W + 0.05)), y0 + 1.0, dS(i) + 1.0, y0 + 1.0);
-          // the parapet across the end, either side of the stair
-          const P1 = PV(i, sg * W),
-            P2 = PV(i, sg * XS[2]);
-          wall('marble', sg < 0 ? P2 : P1, sg < 0 ? P1 : P2, dS(i), dS(i) + 1, dS(i));
-          solid([P1, P2, F(i)(dir * 0.6, sg * XS[2]), F(i)(dir * 0.6, sg * W)], dS(i) - E.d - 0.5, dS(i) + 1.1);
+          const P1 = PV(ie, sg * W),
+            P2 = PV(ie, sg * XS[2]);
+          wall('marble', sg < 0 ? P2 : P1, sg < 0 ? P1 : P2, dS(ie), dS(ie) + 1, dS(ie));
+          solid([P1, P2, F(ie)(dir * 0.6, sg * XS[2]), F(ie)(dir * 0.6, sg * W)], dS(ie) - E.d - 0.5, dS(ie) + 1.1);
         }
+        // where the stair arrives above the street (at the walkway's deck), its sides are closed in stone
+        if (yTop > dS(ie) + 0.1)
+          for (const sg of [-1, 1])
+            stoneQ(PV(ie, sg * W), PV(ie, sg * (W + 0.6)), dS(ie), yTop + 0.6, dS(ie), yTop + 0.6);
       }
     };
     for (const o of W3.profiles) {
