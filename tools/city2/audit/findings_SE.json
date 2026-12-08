@@ -1,0 +1,706 @@
+[
+ {
+  "id": "sharp-043",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 1,
+  "what": "Aerial looks fine; street photo is inside a building, so the alley meeting is inconclusive.",
+  "best": "a"
+ },
+ {
+  "id": "sharp-049",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 1,
+  "what": "Alley at 7 degrees merges into the avenue; no clear fault visible, likely the known overlay of the alley's paving on the avenue.",
+  "best": "a"
+ },
+ {
+  "id": "sharp-051",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 1,
+  "what": "Alley at 8 degrees runs into the avenue; looks clean from both views, presumably the known overlay.",
+  "best": "a"
+ },
+ {
+  "id": "sharp-052",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-053",
+  "verdict": "odd",
+  "label": "special-road-clash",
+  "severity": 1,
+  "what": "Garden avenue start: the trench mouth is only a small dark slot beyond a flat cobbled plaza, so from the avenue you do not read that the road dives 13 m.",
+  "best": "a"
+ },
+ {
+  "id": "sharp-054",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-055",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-056",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-063",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-064",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-065",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-066",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-067",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-068",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-069",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-070",
+  "verdict": "odd",
+  "label": "special-road-clash",
+  "severity": 1,
+  "what": "Garden avenue east end at avenue#42: a fountain sits in the carriageway with no roundabout, and a grey wedge of trench parapet pokes up on the road edge.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-071",
+  "verdict": "odd",
+  "label": "level-clash",
+  "severity": 2,
+  "what": "Street camera ends up underneath the avenue surface (looking up at the cobbles from below), so the avenue here floats above the ground near the harbour; needs a new view.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-072",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-073",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-074",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-075",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Street#561 lays a cobble strip straight down the middle of the avenue for a long stretch (the known sharp-angle overlay).",
+  "best": "s"
+ },
+ {
+  "id": "sharp-101",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 1,
+  "what": "Street#204 meets the riverside street in a pavement spike; the cobble road runs at the embankment wall.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-133",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 1,
+  "what": "Wide pavement apron and doubled kerbs where the street joins the quay street; works but looks like two roads laid on each other.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-134",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Two cobble textures of street#440 and street#811 overlap in a long wedge, with pavement strips across the carriageway.",
+  "best": "s"
+ },
+ {
+  "id": "special-135",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-136",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "A pavement wedge crosses the road diagonally and light-blue slivers show along the kerb (known pattern).",
+  "best": "s"
+ },
+ {
+  "id": "special-137",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-138",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 1,
+  "what": "Street camera is inside a structure (looking at an underside); inconclusive.",
+  "best": "a"
+ },
+ {
+  "id": "special-139",
+  "verdict": "odd",
+  "label": "special-road-clash",
+  "severity": 1,
+  "what": "Garden-avenue crossing is a large cobbled plaza with stray pavement strips lying on the road (known pattern).",
+  "best": "s"
+ },
+ {
+  "id": "special-140",
+  "verdict": "odd",
+  "label": "special-road-clash",
+  "severity": 1,
+  "what": "Pavement strip and a white kerb block of the garden avenue lie across the street (known pavement-on-road pattern).",
+  "best": "s"
+ },
+ {
+  "id": "sharp-141",
+  "verdict": "odd",
+  "label": "special-road-clash",
+  "severity": 2,
+  "what": "Street#451 runs at 8 degrees alongside the garden avenue and over its trench roof; see overlap-320 for where it hits the parapet.",
+  "best": "a"
+ },
+ {
+  "id": "special-142",
+  "verdict": "odd",
+  "label": "special-road-clash",
+  "severity": 2,
+  "what": "Same place as sharp-141: street#451 shares the garden avenue's line, so the trench is chopped into short pieces under the street.",
+  "best": "a"
+ },
+ {
+  "id": "sharp-143",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Street#463 and the riverside street#811 lie on top of each other: a pavement band cuts diagonally across the cobbles, with light-blue slivers.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-145",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 1,
+  "what": "Wide pale apron and a raised grey wall between street and quay levels; acceptable but untidy.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-146",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 2,
+  "what": "Street#565 runs out onto a pavement apron between water on both sides; the road just stops in paving near the river.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-147",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Street#566 and street#813 run side by side as two parallel cobbled roads (doubled road) beside the park.",
+  "best": "a"
+ },
+ {
+  "id": "special-148",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-149",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-150",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-151",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 1,
+  "what": "Both photos are blocked by a round tower next to the crossing; inconclusive.",
+  "best": "a"
+ },
+ {
+  "id": "special-152",
+  "verdict": "odd",
+  "label": "building-in-road",
+  "severity": 2,
+  "what": "Street#573 ends 20 m on in a narrow court against a building facade before it reaches the garden avenue; aerial blocked by a tower.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-153",
+  "verdict": "odd",
+  "label": "level-clash",
+  "severity": 2,
+  "what": "Street camera is down in the embankment slope at water level; where street#583 meets the quay looks like a large beige slab over the water. Inconclusive.",
+  "best": "s"
+ },
+ {
+  "id": "special-172",
+  "verdict": "odd",
+  "label": "special-road-clash",
+  "severity": 1,
+  "what": "Alley crossing over the garden avenue: trench parapets and a loose pavement slab stick into the cobbles.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-173",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 1,
+  "what": "Alley joins the riverside street with small step blocks and grey parapet pieces on the carriageway.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-174",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 1,
+  "what": "Same as sharp-173: step blocks and parapet ends where the alley meets the riverside street.",
+  "best": "s"
+ },
+ {
+  "id": "special-175",
+  "verdict": "odd",
+  "label": "level-clash",
+  "severity": 2,
+  "what": "West quay where the garden avenue and footbridge arrive: the street camera sits on a grey slope down at the water and a ramp-like wedge rises beside it, so the quay surface is not level here. The footbridge itself lands cleanly on the quay edge from above.",
+  "best": "s"
+ },
+ {
+  "id": "special-176",
+  "verdict": "wrong",
+  "label": "junction-shape",
+  "severity": 2,
+  "what": "East landing of the footbridge: a strip of river with its brick wall shows through a gap in the quay paving beside the cobbles, as if the deck and quay do not meet.",
+  "best": "s"
+ },
+ {
+  "id": "special-183",
+  "verdict": "odd",
+  "label": "special-road-clash",
+  "severity": 1,
+  "what": "Street#463 ends on the garden avenue with pavement slabs and a parapet block on the road; the trench opening is just to the right.",
+  "best": "s"
+ },
+ {
+  "id": "special-184",
+  "verdict": "ok"
+ },
+ {
+  "id": "deadend-195",
+  "verdict": "odd",
+  "label": "dead-end",
+  "severity": 1,
+  "what": "Footpath#823 stops inside a hedge garden in the park with nothing at its end.",
+  "best": "s"
+ },
+ {
+  "id": "deadend-196",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-246",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 1,
+  "what": "Ten-road star with a statue works; pavement islands carry light-blue slivers (known).",
+  "best": "a"
+ },
+ {
+  "id": "hub-247",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 2,
+  "what": "Quay junction: stair blocks, a parapet and pavement wedges pile up at the river edge with light-blue slivers.",
+  "best": "s"
+ },
+ {
+  "id": "hub-248",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-251",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-252",
+  "verdict": "odd",
+  "label": "building-in-road",
+  "severity": 2,
+  "what": "Street photo looks straight into a building wall 20 m along street#336; either a building sits on the street or the camera is in a court. Inconclusive.",
+  "best": "s"
+ },
+ {
+  "id": "hub-253",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 1,
+  "what": "Three paving textures overlap in the junction; works but patchy.",
+  "best": "s"
+ },
+ {
+  "id": "hub-254",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-258",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-260",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-261",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-262",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-263",
+  "verdict": "odd",
+  "label": "building-in-road",
+  "severity": 2,
+  "what": "Street photo is against a building wall on alley#790; building may stand on the alley. Inconclusive.",
+  "best": "s"
+ },
+ {
+  "id": "hub-264",
+  "verdict": "odd",
+  "label": "building-in-road",
+  "severity": 2,
+  "what": "Street photo faces a building's doors at 20 m on street#813 near the quay; building may sit on the street. Inconclusive.",
+  "best": "s"
+ },
+ {
+  "id": "hub-265",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-266",
+  "verdict": "odd",
+  "label": "level-clash",
+  "severity": 1,
+  "what": "Street#813 and the quay meet with a grey retaining step running along the carriageway.",
+  "best": "s"
+ },
+ {
+  "id": "hub-267",
+  "verdict": "odd",
+  "label": "building-in-road",
+  "severity": 2,
+  "what": "Street photo is a brick wall at close range on alley#744; inconclusive.",
+  "best": "a"
+ },
+ {
+  "id": "hub-278",
+  "verdict": "odd",
+  "label": "building-in-road",
+  "severity": 2,
+  "what": "Street photo faces a building facade on street#435 22 m from the hub; street may end in a building.",
+  "best": "s"
+ },
+ {
+  "id": "hub-279",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 1,
+  "what": "Pavement band lies across the cobbles where street#433 meets the quay (known).",
+  "best": "s"
+ },
+ {
+  "id": "hub-280",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 1,
+  "what": "Pavement wedges and light-blue slivers at the quay junction (known).",
+  "best": "s"
+ },
+ {
+  "id": "hub-281",
+  "verdict": "odd",
+  "label": "special-road-clash",
+  "severity": 2,
+  "what": "Garden avenue's quay end: from above the last stretch to the quay (about x 2260 to 2329) is flat street-level paving, so the sunk avenue never visibly opens onto the river or meets the footbridge.",
+  "best": "a"
+ },
+ {
+  "id": "hub-282",
+  "verdict": "odd",
+  "label": "building-in-road",
+  "severity": 2,
+  "what": "Street photo is pressed against a facade on the quay side; inconclusive.",
+  "best": "s"
+ },
+ {
+  "id": "hub-283",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-284",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-285",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-286",
+  "verdict": "wrong",
+  "label": "building-in-road",
+  "severity": 2,
+  "what": "A red-roofed building runs right to the river's edge where quay#810 and street#811 should pass; from above no quay is visible beside it.",
+  "best": "a"
+ },
+ {
+  "id": "hub-287",
+  "verdict": "odd",
+  "label": "level-clash",
+  "severity": 2,
+  "what": "The rail viaduct coming over the river runs its deck straight into a tower on the bank; stray pavement step blocks lie on the cobbles below.",
+  "best": "s"
+ },
+ {
+  "id": "hub-288",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-289",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 1,
+  "what": "Loose beige step blocks sit on the carriageway at the quay junction.",
+  "best": "s"
+ },
+ {
+  "id": "hub-290",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Street#463 and street#811 doubled along the quay with a pavement band across the road (same as overlap-321).",
+  "best": "s"
+ },
+ {
+  "id": "hub-291",
+  "verdict": "wrong",
+  "label": "junction-shape",
+  "severity": 2,
+  "what": "Quay pavements overlap and leave a jagged grey tear with blue showing through at the kerb.",
+  "best": "s"
+ },
+ {
+  "id": "hub-292",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 1,
+  "what": "Quay pavement laid over the street with light-blue slivers (known).",
+  "best": "s"
+ },
+ {
+  "id": "hub-293",
+  "verdict": "odd",
+  "label": "building-in-road",
+  "severity": 2,
+  "what": "Aerial camera lands on a roof and street photo faces a facade: a building may stand in this six-road hub. Inconclusive.",
+  "best": "s"
+ },
+ {
+  "id": "hub-294",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-295",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 2,
+  "what": "Near the east footbridge landing a free-standing grey wall stub stands in the pavement and parapet ends and a sloping grey ramp crowd the doubled street#813/#555.",
+  "best": "s"
+ },
+ {
+  "id": "hub-300",
+  "verdict": "ok"
+ },
+ {
+  "id": "overlap-312",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 1,
+  "what": "Street#552 runs into the avenue's side, its cobbles visible along the avenue edge (known).",
+  "best": "s"
+ },
+ {
+  "id": "overlap-313",
+  "verdict": "ok"
+ },
+ {
+  "id": "overlap-320",
+  "verdict": "wrong",
+  "label": "special-road-clash",
+  "severity": 2,
+  "what": "Street#451, running along the garden avenue, ends in the trench's white parapet wall laid straight across the street.",
+  "best": "s"
+ },
+ {
+  "id": "overlap-321",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Street#463 and street#811 lie on top of each other for 70 m by the river: pavement and cobbles cross each other diagonally.",
+  "best": "s"
+ },
+ {
+  "id": "overlap-324",
+  "verdict": "ok"
+ },
+ {
+  "id": "overlap-325",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Same as sharp-147: two parallel cobbled roads side by side.",
+  "best": "a"
+ },
+ {
+  "id": "landing-340",
+  "verdict": "odd",
+  "label": "level-clash",
+  "severity": 2,
+  "what": "Street#826 at ground level runs head-on into a tall carved block (the ramp's end abutment) in the middle of the street.",
+  "best": "s"
+ },
+ {
+  "id": "over-352",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-353",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 1,
+  "what": "Rail over avenue fine; a translucent pink ghost building in the street photo (known).",
+  "best": "s"
+ },
+ {
+  "id": "over-354",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 1,
+  "what": "Street photo inside a building (known); aerial is fine.",
+  "best": "a"
+ },
+ {
+  "id": "over-373",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-376",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 1,
+  "what": "Rail viaduct not visible from above where it should cross street#440; inconclusive, maybe passing through buildings.",
+  "best": "a"
+ },
+ {
+  "id": "over-377",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 1,
+  "what": "Both photos blocked by buildings (known); inconclusive.",
+  "best": "a"
+ },
+ {
+  "id": "over-378",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 1,
+  "what": "Street photo inside/against buildings (known); inconclusive.",
+  "best": "a"
+ },
+ {
+  "id": "over-379",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 1,
+  "what": "Rail visible from above; street photo on grass against a wall, street#446 not seen.",
+  "best": "a"
+ },
+ {
+  "id": "over-380",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 1,
+  "what": "Street photo inside a building (known).",
+  "best": "a"
+ },
+ {
+  "id": "over-381",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 1,
+  "what": "Street photo inside a building (known); rail fine from above.",
+  "best": "a"
+ },
+ {
+  "id": "over-382",
+  "verdict": "ok"
+ },
+ {
+  "id": "mark-404",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 1,
+  "what": "Harbour beside the road looks fine from above; street photo is low on the harbour wall. Inconclusive.",
+  "best": "a"
+ },
+ {
+  "id": "mark-405",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 1,
+  "what": "Both photos inside the skyline-peak towers; the rail runs beneath a skybridge between them. Inconclusive.",
+  "best": "a"
+ },
+ {
+  "id": "bg-hub-287_a",
+  "verdict": "wrong",
+  "label": "level-clash",
+  "severity": 2,
+  "what": "The rail viaduct deck crossing the river passes into a tower on the east side of the bank road.",
+  "best": "a"
+ },
+ {
+  "id": "bg-special-070_a",
+  "verdict": "odd",
+  "label": "special-road-clash",
+  "severity": 1,
+  "what": "East-bank garden avenue trench sections stop short of avenue#42, so the end is a street-level plaza.",
+  "best": "a"
+ }
+]

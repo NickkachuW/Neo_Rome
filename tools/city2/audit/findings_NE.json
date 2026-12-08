@@ -1,0 +1,352 @@
+[
+ {
+  "id": "sharp-035",
+  "verdict": "odd",
+  "label": "flicker-or-z-fight",
+  "severity": 1,
+  "what": "Junction reads fine; only the known light-blue sliver shows along the left kerb.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-036",
+  "verdict": "ok",
+  "note": "street merges at 6 degrees along the avenue without visible damage"
+ },
+ {
+  "id": "sharp-037",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-038",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-039",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-040",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-041",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 1,
+  "what": "A patch of the alley's cobbles lies on the avenue paving with a hard straight edge, so the carriageway changes material mid-lane.",
+  "best": "s"
+ },
+ {
+  "id": "special-057",
+  "verdict": "ok",
+  "note": "footway crossing not visible; avenue looks normal through the park"
+ },
+ {
+  "id": "sharp-058",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-059",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-060",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "The street's cobbles cover most of the avenue carriageway near the junction, meeting the avenue paving in a stepped, patchwork edge.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-061",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-062",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 1,
+  "what": "The right-hand carriageway is half street cobbles and half avenue paving where the alley joins; the median slab ends square in the road.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-076",
+  "verdict": "ok",
+  "note": "square median end and sky bridges over the avenue look intended"
+ },
+ {
+  "id": "sharp-077",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-078",
+  "verdict": "ok",
+  "note": "inconclusive: street camera stands between the median arch columns"
+ },
+ {
+  "id": "sharp-126",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 1,
+  "what": "On the quay the two streets fork with pale pavement bands running diagonally across the cobbles, so the carriageway edge is unclear.",
+  "best": "s"
+ },
+ {
+  "id": "special-129",
+  "verdict": "ok",
+  "note": "footway crossing not visible; street through the park looks fine"
+ },
+ {
+  "id": "special-130",
+  "verdict": "ok",
+  "note": "footway crossing not visible"
+ },
+ {
+  "id": "sharp-131",
+  "verdict": "ok",
+  "note": "footway not visible; street through the park looks fine"
+ },
+ {
+  "id": "special-132",
+  "verdict": "ok",
+  "note": "same place as sharp-131; nothing wrong visible"
+ },
+ {
+  "id": "special-144",
+  "verdict": "ok",
+  "note": "footway crossing not visible; street meets a sloped cross street but reads acceptably"
+ },
+ {
+  "id": "deadend-197",
+  "verdict": "odd",
+  "label": "dead-end",
+  "severity": 1,
+  "what": "The paved footpath simply stops in the lawn a short way before the houses and street beyond, with no link to them.",
+  "best": "s"
+ },
+ {
+  "id": "hub-243",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 1,
+  "what": "A loose pale median slab ends at an angle in the middle of the carriageway at the hub; the known blue sliver shows at the left kerb.",
+  "best": "s"
+ },
+ {
+  "id": "hub-244",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-245",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-255",
+  "verdict": "ok",
+  "note": "inconclusive: both cameras are inside or against the huge tan brick structure beside the ring avenue"
+ },
+ {
+  "id": "hub-256",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "hub-257",
+  "verdict": "odd",
+  "label": "flicker-or-z-fight",
+  "severity": 1,
+  "what": "Known light-blue slivers run along the right kerb; the junction itself looks acceptable.",
+  "best": "s"
+ },
+ {
+  "id": "hub-259",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 2,
+  "what": "Known translucent pink ghost building on a round plinth stands at the kerb edge, partly on the carriageway.",
+  "best": "s"
+ },
+ {
+  "id": "overlap-306",
+  "verdict": "ok",
+  "note": "avenue with median arches; street overlap not visible"
+ },
+ {
+  "id": "overlap-307",
+  "verdict": "ok"
+ },
+ {
+  "id": "overlap-308",
+  "verdict": "ok"
+ },
+ {
+  "id": "overlap-309",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 1,
+  "what": "Road passes cleanly under the aqueduct arch; only the known translucent ghost figure stands at the right kerb.",
+  "best": "s"
+ },
+ {
+  "id": "overlap-310",
+  "verdict": "ok"
+ },
+ {
+  "id": "overlap-311",
+  "verdict": "ok"
+ },
+ {
+  "id": "overlap-322",
+  "verdict": "ok"
+ },
+ {
+  "id": "overlap-323",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "The street lies beside and on the avenue for 100 m, so one half is avenue paving with the centre line and the other half street cobbles, with a seam and no kerb between.",
+  "best": "s"
+ },
+ {
+  "id": "landing-333",
+  "verdict": "ok",
+  "note": "avenue arrives at a ground-level plaza; no visible drop"
+ },
+ {
+  "id": "over-334",
+  "verdict": "odd",
+  "label": "level-clash",
+  "severity": 2,
+  "what": "Only 22 m from where the elevated avenue lands, its deck underside sinks below eye level ahead, so where it crosses avenue#31 there seems to be almost no headroom; needs a view along avenue#31 to confirm.",
+  "best": "s"
+ },
+ {
+  "id": "over-337",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside a brick vault of the viaduct"
+ },
+ {
+  "id": "over-349",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-350",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-369",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-370",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-371",
+  "verdict": "ok",
+  "note": "inconclusive: aerial camera is inside a tall round tower and street camera against a building"
+ },
+ {
+  "id": "over-372",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-374",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-375",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-384",
+  "verdict": "ok",
+  "note": "aerial deck looks fine; inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-385",
+  "verdict": "ok",
+  "note": "aerial deck looks fine; inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-386",
+  "verdict": "ok",
+  "note": "aerial deck looks fine; inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-387",
+  "verdict": "ok",
+  "note": "aerial deck looks fine; inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-391",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-392",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-393",
+  "verdict": "ok",
+  "note": "aerial deck looks fine; street camera against a pier"
+ },
+ {
+  "id": "over-394",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-395",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-396",
+  "verdict": "ok",
+  "note": "inconclusive: street camera stands at a pier base on a raised slab"
+ },
+ {
+  "id": "over-397",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-398",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "mark-403",
+  "verdict": "odd",
+  "label": "landmark-clash",
+  "severity": 1,
+  "what": "The rotunda stands clear of the avenue, but in the aerial view a side street appears to run straight up to its base and stop; the street camera is inside the rotunda, so this is uncertain.",
+  "best": "a"
+ },
+ {
+  "id": "bg-overlap-323_a",
+  "verdict": "odd",
+  "label": "landmark-clash",
+  "severity": 1,
+  "what": "A huge tan-brick mass, taller than the 70 m camera, rises as a sheer wall right at the kerb of the ring avenue (also in sharp-059, overlap-308, overlap-322, hub-255); aerial cameras clip through it.",
+  "best": "s"
+ },
+ {
+  "id": "bg-hub-259_s",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 2,
+  "what": "Known translucent pink ghost buildings also seen here and in overlap-311_s and overlap-309_s; known light-blue kerb slivers in sharp-035_s, hub-243_s, hub-257_s, hub-255_s, over-334_s.",
+  "best": "s"
+ }
+]

@@ -1,0 +1,5731 @@
+[
+{
+"kind": "sharp",
+"x": 924.1,
+"y": 329.3,
+"roads": [
+"avenue#1",
+"street#63"
+],
+"note": "27 degrees",
+"dir": -0.483,
+"id": "sharp-000",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 1006.4,
+"y": 36.1,
+"roads": [
+"avenue#2",
+"street#64"
+],
+"note": "30 degrees",
+"dir": -1.471,
+"id": "sharp-001",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 553.0,
+"y": 617.5,
+"roads": [
+"avenue#3",
+"alley#612"
+],
+"note": "16 degrees",
+"dir": 1.642,
+"id": "sharp-002",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 1054.8,
+"y": 644.3,
+"roads": [
+"avenue#4",
+"street#95"
+],
+"note": "15 degrees",
+"dir": 1.357,
+"id": "sharp-003",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 311.9,
+"y": 1120.0,
+"roads": [
+"avenue#5",
+"street#128"
+],
+"note": "25 degrees",
+"dir": -0.19,
+"id": "sharp-004",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 142.4,
+"y": 1152.6,
+"roads": [
+"avenue#5",
+"street#129"
+],
+"note": "25 degrees",
+"dir": -0.19,
+"id": "sharp-005",
+"quarter": "NW"
+},
+{
+"kind": "special",
+"x": 855.0,
+"y": 1191.7,
+"roads": [
+"avenue#6",
+"trench#818"
+],
+"note": "crossing",
+"dir": 0.322,
+"id": "special-006",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 518.6,
+"y": 1111.5,
+"roads": [
+"avenue#10",
+"alley#613"
+],
+"note": "23 degrees",
+"dir": 1.615,
+"id": "sharp-007",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 515.2,
+"y": 1188.4,
+"roads": [
+"avenue#10",
+"alley#614"
+],
+"note": "23 degrees",
+"dir": 1.615,
+"id": "sharp-008",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 511.8,
+"y": 1264.8,
+"roads": [
+"avenue#10",
+"alley#615"
+],
+"note": "23 degrees",
+"dir": 1.615,
+"id": "sharp-009",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 502.9,
+"y": 1465.2,
+"roads": [
+"avenue#10",
+"alley#617"
+],
+"note": "23 degrees",
+"dir": 1.615,
+"id": "sharp-010",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 495.9,
+"y": 1622.8,
+"roads": [
+"avenue#10",
+"alley#619"
+],
+"note": "23 degrees",
+"dir": 1.615,
+"id": "sharp-011",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 488.1,
+"y": 1798.6,
+"roads": [
+"avenue#10",
+"alley#621"
+],
+"note": "23 degrees",
+"dir": 1.615,
+"id": "sharp-012",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 484.1,
+"y": 1888.5,
+"roads": [
+"avenue#10",
+"alley#622"
+],
+"note": "23 degrees",
+"dir": 1.615,
+"id": "sharp-013",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 491.6,
+"y": 1718.5,
+"roads": [
+"avenue#10",
+"alley#651"
+],
+"note": "20 degrees",
+"dir": 1.615,
+"id": "sharp-014",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 504.4,
+"y": 1430.3,
+"roads": [
+"avenue#10",
+"glassvia#819"
+],
+"note": "crossing",
+"dir": 1.615,
+"id": "special-015",
+"quarter": "NW"
+},
+{
+"kind": "special",
+"x": 493.5,
+"y": 1676.6,
+"roads": [
+"avenue#10",
+"crypto#820"
+],
+"note": "crossing",
+"dir": 1.615,
+"id": "special-016",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 1092.6,
+"y": 2045.1,
+"roads": [
+"avenue#13",
+"street#212"
+],
+"note": "10 degrees",
+"dir": 1.107,
+"id": "sharp-017",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 1000.0,
+"y": 1860.0,
+"roads": [
+"avenue#13",
+"triumph#814"
+],
+"note": "27 degrees",
+"dir": 1.107,
+"id": "sharp-018",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 1000.0,
+"y": 1860.0,
+"roads": [
+"avenue#13",
+"triumph#814"
+],
+"note": "crossing",
+"dir": 1.107,
+"id": "special-019",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 502.5,
+"y": 2033.2,
+"roads": [
+"avenue#14",
+"street#222"
+],
+"note": "24 degrees",
+"dir": 1.17,
+"id": "sharp-020",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 107.8,
+"y": 2691.5,
+"roads": [
+"avenue#16",
+"street#235"
+],
+"note": "29 degrees",
+"dir": -0.079,
+"id": "sharp-021",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 536.7,
+"y": 2657.6,
+"roads": [
+"avenue#16",
+"street#293"
+],
+"note": "15 degrees",
+"dir": -0.079,
+"id": "sharp-022",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 283.5,
+"y": 2677.6,
+"roads": [
+"avenue#16",
+"street#294"
+],
+"note": "15 degrees",
+"dir": -0.079,
+"id": "sharp-023",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 1021.2,
+"y": 3070.2,
+"roads": [
+"avenue#17",
+"alley#680"
+],
+"note": "6 degrees",
+"dir": 1.025,
+"id": "sharp-024",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 1000.0,
+"y": 3035.3,
+"roads": [
+"avenue#17",
+"triumph#814"
+],
+"note": "crossing",
+"dir": 1.025,
+"id": "special-025",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 977.9,
+"y": 2451.8,
+"roads": [
+"avenue#18",
+"street#292"
+],
+"note": "10 degrees",
+"dir": -0.712,
+"id": "sharp-026",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 1000.0,
+"y": 2432.7,
+"roads": [
+"avenue#18",
+"triumph#814"
+],
+"note": "crossing",
+"dir": -0.712,
+"id": "special-027",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 1118.0,
+"y": 3164.0,
+"roads": [
+"avenue#19",
+"street#337"
+],
+"note": "7 degrees",
+"dir": 2.034,
+"id": "sharp-028",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 1405.4,
+"y": 2589.2,
+"roads": [
+"avenue#19",
+"street#338"
+],
+"note": "7 degrees",
+"dir": 2.034,
+"id": "sharp-029",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 1560.0,
+"y": 512.6,
+"roads": [
+"avenue#20",
+"street#185"
+],
+"note": "12 degrees",
+"dir": 1.571,
+"id": "sharp-030",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 1560.0,
+"y": 59.0,
+"roads": [
+"avenue#20",
+"street#186"
+],
+"note": "12 degrees",
+"dir": 1.571,
+"id": "sharp-031",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 1560.0,
+"y": 161.5,
+"roads": [
+"avenue#20",
+"street#347"
+],
+"note": "30 degrees",
+"dir": 1.571,
+"id": "sharp-032",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 1560.0,
+"y": 315.0,
+"roads": [
+"avenue#20",
+"street#348"
+],
+"note": "30 degrees",
+"dir": 1.571,
+"id": "sharp-033",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 1521.3,
+"y": 1043.7,
+"roads": [
+"avenue#21",
+"street#369"
+],
+"note": "13 degrees",
+"dir": 1.651,
+"id": "sharp-034",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 1934.3,
+"y": 816.1,
+"roads": [
+"avenue#24",
+"street#347"
+],
+"note": "26 degrees",
+"dir": 0.6,
+"id": "sharp-035",
+"quarter": "NE"
+},
+{
+"kind": "sharp",
+"x": 1901.5,
+"y": 907.7,
+"roads": [
+"avenue#25",
+"street#366"
+],
+"note": "6 degrees",
+"dir": 1.984,
+"id": "sharp-036",
+"quarter": "NE"
+},
+{
+"kind": "sharp",
+"x": 2006.6,
+"y": 867.0,
+"roads": [
+"avenue#26",
+"street#377"
+],
+"note": "20 degrees",
+"dir": 0.615,
+"id": "sharp-037",
+"quarter": "NE"
+},
+{
+"kind": "sharp",
+"x": 1991.6,
+"y": 627.6,
+"roads": [
+"avenue#27",
+"street#396"
+],
+"note": "29 degrees",
+"dir": 1.833,
+"id": "sharp-038",
+"quarter": "NE"
+},
+{
+"kind": "sharp",
+"x": 1961.2,
+"y": 740.9,
+"roads": [
+"avenue#27",
+"street#397"
+],
+"note": "29 degrees",
+"dir": 1.833,
+"id": "sharp-039",
+"quarter": "NE"
+},
+{
+"kind": "sharp",
+"x": 2096.3,
+"y": 1482.2,
+"roads": [
+"avenue#28",
+"street#406"
+],
+"note": "27 degrees",
+"dir": 0.644,
+"id": "sharp-040",
+"quarter": "NE"
+},
+{
+"kind": "sharp",
+"x": 2055.3,
+"y": 1561.7,
+"roads": [
+"avenue#30",
+"alley#726"
+],
+"note": "10 degrees",
+"dir": 2.381,
+"id": "sharp-041",
+"quarter": "NE"
+},
+{
+"kind": "sharp",
+"x": 1475.0,
+"y": 2062.0,
+"roads": [
+"avenue#32",
+"street#273"
+],
+"note": "16 degrees",
+"dir": 2.518,
+"id": "sharp-042",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 1636.9,
+"y": 1945.5,
+"roads": [
+"avenue#32",
+"alley#673"
+],
+"note": "24 degrees",
+"dir": 2.518,
+"id": "sharp-043",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 1558.3,
+"y": 2002.0,
+"roads": [
+"avenue#32",
+"alley#674"
+],
+"note": "24 degrees",
+"dir": 2.518,
+"id": "sharp-044",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 1420.5,
+"y": 2101.2,
+"roads": [
+"avenue#32",
+"alley#676"
+],
+"note": "24 degrees",
+"dir": 2.518,
+"id": "sharp-045",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 1359.0,
+"y": 2145.5,
+"roads": [
+"avenue#32",
+"alley#677"
+],
+"note": "24 degrees",
+"dir": 2.518,
+"id": "sharp-046",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 1225.9,
+"y": 2241.3,
+"roads": [
+"avenue#32",
+"alley#678"
+],
+"note": "25 degrees",
+"dir": 2.518,
+"id": "sharp-047",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 1530.2,
+"y": 2310.4,
+"roads": [
+"avenue#33",
+"alley#670"
+],
+"note": "7 degrees",
+"dir": 1.963,
+"id": "sharp-048",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 1621.3,
+"y": 2090.1,
+"roads": [
+"avenue#33",
+"alley#671"
+],
+"note": "7 degrees",
+"dir": 1.963,
+"id": "sharp-049",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 1552.8,
+"y": 2255.6,
+"roads": [
+"avenue#33",
+"alley#749"
+],
+"note": "7 degrees",
+"dir": 1.963,
+"id": "sharp-050",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 1660.1,
+"y": 1996.5,
+"roads": [
+"avenue#33",
+"alley#750"
+],
+"note": "8 degrees",
+"dir": 1.963,
+"id": "sharp-051",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 1694.7,
+"y": 2489.4,
+"roads": [
+"avenue#34",
+"street#452"
+],
+"note": "15 degrees",
+"dir": 0.04,
+"id": "sharp-052",
+"quarter": "SE"
+},
+{
+"kind": "special",
+"x": 1960.0,
+"y": 2500.0,
+"roads": [
+"avenue#34",
+"gardenvia#815"
+],
+"note": "crossing",
+"dir": 0.04,
+"id": "special-053",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 1984.3,
+"y": 2621.5,
+"roads": [
+"avenue#35",
+"street#467"
+],
+"note": "23 degrees",
+"dir": 1.373,
+"id": "sharp-054",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 2090.1,
+"y": 3150.5,
+"roads": [
+"avenue#35",
+"alley#774"
+],
+"note": "15 degrees",
+"dir": 1.373,
+"id": "sharp-055",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 2035.1,
+"y": 2875.5,
+"roads": [
+"avenue#35",
+"alley#776"
+],
+"note": "15 degrees",
+"dir": 1.373,
+"id": "sharp-056",
+"quarter": "SE"
+},
+{
+"kind": "special",
+"x": 2578.8,
+"y": 549.1,
+"roads": [
+"avenue#37",
+"foot#824"
+],
+"note": "crossing",
+"dir": 2.1,
+"id": "special-057",
+"quarter": "NE"
+},
+{
+"kind": "sharp",
+"x": 3145.1,
+"y": 1475.3,
+"roads": [
+"avenue#39",
+"street#523"
+],
+"note": "10 degrees",
+"dir": 0.423,
+"id": "sharp-058",
+"quarter": "NE"
+},
+{
+"kind": "sharp",
+"x": 2856.7,
+"y": 1345.5,
+"roads": [
+"avenue#39",
+"street#532"
+],
+"note": "17 degrees",
+"dir": 0.423,
+"id": "sharp-059",
+"quarter": "NE"
+},
+{
+"kind": "sharp",
+"x": 2778.8,
+"y": 1397.8,
+"roads": [
+"avenue#40",
+"street#551"
+],
+"note": "7 degrees",
+"dir": 1.837,
+"id": "sharp-060",
+"quarter": "NE"
+},
+{
+"kind": "sharp",
+"x": 2746.1,
+"y": 1517.6,
+"roads": [
+"avenue#40",
+"alley#791"
+],
+"note": "29 degrees",
+"dir": 1.837,
+"id": "sharp-061",
+"quarter": "NE"
+},
+{
+"kind": "sharp",
+"x": 2728.1,
+"y": 1583.6,
+"roads": [
+"avenue#40",
+"alley#792"
+],
+"note": "29 degrees",
+"dir": 1.837,
+"id": "sharp-062",
+"quarter": "NE"
+},
+{
+"kind": "sharp",
+"x": 2712.7,
+"y": 1640.1,
+"roads": [
+"avenue#40",
+"alley#793"
+],
+"note": "29 degrees",
+"dir": 1.837,
+"id": "sharp-063",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 2696.3,
+"y": 1700.2,
+"roads": [
+"avenue#40",
+"alley#794"
+],
+"note": "29 degrees",
+"dir": 1.837,
+"id": "sharp-064",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 2554.5,
+"y": 1917.1,
+"roads": [
+"avenue#41",
+"street#416"
+],
+"note": "28 degrees",
+"dir": 0.765,
+"id": "sharp-065",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 2387.9,
+"y": 1757.2,
+"roads": [
+"avenue#41",
+"street#417"
+],
+"note": "28 degrees",
+"dir": 0.765,
+"id": "sharp-066",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 2263.3,
+"y": 1637.6,
+"roads": [
+"avenue#41",
+"street#418"
+],
+"note": "28 degrees",
+"dir": 0.765,
+"id": "sharp-067",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 2659.5,
+"y": 2211.9,
+"roads": [
+"avenue#42",
+"street#552"
+],
+"note": "6 degrees",
+"dir": 1.402,
+"id": "sharp-068",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 2629.8,
+"y": 2037.7,
+"roads": [
+"avenue#42",
+"alley#796"
+],
+"note": "4 degrees",
+"dir": 1.402,
+"id": "sharp-069",
+"quarter": "SE"
+},
+{
+"kind": "special",
+"x": 2700.0,
+"y": 2450.0,
+"roads": [
+"avenue#42",
+"gardenvia#816"
+],
+"note": "crossing",
+"dir": 1.402,
+"id": "special-070",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 2837.0,
+"y": 2963.9,
+"roads": [
+"avenue#44",
+"street#459"
+],
+"note": "19 degrees",
+"dir": 1.31,
+"id": "sharp-071",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 2865.5,
+"y": 3070.6,
+"roads": [
+"avenue#44",
+"alley#751"
+],
+"note": "19 degrees",
+"dir": 1.31,
+"id": "sharp-072",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 2761.1,
+"y": 2679.1,
+"roads": [
+"avenue#44",
+"alley#798"
+],
+"note": "28 degrees",
+"dir": 1.31,
+"id": "sharp-073",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 1828.9,
+"y": 1911.2,
+"roads": [
+"avenue#45",
+"street#458"
+],
+"note": "17 degrees",
+"dir": 0.087,
+"id": "sharp-074",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 2197.1,
+"y": 1943.2,
+"roads": [
+"avenue#45",
+"street#561"
+],
+"note": "10 degrees",
+"dir": 0.087,
+"id": "sharp-075",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 3071.3,
+"y": 296.9,
+"roads": [
+"avenue#46",
+"street#486"
+],
+"note": "29 degrees",
+"dir": 1.048,
+"id": "sharp-076",
+"quarter": "NE"
+},
+{
+"kind": "sharp",
+"x": 2947.4,
+"y": 82.2,
+"roads": [
+"avenue#46",
+"street#586"
+],
+"note": "24 degrees",
+"dir": 1.048,
+"id": "sharp-077",
+"quarter": "NE"
+},
+{
+"kind": "sharp",
+"x": 3019.0,
+"y": 206.3,
+"roads": [
+"avenue#46",
+"street#587"
+],
+"note": "24 degrees",
+"dir": 1.048,
+"id": "sharp-078",
+"quarter": "NE"
+},
+{
+"kind": "special",
+"x": 938.9,
+"y": 1163.7,
+"roads": [
+"street#100",
+"trench#818"
+],
+"note": "crossing",
+"dir": 1.101,
+"id": "special-079",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 1127.9,
+"y": 79.9,
+"roads": [
+"street#114",
+"quay#810"
+],
+"note": "28 degrees",
+"dir": 0.796,
+"id": "sharp-080",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 1149.8,
+"y": 212.3,
+"roads": [
+"street#115",
+"street#811"
+],
+"note": "29 degrees",
+"dir": 0.796,
+"id": "sharp-081",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 1192.6,
+"y": 363.3,
+"roads": [
+"street#116",
+"street#811"
+],
+"note": "29 degrees",
+"dir": 0.797,
+"id": "sharp-082",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 1194.8,
+"y": 610.8,
+"roads": [
+"street#121",
+"street#811"
+],
+"note": "23 degrees",
+"dir": 2.204,
+"id": "sharp-083",
+"quarter": "NW"
+},
+{
+"kind": "special",
+"x": 446.4,
+"y": 1450.1,
+"roads": [
+"street#132",
+"glassvia#819"
+],
+"note": "crossing",
+"dir": 0.243,
+"id": "special-084",
+"quarter": "NW"
+},
+{
+"kind": "special",
+"x": 317.5,
+"y": 1494.0,
+"roads": [
+"street#133",
+"glassvia#819"
+],
+"note": "crossing",
+"dir": 0.243,
+"id": "special-085",
+"quarter": "NW"
+},
+{
+"kind": "special",
+"x": 806.4,
+"y": 1207.9,
+"roads": [
+"street#150",
+"trench#818"
+],
+"note": "crossing",
+"dir": 0.306,
+"id": "special-086",
+"quarter": "NW"
+},
+{
+"kind": "special",
+"x": 692.8,
+"y": 1245.7,
+"roads": [
+"street#151",
+"trench#818"
+],
+"note": "crossing",
+"dir": 0.306,
+"id": "special-087",
+"quarter": "NW"
+},
+{
+"kind": "special",
+"x": 560.2,
+"y": 1289.9,
+"roads": [
+"street#152",
+"trench#818"
+],
+"note": "crossing",
+"dir": 0.306,
+"id": "special-088",
+"quarter": "NW"
+},
+{
+"kind": "special",
+"x": 783.9,
+"y": 1584.2,
+"roads": [
+"street#154",
+"crypto#820"
+],
+"note": "crossing",
+"dir": 0.306,
+"id": "special-089",
+"quarter": "NW"
+},
+{
+"kind": "special",
+"x": 674.3,
+"y": 1619.1,
+"roads": [
+"street#155",
+"crypto#820"
+],
+"note": "crossing",
+"dir": 0.306,
+"id": "special-090",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 839.4,
+"y": 1671.2,
+"roads": [
+"street#155",
+"escal#822"
+],
+"note": "crossing",
+"dir": 0.306,
+"id": "special-091",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 549.8,
+"y": 1658.7,
+"roads": [
+"street#156",
+"crypto#820"
+],
+"note": "crossing",
+"dir": 0.306,
+"id": "special-092",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 712.2,
+"y": 1710.0,
+"roads": [
+"street#156",
+"gstair#821"
+],
+"note": "crossing",
+"dir": 0.306,
+"id": "special-093",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 704.3,
+"y": 1781.0,
+"roads": [
+"street#157",
+"gstair#821"
+],
+"note": "crossing",
+"dir": 0.306,
+"id": "special-094",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 745.9,
+"y": 1228.0,
+"roads": [
+"street#166",
+"trench#818"
+],
+"note": "crossing",
+"dir": 2.241,
+"id": "special-095",
+"quarter": "NW"
+},
+{
+"kind": "special",
+"x": 615.5,
+"y": 1392.4,
+"roads": [
+"street#166",
+"glassvia#819"
+],
+"note": "crossing",
+"dir": 2.241,
+"id": "special-096",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 1323.7,
+"y": 378.7,
+"roads": [
+"street#188",
+"street#813"
+],
+"note": "29 degrees",
+"dir": 1.779,
+"id": "sharp-097",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 1274.5,
+"y": 216.0,
+"roads": [
+"street#189",
+"street#813"
+],
+"note": "29 degrees",
+"dir": 1.779,
+"id": "sharp-098",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 1242.6,
+"y": 992.8,
+"roads": [
+"street#197",
+"street#813"
+],
+"note": "28 degrees",
+"dir": 0.685,
+"id": "sharp-099",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 1296.5,
+"y": 1121.0,
+"roads": [
+"street#198",
+"street#813"
+],
+"note": "28 degrees",
+"dir": 0.685,
+"id": "sharp-100",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 1710.1,
+"y": 1735.9,
+"roads": [
+"street#204",
+"street#811"
+],
+"note": "24 degrees",
+"dir": 0.932,
+"id": "sharp-101",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 1589.6,
+"y": 1668.4,
+"roads": [
+"street#205",
+"street#811"
+],
+"note": "24 degrees",
+"dir": 0.932,
+"id": "sharp-102",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 1228.4,
+"y": 1279.1,
+"roads": [
+"street#206",
+"street#811"
+],
+"note": "14 degrees",
+"dir": 0.932,
+"id": "sharp-103",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 1465.7,
+"y": 1599.1,
+"roads": [
+"street#207",
+"street#811"
+],
+"note": "24 degrees",
+"dir": 0.933,
+"id": "sharp-104",
+"quarter": "NW"
+},
+{
+"kind": "special",
+"x": 1000.0,
+"y": 1434.4,
+"roads": [
+"street#210",
+"triumph#814"
+],
+"note": "crossing",
+"dir": 0.933,
+"id": "special-105",
+"quarter": "NW"
+},
+{
+"kind": "special",
+"x": 1000.0,
+"y": 1533.0,
+"roads": [
+"street#211",
+"triumph#814"
+],
+"note": "crossing",
+"dir": 0.932,
+"id": "special-106",
+"quarter": "NW"
+},
+{
+"kind": "special",
+"x": 1000.0,
+"y": 1728.8,
+"roads": [
+"street#217",
+"triumph#814"
+],
+"note": "crossing",
+"dir": 2.521,
+"id": "special-107",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 1000.0,
+"y": 1630.0,
+"roads": [
+"street#218",
+"triumph#814"
+],
+"note": "crossing",
+"dir": 2.521,
+"id": "special-108",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 1000.0,
+"y": 1934.0,
+"roads": [
+"street#243",
+"triumph#814"
+],
+"note": "crossing",
+"dir": 0.597,
+"id": "special-109",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 1000.0,
+"y": 2005.2,
+"roads": [
+"street#244",
+"triumph#814"
+],
+"note": "crossing",
+"dir": 0.597,
+"id": "special-110",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 1000.0,
+"y": 2077.8,
+"roads": [
+"street#245",
+"triumph#814"
+],
+"note": "crossing",
+"dir": 0.597,
+"id": "special-111",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 1000.0,
+"y": 2157.8,
+"roads": [
+"street#246",
+"triumph#814"
+],
+"note": "crossing",
+"dir": 0.597,
+"id": "special-112",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 1000.0,
+"y": 2238.7,
+"roads": [
+"street#247",
+"triumph#814"
+],
+"note": "crossing",
+"dir": 0.597,
+"id": "special-113",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 1000.0,
+"y": 2319.2,
+"roads": [
+"street#248",
+"triumph#814"
+],
+"note": "crossing",
+"dir": 0.597,
+"id": "special-114",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 1000.0,
+"y": 2110.5,
+"roads": [
+"street#256",
+"triumph#814"
+],
+"note": "17 degrees",
+"dir": 1.862,
+"id": "sharp-115",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 1000.0,
+"y": 2516.7,
+"roads": [
+"street#280",
+"triumph#814"
+],
+"note": "19 degrees",
+"dir": 1.235,
+"id": "sharp-116",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 1000.0,
+"y": 2516.7,
+"roads": [
+"street#280",
+"triumph#814"
+],
+"note": "crossing",
+"dir": 1.235,
+"id": "special-117",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 1000.0,
+"y": 2704.1,
+"roads": [
+"street#281",
+"triumph#814"
+],
+"note": "19 degrees",
+"dir": 1.235,
+"id": "sharp-118",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 1000.0,
+"y": 2704.1,
+"roads": [
+"street#281",
+"triumph#814"
+],
+"note": "crossing",
+"dir": 1.235,
+"id": "special-119",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 1000.0,
+"y": 2895.6,
+"roads": [
+"street#282",
+"triumph#814"
+],
+"note": "19 degrees",
+"dir": 1.235,
+"id": "sharp-120",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 1000.0,
+"y": 2895.6,
+"roads": [
+"street#282",
+"triumph#814"
+],
+"note": "crossing",
+"dir": 1.235,
+"id": "special-121",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 1000.0,
+"y": 2812.1,
+"roads": [
+"street#288",
+"triumph#814"
+],
+"note": "crossing",
+"dir": 2.612,
+"id": "special-122",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 1000.0,
+"y": 2626.2,
+"roads": [
+"street#290",
+"triumph#814"
+],
+"note": "crossing",
+"dir": 2.612,
+"id": "special-123",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 1000.0,
+"y": 3080.6,
+"roads": [
+"street#298",
+"triumph#814"
+],
+"note": "crossing",
+"dir": 0.175,
+"id": "special-124",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 1000.0,
+"y": 3142.0,
+"roads": [
+"street#299",
+"triumph#814"
+],
+"note": "crossing",
+"dir": 0.175,
+"id": "special-125",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 1681.8,
+"y": 1577.9,
+"roads": [
+"street#371",
+"street#813"
+],
+"note": "24 degrees",
+"dir": 0.936,
+"id": "sharp-126",
+"quarter": "NE"
+},
+{
+"kind": "sharp",
+"x": 1445.4,
+"y": 1445.6,
+"roads": [
+"street#372",
+"street#813"
+],
+"note": "24 degrees",
+"dir": 0.936,
+"id": "sharp-127",
+"quarter": "NW"
+},
+{
+"kind": "sharp",
+"x": 1416.0,
+"y": 1405.6,
+"roads": [
+"street#372",
+"street#813"
+],
+"note": "14 degrees",
+"dir": 0.936,
+"id": "sharp-128",
+"quarter": "NW"
+},
+{
+"kind": "special",
+"x": 2282.9,
+"y": 620.1,
+"roads": [
+"street#392",
+"foot#824"
+],
+"note": "crossing",
+"dir": 1.331,
+"id": "special-129",
+"quarter": "NE"
+},
+{
+"kind": "special",
+"x": 2204.9,
+"y": 638.8,
+"roads": [
+"street#393",
+"foot#824"
+],
+"note": "crossing",
+"dir": 1.331,
+"id": "special-130",
+"quarter": "NE"
+},
+{
+"kind": "sharp",
+"x": 2431.4,
+"y": 584.5,
+"roads": [
+"street#400",
+"foot#824"
+],
+"note": "15 degrees",
+"dir": -3.121,
+"id": "sharp-131",
+"quarter": "NE"
+},
+{
+"kind": "special",
+"x": 2431.4,
+"y": 584.5,
+"roads": [
+"street#400",
+"foot#824"
+],
+"note": "crossing",
+"dir": -3.121,
+"id": "special-132",
+"quarter": "NE"
+},
+{
+"kind": "sharp",
+"x": 2035.6,
+"y": 1839.0,
+"roads": [
+"street#433",
+"street#813"
+],
+"note": "23 degrees",
+"dir": 1.229,
+"id": "sharp-133",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 2197.1,
+"y": 2201.0,
+"roads": [
+"street#440",
+"street#811"
+],
+"note": "25 degrees",
+"dir": 1.261,
+"id": "sharp-134",
+"quarter": "SE"
+},
+{
+"kind": "special",
+"x": 2285.7,
+"y": 2477.9,
+"roads": [
+"street#440",
+"gardenvia#815"
+],
+"note": "crossing",
+"dir": 1.261,
+"id": "special-135",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 2069.9,
+"y": 2061.0,
+"roads": [
+"street#441",
+"street#811"
+],
+"note": "25 degrees",
+"dir": 1.261,
+"id": "sharp-136",
+"quarter": "SE"
+},
+{
+"kind": "special",
+"x": 2204.9,
+"y": 2483.4,
+"roads": [
+"street#441",
+"gardenvia#815"
+],
+"note": "crossing",
+"dir": 1.261,
+"id": "special-137",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 1969.1,
+"y": 1950.3,
+"roads": [
+"street#442",
+"street#811"
+],
+"note": "25 degrees",
+"dir": 1.261,
+"id": "sharp-138",
+"quarter": "SE"
+},
+{
+"kind": "special",
+"x": 2141.1,
+"y": 2487.7,
+"roads": [
+"street#442",
+"gardenvia#815"
+],
+"note": "crossing",
+"dir": 1.261,
+"id": "special-139",
+"quarter": "SE"
+},
+{
+"kind": "special",
+"x": 2059.8,
+"y": 2493.2,
+"roads": [
+"street#443",
+"gardenvia#815"
+],
+"note": "crossing",
+"dir": 1.261,
+"id": "special-140",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 2020.9,
+"y": 2495.9,
+"roads": [
+"street#451",
+"gardenvia#815"
+],
+"note": "8 degrees",
+"dir": 2.926,
+"id": "sharp-141",
+"quarter": "SE"
+},
+{
+"kind": "special",
+"x": 2020.9,
+"y": 2495.9,
+"roads": [
+"street#451",
+"gardenvia#815"
+],
+"note": "crossing",
+"dir": 2.926,
+"id": "special-142",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 2412.2,
+"y": 2722.6,
+"roads": [
+"street#463",
+"street#811"
+],
+"note": "13 degrees",
+"dir": 0.975,
+"id": "sharp-143",
+"quarter": "SE"
+},
+{
+"kind": "special",
+"x": 2640.0,
+"y": 534.4,
+"roads": [
+"street#492",
+"foot#824"
+],
+"note": "crossing",
+"dir": 0.537,
+"id": "special-144",
+"quarter": "NE"
+},
+{
+"kind": "sharp",
+"x": 2211.9,
+"y": 2032.9,
+"roads": [
+"street#556",
+"street#813"
+],
+"note": "26 degrees",
+"dir": 1.293,
+"id": "sharp-145",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 3163.3,
+"y": 2891.5,
+"roads": [
+"street#565",
+"street#813"
+],
+"note": "27 degrees",
+"dir": 0.674,
+"id": "sharp-146",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 2827.9,
+"y": 2798.1,
+"roads": [
+"street#566",
+"street#813"
+],
+"note": "14 degrees",
+"dir": 0.674,
+"id": "sharp-147",
+"quarter": "SE"
+},
+{
+"kind": "special",
+"x": 3060.7,
+"y": 2715.7,
+"roads": [
+"street#568",
+"foot#823"
+],
+"note": "crossing",
+"dir": 1.847,
+"id": "special-148",
+"quarter": "SE"
+},
+{
+"kind": "special",
+"x": 2920.2,
+"y": 2614.5,
+"roads": [
+"street#569",
+"foot#823"
+],
+"note": "crossing",
+"dir": 1.847,
+"id": "special-149",
+"quarter": "SE"
+},
+{
+"kind": "special",
+"x": 2630.1,
+"y": 2454.8,
+"roads": [
+"street#571",
+"gardenvia#816"
+],
+"note": "crossing",
+"dir": 1.212,
+"id": "special-150",
+"quarter": "SE"
+},
+{
+"kind": "special",
+"x": 2568.6,
+"y": 2459.0,
+"roads": [
+"street#572",
+"gardenvia#816"
+],
+"note": "crossing",
+"dir": 1.212,
+"id": "special-151",
+"quarter": "SE"
+},
+{
+"kind": "special",
+"x": 2490.2,
+"y": 2464.4,
+"roads": [
+"street#573",
+"gardenvia#816"
+],
+"note": "crossing",
+"dir": 1.211,
+"id": "special-152",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 3176.6,
+"y": 3001.2,
+"roads": [
+"street#583",
+"quay#810"
+],
+"note": "28 degrees",
+"dir": 2.847,
+"id": "sharp-153",
+"quarter": "SE"
+},
+{
+"kind": "special",
+"x": 977.1,
+"y": 1151.0,
+"roads": [
+"alley#595",
+"trench#818"
+],
+"note": "crossing",
+"dir": 1.917,
+"id": "special-154",
+"quarter": "NW"
+},
+{
+"kind": "special",
+"x": 400.6,
+"y": 1465.7,
+"roads": [
+"alley#620",
+"glassvia#819"
+],
+"note": "crossing",
+"dir": 1.218,
+"id": "special-155",
+"quarter": "NW"
+},
+{
+"kind": "special",
+"x": 448.5,
+"y": 1690.9,
+"roads": [
+"alley#621",
+"crypto#820"
+],
+"note": "crossing",
+"dir": 1.218,
+"id": "special-156",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 630.5,
+"y": 1266.5,
+"roads": [
+"alley#643",
+"trench#818"
+],
+"note": "crossing",
+"dir": 1.274,
+"id": "special-157",
+"quarter": "NW"
+},
+{
+"kind": "special",
+"x": 664.0,
+"y": 1375.9,
+"roads": [
+"alley#643",
+"glassvia#819"
+],
+"note": "crossing",
+"dir": 1.274,
+"id": "special-158",
+"quarter": "NW"
+},
+{
+"kind": "special",
+"x": 732.8,
+"y": 1600.5,
+"roads": [
+"alley#643",
+"crypto#820"
+],
+"note": "crossing",
+"dir": 1.274,
+"id": "special-159",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 715.7,
+"y": 1679.1,
+"roads": [
+"alley#644",
+"gstair#821"
+],
+"note": "23 degrees",
+"dir": 1.274,
+"id": "sharp-160",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 707.7,
+"y": 1750.8,
+"roads": [
+"alley#645",
+"gstair#821"
+],
+"note": "23 degrees",
+"dir": 1.274,
+"id": "sharp-161",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 567.7,
+"y": 1408.7,
+"roads": [
+"alley#646",
+"glassvia#819"
+],
+"note": "crossing",
+"dir": 1.274,
+"id": "special-162",
+"quarter": "NW"
+},
+{
+"kind": "special",
+"x": 635.9,
+"y": 1631.3,
+"roads": [
+"alley#646",
+"crypto#820"
+],
+"note": "crossing",
+"dir": 1.274,
+"id": "special-163",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 601.2,
+"y": 1642.3,
+"roads": [
+"alley#647",
+"crypto#820"
+],
+"note": "crossing",
+"dir": 1.274,
+"id": "special-164",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 1000.0,
+"y": 1970.2,
+"roads": [
+"alley#656",
+"triumph#814"
+],
+"note": "20 degrees",
+"dir": 1.23,
+"id": "sharp-165",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 1000.0,
+"y": 1970.2,
+"roads": [
+"alley#656",
+"triumph#814"
+],
+"note": "crossing",
+"dir": 1.23,
+"id": "special-166",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 1000.0,
+"y": 2194.6,
+"roads": [
+"alley#658",
+"triumph#814"
+],
+"note": "20 degrees",
+"dir": 1.23,
+"id": "sharp-167",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 1000.0,
+"y": 2194.6,
+"roads": [
+"alley#658",
+"triumph#814"
+],
+"note": "crossing",
+"dir": 1.23,
+"id": "special-168",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 1000.0,
+"y": 2279.4,
+"roads": [
+"alley#659",
+"triumph#814"
+],
+"note": "20 degrees",
+"dir": 1.23,
+"id": "sharp-169",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 1000.0,
+"y": 2279.4,
+"roads": [
+"alley#659",
+"triumph#814"
+],
+"note": "crossing",
+"dir": 1.23,
+"id": "special-170",
+"quarter": "SW"
+},
+{
+"kind": "sharp",
+"x": 1000.0,
+"y": 2398.1,
+"roads": [
+"alley#660",
+"triumph#814"
+],
+"note": "20 degrees",
+"dir": 1.23,
+"id": "sharp-171",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 2096.9,
+"y": 2490.7,
+"roads": [
+"alley#732",
+"gardenvia#815"
+],
+"note": "crossing",
+"dir": 2.093,
+"id": "special-172",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 2365.6,
+"y": 2599.9,
+"roads": [
+"alley#767",
+"street#811"
+],
+"note": "25 degrees",
+"dir": 1.639,
+"id": "sharp-173",
+"quarter": "SE"
+},
+{
+"kind": "sharp",
+"x": 2341.8,
+"y": 2537.2,
+"roads": [
+"alley#768",
+"street#811"
+],
+"note": "25 degrees",
+"dir": 1.639,
+"id": "sharp-174",
+"quarter": "SE"
+},
+{
+"kind": "special",
+"x": 2335.1,
+"y": 2474.6,
+"roads": [
+"quay#810",
+"foot#817"
+],
+"note": "crossing",
+"dir": 1.208,
+"id": "special-175",
+"quarter": "SE"
+},
+{
+"kind": "special",
+"x": 2431.2,
+"y": 2468.4,
+"roads": [
+"quay#812",
+"foot#817"
+],
+"note": "crossing",
+"dir": 1.208,
+"id": "special-176",
+"quarter": "SE"
+},
+{
+"kind": "special",
+"x": 988.1,
+"y": 1586.1,
+"roads": [
+"street#153",
+"triumph#814"
+],
+"note": "end on another road",
+"dir": 0.306,
+"id": "special-177",
+"quarter": "NW"
+},
+{
+"kind": "deadend",
+"x": 985.9,
+"y": 1648.0,
+"roads": [
+"street#154"
+],
+"note": "touches no road",
+"dir": 0.306,
+"id": "deadend-178",
+"quarter": "SW"
+},
+{
+"kind": "deadend",
+"x": 980.9,
+"y": 1794.9,
+"roads": [
+"street#156"
+],
+"note": "touches no road",
+"dir": 0.306,
+"id": "deadend-179",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 992.1,
+"y": 1468.5,
+"roads": [
+"street#163",
+"triumph#814"
+],
+"note": "end on another road",
+"dir": 2.241,
+"id": "special-180",
+"quarter": "NW"
+},
+{
+"kind": "deadend",
+"x": 997.1,
+"y": 1325.4,
+"roads": [
+"street#209"
+],
+"note": "touches no road",
+"dir": 0.933,
+"id": "deadend-181",
+"quarter": "NW"
+},
+{
+"kind": "deadend",
+"x": 982.7,
+"y": 1741.2,
+"roads": [
+"street#217"
+],
+"note": "touches no road",
+"dir": 2.521,
+"id": "deadend-182",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 2248.0,
+"y": 2480.5,
+"roads": [
+"street#463",
+"gardenvia#815"
+],
+"note": "end on another road",
+"dir": 0.975,
+"id": "special-183",
+"quarter": "SE"
+},
+{
+"kind": "special",
+"x": 2528.0,
+"y": 2461.6,
+"roads": [
+"street#554",
+"gardenvia#816"
+],
+"note": "end on another road",
+"dir": 1.293,
+"id": "special-184",
+"quarter": "SE"
+},
+{
+"kind": "special",
+"x": 996.0,
+"y": 1357.2,
+"roads": [
+"alley#636",
+"triumph#814"
+],
+"note": "end on another road",
+"dir": 1.273,
+"id": "special-185",
+"quarter": "NW"
+},
+{
+"kind": "special",
+"x": 997.1,
+"y": 3200.0,
+"roads": [
+"alley#683",
+"triumph#814"
+],
+"note": "end on another road",
+"dir": 0.925,
+"id": "special-186",
+"quarter": "SW"
+},
+{
+"kind": "deadend",
+"x": 1000.0,
+"y": 1360.0,
+"roads": [
+"triumph#814"
+],
+"note": "touches no road",
+"dir": -1.571,
+"id": "deadend-187",
+"quarter": "NW"
+},
+{
+"kind": "special",
+"x": 740.0,
+"y": 1350.0,
+"roads": [
+"glassvia#819",
+"street#152"
+],
+"note": "end on another road",
+"dir": -0.329,
+"id": "special-188",
+"quarter": "NW"
+},
+{
+"kind": "deadend",
+"x": 420.0,
+"y": 1700.0,
+"roads": [
+"crypto#820"
+],
+"note": "touches no road",
+"dir": -0.308,
+"id": "deadend-189",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 860.0,
+"y": 1560.0,
+"roads": [
+"crypto#820",
+"alley#642"
+],
+"note": "end on another road",
+"dir": -0.308,
+"id": "special-190",
+"quarter": "NW"
+},
+{
+"kind": "deadend",
+"x": 700.0,
+"y": 1820.0,
+"roads": [
+"gstair#821"
+],
+"note": "touches no road",
+"dir": -1.46,
+"id": "deadend-191",
+"quarter": "SW"
+},
+{
+"kind": "special",
+"x": 720.0,
+"y": 1640.0,
+"roads": [
+"gstair#821",
+"street#155"
+],
+"note": "end on another road",
+"dir": -1.46,
+"id": "special-192",
+"quarter": "SW"
+},
+{
+"kind": "deadend",
+"x": 860.0,
+"y": 1700.0,
+"roads": [
+"escal#822"
+],
+"note": "touches no road",
+"dir": -2.191,
+"id": "deadend-193",
+"quarter": "SW"
+},
+{
+"kind": "deadend",
+"x": 760.0,
+"y": 1560.0,
+"roads": [
+"escal#822"
+],
+"note": "touches no road",
+"dir": -2.191,
+"id": "deadend-194",
+"quarter": "NW"
+},
+{
+"kind": "deadend",
+"x": 2900.0,
+"y": 2600.0,
+"roads": [
+"foot#823"
+],
+"note": "touches no road",
+"dir": 0.624,
+"id": "deadend-195",
+"quarter": "SE"
+},
+{
+"kind": "deadend",
+"x": 3150.0,
+"y": 2780.0,
+"roads": [
+"foot#823"
+],
+"note": "touches no road",
+"dir": 0.624,
+"id": "deadend-196",
+"quarter": "SE"
+},
+{
+"kind": "deadend",
+"x": 2700.0,
+"y": 520.0,
+"roads": [
+"foot#824"
+],
+"note": "touches no road",
+"dir": -0.236,
+"id": "deadend-197",
+"quarter": "NE"
+},
+{
+"kind": "hub",
+"x": 559.2,
+"y": 524.0,
+"roads": [
+"street#65",
+"avenue#1",
+"street#90",
+"avenue#3",
+"street#113",
+"avenue#0"
+],
+"note": "6 roads within 30 m",
+"dir": 2.189,
+"id": "hub-198",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 976.1,
+"y": 304.7,
+"roads": [
+"street#63",
+"avenue#1",
+"street#49",
+"avenue#9",
+"avenue#4",
+"street#125",
+"street#117",
+"avenue#2",
+"alley#603",
+"street#94",
+"alley#604"
+],
+"note": "11 roads within 30 m",
+"dir": 2.189,
+"id": "hub-199",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 725.8,
+"y": 438.7,
+"roads": [
+"street#53",
+"avenue#1",
+"street#98",
+"street#113",
+"alley#609",
+"street#64"
+],
+"note": "6 roads within 30 m",
+"dir": 0.904,
+"id": "hub-200",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 522.1,
+"y": 1084.9,
+"roads": [
+"street#80",
+"street#127",
+"alley#608",
+"alley#613",
+"avenue#6",
+"alley#644",
+"avenue#10",
+"street#107",
+"avenue#3",
+"street#145",
+"avenue#5"
+],
+"note": "11 roads within 30 m",
+"dir": 0.569,
+"id": "hub-201",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 535.0,
+"y": 907.7,
+"roads": [
+"street#103",
+"street#87",
+"street#109",
+"street#78",
+"avenue#3",
+"alley#609"
+],
+"note": "6 roads within 30 m",
+"dir": 1.101,
+"id": "hub-202",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 1078.7,
+"y": 757.1,
+"roads": [
+"street#108",
+"avenue#8",
+"street#121",
+"avenue#9",
+"avenue#4",
+"avenue#7",
+"alley#596",
+"alley#597"
+],
+"note": "8 roads within 30 m",
+"dir": 2.734,
+"id": "hub-203",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 1055.3,
+"y": 646.3,
+"roads": [
+"street#109",
+"street#95",
+"avenue#9",
+"avenue#4",
+"street#122",
+"alley#598",
+"street#120"
+],
+"note": "7 roads within 30 m",
+"dir": 2.734,
+"id": "hub-204",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 1003.0,
+"y": 415.4,
+"roads": [
+"street#124",
+"alley#602",
+"avenue#9",
+"avenue#4",
+"alley#601",
+"street#112",
+"street#94"
+],
+"note": "7 roads within 30 m",
+"dir": 2.204,
+"id": "hub-205",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 1026.2,
+"y": 511.4,
+"roads": [
+"street#111",
+"avenue#9",
+"street#123",
+"avenue#4",
+"alley#600",
+"street#119"
+],
+"note": "6 roads within 30 m",
+"dir": 2.734,
+"id": "hub-206",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 444.2,
+"y": 1094.6,
+"roads": [
+"alley#615",
+"street#146",
+"street#81",
+"avenue#5",
+"street#127",
+"street#86"
+],
+"note": "6 roads within 30 m",
+"dir": 1.219,
+"id": "hub-207",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 350.1,
+"y": 1113.7,
+"roads": [
+"street#87",
+"street#82",
+"alley#617",
+"street#128",
+"alley#618",
+"avenue#5"
+],
+"note": "6 roads within 30 m",
+"dir": 2.353,
+"id": "hub-208",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 151.9,
+"y": 1153.1,
+"roads": [
+"alley#624",
+"street#148",
+"street#129",
+"alley#623",
+"street#84",
+"avenue#5"
+],
+"note": "6 roads within 30 m",
+"dir": 1.218,
+"id": "hub-209",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 995.5,
+"y": 1242.1,
+"roads": [
+"alley#635",
+"avenue#6",
+"street#165",
+"street#100",
+"street#150",
+"alley#594",
+"avenue#23",
+"street#208",
+"avenue#7"
+],
+"note": "9 roads within 30 m",
+"dir": 1.274,
+"id": "hub-210",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 866.0,
+"y": 1193.0,
+"roads": [
+"avenue#6",
+"alley#638",
+"alley#639",
+"trench#818",
+"street#101",
+"alley#598",
+"alley#597"
+],
+"note": "7 roads within 30 m",
+"dir": 0.322,
+"id": "hub-211",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 789.0,
+"y": 1171.0,
+"roads": [
+"avenue#6",
+"street#105",
+"alley#641",
+"street#166",
+"alley#600",
+"alley#640",
+"street#102"
+],
+"note": "7 roads within 30 m",
+"dir": 0.322,
+"id": "hub-212",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 667.8,
+"y": 1129.3,
+"roads": [
+"street#103",
+"avenue#6",
+"street#167",
+"street#106",
+"alley#603",
+"alley#604"
+],
+"note": "6 roads within 30 m",
+"dir": 1.101,
+"id": "hub-213",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 1558.2,
+"y": 559.4,
+"roads": [
+"street#360",
+"avenue#20",
+"avenue#8",
+"avenue#24",
+"street#185",
+"avenue#21",
+"street#181"
+],
+"note": "7 roads within 30 m",
+"dir": 0.287,
+"id": "hub-214",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 483.1,
+"y": 1978.7,
+"roads": [
+"avenue#12",
+"avenue#11",
+"street#248",
+"avenue#14",
+"avenue#10",
+"street#164",
+"alley#623",
+"alley#653"
+],
+"note": "8 roads within 30 m",
+"dir": -0.31,
+"id": "hub-215",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 516.7,
+"y": 1183.2,
+"roads": [
+"avenue#10",
+"alley#614",
+"street#128",
+"street#151",
+"street#168",
+"alley#645"
+],
+"note": "6 roads within 30 m",
+"dir": 1.615,
+"id": "hub-216",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 507.9,
+"y": 1373.3,
+"roads": [
+"street#143",
+"street#167",
+"avenue#10",
+"street#131",
+"alley#616",
+"alley#647"
+],
+"note": "6 roads within 30 m",
+"dir": 2.194,
+"id": "hub-217",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 499.8,
+"y": 1539.3,
+"roads": [
+"alley#649",
+"street#155",
+"street#133",
+"avenue#10",
+"street#166",
+"street#142",
+"alley#618"
+],
+"note": "7 roads within 30 m",
+"dir": 1.274,
+"id": "hub-218",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 485.7,
+"y": 1838.0,
+"roads": [
+"street#165",
+"alley#652",
+"street#140",
+"street#137",
+"avenue#10",
+"street#159",
+"alley#622"
+],
+"note": "7 roads within 30 m",
+"dir": 2.241,
+"id": "hub-219",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 489.6,
+"y": 1704.7,
+"roads": [
+"alley#651",
+"street#135",
+"street#141",
+"avenue#10",
+"alley#620",
+"street#157"
+],
+"note": "6 roads within 30 m",
+"dir": 1.273,
+"id": "hub-220",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 512.6,
+"y": 1257.9,
+"roads": [
+"street#152",
+"street#144",
+"alley#615",
+"avenue#10",
+"street#129",
+"alley#646"
+],
+"note": "6 roads within 30 m",
+"dir": 0.306,
+"id": "hub-221",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 301.1,
+"y": 1946.7,
+"roads": [
+"alley#627",
+"avenue#11",
+"street#141",
+"street#139",
+"street#223",
+"alley#628"
+],
+"note": "6 roads within 30 m",
+"dir": 1.218,
+"id": "hub-222",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 980.1,
+"y": 1826.8,
+"roads": [
+"street#216",
+"avenue#12",
+"triumph#814",
+"street#156",
+"street#242",
+"street#257",
+"street#161",
+"alley#641",
+"avenue#13",
+"alley#655"
+],
+"note": "10 roads within 30 m",
+"dir": 2.521,
+"id": "hub-223",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 894.2,
+"y": 1848.3,
+"roads": [
+"avenue#12",
+"street#258",
+"alley#658",
+"street#157",
+"street#243",
+"alley#657"
+],
+"note": "6 roads within 30 m",
+"dir": -0.31,
+"id": "hub-224",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 796.7,
+"y": 1877.0,
+"roads": [
+"street#244",
+"avenue#12",
+"street#162",
+"alley#661",
+"alley#643",
+"alley#644",
+"alley#660",
+"street#259",
+"street#158"
+],
+"note": "9 roads within 30 m",
+"dir": 0.597,
+"id": "hub-225",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 585.6,
+"y": 1946.9,
+"roads": [
+"avenue#12",
+"street#247",
+"alley#666",
+"alley#667",
+"street#261",
+"alley#650",
+"street#160"
+],
+"note": "7 roads within 30 m",
+"dir": -0.31,
+"id": "hub-226",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 666.2,
+"y": 1918.0,
+"roads": [
+"avenue#12",
+"alley#648",
+"alley#664",
+"street#159",
+"street#260",
+"street#246",
+"street#163",
+"alley#665",
+"alley#647"
+],
+"note": "9 roads within 30 m",
+"dir": -0.31,
+"id": "hub-227",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 1196.0,
+"y": 2265.3,
+"roads": [
+"alley#678",
+"avenue#15",
+"street#276",
+"alley#654",
+"avenue#13",
+"street#246",
+"avenue#32",
+"avenue#18"
+],
+"note": "8 roads within 30 m",
+"dir": 2.09,
+"id": "hub-228",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 1109.5,
+"y": 2078.8,
+"roads": [
+"street#244",
+"street#255",
+"alley#654",
+"avenue#13",
+"street#212",
+"street#213"
+],
+"note": "6 roads within 30 m",
+"dir": 0.597,
+"id": "hub-229",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 755.6,
+"y": 2641.8,
+"roads": [
+"alley#679",
+"street#224",
+"avenue#14",
+"avenue#16",
+"street#257",
+"avenue#17",
+"street#291",
+"avenue#18",
+"street#307"
+],
+"note": "9 roads within 30 m",
+"dir": 0.925,
+"id": "hub-230",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 1458.7,
+"y": 2476.2,
+"roads": [
+"avenue#19",
+"avenue#15",
+"alley#670",
+"street#289",
+"street#338",
+"avenue#34",
+"avenue#33",
+"alley#748"
+],
+"note": "8 roads within 30 m",
+"dir": 2.034,
+"id": "hub-231",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 1389.3,
+"y": 2420.1,
+"roads": [
+"street#274",
+"alley#672",
+"avenue#15",
+"alley#673",
+"street#290",
+"street#269"
+],
+"note": "6 roads within 30 m",
+"dir": 1.235,
+"id": "hub-232",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 1303.9,
+"y": 2349.0,
+"roads": [
+"alley#676",
+"alley#675",
+"avenue#15",
+"street#291",
+"street#275",
+"street#270"
+],
+"note": "6 roads within 30 m",
+"dir": 2.092,
+"id": "hub-233",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 637.3,
+"y": 2653.6,
+"roads": [
+"street#308",
+"street#232",
+"alley#682",
+"avenue#16",
+"alley#681",
+"street#293",
+"street#225"
+],
+"note": "7 roads within 30 m",
+"dir": 1.675,
+"id": "hub-234",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 282.3,
+"y": 2678.2,
+"roads": [
+"street#312",
+"avenue#16",
+"street#234",
+"alley#691",
+"alley#690",
+"street#294"
+],
+"note": "6 roads within 30 m",
+"dir": 1.675,
+"id": "hub-235",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 363.5,
+"y": 2677.6,
+"roads": [
+"street#228",
+"avenue#16",
+"alley#688",
+"street#311",
+"alley#689",
+"street#294"
+],
+"note": "6 roads within 30 m",
+"dir": 0.759,
+"id": "hub-236",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 989.1,
+"y": 3019.4,
+"roads": [
+"triumph#814",
+"street#286",
+"avenue#17",
+"street#297",
+"alley#680",
+"street#304"
+],
+"note": "6 roads within 30 m",
+"dir": -1.571,
+"id": "hub-237",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 898.6,
+"y": 2872.8,
+"roads": [
+"street#288",
+"street#305",
+"street#283",
+"alley#680",
+"avenue#17",
+"street#295"
+],
+"note": "6 roads within 30 m",
+"dir": 2.612,
+"id": "hub-238",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 1067.9,
+"y": 3151.1,
+"roads": [
+"street#284",
+"street#282",
+"avenue#17",
+"alley#681",
+"street#299",
+"street#303"
+],
+"note": "6 roads within 30 m",
+"dir": 2.612,
+"id": "hub-239",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 1010.1,
+"y": 2420.7,
+"roads": [
+"street#255",
+"triumph#814",
+"alley#660",
+"street#249",
+"street#279",
+"street#292",
+"avenue#18"
+],
+"note": "7 roads within 30 m",
+"dir": 1.862,
+"id": "hub-240",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 879.7,
+"y": 2534.0,
+"roads": [
+"street#251",
+"street#256",
+"street#282",
+"alley#664",
+"alley#665",
+"avenue#18"
+],
+"note": "6 roads within 30 m",
+"dir": 0.597,
+"id": "hub-241",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 1521.7,
+"y": 1054.5,
+"roads": [
+"avenue#22",
+"street#369",
+"street#195",
+"avenue#23",
+"street#365",
+"avenue#21"
+],
+"note": "6 roads within 30 m",
+"dir": 0.616,
+"id": "hub-242",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 1940.0,
+"y": 821.8,
+"roads": [
+"avenue#25",
+"avenue#27",
+"street#366",
+"street#384",
+"avenue#24",
+"avenue#26",
+"street#347"
+],
+"note": "7 roads within 30 m",
+"dir": 1.984,
+"id": "hub-243",
+"quarter": "NE"
+},
+{
+"kind": "hub",
+"x": 2280.8,
+"y": 1059.4,
+"roads": [
+"street#501",
+"avenue#29",
+"street#416",
+"avenue#36",
+"avenue#26",
+"street#376",
+"avenue#37"
+],
+"note": "7 roads within 30 m",
+"dir": 0.537,
+"id": "hub-244",
+"quarter": "NE"
+},
+{
+"kind": "hub",
+"x": 2118.5,
+"y": 1501.6,
+"roads": [
+"avenue#28",
+"street#406",
+"alley#725",
+"avenue#41",
+"avenue#29",
+"street#430",
+"avenue#30"
+],
+"note": "7 roads within 30 m",
+"dir": 0.644,
+"id": "hub-245",
+"quarter": "NE"
+},
+{
+"kind": "hub",
+"x": 1700.6,
+"y": 1901.7,
+"roads": [
+"street#445",
+"alley#750",
+"avenue#31",
+"alley#672",
+"street#207",
+"avenue#30",
+"street#262",
+"avenue#45",
+"avenue#33",
+"avenue#32"
+],
+"note": "10 roads within 30 m",
+"dir": 1.261,
+"id": "hub-246",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 1904.0,
+"y": 1706.8,
+"roads": [
+"street#813",
+"street#409",
+"street#437",
+"quay#812",
+"avenue#30",
+"street#434"
+],
+"note": "6 roads within 30 m",
+"dir": 0.51,
+"id": "hub-247",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 1628.1,
+"y": 2073.7,
+"roads": [
+"alley#671",
+"street#263",
+"street#447",
+"street#272",
+"street#457",
+"avenue#33"
+],
+"note": "6 roads within 30 m",
+"dir": 2.092,
+"id": "hub-248",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 1585.3,
+"y": 2175.2,
+"roads": [
+"street#264",
+"alley#671",
+"street#448",
+"street#456",
+"avenue#33",
+"street#271",
+"alley#749"
+],
+"note": "7 roads within 30 m",
+"dir": 1.389,
+"id": "hub-249",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 1541.9,
+"y": 2308.9,
+"roads": [
+"street#449",
+"alley#670",
+"street#454",
+"avenue#33",
+"street#270",
+"alley#748"
+],
+"note": "6 roads within 30 m",
+"dir": 1.261,
+"id": "hub-250",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 1967.6,
+"y": 2499.3,
+"roads": [
+"gardenvia#815",
+"avenue#35",
+"alley#778",
+"street#444",
+"alley#735",
+"street#334",
+"street#466",
+"avenue#34",
+"alley#736"
+],
+"note": "9 roads within 30 m",
+"dir": -0.068,
+"id": "hub-251",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 1685.3,
+"y": 2486.4,
+"roads": [
+"street#336",
+"street#452",
+"alley#743",
+"street#448",
+"alley#742",
+"street#318",
+"avenue#34"
+],
+"note": "7 roads within 30 m",
+"dir": 2.158,
+"id": "hub-252",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2056.1,
+"y": 2983.5,
+"roads": [
+"street#330",
+"avenue#35",
+"street#469",
+"street#479",
+"street#319",
+"alley#775"
+],
+"note": "6 roads within 30 m",
+"dir": 2.157,
+"id": "hub-253",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2013.0,
+"y": 2765.0,
+"roads": [
+"alley#777",
+"street#317",
+"street#481",
+"street#468",
+"avenue#35",
+"street#332"
+],
+"note": "6 roads within 30 m",
+"dir": 1.638,
+"id": "hub-254",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2802.5,
+"y": 1320.4,
+"roads": [
+"street#551",
+"street#524",
+"avenue#36",
+"alley#788",
+"avenue#39",
+"avenue#40"
+],
+"note": "6 roads within 30 m",
+"dir": 1.952,
+"id": "hub-255",
+"quarter": "NE"
+},
+{
+"kind": "hub",
+"x": 3147.9,
+"y": 1476.6,
+"roads": [
+"alley#779",
+"street#523",
+"street#548",
+"alley#780",
+"street#525",
+"avenue#39"
+],
+"note": "6 roads within 30 m",
+"dir": 1.34,
+"id": "hub-256",
+"quarter": "NE"
+},
+{
+"kind": "hub",
+"x": 3056.8,
+"y": 1433.3,
+"roads": [
+"alley#782",
+"street#549",
+"street#523",
+"street#531",
+"street#527",
+"avenue#39"
+],
+"note": "6 roads within 30 m",
+"dir": 1.339,
+"id": "hub-257",
+"quarter": "NE"
+},
+{
+"kind": "hub",
+"x": 2613.3,
+"y": 1979.4,
+"roads": [
+"street#552",
+"avenue#41",
+"street#426",
+"avenue#45",
+"avenue#42",
+"avenue#40"
+],
+"note": "6 roads within 30 m",
+"dir": 1.293,
+"id": "hub-258",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2782.1,
+"y": 1385.6,
+"roads": [
+"street#412",
+"street#533",
+"street#551",
+"alley#789",
+"street#422",
+"avenue#40"
+],
+"note": "6 roads within 30 m",
+"dir": 1.249,
+"id": "hub-259",
+"quarter": "NE"
+},
+{
+"kind": "hub",
+"x": 2255.4,
+"y": 1631.3,
+"roads": [
+"street#418",
+"avenue#41",
+"street#429",
+"alley#719",
+"alley#720",
+"street#438"
+],
+"note": "6 roads within 30 m",
+"dir": 1.249,
+"id": "hub-260",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2701.7,
+"y": 2450.3,
+"roads": [
+"alley#802",
+"street#577",
+"avenue#43",
+"alley#801",
+"alley#796",
+"gardenvia#816",
+"avenue#42",
+"avenue#44"
+],
+"note": "8 roads within 30 m",
+"dir": 1.801,
+"id": "hub-261",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2649.8,
+"y": 2137.9,
+"roads": [
+"street#552",
+"street#541",
+"alley#796",
+"street#559",
+"street#550",
+"avenue#42"
+],
+"note": "6 roads within 30 m",
+"dir": 1.293,
+"id": "hub-262",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2955.2,
+"y": 2373.4,
+"roads": [
+"alley#790",
+"street#546",
+"avenue#43",
+"alley#791",
+"street#563",
+"street#541"
+],
+"note": "6 roads within 30 m",
+"dir": 1.34,
+"id": "hub-263",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2776.9,
+"y": 2761.3,
+"roads": [
+"street#813",
+"alley#797",
+"street#574",
+"quay#812",
+"street#566",
+"avenue#44"
+],
+"note": "6 roads within 30 m",
+"dir": 0.435,
+"id": "hub-264",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2823.8,
+"y": 2938.4,
+"roads": [
+"quay#810",
+"street#459",
+"street#811",
+"alley#753",
+"street#472",
+"avenue#44"
+],
+"note": "6 roads within 30 m",
+"dir": 0.435,
+"id": "hub-265",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2131.9,
+"y": 1937.6,
+"roads": [
+"street#813",
+"quay#812",
+"alley#718",
+"alley#717",
+"avenue#45",
+"street#432",
+"street#561"
+],
+"note": "7 roads within 30 m",
+"dir": 0.833,
+"id": "hub-266",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 1956.7,
+"y": 1928.6,
+"roads": [
+"alley#744",
+"quay#810",
+"street#442",
+"street#811",
+"alley#743",
+"avenue#45"
+],
+"note": "6 roads within 30 m",
+"dir": 2.094,
+"id": "hub-267",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 912.3,
+"y": 342.4,
+"roads": [
+"street#50",
+"street#95",
+"street#63",
+"alley#605",
+"avenue#1",
+"street#113"
+],
+"note": "6 roads within 30 m",
+"dir": 0.904,
+"id": "hub-268",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 792.4,
+"y": 411.0,
+"roads": [
+"alley#608",
+"street#52",
+"avenue#1",
+"alley#607",
+"street#113",
+"street#97"
+],
+"note": "6 roads within 30 m",
+"dir": 1.918,
+"id": "hub-269",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 1038.6,
+"y": 889.5,
+"roads": [
+"street#171",
+"street#107",
+"avenue#7",
+"street#97",
+"alley#596",
+"alley#597"
+],
+"note": "6 roads within 30 m",
+"dir": 0.985,
+"id": "hub-270",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 658.2,
+"y": 479.9,
+"roads": [
+"avenue#1",
+"street#99",
+"alley#610",
+"street#113",
+"street#54",
+"alley#611"
+],
+"note": "6 roads within 30 m",
+"dir": -0.483,
+"id": "hub-271",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 564.3,
+"y": 606.6,
+"roads": [
+"alley#612",
+"street#101",
+"street#74",
+"avenue#3",
+"alley#611",
+"street#112"
+],
+"note": "6 roads within 30 m",
+"dir": 1.918,
+"id": "hub-272",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 550.1,
+"y": 804.7,
+"roads": [
+"street#77",
+"street#110",
+"street#88",
+"avenue#3",
+"alley#610",
+"street#102"
+],
+"note": "6 roads within 30 m",
+"dir": 0.569,
+"id": "hub-273",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 126.6,
+"y": 1908.4,
+"roads": [
+"alley#631",
+"avenue#11",
+"street#143",
+"alley#632",
+"street#139",
+"street#241"
+],
+"note": "6 roads within 30 m",
+"dir": 1.218,
+"id": "hub-274",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 996.4,
+"y": 1342.0,
+"roads": [
+"triumph#814",
+"street#164",
+"street#209",
+"street#151",
+"street#221",
+"alley#636"
+],
+"note": "6 roads within 30 m",
+"dir": -1.571,
+"id": "hub-275",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 691.1,
+"y": 1622.4,
+"roads": [
+"street#155",
+"street#165",
+"gstair#821",
+"alley#644",
+"crypto#820",
+"alley#645"
+],
+"note": "6 roads within 30 m",
+"dir": 0.306,
+"id": "hub-276",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 995.4,
+"y": 1439.6,
+"roads": [
+"street#152",
+"triumph#814",
+"street#210",
+"street#163",
+"alley#637",
+"street#220"
+],
+"note": "6 roads within 30 m",
+"dir": 0.306,
+"id": "hub-277",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 2198.8,
+"y": 1930.9,
+"roads": [
+"street#435",
+"street#556",
+"street#431",
+"alley#716",
+"avenue#45",
+"street#561"
+],
+"note": "6 roads within 30 m",
+"dir": -3.115,
+"id": "hub-278",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2031.3,
+"y": 1836.3,
+"roads": [
+"alley#723",
+"street#433",
+"street#813",
+"alley#721",
+"quay#812",
+"alley#722"
+],
+"note": "6 roads within 30 m",
+"dir": 2.199,
+"id": "hub-279",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2197.7,
+"y": 2194.9,
+"roads": [
+"quay#810",
+"street#440",
+"street#811",
+"street#454",
+"alley#734",
+"alley#733"
+],
+"note": "6 roads within 30 m",
+"dir": 0.833,
+"id": "hub-280",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2281.9,
+"y": 2478.2,
+"roads": [
+"alley#769",
+"alley#728",
+"street#440",
+"street#481",
+"alley#770",
+"gardenvia#815",
+"alley#727"
+],
+"note": "7 roads within 30 m",
+"dir": 1.639,
+"id": "hub-281",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2065.6,
+"y": 2050.0,
+"roads": [
+"quay#810",
+"street#811",
+"street#441",
+"street#456",
+"alley#740",
+"alley#739"
+],
+"note": "6 roads within 30 m",
+"dir": 0.833,
+"id": "hub-282",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2200.7,
+"y": 2475.6,
+"roads": [
+"street#451",
+"alley#730",
+"gardenvia#815",
+"alley#729",
+"alley#772",
+"street#441"
+],
+"note": "6 roads within 30 m",
+"dir": 2.926,
+"id": "hub-283",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2058.8,
+"y": 2490.8,
+"roads": [
+"street#465",
+"street#451",
+"gardenvia#815",
+"alley#776",
+"street#443",
+"alley#733"
+],
+"note": "6 roads within 30 m",
+"dir": 0.975,
+"id": "hub-284",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 1756.4,
+"y": 2485.9,
+"roads": [
+"alley#741",
+"street#452",
+"street#447",
+"alley#740",
+"avenue#34",
+"street#335"
+],
+"note": "6 roads within 30 m",
+"dir": 2.094,
+"id": "hub-285",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2268.1,
+"y": 2363.5,
+"roads": [
+"quay#810",
+"street#440",
+"street#452",
+"alley#730",
+"street#811",
+"alley#729"
+],
+"note": "6 roads within 30 m",
+"dir": 1.208,
+"id": "hub-286",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2236.6,
+"y": 2266.4,
+"roads": [
+"quay#810",
+"street#440",
+"street#811",
+"alley#731",
+"alley#732",
+"street#453"
+],
+"note": "6 roads within 30 m",
+"dir": 1.208,
+"id": "hub-287",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2689.1,
+"y": 2865.7,
+"roads": [
+"quay#810",
+"alley#757",
+"street#460",
+"street#811",
+"street#474",
+"alley#756"
+],
+"note": "6 roads within 30 m",
+"dir": 0.435,
+"id": "hub-288",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2533.9,
+"y": 2796.4,
+"roads": [
+"quay#810",
+"street#811",
+"street#462",
+"street#476",
+"alley#761",
+"alley#762"
+],
+"note": "6 roads within 30 m",
+"dir": 0.435,
+"id": "hub-289",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2413.5,
+"y": 2723.0,
+"roads": [
+"quay#810",
+"street#463",
+"street#811",
+"alley#766",
+"alley#765",
+"street#478"
+],
+"note": "6 roads within 30 m",
+"dir": 1.208,
+"id": "hub-290",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2463.6,
+"y": 2767.9,
+"roads": [
+"quay#810",
+"alley#764",
+"street#477",
+"street#463",
+"street#811",
+"alley#763"
+],
+"note": "6 roads within 30 m",
+"dir": 0.435,
+"id": "hub-291",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2361.4,
+"y": 2618.4,
+"roads": [
+"quay#810",
+"alley#767",
+"street#463",
+"street#811",
+"street#479",
+"alley#768"
+],
+"note": "6 roads within 30 m",
+"dir": 1.208,
+"id": "hub-292",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2670.6,
+"y": 2729.4,
+"roads": [
+"street#813",
+"alley#801",
+"quay#812",
+"street#575",
+"alley#800",
+"street#572"
+],
+"note": "6 roads within 30 m",
+"dir": 0.435,
+"id": "hub-293",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2573.9,
+"y": 2686.0,
+"roads": [
+"street#573",
+"street#813",
+"quay#812",
+"street#576",
+"alley#804",
+"alley#803"
+],
+"note": "6 roads within 30 m",
+"dir": 1.211,
+"id": "hub-294",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 2449.0,
+"y": 2474.4,
+"roads": [
+"street#813",
+"foot#817",
+"quay#812",
+"street#555",
+"alley#808",
+"gardenvia#816"
+],
+"note": "6 roads within 30 m",
+"dir": 1.208,
+"id": "hub-295",
+"quarter": "SE"
+},
+{
+"kind": "hub",
+"x": 18.5,
+"y": 1183.0,
+"roads": [
+"street#149",
+"alley#627",
+"street#130",
+"street#85",
+"alley#628",
+"avenue#5"
+],
+"note": "6 roads within 30 m",
+"dir": 2.193,
+"id": "hub-296",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 408.2,
+"y": 1966.8,
+"roads": [
+"avenue#11",
+"street#222",
+"alley#625",
+"street#140",
+"street#139",
+"alley#624",
+"street#239"
+],
+"note": "7 roads within 30 m",
+"dir": 0.165,
+"id": "hub-297",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 1319.2,
+"y": 659.8,
+"roads": [
+"street#203",
+"street#813",
+"avenue#8",
+"street#184",
+"quay#812",
+"street#193"
+],
+"note": "6 roads within 30 m",
+"dir": 2.576,
+"id": "hub-298",
+"quarter": "NW"
+},
+{
+"kind": "hub",
+"x": 1247.3,
+"y": 2304.1,
+"roads": [
+"street#292",
+"avenue#15",
+"street#268",
+"alley#677",
+"street#276",
+"street#271"
+],
+"note": "6 roads within 30 m",
+"dir": 2.612,
+"id": "hub-299",
+"quarter": "SW"
+},
+{
+"kind": "hub",
+"x": 2366.5,
+"y": 1737.7,
+"roads": [
+"avenue#41",
+"street#437",
+"street#428",
+"alley#715",
+"street#417",
+"alley#716"
+],
+"note": "6 roads within 30 m",
+"dir": 0.765,
+"id": "hub-300",
+"quarter": "SE"
+},
+{
+"kind": "overlap",
+"x": 1030.0,
+"y": 530.0,
+"roads": [
+"avenue#4",
+"avenue#9"
+],
+"note": "471 m side by side",
+"dir": 1.357,
+"id": "overlap-301",
+"quarter": "NW"
+},
+{
+"kind": "overlap",
+"x": 376.4,
+"y": 1962.7,
+"roads": [
+"avenue#11",
+"street#139"
+],
+"note": "83 m side by side",
+"dir": 0.165,
+"id": "overlap-302",
+"quarter": "SW"
+},
+{
+"kind": "overlap",
+"x": 692.9,
+"y": 2481.9,
+"roads": [
+"avenue#14",
+"alley#669"
+],
+"note": "52 m side by side",
+"dir": 1.17,
+"id": "overlap-303",
+"quarter": "SW"
+},
+{
+"kind": "overlap",
+"x": 1127.6,
+"y": 3144.8,
+"roads": [
+"avenue#19",
+"street#337"
+],
+"note": "55 m side by side",
+"dir": 2.034,
+"id": "overlap-304",
+"quarter": "SW"
+},
+{
+"kind": "overlap",
+"x": 1415.0,
+"y": 2570.0,
+"roads": [
+"avenue#19",
+"street#338"
+],
+"note": "55 m side by side",
+"dir": 2.034,
+"id": "overlap-305",
+"quarter": "SW"
+},
+{
+"kind": "overlap",
+"x": 1911.9,
+"y": 884.1,
+"roads": [
+"avenue#25",
+"street#366"
+],
+"note": "65 m side by side",
+"dir": 1.984,
+"id": "overlap-306",
+"quarter": "NE"
+},
+{
+"kind": "overlap",
+"x": 2508.4,
+"y": 1174.2,
+"roads": [
+"avenue#36",
+"street#501"
+],
+"note": "88 m side by side",
+"dir": 0.464,
+"id": "overlap-307",
+"quarter": "NE"
+},
+{
+"kind": "overlap",
+"x": 2753.7,
+"y": 1296.8,
+"roads": [
+"avenue#36",
+"avenue#809"
+],
+"note": "104 m side by side",
+"dir": 0.464,
+"id": "overlap-308",
+"quarter": "NE"
+},
+{
+"kind": "overlap",
+"x": 2469.6,
+"y": 735.8,
+"roads": [
+"avenue#37",
+"street#510"
+],
+"note": "50 m side by side",
+"dir": 2.1,
+"id": "overlap-309",
+"quarter": "NE"
+},
+{
+"kind": "overlap",
+"x": 2758.8,
+"y": 241.5,
+"roads": [
+"avenue#37",
+"street#511"
+],
+"note": "50 m side by side",
+"dir": 2.1,
+"id": "overlap-310",
+"quarter": "NE"
+},
+{
+"kind": "overlap",
+"x": 2784.9,
+"y": 1375.5,
+"roads": [
+"avenue#40",
+"street#551"
+],
+"note": "59 m side by side",
+"dir": 1.837,
+"id": "overlap-311",
+"quarter": "NE"
+},
+{
+"kind": "overlap",
+"x": 2655.4,
+"y": 2187.7,
+"roads": [
+"avenue#42",
+"street#552"
+],
+"note": "61 m side by side",
+"dir": 1.402,
+"id": "overlap-312",
+"quarter": "SE"
+},
+{
+"kind": "overlap",
+"x": 2633.6,
+"y": 2059.8,
+"roads": [
+"avenue#42",
+"alley#796"
+],
+"note": "51 m side by side",
+"dir": 1.402,
+"id": "overlap-313",
+"quarter": "SE"
+},
+{
+"kind": "overlap",
+"x": 1228.4,
+"y": 1279.1,
+"roads": [
+"street#206",
+"street#811"
+],
+"note": "50 m side by side",
+"dir": 0.932,
+"id": "overlap-314",
+"quarter": "NW"
+},
+{
+"kind": "overlap",
+"x": 1000.0,
+"y": 2110.5,
+"roads": [
+"street#256",
+"triumph#814"
+],
+"note": "83 m side by side",
+"dir": 1.862,
+"id": "overlap-315",
+"quarter": "SW"
+},
+{
+"kind": "overlap",
+"x": 1000.0,
+"y": 2516.7,
+"roads": [
+"street#280",
+"triumph#814"
+],
+"note": "73 m side by side",
+"dir": 1.235,
+"id": "overlap-316",
+"quarter": "SW"
+},
+{
+"kind": "overlap",
+"x": 1000.0,
+"y": 2704.1,
+"roads": [
+"street#281",
+"triumph#814"
+],
+"note": "73 m side by side",
+"dir": 1.235,
+"id": "overlap-317",
+"quarter": "SW"
+},
+{
+"kind": "overlap",
+"x": 1000.0,
+"y": 2895.6,
+"roads": [
+"street#282",
+"triumph#814"
+],
+"note": "73 m side by side",
+"dir": 1.235,
+"id": "overlap-318",
+"quarter": "SW"
+},
+{
+"kind": "overlap",
+"x": 1426.7,
+"y": 1420.1,
+"roads": [
+"street#372",
+"street#813"
+],
+"note": "80 m side by side",
+"dir": 0.936,
+"id": "overlap-319",
+"quarter": "NW"
+},
+{
+"kind": "overlap",
+"x": 2063.9,
+"y": 2486.5,
+"roads": [
+"street#451",
+"gardenvia#815"
+],
+"note": "88 m side by side",
+"dir": 2.926,
+"id": "overlap-320",
+"quarter": "SE"
+},
+{
+"kind": "overlap",
+"x": 2417.6,
+"y": 2730.5,
+"roads": [
+"street#463",
+"street#811"
+],
+"note": "71 m side by side",
+"dir": 0.975,
+"id": "overlap-321",
+"quarter": "SE"
+},
+{
+"kind": "overlap",
+"x": 3007.1,
+"y": 821.0,
+"roads": [
+"street#493",
+"avenue#809"
+],
+"note": "76 m side by side",
+"dir": 0.537,
+"id": "overlap-322",
+"quarter": "NE"
+},
+{
+"kind": "overlap",
+"x": 2667.7,
+"y": 892.6,
+"roads": [
+"street#507",
+"avenue#809"
+],
+"note": "98 m side by side",
+"dir": 2.236,
+"id": "overlap-323",
+"quarter": "NE"
+},
+{
+"kind": "overlap",
+"x": 2441.7,
+"y": 2440.7,
+"roads": [
+"street#555",
+"street#813"
+],
+"note": "55 m side by side",
+"dir": 1.293,
+"id": "overlap-324",
+"quarter": "SE"
+},
+{
+"kind": "overlap",
+"x": 2827.9,
+"y": 2798.1,
+"roads": [
+"street#566",
+"street#813"
+],
+"note": "51 m side by side",
+"dir": 0.674,
+"id": "overlap-325",
+"quarter": "SE"
+},
+{
+"kind": "overlap",
+"x": 1000.0,
+"y": 1871.9,
+"roads": [
+"alley#655",
+"triumph#814"
+],
+"note": "72 m side by side",
+"dir": 1.23,
+"id": "overlap-326",
+"quarter": "SW"
+},
+{
+"kind": "overlap",
+"x": 1000.0,
+"y": 1970.2,
+"roads": [
+"alley#656",
+"triumph#814"
+],
+"note": "72 m side by side",
+"dir": 1.23,
+"id": "overlap-327",
+"quarter": "SW"
+},
+{
+"kind": "overlap",
+"x": 1000.0,
+"y": 2087.4,
+"roads": [
+"alley#657",
+"triumph#814"
+],
+"note": "72 m side by side",
+"dir": 1.23,
+"id": "overlap-328",
+"quarter": "SW"
+},
+{
+"kind": "overlap",
+"x": 1000.0,
+"y": 2194.6,
+"roads": [
+"alley#658",
+"triumph#814"
+],
+"note": "72 m side by side",
+"dir": 1.23,
+"id": "overlap-329",
+"quarter": "SW"
+},
+{
+"kind": "overlap",
+"x": 1000.0,
+"y": 2279.4,
+"roads": [
+"alley#659",
+"triumph#814"
+],
+"note": "72 m side by side",
+"dir": 1.23,
+"id": "overlap-330",
+"quarter": "SW"
+},
+{
+"kind": "overlap",
+"x": 998.7,
+"y": 2394.5,
+"roads": [
+"alley#660",
+"triumph#814"
+],
+"note": "64 m side by side",
+"dir": 1.23,
+"id": "overlap-331",
+"quarter": "SW"
+},
+{
+"kind": "landing",
+"x": 1080.0,
+"y": 1620.0,
+"roads": [
+"avenue#825"
+],
+"note": "comes down from 12 m",
+"dir": -0.217,
+"id": "landing-332",
+"quarter": "SW"
+},
+{
+"kind": "landing",
+"x": 1760.0,
+"y": 1470.0,
+"roads": [
+"avenue#825"
+],
+"note": "comes down from 12 m",
+"dir": -0.217,
+"id": "landing-333",
+"quarter": "NE"
+},
+{
+"kind": "over",
+"x": 1738.1,
+"y": 1474.8,
+"roads": [
+"avenue#825",
+"avenue#31"
+],
+"note": "avenue at 12 m over avenue",
+"dir": -0.217,
+"id": "over-334",
+"quarter": "NE"
+},
+{
+"kind": "over",
+"x": 1269.8,
+"y": 1578.1,
+"roads": [
+"avenue#825",
+"street#208"
+],
+"note": "avenue at 12 m over street",
+"dir": -0.217,
+"id": "over-335",
+"quarter": "NW"
+},
+{
+"kind": "over",
+"x": 1129.5,
+"y": 1609.1,
+"roads": [
+"avenue#825",
+"street#210"
+],
+"note": "avenue at 12 m over street",
+"dir": -0.217,
+"id": "over-336",
+"quarter": "SW"
+},
+{
+"kind": "over",
+"x": 1624.4,
+"y": 1499.9,
+"roads": [
+"avenue#825",
+"street#371"
+],
+"note": "avenue at 12 m over street",
+"dir": -0.217,
+"id": "over-337",
+"quarter": "NE"
+},
+{
+"kind": "over",
+"x": 1407.0,
+"y": 1547.9,
+"roads": [
+"avenue#825",
+"quay#810"
+],
+"note": "avenue at 12 m over quay",
+"dir": -0.217,
+"id": "over-338",
+"quarter": "NW"
+},
+{
+"kind": "landing",
+"x": 1200.0,
+"y": 1225.0,
+"roads": [
+"street#826"
+],
+"note": "comes down from 28 m",
+"dir": 0.979,
+"id": "landing-339",
+"quarter": "NW"
+},
+{
+"kind": "landing",
+"x": 1620.0,
+"y": 1850.0,
+"roads": [
+"street#826"
+],
+"note": "comes down from 28 m",
+"dir": 0.979,
+"id": "landing-340",
+"quarter": "SE"
+},
+{
+"kind": "over",
+"x": 1556.0,
+"y": 1754.7,
+"roads": [
+"street#826",
+"street#213"
+],
+"note": "street at 28 m over street",
+"dir": 0.979,
+"id": "over-341",
+"quarter": "SW"
+},
+{
+"kind": "over",
+"x": 1234.7,
+"y": 1276.6,
+"roads": [
+"street#826",
+"street#220"
+],
+"note": "street at 28 m over street",
+"dir": 0.979,
+"id": "over-342",
+"quarter": "NW"
+},
+{
+"kind": "over",
+"x": 520.9,
+"y": 1067.3,
+"roads": [
+"rail#827",
+"avenue#3"
+],
+"note": "rail at 22 m over avenue",
+"dir": -1.695,
+"id": "over-343",
+"quarter": "NW"
+},
+{
+"kind": "over",
+"x": 533.0,
+"y": 897.6,
+"roads": [
+"rail#827",
+"avenue#3"
+],
+"note": "rail at 22 m over avenue",
+"dir": -0.073,
+"id": "over-344",
+"quarter": "NW"
+},
+{
+"kind": "over",
+"x": 1062.9,
+"y": 862.6,
+"roads": [
+"rail#827",
+"avenue#7"
+],
+"note": "rail at 22 m over avenue",
+"dir": 0.197,
+"id": "over-345",
+"quarter": "NW"
+},
+{
+"kind": "over",
+"x": 911.9,
+"y": 1841.8,
+"roads": [
+"rail#827",
+"avenue#12"
+],
+"note": "rail at 22 m over avenue",
+"dir": -2.715,
+"id": "over-346",
+"quarter": "SW"
+},
+{
+"kind": "over",
+"x": 1014.1,
+"y": 1888.2,
+"roads": [
+"rail#827",
+"avenue#13"
+],
+"note": "rail at 22 m over avenue",
+"dir": -2.715,
+"id": "over-347",
+"quarter": "SW"
+},
+{
+"kind": "over",
+"x": 1528.3,
+"y": 955.7,
+"roads": [
+"rail#827",
+"avenue#21"
+],
+"note": "rail at 22 m over avenue",
+"dir": 0.197,
+"id": "over-348",
+"quarter": "NW"
+},
+{
+"kind": "over",
+"x": 1833.5,
+"y": 1062.6,
+"roads": [
+"rail#827",
+"avenue#25"
+],
+"note": "rail at 22 m over avenue",
+"dir": 0.423,
+"id": "over-349",
+"quarter": "NE"
+},
+{
+"kind": "over",
+"x": 2216.4,
+"y": 1234.9,
+"roads": [
+"rail#827",
+"avenue#29"
+],
+"note": "rail at 22 m over avenue",
+"dir": 0.423,
+"id": "over-350",
+"quarter": "NE"
+},
+{
+"kind": "over",
+"x": 1463.2,
+"y": 2070.5,
+"roads": [
+"rail#827",
+"avenue#32"
+],
+"note": "rail at 22 m over avenue",
+"dir": -2.774,
+"id": "over-351",
+"quarter": "SW"
+},
+{
+"kind": "over",
+"x": 1606.6,
+"y": 2125.6,
+"roads": [
+"rail#827",
+"avenue#33"
+],
+"note": "rail at 22 m over avenue",
+"dir": -2.774,
+"id": "over-352",
+"quarter": "SE"
+},
+{
+"kind": "over",
+"x": 2685.5,
+"y": 1740.0,
+"roads": [
+"rail#827",
+"avenue#40"
+],
+"note": "rail at 22 m over avenue",
+"dir": 1.92,
+"id": "over-353",
+"quarter": "SE"
+},
+{
+"kind": "over",
+"x": 2603.8,
+"y": 1964.5,
+"roads": [
+"rail#827",
+"avenue#41"
+],
+"note": "rail at 22 m over avenue",
+"dir": 1.92,
+"id": "over-354",
+"quarter": "SE"
+},
+{
+"kind": "over",
+"x": 939.0,
+"y": 868.1,
+"roads": [
+"rail#827",
+"street#98"
+],
+"note": "rail at 22 m over street",
+"dir": -0.073,
+"id": "over-355",
+"quarter": "NW"
+},
+{
+"kind": "over",
+"x": 794.1,
+"y": 878.6,
+"roads": [
+"rail#827",
+"street#100"
+],
+"note": "rail at 22 m over street",
+"dir": -0.073,
+"id": "over-356",
+"quarter": "NW"
+},
+{
+"kind": "over",
+"x": 625.3,
+"y": 890.9,
+"roads": [
+"rail#827",
+"street#102"
+],
+"note": "rail at 22 m over street",
+"dir": -0.073,
+"id": "over-357",
+"quarter": "NW"
+},
+{
+"kind": "over",
+"x": 537.1,
+"y": 1196.5,
+"roads": [
+"rail#827",
+"street#151"
+],
+"note": "rail at 22 m over street",
+"dir": -1.695,
+"id": "over-358",
+"quarter": "NW"
+},
+{
+"kind": "over",
+"x": 548.3,
+"y": 1286.1,
+"roads": [
+"rail#827",
+"street#152"
+],
+"note": "rail at 22 m over street",
+"dir": -1.695,
+"id": "over-359",
+"quarter": "NW"
+},
+{
+"kind": "over",
+"x": 569.2,
+"y": 1453.8,
+"roads": [
+"rail#827",
+"street#153"
+],
+"note": "rail at 22 m over street",
+"dir": -1.695,
+"id": "over-360",
+"quarter": "NW"
+},
+{
+"kind": "over",
+"x": 586.4,
+"y": 1591.3,
+"roads": [
+"rail#827",
+"street#155"
+],
+"note": "rail at 22 m over street",
+"dir": -1.695,
+"id": "over-361",
+"quarter": "NW"
+},
+{
+"kind": "over",
+"x": 827.9,
+"y": 1803.6,
+"roads": [
+"rail#827",
+"street#162"
+],
+"note": "rail at 22 m over street",
+"dir": -2.715,
+"id": "over-362",
+"quarter": "SW"
+},
+{
+"kind": "over",
+"x": 681.9,
+"y": 1737.2,
+"roads": [
+"rail#827",
+"street#164"
+],
+"note": "rail at 22 m over street",
+"dir": -2.715,
+"id": "over-363",
+"quarter": "SW"
+},
+{
+"kind": "over",
+"x": 1411.7,
+"y": 932.3,
+"roads": [
+"rail#827",
+"street#195"
+],
+"note": "rail at 22 m over street",
+"dir": 0.197,
+"id": "over-364",
+"quarter": "NW"
+},
+{
+"kind": "over",
+"x": 1249.8,
+"y": 900.0,
+"roads": [
+"rail#827",
+"street#196"
+],
+"note": "rail at 22 m over street",
+"dir": 0.197,
+"id": "over-365",
+"quarter": "NW"
+},
+{
+"kind": "over",
+"x": 1373.0,
+"y": 2035.8,
+"roads": [
+"rail#827",
+"street#211"
+],
+"note": "rail at 22 m over street",
+"dir": -2.774,
+"id": "over-366",
+"quarter": "SW"
+},
+{
+"kind": "over",
+"x": 1236.3,
+"y": 1983.2,
+"roads": [
+"rail#827",
+"street#213"
+],
+"note": "rail at 22 m over street",
+"dir": -2.774,
+"id": "over-367",
+"quarter": "SW"
+},
+{
+"kind": "over",
+"x": 1137.3,
+"y": 1944.2,
+"roads": [
+"rail#827",
+"street#214"
+],
+"note": "rail at 22 m over street",
+"dir": -2.715,
+"id": "over-368",
+"quarter": "SW"
+},
+{
+"kind": "over",
+"x": 1737.8,
+"y": 1019.5,
+"roads": [
+"rail#827",
+"street#367"
+],
+"note": "rail at 22 m over street",
+"dir": 0.423,
+"id": "over-369",
+"quarter": "NE"
+},
+{
+"kind": "over",
+"x": 1649.8,
+"y": 980.0,
+"roads": [
+"rail#827",
+"street#368"
+],
+"note": "rail at 22 m over street",
+"dir": 0.306,
+"id": "over-370",
+"quarter": "NE"
+},
+{
+"kind": "over",
+"x": 1962.2,
+"y": 1120.5,
+"roads": [
+"rail#827",
+"street#379"
+],
+"note": "rail at 22 m over street",
+"dir": 0.423,
+"id": "over-371",
+"quarter": "NE"
+},
+{
+"kind": "over",
+"x": 2116.6,
+"y": 1190.0,
+"roads": [
+"rail#827",
+"street#382"
+],
+"note": "rail at 22 m over street",
+"dir": 0.423,
+"id": "over-372",
+"quarter": "NE"
+},
+{
+"kind": "over",
+"x": 2640.2,
+"y": 1864.6,
+"roads": [
+"rail#827",
+"street#415"
+],
+"note": "rail at 22 m over street",
+"dir": 1.92,
+"id": "over-373",
+"quarter": "SE"
+},
+{
+"kind": "over",
+"x": 2528.0,
+"y": 1528.0,
+"roads": [
+"rail#827",
+"street#415"
+],
+"note": "rail at 22 m over street",
+"dir": 0.785,
+"id": "over-374",
+"quarter": "NE"
+},
+{
+"kind": "over",
+"x": 2373.4,
+"y": 1373.4,
+"roads": [
+"rail#827",
+"street#416"
+],
+"note": "rail at 22 m over street",
+"dir": 0.785,
+"id": "over-375",
+"quarter": "NE"
+},
+{
+"kind": "over",
+"x": 2206.1,
+"y": 2229.0,
+"roads": [
+"rail#827",
+"street#440"
+],
+"note": "rail at 22 m over street",
+"dir": -3.07,
+"id": "over-376",
+"quarter": "SE"
+},
+{
+"kind": "over",
+"x": 2054.9,
+"y": 2218.2,
+"roads": [
+"rail#827",
+"street#442"
+],
+"note": "rail at 22 m over street",
+"dir": -3.07,
+"id": "over-377",
+"quarter": "SE"
+},
+{
+"kind": "over",
+"x": 1889.3,
+"y": 2206.4,
+"roads": [
+"rail#827",
+"street#444"
+],
+"note": "rail at 22 m over street",
+"dir": -3.07,
+"id": "over-378",
+"quarter": "SE"
+},
+{
+"kind": "over",
+"x": 1730.3,
+"y": 2173.2,
+"roads": [
+"rail#827",
+"street#446"
+],
+"note": "rail at 22 m over street",
+"dir": -2.774,
+"id": "over-379",
+"quarter": "SE"
+},
+{
+"kind": "over",
+"x": 2540.1,
+"y": 2139.7,
+"roads": [
+"rail#827",
+"street#553"
+],
+"note": "rail at 22 m over street",
+"dir": 1.92,
+"id": "over-380",
+"quarter": "SE"
+},
+{
+"kind": "over",
+"x": 2467.0,
+"y": 2247.6,
+"roads": [
+"rail#827",
+"street#554"
+],
+"note": "rail at 22 m over street",
+"dir": -3.07,
+"id": "over-381",
+"quarter": "SE"
+},
+{
+"kind": "over",
+"x": 2344.0,
+"y": 2238.9,
+"roads": [
+"rail#827",
+"quay#812"
+],
+"note": "rail at 22 m over quay",
+"dir": -3.07,
+"id": "over-382",
+"quarter": "SE"
+},
+{
+"kind": "landing",
+"x": 800.0,
+"y": 1480.0,
+"roads": [
+"rail#828"
+],
+"note": "comes down from 44 m",
+"dir": -2.733,
+"id": "landing-383",
+"quarter": "NW"
+},
+{
+"kind": "over",
+"x": 1739.2,
+"y": 1215.3,
+"roads": [
+"rail#828",
+"avenue#22"
+],
+"note": "rail at 44 m over avenue",
+"dir": 2.435,
+"id": "over-384",
+"quarter": "NE"
+},
+{
+"kind": "over",
+"x": 2095.1,
+"y": 929.5,
+"roads": [
+"rail#828",
+"avenue#26"
+],
+"note": "rail at 44 m over avenue",
+"dir": 2.715,
+"id": "over-385",
+"quarter": "NE"
+},
+{
+"kind": "over",
+"x": 2450.9,
+"y": 767.8,
+"roads": [
+"rail#828",
+"avenue#37"
+],
+"note": "rail at 44 m over avenue",
+"dir": 2.715,
+"id": "over-386",
+"quarter": "NE"
+},
+{
+"kind": "over",
+"x": 3146.3,
+"y": 426.9,
+"roads": [
+"rail#828",
+"avenue#46"
+],
+"note": "rail at 44 m over avenue",
+"dir": 2.678,
+"id": "over-387",
+"quarter": "NE"
+},
+{
+"kind": "over",
+"x": 936.2,
+"y": 1539.0,
+"roads": [
+"rail#828",
+"street#163"
+],
+"note": "rail at 44 m over street",
+"dir": -2.733,
+"id": "over-388",
+"quarter": "NW"
+},
+{
+"kind": "over",
+"x": 1036.8,
+"y": 1582.6,
+"roads": [
+"rail#828",
+"street#211"
+],
+"note": "rail at 44 m over street",
+"dir": -2.733,
+"id": "over-389",
+"quarter": "NW"
+},
+{
+"kind": "over",
+"x": 1548.7,
+"y": 1397.2,
+"roads": [
+"rail#828",
+"street#371"
+],
+"note": "rail at 44 m over street",
+"dir": 2.325,
+"id": "over-390",
+"quarter": "NW"
+},
+{
+"kind": "over",
+"x": 1996.7,
+"y": 995.5,
+"roads": [
+"rail#828",
+"street#378"
+],
+"note": "rail at 44 m over street",
+"dir": 2.435,
+"id": "over-391",
+"quarter": "NE"
+},
+{
+"kind": "over",
+"x": 2332.3,
+"y": 821.7,
+"roads": [
+"rail#828",
+"street#392"
+],
+"note": "rail at 44 m over street",
+"dir": 2.715,
+"id": "over-392",
+"quarter": "NE"
+},
+{
+"kind": "over",
+"x": 2191.2,
+"y": 885.8,
+"roads": [
+"rail#828",
+"street#394"
+],
+"note": "rail at 44 m over street",
+"dir": 2.715,
+"id": "over-393",
+"quarter": "NE"
+},
+{
+"kind": "over",
+"x": 3000.1,
+"y": 499.9,
+"roads": [
+"rail#828",
+"street#489"
+],
+"note": "rail at 44 m over street",
+"dir": 2.678,
+"id": "over-394",
+"quarter": "NE"
+},
+{
+"kind": "over",
+"x": 2858.4,
+"y": 570.8,
+"roads": [
+"rail#828",
+"street#491"
+],
+"note": "rail at 44 m over street",
+"dir": 2.678,
+"id": "over-395",
+"quarter": "NE"
+},
+{
+"kind": "over",
+"x": 2772.9,
+"y": 613.5,
+"roads": [
+"rail#828",
+"street#492"
+],
+"note": "rail at 44 m over street",
+"dir": 2.678,
+"id": "over-396",
+"quarter": "NE"
+},
+{
+"kind": "over",
+"x": 2631.4,
+"y": 684.3,
+"roads": [
+"rail#828",
+"street#494"
+],
+"note": "rail at 44 m over street",
+"dir": 2.678,
+"id": "over-397",
+"quarter": "NE"
+},
+{
+"kind": "over",
+"x": 2548.9,
+"y": 723.2,
+"roads": [
+"rail#828",
+"street#495"
+],
+"note": "rail at 44 m over street",
+"dir": 2.715,
+"id": "over-398",
+"quarter": "NE"
+},
+{
+"kind": "over",
+"x": 842.9,
+"y": 1498.6,
+"roads": [
+"rail#828",
+"alley#642"
+],
+"note": "rail at 44 m over alley",
+"dir": -2.733,
+"id": "over-399",
+"quarter": "NW"
+},
+{
+"kind": "over",
+"x": 1472.1,
+"y": 1478.8,
+"roads": [
+"rail#828",
+"quay#812"
+],
+"note": "rail at 44 m over quay",
+"dir": 2.325,
+"id": "over-400",
+"quarter": "NW"
+},
+{
+"kind": "mark",
+"x": 1266,
+"y": 2096,
+"roads": [
+"avenue#32"
+],
+"note": "amph 95 m from the road centre",
+"dir": 2.518,
+"id": "mark-401",
+"quarter": "SW"
+},
+{
+"kind": "mark",
+"x": 1076,
+"y": 1152,
+"roads": [
+"avenue#7"
+],
+"note": "basilica 60 m from the road centre",
+"dir": -1.406,
+"id": "mark-402",
+"quarter": "NW"
+},
+{
+"kind": "mark",
+"x": 2030,
+"y": 1478,
+"roads": [
+"avenue#28"
+],
+"note": "rotunda 36 m from the road centre",
+"dir": 0.644,
+"id": "mark-403",
+"quarter": "NE"
+},
+{
+"kind": "mark",
+"x": 2950,
+"y": 2930,
+"roads": [
+"street#580"
+],
+"note": "harbour 34 m from the road centre",
+"dir": 0.914,
+"id": "mark-404",
+"quarter": "SE"
+},
+{
+"kind": "mark",
+"x": 2672,
+"y": 1976,
+"roads": [
+"avenue#40"
+],
+"note": "strand 49 m from the road centre",
+"dir": 1.837,
+"id": "mark-405",
+"quarter": "SE"
+}
+]

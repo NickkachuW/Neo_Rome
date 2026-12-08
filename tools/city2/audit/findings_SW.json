@@ -1,0 +1,798 @@
+[
+ {
+  "id": "sharp-011",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-012",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Known pattern: the alley's fan cobbles and a pavement wedge lie over the near lane of the avenue where the alley joins.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-013",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-014",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-016",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-017",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-018",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Avenue and via triumphalis cross at 27 degrees as two overlaid surfaces: both roads' yellow lines form an X, a band of cobbles covers the avenue lanes and a stray pavement stub sits mid-carriageway.",
+  "best": "s"
+ },
+ {
+  "id": "special-019",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Same place as sharp-018: overlapping avenue and via surfaces with crossing yellow lines, cobble band and pavement stub on the road.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-020",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-021",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-022",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-023",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-024",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "From above, the avenue's yellow lines cut diagonally across the via triumphalis' cobbles where the 6-degree alley/avenue run alongside it.",
+  "best": "a"
+ },
+ {
+  "id": "special-025",
+  "verdict": "odd",
+  "label": "special-road-clash",
+  "severity": 1,
+  "what": "Avenue crosses the via triumphalis; avenue lines run through the via's paving near the fountain, readable but untidy.",
+  "best": "a"
+ },
+ {
+  "id": "sharp-026",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-027",
+  "verdict": "odd",
+  "label": "special-road-clash",
+  "severity": 2,
+  "what": "Known pattern: the via triumphalis' cobbles lie across one avenue lane and a pavement slab sits on the avenue in front of the camera.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-028",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Known pattern: the street's fan cobbles cover part of the avenue's left lane at a 7-degree merge.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-029",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "At 7 degrees the street's cobbles replace the avenue's whole left lane for a long stretch under the aqueduct; aerial photo is inside the aqueduct.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-042",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 1,
+  "what": "Known pattern: patch of street cobbles over the avenue lane at a 16-degree junction.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-044",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 1,
+  "what": "Known pattern: alley cobbles over the avenue's left lane; translucent pink ghost building on the left.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-045",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-046",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Known pattern: a large wedge of alley cobbles covers the avenue's left lane at the 24-degree join.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-047",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Known pattern: alley cobbles over most of the avenue width where the avenue ends at the hub.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-048",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-050",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Alley cobbles cover the avenue's left lane and the alley's three stepping stones sit across that avenue lane, a crossing that goes nowhere.",
+  "best": "s"
+ },
+ {
+  "id": "special-090",
+  "verdict": "odd",
+  "label": "special-road-clash",
+  "severity": 2,
+  "what": "Beside the street the cryptoporticus shows as a plain untextured grey block next to a glass-roof panel, with a thin dark bar slicing across the view at head height.",
+  "best": "s"
+ },
+ {
+  "id": "special-091",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-092",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-093",
+  "verdict": "odd",
+  "label": "special-road-clash",
+  "severity": 1,
+  "what": "Known pattern: a pale pavement slab from the grand stairway lies over the street's cobbles where they cross.",
+  "best": "s"
+ },
+ {
+  "id": "special-094",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-102",
+  "verdict": "wrong",
+  "label": "building-in-road",
+  "severity": 3,
+  "what": "A plain grey wall (quay or building plinth) stands diagonally across half of the riverside street, the road running straight into it.",
+  "best": "s"
+ },
+ {
+  "id": "special-107",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 1,
+  "what": "Street#217 reaches the via triumphalis plaza without a clean kerb line; ghost building and light-blue slivers on the right.",
+  "best": "s"
+ },
+ {
+  "id": "special-108",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-109",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 2,
+  "what": "Known pattern: triangles of pavement and kerb pieces from the via triumphalis stick out into the street's carriageway at the crossing.",
+  "best": "s"
+ },
+ {
+  "id": "special-110",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-111",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 2,
+  "what": "Known pattern: pavement wedges and loose slabs lie on the street where it crosses the via triumphalis.",
+  "best": "s"
+ },
+ {
+  "id": "special-112",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Street cobbles and via flagstones overlap diagonally, with pavement triangles at the crossing.",
+  "best": "s"
+ },
+ {
+  "id": "special-113",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 1,
+  "what": "Pavement wedge left on the street at the via triumphalis crossing; otherwise readable.",
+  "best": "s"
+ },
+ {
+  "id": "special-114",
+  "verdict": "odd",
+  "label": "building-in-road",
+  "severity": 2,
+  "what": "A via triumphalis column's red pedestal sits on the street's left kerb edge, half in the carriageway; ghost statue on the right.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-115",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "The street#256's yellow edge line and raised kerb strip run at a shallow angle across the via triumphalis paving, with its cobbles laid over the via's flagstones for the whole side-by-side stretch.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-116",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "The street#280's yellow edge line and raised kerb strip run at a shallow angle across the via triumphalis paving, with its cobbles laid over the via's flagstones for the whole side-by-side stretch.",
+  "best": "s"
+ },
+ {
+  "id": "special-117",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Same place as sharp-116: street#280 laid over the via triumphalis.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-118",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "The street#281's yellow edge line and raised kerb strip run at a shallow angle across the via triumphalis paving, with its cobbles laid over the via's flagstones for the whole side-by-side stretch.",
+  "best": "s"
+ },
+ {
+  "id": "special-119",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Same place as sharp-118: street#281 laid over the via triumphalis.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-120",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "The street#282's yellow edge line and raised kerb strip run at a shallow angle across the via triumphalis paving, with its cobbles laid over the via's flagstones for the whole side-by-side stretch.",
+  "best": "s"
+ },
+ {
+  "id": "special-121",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Same place as sharp-120: street#282 laid over the via triumphalis.",
+  "best": "s"
+ },
+ {
+  "id": "special-122",
+  "verdict": "odd",
+  "label": "building-in-road",
+  "severity": 2,
+  "what": "A via triumphalis column pedestal stands on the street's right edge, cutting into the carriageway at the crossing.",
+  "best": "s"
+ },
+ {
+  "id": "special-123",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-124",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-125",
+  "verdict": "odd",
+  "label": "landmark-clash",
+  "severity": 2,
+  "what": "Street#299 crosses the via right at the triumphal arch, so it runs into the arch's pier and side passage; a black-and-white striped surface at top right looks like z-fighting.",
+  "best": "s"
+ },
+ {
+  "id": "special-156",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 2,
+  "what": "A loose strip of pavement lies inside the cobbled area on the right of the alley and a grey X-shaped piece lies on the left pavement.",
+  "best": "s"
+ },
+ {
+  "id": "special-159",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-160",
+  "verdict": "wrong",
+  "label": "special-road-clash",
+  "severity": 3,
+  "what": "Where the alley meets the grand stairway at 23 degrees, the stair treads end in a jagged sawtooth that sticks out over the alley paving.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-161",
+  "verdict": "wrong",
+  "label": "special-road-clash",
+  "severity": 3,
+  "what": "Same as sharp-160: the stairway's steps end in sawtooth spikes over the alley.",
+  "best": "s"
+ },
+ {
+  "id": "special-163",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-164",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 1,
+  "what": "A tree trunk and its foliage stand inside the right-hand building facade of the narrow alley; a thin dark line hangs across.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-165",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "The alley#656's yellow edge line and raised kerb strip run at a shallow angle across the via triumphalis paving, with its cobbles laid over the via's flagstones for the whole side-by-side stretch.",
+  "best": "s"
+ },
+ {
+  "id": "special-166",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Same place as sharp-165: alley#656 laid over the via triumphalis.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-167",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "The alley#658's yellow edge line and raised kerb strip run at a shallow angle across the via triumphalis paving, with its cobbles laid over the via's flagstones for the whole side-by-side stretch.",
+  "best": "s"
+ },
+ {
+  "id": "special-168",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Same place as sharp-167: alley#658 laid over the via triumphalis.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-169",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "The alley#659's yellow edge line and raised kerb strip run at a shallow angle across the via triumphalis paving, with its cobbles laid over the via's flagstones for the whole side-by-side stretch.",
+  "best": "s"
+ },
+ {
+  "id": "special-170",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Same place as sharp-169: alley#659 laid over the via triumphalis.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-171",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "The alley#660's yellow edge line and raised kerb strip run at a shallow angle across the via triumphalis paving, with its cobbles laid over the via's flagstones for the whole side-by-side stretch.",
+  "best": "s"
+ },
+ {
+  "id": "deadend-178",
+  "verdict": "ok"
+ },
+ {
+  "id": "deadend-179",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 1,
+  "what": "Street#156 ends on the via triumphalis plaza; pale pavement triangles lie on the cobbles at the join.",
+  "best": "s"
+ },
+ {
+  "id": "deadend-182",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 1,
+  "what": "Street#217 stops at the via triumphalis with a stray yellow line and pavement wedge across its end.",
+  "best": "s"
+ },
+ {
+  "id": "special-186",
+  "verdict": "odd",
+  "label": "dead-end",
+  "severity": 1,
+  "what": "At the city's south edge the alley and the via triumphalis' end both run straight out into the sand.",
+  "best": "s"
+ },
+ {
+  "id": "deadend-189",
+  "verdict": "odd",
+  "label": "dead-end",
+  "severity": 2,
+  "what": "The cryptoporticus' west end is a bare ramp between two blank walls that runs into a building facade with a door.",
+  "best": "s"
+ },
+ {
+  "id": "deadend-191",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 2,
+  "what": "At the grand stairway's south end grey triangular pavement shards jut into the cobbles; aerial photo is inside a building.",
+  "best": "s"
+ },
+ {
+  "id": "special-192",
+  "verdict": "ok"
+ },
+ {
+  "id": "deadend-193",
+  "verdict": "odd",
+  "label": "dead-end",
+  "severity": 2,
+  "what": "The escalator's end lies inside a block; both photos are blocked by buildings, so it may end in a wall.",
+  "best": "a"
+ },
+ {
+  "id": "hub-215",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-219",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 1,
+  "what": "Inconclusive: street camera is inside a building and the aerial is blocked by a roof right where street#165 enters the hub.",
+  "best": "a"
+ },
+ {
+  "id": "hub-220",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-222",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-223",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Ten-road hub on the via triumphalis: from above several roads' yellow lines criss-cross the via paving, and at eye level a column's red pedestal hangs over the kerb into the carriageway.",
+  "best": "a"
+ },
+ {
+  "id": "hub-224",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-225",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 1,
+  "what": "A cream pavement wedge lies across the cobbled carriageway in the middle of the hub.",
+  "best": "s"
+ },
+ {
+  "id": "hub-226",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 1,
+  "what": "Known pattern: band of street cobbles across the avenue lanes.",
+  "best": "s"
+ },
+ {
+  "id": "hub-227",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-228",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 1,
+  "what": "Avenue yellow lines run straight up to and under the fountain plaza's basin.",
+  "best": "s"
+ },
+ {
+  "id": "hub-229",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 1,
+  "what": "Known pattern: fan cobbles over the avenue's near lane.",
+  "best": "s"
+ },
+ {
+  "id": "hub-230",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-231",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-232",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-233",
+  "verdict": "odd",
+  "label": "dead-end",
+  "severity": 1,
+  "what": "Alley#676 runs into a park lawn; the street camera stands on grass where the alley should be, with no path continuing it.",
+  "best": "s"
+ },
+ {
+  "id": "hub-234",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-235",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-236",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 1,
+  "what": "Pavement wedges and cobble patches over the avenue at the junction.",
+  "best": "s"
+ },
+ {
+  "id": "hub-237",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-238",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-239",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-240",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-241",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-249",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-250",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-274",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-276",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-297",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-299",
+  "verdict": "ok"
+ },
+ {
+  "id": "overlap-302",
+  "verdict": "ok"
+ },
+ {
+  "id": "overlap-303",
+  "verdict": "ok"
+ },
+ {
+  "id": "overlap-304",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Street#337's cobbles cover both avenue lanes and its flagstones replace the avenue median for the 55 m they run together.",
+  "best": "s"
+ },
+ {
+  "id": "overlap-305",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Same run as sharp-029: street#338 cobbles replace the avenue's left lane under the aqueduct; aerial is inside the aqueduct.",
+  "best": "s"
+ },
+ {
+  "id": "overlap-315",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "The street#256's yellow edge line and raised kerb strip run at a shallow angle across the via triumphalis paving, with its cobbles laid over the via's flagstones for the whole side-by-side stretch. A pink ghost building stands at the left kerb.",
+  "best": "s"
+ },
+ {
+  "id": "overlap-316",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "The street#280's yellow edge line and raised kerb strip run at a shallow angle across the via triumphalis paving, with its cobbles laid over the via's flagstones for the whole side-by-side stretch.",
+  "best": "s"
+ },
+ {
+  "id": "overlap-317",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "The street#281's yellow edge line and raised kerb strip run at a shallow angle across the via triumphalis paving, with its cobbles laid over the via's flagstones for the whole side-by-side stretch.",
+  "best": "s"
+ },
+ {
+  "id": "overlap-318",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 3,
+  "what": "The street#282's yellow edge line and raised kerb strip run at a shallow angle across the via triumphalis paving, with its cobbles laid over the via's flagstones for the whole side-by-side stretch. Here its cobbles take over the via's whole right half.",
+  "best": "s"
+ },
+ {
+  "id": "overlap-326",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 3,
+  "what": "Alley#655 and avenue#13 lines form a yellow X on the via triumphalis with a cobble wedge and stepping stones between them, under the rail viaduct.",
+  "best": "s"
+ },
+ {
+  "id": "overlap-327",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "The alley#656's yellow edge line and raised kerb strip run at a shallow angle across the via triumphalis paving, with its cobbles laid over the via's flagstones for the whole side-by-side stretch.",
+  "best": "s"
+ },
+ {
+  "id": "overlap-328",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 3,
+  "what": "The alley#657's yellow edge line and raised kerb strip run at a shallow angle across the via triumphalis paving, with its cobbles laid over the via's flagstones for the whole side-by-side stretch. The cobbles cover the via's whole right half.",
+  "best": "s"
+ },
+ {
+  "id": "overlap-329",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "The alley#658's yellow edge line and raised kerb strip run at a shallow angle across the via triumphalis paving, with its cobbles laid over the via's flagstones for the whole side-by-side stretch.",
+  "best": "s"
+ },
+ {
+  "id": "overlap-330",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "The alley#659's yellow edge line and raised kerb strip run at a shallow angle across the via triumphalis paving, with its cobbles laid over the via's flagstones for the whole side-by-side stretch.",
+  "best": "s"
+ },
+ {
+  "id": "overlap-331",
+  "verdict": "wrong",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "The alley#660's yellow edge line and raised kerb strip run at a shallow angle across the via triumphalis paving, with its cobbles laid over the via's flagstones for the whole side-by-side stretch.",
+  "best": "s"
+ },
+ {
+  "id": "landing-332",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 1,
+  "what": "Inconclusive: the street camera 22 m back faces a building door and the aerial is blocked by the aqueduct, so a building may stand on the ramp's line.",
+  "best": "a"
+ },
+ {
+  "id": "over-336",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 1,
+  "what": "Inconclusive: no elevated deck shows over the street at eye level, and the aerial camera is inside the aqueduct channel.",
+  "best": "s"
+ },
+ {
+  "id": "over-341",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-346",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-347",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-351",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-362",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-363",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-366",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-367",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-368",
+  "verdict": "ok"
+ },
+ {
+  "id": "mark-401",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 1,
+  "what": "The oval amphitheatre piazza looks fully enclosed by its ring of buildings, with no street opening into it in this view.",
+  "best": "a"
+ },
+ {
+  "id": "bg-sharp-029_s",
+  "verdict": "odd",
+  "label": "level-clash",
+  "severity": 1,
+  "what": "The aqueduct runs directly along above avenue#19 for a long way, so its arches and piers frame the avenue median like a tunnel; check that the piers clear the lanes.",
+  "best": "s"
+ }
+]

@@ -1,0 +1,631 @@
+[
+ {
+  "id": "sharp-000",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-001",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-002",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 1,
+  "what": "A few loose pale pavement slabs lie scattered on the avenue carriageway just before the median nose where the alley branches off.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-003",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "The street runs on top of half the avenue for a long stretch, so one carriageway is avenue paving and the other street cobbles, with a hard seam down the middle and no kerb between them.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-004",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-005",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-006",
+  "verdict": "ok",
+  "note": "trench not visible from either photo; crossing reads as a plain street"
+ },
+ {
+  "id": "sharp-007",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-008",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-009",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-010",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-015",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-030",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-031",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-032",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-033",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-034",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "The street lies over the left half of the avenue, so the two carriageways have different paving either side of the median; a translucent pink ghost building also stands at the left kerb.",
+  "best": "s"
+ },
+ {
+  "id": "special-079",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-080",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-081",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-082",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-083",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-084",
+  "verdict": "wrong",
+  "label": "junction-shape",
+  "severity": 2,
+  "what": "The pavement of one road runs straight across the other road's carriageway as a pale diagonal band, and the two roads meet at different slopes, leaving a kinked, patchwork crossing.",
+  "best": "s"
+ },
+ {
+  "id": "special-085",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 2,
+  "what": "A pavement strip cuts diagonally across the carriageway at the glass-via crossing, and a light-blue sliver shows at the right kerb.",
+  "best": "s"
+ },
+ {
+  "id": "special-086",
+  "verdict": "wrong",
+  "label": "junction-shape",
+  "severity": 2,
+  "what": "Pavement of the crossing road juts into the cobbled carriageway as a notched slab, and the two paving types overlap in a stepped patch.",
+  "best": "s"
+ },
+ {
+  "id": "special-087",
+  "verdict": "odd",
+  "label": "flicker-or-z-fight",
+  "severity": 1,
+  "what": "Light-blue slivers show along the right kerb where the trench meets the street; the crossing itself is otherwise invisible.",
+  "best": "s"
+ },
+ {
+  "id": "special-088",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-089",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-095",
+  "verdict": "wrong",
+  "label": "junction-shape",
+  "severity": 3,
+  "what": "Sharp triangles and spikes of pavement poke into the carriageway from both sides, a raised slab stub stands in the road, and light-blue patches show through the pavement on the left.",
+  "best": "s"
+ },
+ {
+  "id": "special-096",
+  "verdict": "wrong",
+  "label": "junction-shape",
+  "severity": 2,
+  "what": "On a slope the glass via's pavement crosses the street as a diagonal band with a raised slab, so the street appears to climb over a kerb.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-097",
+  "verdict": "wrong",
+  "label": "flicker-or-z-fight",
+  "severity": 2,
+  "what": "A long light-blue triangle (water or glass showing through) lies on the quay pavement where the two streets split, and the pavement surfaces are doubled with a visible step.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-098",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-099",
+  "verdict": "wrong",
+  "label": "junction-shape",
+  "severity": 3,
+  "what": "The junction is a jumble of pavement triangles cutting into the cobbles, with light-blue slivers at the edges; there is no readable carriageway through it.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-100",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-103",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Two streets diverge at 14 degrees with a long thin raised wedge of kerb between them, and a narrow ramp-like strip rises in the middle; it reads as a doubled road rather than a fork.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-104",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-105",
+  "verdict": "wrong",
+  "label": "junction-shape",
+  "severity": 2,
+  "what": "Pale pavement slabs lie diagonally across the via triumphalis carriageway where the street crosses, with spiky corners and a blue edge sliver.",
+  "best": "s"
+ },
+ {
+  "id": "special-106",
+  "verdict": "wrong",
+  "label": "junction-shape",
+  "severity": 2,
+  "what": "Pavement bands cross the carriageway diagonally, light-blue patches show through the pavement, and the camera sits in a kiosk-like block on the kerb.",
+  "best": "s"
+ },
+ {
+  "id": "sharp-127",
+  "verdict": "ok"
+ },
+ {
+  "id": "sharp-128",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-154",
+  "verdict": "wrong",
+  "label": "building-in-road",
+  "severity": 2,
+  "what": "The alley runs straight into a row of market stalls standing across its end on the plaza, and a blue line (water edge or z-fight) wanders across the paving.",
+  "best": "s"
+ },
+ {
+  "id": "special-155",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-157",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-158",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-162",
+  "verdict": "ok"
+ },
+ {
+  "id": "special-177",
+  "verdict": "odd",
+  "label": "level-clash",
+  "severity": 2,
+  "what": "An aqueduct pier stands on the pavement corner right where the street ends on the via triumphalis, with broken kerb fragments around its foot.",
+  "best": "s"
+ },
+ {
+  "id": "special-180",
+  "verdict": "ok"
+ },
+ {
+  "id": "deadend-181",
+  "verdict": "ok",
+  "note": "street ends on the plaza edge, reads as intended"
+ },
+ {
+  "id": "special-185",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 2,
+  "what": "The alley meets the via triumphalis through spiky pavement triangles and a light-blue sliver at the kerb.",
+  "best": "s"
+ },
+ {
+  "id": "deadend-187",
+  "verdict": "ok",
+  "note": "via triumphalis ends between two column bases at the plaza, reads as intended"
+ },
+ {
+  "id": "special-188",
+  "verdict": "odd",
+  "label": "special-road-clash",
+  "severity": 1,
+  "what": "The glass via ends as a flat glass roof with a seam straight onto the street; at eye level it looks like a pane lying on the ground with no stair or kerb.",
+  "best": "s"
+ },
+ {
+  "id": "special-190",
+  "verdict": "odd",
+  "label": "building-in-road",
+  "severity": 2,
+  "what": "Where the cryptoporticus ends, a small gabled house appears to stand in the line of the alley, which stops at a kerb; photos do not show clearly whether the alley is blocked.",
+  "best": "s"
+ },
+ {
+  "id": "deadend-194",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-198",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-199",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-200",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "hub-201",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-202",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 1,
+  "what": "A translucent pink ghost building stands beside the road; the junction itself looks fine.",
+  "best": "s"
+ },
+ {
+  "id": "hub-203",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-204",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "hub-205",
+  "verdict": "odd",
+  "label": "flicker-or-z-fight",
+  "severity": 1,
+  "what": "A wavy light-blue sliver runs along the kerb line, typical of two ground surfaces fighting.",
+  "best": "s"
+ },
+ {
+  "id": "hub-206",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "hub-207",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "hub-208",
+  "verdict": "odd",
+  "label": "junction-shape",
+  "severity": 2,
+  "what": "A light-blue triangle and a stray grey wedge lie on the pavement corner of the hub.",
+  "best": "s"
+ },
+ {
+  "id": "hub-209",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "hub-210",
+  "verdict": "ok",
+  "note": "street camera inside a market stall"
+ },
+ {
+  "id": "hub-211",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-212",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-213",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 2,
+  "what": "A translucent pink column-like building stands on a round plinth at the hub, and light-blue slivers line the kerbs.",
+  "best": "s"
+ },
+ {
+  "id": "hub-214",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "hub-216",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "A white pavement spike pokes into the avenue carriageway and a patch of street cobbles overlaps the avenue paving where the street joins.",
+  "best": "s"
+ },
+ {
+  "id": "hub-217",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-218",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-221",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "hub-242",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "hub-268",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-269",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-270",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-271",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-272",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-273",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-275",
+  "verdict": "wrong",
+  "label": "junction-shape",
+  "severity": 2,
+  "what": "Where the via triumphalis meets the plaza the paving breaks into fragments with light-blue patches showing through and a loose dark road island with bollards.",
+  "best": "s"
+ },
+ {
+  "id": "hub-277",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "hub-296",
+  "verdict": "ok"
+ },
+ {
+  "id": "hub-298",
+  "verdict": "ok"
+ },
+ {
+  "id": "overlap-301",
+  "verdict": "ok",
+  "note": "two avenues share one wide paved corridor, reads as a boulevard"
+ },
+ {
+  "id": "overlap-314",
+  "verdict": "odd",
+  "label": "roads-overlap",
+  "severity": 2,
+  "what": "Same place as sharp-103: two streets run side by side for 50 m with a thin raised wedge between them.",
+  "best": "s"
+ },
+ {
+  "id": "overlap-319",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-335",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-338",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "landing-339",
+  "verdict": "wrong",
+  "label": "level-clash",
+  "severity": 2,
+  "what": "The elevated street said to come down from 28 m is not visible as a deck in the aerial view (only a hairline), and the street camera 22 m back is inside a wall.",
+  "best": "a"
+ },
+ {
+  "id": "over-342",
+  "verdict": "odd",
+  "label": "level-clash",
+  "severity": 2,
+  "what": "No elevated deck at 28 m is visible over the street from above or at eye level; the elevated street may be missing or degenerate.",
+  "best": "a"
+ },
+ {
+  "id": "over-343",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-344",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-345",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-348",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-355",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-356",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-357",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-358",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-359",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-360",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-361",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-364",
+  "verdict": "ok",
+  "note": "viaduct runs tight against building faces; inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-365",
+  "verdict": "odd",
+  "label": "flicker-or-z-fight",
+  "severity": 1,
+  "what": "Under the viaduct by the quay two water surfaces of different blue break through each other; camera sits at water level so partly inconclusive.",
+  "best": "s"
+ },
+ {
+  "id": "landing-383",
+  "verdict": "odd",
+  "label": "level-clash",
+  "severity": 2,
+  "what": "The rail aqueduct comes down from 44 m but at roof height runs straight towards a temple front with no visible ramp; the street camera is inside a wall.",
+  "best": "a"
+ },
+ {
+  "id": "over-388",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-389",
+  "verdict": "ok"
+ },
+ {
+  "id": "over-390",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-399",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "over-400",
+  "verdict": "ok",
+  "note": "inconclusive: street camera is inside or against a building"
+ },
+ {
+  "id": "mark-402",
+  "verdict": "ok",
+  "note": "street camera inside the basilica"
+ },
+ {
+  "id": "bg-landing-339_a",
+  "verdict": "odd",
+  "label": "building-in-road",
+  "severity": 2,
+  "what": "A building block stands on the quay with its base reaching into the river.",
+  "best": "a"
+ },
+ {
+  "id": "bg-hub-213_s",
+  "verdict": "odd",
+  "label": "other",
+  "severity": 2,
+  "what": "Translucent pink ghost buildings appear beside roads (also in sharp-034_s and hub-202_s).",
+  "best": "s"
+ },
+ {
+  "id": "bg-hub-205_s",
+  "verdict": "odd",
+  "label": "flicker-or-z-fight",
+  "severity": 1,
+  "what": "Wavy light-blue slivers along kerbs appear in many street photos (hub-201, hub-208, hub-272, over-356, special-087), suggesting a blue layer fighting with the ground.",
+  "best": "s"
+ },
+ {
+  "id": "bg-sharp-103_a",
+  "verdict": "odd",
+  "label": "floating-or-buried",
+  "severity": 1,
+  "what": "A long hairline runs diagonally across the aerial view; possibly the elevated street#826 rendered with no width (also in landing-339_a).",
+  "best": "a"
+ }
+]
