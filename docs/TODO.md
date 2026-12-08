@@ -7,8 +7,9 @@
   examples in examples.png), sort by cause, sketches where a design choice is needed, one fixer agent per cause in
   its own clone (the test tools queue for the browser through /tmp/neo_rome_browser.lock), re-photograph from the
   saved cameras, a fresh agent judges before and after, merge, check, publish. Rounds live in
-  tools/city2/audit/<round>/. Order: r1 roads and junctions (running), r2 building types (every shade at low, middle
-  and top height), r3 landmarks and their surroundings, r4 elevated roads, rail, stations, trains, bridges, r5 special
+  tools/city2/audit/<round>/. Order: r1 roads and junctions (done 8 Dec: 40 wrong / 55 odd -> 5 wrong / 31 odd after fixes; left over for r2/r3: the triumphal gate now crowded by tall towers since map-edge streets were cut back, streets ending inside the garden avenue's quay-stair zones, quay stonework over streets near quay#715 (sharp-1128-80), stone steps where level roads meet at different heights on slopes, hump at special-733-1600, wall across the alley at special-636-1631, the 14 m walkway ramp in the show city too low (console warning)), r2 building types (every shade at low, middle
+  and top height; Nicolas wants more facade textures so streets repeat less: first a sheet of the existing ones and
+  where they are used, then drawn proposals for him to pick), r3 landmarks and their surroundings, r4 elevated roads, rail, stations, trains, bridges, r5 special
   roads from inside (garden avenue, vias, cryptoporticus, stairs, megastructure levels), r6 river, quays, terrain,
   buildings on slopes, r7 street life (trees, lamps, columns, stalls, trams, flying craft), r8 light (night, neon,
   haze, shadows), r9 the far view (tiles against massing, pop-in). Features not tied to a place are photographed
