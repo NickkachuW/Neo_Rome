@@ -26,14 +26,16 @@ def minimap(s, size=300, r=110):
     d.text((6, size - 20), f'{2 * r} m across, north up', font=fs, fill=(80, 80, 80))
     return im
 def page(q):
-    sp = [s for s in SPOTS if s['quarter'] == q and os.path.exists(os.path.join(IMG, s['id'] + '_s.png'))]
+    sp = [s for s in SPOTS if s['quarter'] == q and os.path.exists(os.path.join(IMG, s['id'] + '_a.png'))]
     for n in range(0, len(sp), 5):
         P = Image.new('RGB', (1720, 5 * 340), (24, 24, 28)); d = ImageDraw.Draw(P)
         for i, s in enumerate(sp[n:n + 5]):
             y = i * 340
             d.text((10, y + 8), f"{s['id']}  ({s['x']:.0f}, {s['y']:.0f})  {s['note']}  roads: {', '.join(s['roads'][:6])}", font=f, fill=(240, 240, 240))
             for j, t in enumerate('as'):
-                im = Image.open(os.path.join(IMG, f"{s['id']}_{t}.png")).resize((480, 300))
+                ip = os.path.join(IMG, f"{s['id']}_{t}.png")
+                if not os.path.exists(ip): continue
+                im = Image.open(ip).resize((480, 300))
                 P.paste(im, (10 + j * 490, y + 34))
             P.paste(minimap(s), (990, y + 34))
             d.text((1300, y + 40), 'left: from above\nmiddle: street level\nright: roads (this spot red)', font=fs, fill=(170, 170, 170))

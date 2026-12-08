@@ -5,6 +5,13 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'test-out')
 CITIES = {'show': 'showcaseCity', 'example': 'exampleCity', 'hill': 'hillCity', 'rome': 'romeCity', 'mega': 'megaCity', 'river': 'riverCity'}
 
+# Only one browser fits on this machine at a time (software rendering, over 1 GB for a large city). Every test tool
+# imports this file, so each takes this lock for as long as it runs and the others wait their turn, also across
+# separate clones of the repo (several agents working side by side).
+import fcntl
+_BROWSER_LOCK = open('/tmp/neo_rome_browser.lock', 'w')
+fcntl.flock(_BROWSER_LOCK, fcntl.LOCK_EX)
+
 def build_page():
     """Run the build, then write test-out/page.html that loads three.js from node_modules instead of the CDN."""
     subprocess.run(['node', os.path.join(ROOT, 'tools/build.mjs')], check=True, stdout=subprocess.DEVNULL)
