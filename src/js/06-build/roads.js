@@ -11,6 +11,141 @@ function boxSmooth(v, radius) {
   }
   return out;
 }
+/* Where an elevated road comes down it must be on the ground before it enters the corridor of a ground road: its deck
+   and side walls would lie across that road's carriageway (a ramp ending on the centre line of the road it joins), or
+   hang a metre or two above a street that crosses the ramp. So the road stays on the ground for g0 metres from its
+   start and g1 from its end, until every ground road its ramps meet is either met on the level or passed over with
+   RAMP_CLEAR metres from road to deck at the middle of the crossing; from there the deck climbs at up to RAMP_STEEP
+   times the kind's slope until it is back on the height it would have had (rampCap). Further along nothing changes.
+   A ground stretch is not made where it would take more than RAMP_MAX of the road, or where it would leave another
+   crossing worse off than before: that clash is reported (W3.rampClashes and a console warning), and the city plan
+   has to move the road's end.
+   rampRoads lists the stretches of the elevated road where its own width touches the corridor (carriageway and
+   footways) of a ground road: samples i0..i1, the ground road's height h at the middle, under: its centre line
+   passes below the deck (a crossing, not only a footway beside it), wet: it is a bridge there. */
+const RAMP_CLEAR = 4.5,
+  RAMP_STEEP = 1.5,
+  RAMP_MAX = 0.4;
+function rampRoads(p, sm) {
+  const n = sm.n,
+    K = KINDS[p.kind],
+    hw = K.road / 2 + K.walk,
+    out = [],
+    hit = new Uint8Array(n),
+    hs = new Float32Array(n),
+    near = new Float32Array(n);
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity;
+  for (let i = 0; i < n; i++) {
+    x0 = Math.min(x0, sm.x[i]);
+    y0 = Math.min(y0, sm.y[i]);
+    x1 = Math.max(x1, sm.x[i]);
+    y1 = Math.max(y1, sm.y[i]);
+  }
+  for (const q of S.paths) {
+    const Kq = KINDS[q.kind];
+    if (q === p || !Kq || q.kind === 'rail' || q.kind === 'gstair' || q.kind === 'escal' || EXC[q.kind]) continue;
+    if (q.level && q.level !== 'ground') continue;
+    const R = Kq.road / 2 + Kq.walk + 0.3,
+      far = R + hw + 2,
+      qs = samplePath(q);
+    let any = false;
+    for (let j = 0; j < qs.n; j++) {
+      const qx = qs.x[j],
+        qy = qs.y[j];
+      if (qx < x0 - far || qx > x1 + far || qy < y0 - far || qy > y1 + far) continue;
+      for (let i = 0; i < n; i++) {
+        const dx = qx - sm.x[i],
+          dy = qy - sm.y[i];
+        if (Math.abs(dx) > far || Math.abs(dy) > far) continue;
+        // a road running alongside is not a crossing
+        if (Math.abs(sm.nx[i] * qs.ny[j] - sm.ny[i] * qs.nx[j]) < 0.34) continue;
+        const v = dx * sm.nx[i] + dy * sm.ny[i],
+          dist = Math.hypot(v - clamp(v, -hw, hw), dx * sm.ny[i] - dy * sm.nx[i]),
+          dc = Math.hypot(dx, dy);
+        if (dist > R) continue;
+        if (!hit[i] || dc < near[i]) {
+          near[i] = dc;
+          hs[i] = hAt(qx, qy);
+        }
+        hit[i] = Math.max(hit[i], dist < 1.2 ? 2 : 1);
+        any = true;
+      }
+    }
+    if (!any) continue;
+    for (let i = 0; i < n; i++) {
+      if (!hit[i]) continue;
+      const i0 = i;
+      let under = false;
+      for (; i < n && hit[i]; i++) {
+        if (hit[i] > 1) under = true;
+        hit[i] = 0;
+      }
+      const h = hs[(i0 + i - 1) >> 1];
+      out.push({ i0, i1: i - 1, h: Math.max(h, h < SHORE ? DECK_CLEAR : h), under, wet: h < SHORE });
+    }
+  }
+  return out;
+}
+// the most the deck may be lifted at sample i next to ground stretches g0 (from the start) and g1 (from the end)
+function rampCap(sm, K, g0, g1, i) {
+  return Math.min(
+    g0 > 0 ? RAMP_STEEP * K.slope * Math.max(0, sm.s[i] - g0) : Infinity,
+    g1 > 0 ? RAMP_STEEP * K.slope * Math.max(0, sm.len - g1 - sm.s[i]) : Infinity
+  );
+}
+/* e0: the lift of every sample as the ramps would be without ground stretches; full(i): the height the road runs at
+   away from its ramps. Returns [g0, g1]. */
+function rampGround(p, sm, t, e0, full) {
+  const n = sm.n,
+    K = KINDS[p.kind],
+    roads = rampRoads(p, sm),
+    g = [0, 0];
+  if (!roads.length) return g;
+  for (const c of roads) {
+    c.m = (c.i0 + c.i1) >> 1;
+    c.side = sm.s[c.m] < sm.len / 2 ? 0 : 1;
+    c.g = (c.side ? sm.len - sm.s[c.i0] : sm.s[c.i1]) + 2; // the ground stretch that takes this road in
+    c.end = c.i0 === 0 || c.i1 === n - 1; // the elevated road ends in this road's corridor
+    c.can = !c.wet && t[c.m] >= SHORE && c.g <= RAMP_MAX * sm.len;
+    c.was = t[c.m] + e0[c.m] - c.h;
+    c.need = Math.min(RAMP_CLEAR, full(c.m) - c.h - 0.3);
+  }
+  const liftAt = i => (t[i] < SHORE ? e0[i] : Math.min(e0[i], rampCap(sm, K, g[0], g[1], i))),
+    lift = c => liftAt(c.m),
+    down = c => c.g <= g[c.side],
+    // still raised where it lies in the road it ends in, or too low over a road that passes under it
+    low = c =>
+      !down(c) &&
+      (c.end ? liftAt(c.side ? c.i0 : c.i1) > 0.05 : c.under && lift(c) > 0.05 && t[c.m] + lift(c) - c.h < c.need),
+    // no crossing left lower than it was, unless it still has the room it needs
+    sound = () => roads.every(c => down(c) || !c.under || t[c.m] + lift(c) - c.h >= Math.min(c.need, c.was - 0.05));
+  for (const side of [0, 1]) {
+    let good = 0;
+    for (let pass = 0; pass < 12; pass++) {
+      let next = g[side];
+      for (const c of roads) if (c.side === side && c.can && low(c)) next = Math.max(next, c.g);
+      if (next === g[side]) break;
+      g[side] = next;
+      if (sound()) good = next;
+    }
+    g[side] = good;
+  }
+  W3.rampClashes = (W3.rampClashes || []).filter(c => c.p !== p);
+  const left = roads.filter(low);
+  if (left.length) {
+    const c = left.reduce((m, q) => (lift(q) - q.h + t[q.m] < lift(m) - m.h + t[m.m] ? q : m)),
+      clear = t[c.m] + lift(c) - c.h;
+    W3.rampClashes.push({ p, x: sm.x[c.m], z: sm.y[c.m], clear });
+    console.warn(
+      `Elevated ${p.kind} (${p.h} m): a ground road meets its ramp with only ${clear.toFixed(1)} m clear near ` +
+        `${sm.x[c.m].toFixed(0)}, ${sm.y[c.m].toFixed(0)}. Move the end of the road away from that crossing.`
+    );
+  }
+  return g;
+}
 let spansG = [];
 function pathProfile(p) {
   spansG = [];
@@ -22,16 +157,40 @@ function pathProfile(p) {
     lift = new Float32Array(n);
   for (let i = 0; i < n; i++) t[i] = hAt(sm.x[i], sm.y[i]);
   const wet = i => t[i] < SHORE;
+  // deck heights from lifts, slopes kept gentle. On ground-level roads only the ends of a bridge are ramped, so steep
+  // streets stay on the land
+  const gentle = lift => {
+    const dk = lift.map((v, i) => v + t[i]),
+      any = p.level !== 'ground';
+    for (let i = 1; i < n; i++)
+      if (any || dk[i - 1] - t[i - 1] > 0.02) dk[i] = Math.max(dk[i], dk[i - 1] - K.slope * (sm.s[i] - sm.s[i - 1]));
+    for (let i = n - 2; i >= 0; i--)
+      if (any || dk[i + 1] - t[i + 1] > 0.02) dk[i] = Math.max(dk[i], dk[i + 1] - K.slope * (sm.s[i + 1] - sm.s[i]));
+    return dk;
+  };
+  let capLift = null;
   if (p.level === 'elev') {
     const tb = t.map(v => Math.max(v, WATER)),
-      sm2 = boxSmooth(tb, p.kind === 'rail' ? 45 : 20);
+      sm2 = boxSmooth(tb, p.kind === 'rail' ? 45 : 20),
+      ramped = p.kind !== 'rail' && !sm.closed,
+      target = i => Math.max(sm2[i] + p.h, tb[i] + Math.min(p.h, 3));
     for (let i = 0; i < n; i++) {
-      const target = Math.max(sm2[i] + p.h, tb[i] + Math.min(p.h, 3));
       let r = 1;
-      if (p.kind !== 'rail' && !sm.closed) r = smooth01(Math.min(sm.s[i], sm.len - sm.s[i]) / (p.h / 0.075 + 6));
-      let d = lerp(t[i], target, r);
+      if (ramped) r = smooth01(Math.min(sm.s[i], sm.len - sm.s[i]) / (p.h / 0.075 + 6));
+      let d = lerp(t[i], target(i), r);
       if (wet(i)) d = Math.max(d, DECK_CLEAR);
       lift[i] = Math.max(0, d - t[i]);
+    }
+    if (ramped) {
+      // on the ground until clear of the ground roads at its ends (rampGround), and held down next to those stretches
+      const [g0, g1] = rampGround(
+        p,
+        sm,
+        t,
+        gentle(lift).map((v, i) => Math.max(0, v - t[i])),
+        target
+      );
+      if (g0 > 0 || g1 > 0) capLift = i => (wet(i) ? Infinity : rampCap(sm, K, g0, g1, i));
     }
   } else {
     const base = new Float32Array(n);
@@ -67,17 +226,13 @@ function pathProfile(p) {
       lift[i] = d - t[i];
     }
   }
-  // keep deck slopes gentle. On ground-level roads only the ends of a bridge are ramped, so steep streets stay on the land
-  const dk = lift.map((v, i) => v + t[i]),
-    any = p.level !== 'ground';
-  for (let i = 1; i < n; i++)
-    if (any || dk[i - 1] - t[i - 1] > 0.02) dk[i] = Math.max(dk[i], dk[i - 1] - K.slope * (sm.s[i] - sm.s[i - 1]));
-  for (let i = n - 2; i >= 0; i--)
-    if (any || dk[i + 1] - t[i + 1] > 0.02) dk[i] = Math.max(dk[i], dk[i + 1] - K.slope * (sm.s[i + 1] - sm.s[i]));
+  const dk = gentle(lift);
   for (let i = 0; i < n; i++) lift[i] = Math.max(0, dk[i] - t[i]);
+  if (capLift) for (let i = 0; i < n; i++) lift[i] = Math.min(lift[i], capLift(i));
   const e = boxSmooth(boxSmooth(lift, 2), 2),
     d = new Float32Array(n);
   for (let i = 0; i < n; i++) {
+    if (capLift) e[i] = Math.min(e[i], capLift(i));
     if (e[i] < 0.02) e[i] = 0;
     d[i] = t[i] + e[i];
   }
@@ -339,22 +494,57 @@ function buildPaths(city, profiles) {
       l.push(pi, i);
     }
   });
-  const somethingBelow = (pi, x, z, deckY) => {
-    const cx = (x / 16) | 0,
-      cz = (z / 16) | 0;
-    for (let a = -1; a <= 1; a++)
-      for (let b = -1; b <= 1; b++) {
-        const l = SH.get((cx + a) * 1024 + cz + b);
+  /* Is something lower (a road, a rail line, another deck) under the cross-section of path pi at sample i, hw metres to
+     either side of its centre line? Piers, arch legs and abutments are as wide as the deck, so a road is in their way
+     when it comes near any part of that line, not only its middle: a street crossing at a slant passes under one
+     edge of a viaduct many metres from where it passes under the other. A road needs its carriageway and 2.4 m to
+     walk beside it (pad: more), a raised deck its whole width. */
+  const ptSeg = (px, pz, ax, az, bx, bz) => {
+    const ux = bx - ax,
+      uz = bz - az,
+      l2 = ux * ux + uz * uz,
+      f = l2 > 0 ? clamp(((px - ax) * ux + (pz - az) * uz) / l2, 0, 1) : 0;
+    return Math.hypot(px - ax - ux * f, pz - az - uz * f);
+  };
+  const segDist = (ax, az, bx, bz, cx, cz, dx, dz) => {
+    const o1 = (dx - cx) * (az - cz) - (dz - cz) * (ax - cx),
+      o2 = (dx - cx) * (bz - cz) - (dz - cz) * (bx - cx),
+      o3 = (bx - ax) * (cz - az) - (bz - az) * (cx - ax),
+      o4 = (bx - ax) * (dz - az) - (bz - az) * (dx - ax);
+    if (o1 * o2 < 0 && o3 * o4 < 0) return 0;
+    return Math.min(
+      ptSeg(ax, az, cx, cz, dx, dz),
+      ptSeg(bx, bz, cx, cz, dx, dz),
+      ptSeg(cx, cz, ax, az, bx, bz),
+      ptSeg(dx, dz, ax, az, bx, bz)
+    );
+  };
+  const somethingBelow = (pi, sm, i, hw, deckY, pad) => {
+    const ox = sm.nx[i] * hw * sm.ms[i],
+      oz = sm.ny[i] * hw * sm.ms[i],
+      ax = sm.x[i] - ox,
+      az = sm.y[i] - oz,
+      bx = sm.x[i] + ox,
+      bz = sm.y[i] + oz,
+      c0 = Math.max(0, ((Math.min(ax, bx) - 20) / 16) | 0),
+      c1 = ((Math.max(ax, bx) + 20) / 16) | 0,
+      r0 = Math.max(0, ((Math.min(az, bz) - 20) / 16) | 0),
+      r1 = ((Math.max(az, bz) + 20) / 16) | 0;
+    for (let c = c0; c <= c1; c++)
+      for (let r = r0; r <= r1; r++) {
+        const l = SH.get(c * 1024 + r);
         if (!l) continue;
         for (let k = 0; k < l.length; k += 2) {
           if (l[k] === pi) continue;
           const q = profiles[l[k]],
-            i = l[k + 1];
-          if (
-            Math.hypot(q.pr.sm.x[i] - x, q.pr.sm.y[i] - z) < KINDS[q.p.kind].road / 2 + 2.4 &&
-            q.pr.d[i] < deckY - 2.5
-          )
-            return true;
+            qs = q.pr.sm,
+            j = l[k + 1],
+            j2 = Math.min(j + 2, qs.n - 1);
+          if (Math.min(q.pr.d[j], q.pr.d[j2]) >= deckY - 2.5) continue;
+          const Kq = KINDS[q.p.kind];
+          let R = Kq.road / 2 + 2.4;
+          if (q.pr.e[j] > 0.5) R = Math.max(R, Kq.road / 2 + (q.p.kind === 'rail' ? 0.6 : Kq.walk) + 0.4);
+          if (segDist(ax, az, bx, bz, qs.x[j], qs.y[j], qs.x[j2], qs.y[j2]) < R + (pad || 0)) return true;
         }
       }
     return false;
@@ -452,12 +642,30 @@ function buildPaths(city, profiles) {
       G.conc.grid(m, 2, (r, c, o5) => edge(ra + r, c ? dw : -dw, pr.d[ra + r] - TH, o5, 0, 0));
       if (isRail) G.conc.grid(m, 2, (r, c, o5) => edge(ra + r, c ? dw : -dw, pr.d[ra + r] + 0.05, o5, 0, 0));
       if (ROME) {
-        /* In Rome everything raised stands on aqueduct arcades: one tier of arches, two when the deck is high */
-        let a = ra;
-        const open = []; // stretches with something below, where there can be no arcade: these become steel bridges
-        while (a < rb) {
-          let b = a + 1;
-          while (b < rb && sm.s[b] - sm.s[a] < 12) b++;
+        /* In Rome everything raised stands on aqueduct arcades: one tier of arches, two when the deck is high. Where
+           a road, a rail line or a lower deck passes below there can be no arcade: that stretch, exactly as long as
+           what passes below needs (blk, per sample), is a steel bridge, and the arches are fitted between such
+           openings, so that no pier, arch leg or abutment stands in a road. */
+        const blk = new Uint8Array(m);
+        for (let i = 0; i < m; i++) blk[i] = somethingBelow(pi, sm, ra + i, dw + 0.9, pr.d[ra + i]) ? 1 : 0;
+        // too little room for an arch between two openings: one opening
+        for (let i = 0; i < m;) {
+          if (blk[i]) {
+            i++;
+            continue;
+          }
+          let j = i;
+          while (j + 1 < m && !blk[j + 1]) j++;
+          if (i > 0 && j < m - 1 && sm.s[ra + j] - sm.s[ra + i] < 6) for (let k = i; k <= j; k++) blk[k] = 1;
+          i = j + 1;
+        }
+        const openAt = (x, z) => {
+          const key = ((x / 12) | 0) * 1024 + ((z / 12) | 0);
+          let l = W3.openGrid.get(key);
+          if (!l) W3.openGrid.set(key, (l = []));
+          l.push([x, z]);
+        };
+        const bay = (a, b) => {
           const A = [sm.x[a], sm.y[a]],
             Bp = [sm.x[b], sm.y[b]],
             w = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]),
@@ -466,7 +674,7 @@ function buildPaths(city, profiles) {
           const g = Math.min(pr.t[a], pr.t[b], hAt(mx, mz)),
             gb = Math.max(g, -6) - 1,
             Hh = Math.min(pr.d[a], pr.d[b]) - TH - gb;
-          if (w > 3 && Hh > 3.5 && !somethingBelow(pi, mx, mz, (pr.d[a] + pr.d[b]) / 2)) {
+          if (w > 3 && Hh > 3.5) {
             const pw = clamp(w * 0.2, 1.8, 3.2),
               ow = w - pw,
               x0 = pw / 2,
@@ -526,19 +734,35 @@ function buildPaths(city, profiles) {
                 });
             }
             geo.dispose();
-          } else if (w > 3) {
-            if (Hh > 3.5) {
-              if (open.length && open[open.length - 1][1] === a) open[open.length - 1][1] = b;
-              else open.push([a, b]);
+          } else if (w > 3) openAt(mx, mz);
+        };
+        let a = ra;
+        while (a < rb) {
+          if (blk[a - ra] || blk[a + 1 - ra]) {
+            // an opening, from the last clear sample to the next
+            let b = a + 1;
+            while (b < rb && blk[b - ra]) b++;
+            const g = Math.min(pr.t[a], pr.t[b], pr.t[(a + b) >> 1]);
+            if (Math.min(pr.d[a], pr.d[b]) - TH - (Math.max(g, -6) - 1) > 3.5) bridgeSpan(sm, pr, a, b, dw, TH, isRail);
+            for (let k = a; k < b;) {
+              let j = k + 1;
+              while (j < b && sm.s[j] - sm.s[k] < 12) j++;
+              openAt((sm.x[k] + sm.x[j]) / 2, (sm.y[k] + sm.y[j]) / 2);
+              k = j;
             }
-            const key = ((mx / 12) | 0) * 1024 + ((mz / 12) | 0);
-            let l = W3.openGrid.get(key);
-            if (!l) W3.openGrid.set(key, (l = []));
-            l.push([mx, mz]);
+            a = b;
+            continue;
           }
-          a = b;
+          let e = a + 1; // the last sample of this clear stretch
+          while (e < rb && !blk[e + 1 - ra]) e++;
+          while (a < e) {
+            let b = a + 1;
+            while (b < e && sm.s[b] - sm.s[a] < 12) b++;
+            if (e < rb && sm.s[e] - sm.s[b] < 6) b = e; // no stub of a bay left against an opening
+            bay(a, b);
+            a = b;
+          }
         }
-        for (const [sa, sb] of open) bridgeSpan(sm, pr, sa, sb, dw, TH, isRail);
         continue;
       }
       let next = sm.s[ra] + 6;
@@ -548,7 +772,7 @@ function buildPaths(city, profiles) {
         const top = pr.d[i] - TH,
           bot = Math.max(pr.t[i], -8) - 1;
         if (top - bot < 2.6) continue;
-        if (somethingBelow(pi, sm.x[i], sm.y[i], pr.d[i])) {
+        if (somethingBelow(pi, sm, i, dw * 0.55, pr.d[i], 0.75)) {
           next = sm.s[i] + 5;
           continue;
         }
