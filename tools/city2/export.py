@@ -97,7 +97,7 @@ line = lambda p: LineString([(p[6][j], p[6][j + 1]) for j in range(0, len(p[6]),
 gnd = lambda p: p[1] != 'elev' and p[0] != 'rail'
 keep, n0 = [], len(paths)
 for i, p in enumerate(paths):
-    if p[0] in ('street', 'alley'):
+    if p[0] in ('street', 'alley') and gnd(p):
         L = line(p)
         if any(j != i and gnd(o) and (o[0] not in ('street', 'alley') or j < i) and (j < i or o[0] not in ('street', 'alley'))
                and L.intersection(line(o).buffer(HALF[o[0]] + HALF[p[0]] * 0.5)).length > 40
@@ -128,14 +128,36 @@ for p in paths:
         p[6] = f + p[6] if end == 0 else p[6] + f
         nfix += 1
 print('joined', nfix, 'road ends to the nearest road')
-# 3. elevated roads must come down clear of crossings: report any ground road within 100 m of an elevated end
+# 3. an elevated road ramps down to the ground at each end (at its kind's slope): a ground road crossing the ramp where
+#    the deck is lower than 5.5 m would hit it. Each end moves (shortened or carried on along its line, up to 150 m)
+#    to the nearest place where no crossing lies between 8 m and the 5.5 m point from the end.
+from shapely.geometry import MultiPoint
+SLOPE = {'avenue': 0.08, 'street': 0.09}
 for p in paths:
-    if p[1] != 'elev' or p[3]: continue
-    L = line(p)
-    for q in (Point(L.coords[0]), Point(L.coords[-1])):
-        for o in paths:
-            if gnd(o) and o[0] in ('avenue', 'street') and L.intersection(line(o)).distance(q) < 100 if not L.intersection(line(o)).is_empty else False:
-                print('  elevated', p[0], 'lands within 100 m of a crossing with', o[0], 'at', round(q.x), round(q.y))
+    if p[1] != 'elev' or p[3] or p[0] not in SLOPE: continue
+    clear = 5.5 / SLOPE[p[0]] + 6
+    for end in (0, 1):
+        pts = [(p[6][j], p[6][j + 1]) for j in range(0, len(p[6]), 2)]
+        if end: pts = pts[::-1]
+        (ax, ay), (bx, by) = pts[0], pts[1]
+        ux, uy = (ax - bx), (ay - by); n = math.hypot(ux, uy); ux, uy = ux / n, uy / n
+        def bad(shift):
+            e = (ax + ux * shift, ay + uy * shift)
+            L = LineString([e] + pts[1:]) if shift > -n + 20 else None
+            if L is None: return True
+            for o in paths:
+                if not gnd(o) or o[0] in ('quay',): continue
+                ip = L.intersection(line(o))
+                for q in (ip.geoms if hasattr(ip, 'geoms') else [ip]):
+                    if q.is_empty or q.geom_type != 'Point': continue
+                    if 8 < Point(e).distance(q) < clear: return True
+            return not (0 < e[0] < W and 0 < e[1] < W)
+        shift = next((sh for sh in sorted(range(-150, 151, 4), key=abs) if not bad(sh)), None)
+        if shift is None: print('  could not clear the ramp of', p[0], 'at', pts[0]); continue
+        pts[0] = (round(ax + ux * shift, 1), round(ay + uy * shift, 1))
+        if shift: print(f'  elevated {p[0]} end moved {shift:+d} m to', pts[0])
+        if end: pts = pts[::-1]
+        p[6] = [v for q in pts for v in q]
 
 # stations on the rail loop, at the middle of its straight runs
 loop = next(s['pts'] for s in D['special'] if s['kind'] == 'rail' and not s.get('water'))

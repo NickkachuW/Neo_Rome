@@ -2,13 +2,18 @@
 
 ## Next up
 - **Road audit of the river city** (8 Dec 2026, tools/city2/audit_*.py, findings in tools/city2/audit/findings_*.json).
-  Plan mistakes fixed (riverside street, doubled streets along the via triumphalis, the riverbanks and the
-  megastructure ring, doubled avenues, dead ends). Waiting for Nicolas to choose from the sketches
-  (tools/city2/audit_sketches.py): special-road crossings (A crossing square / B street runs through, stairs end on a
-  landing), shallow joins (A bend the street / B pointed island), garden avenue (bridges at crossings, stair up to
-  the quay). Also open: blue slivers (water plane showing where the ground is cut; limit the water to the river),
-  the 12 m elevated avenue landing too close to crossings (low headroom), the rail viaduct into a tower on the
-  bank, column pedestals of the via triumphalis on the kerb.
+  Done: plan clean-up (riverside street, doubled streets and avenues, dead ends, elevated ramps clear of crossings);
+  crossing squares where special roads meet streets (roads.js crossingSquares); planted islands and an avenue patch
+  where a street meets an avenue under 30 degrees (shallowJoins); garden avenue bridges as wide as the street and
+  turned with it, a two-flight stair up to the quay at a river end; water only where the ground lies below it; a
+  stone floor under every ground cut. Still open:
+  - a few sky slivers remain at the edges of cuts that are not level-road cuts (seen beside the via triumphalis on
+    the Palatine slope); not traced yet
+  - the rail viaduct running into a tower on the riverbank (hub-287), column pedestals of the via triumphalis on the
+    kerb, a building at the water's edge where the quay should pass (hub-286)
+  - the islands are short (they fill only the wedge of the avenue's pavement); a longer merge lane would need the
+    street rerouted in the plan
+  - views.py reference images not re-accepted after these changes
 - **River city and tiles, follow-ups** (built 7 Dec 2026: `02-cities/river-city.js` from `tools/city2/`, `08-world/tiles.js`,
   `setWorld`). The approved plan is tools/city2/map, sections (re-run plot.py and sections.py to draw them).
   - Building a tile stalls the game for 0.15 to 0.45 s (the megastructure 1.4 s, the worst tile 2.4 s) on this

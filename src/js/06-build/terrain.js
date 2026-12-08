@@ -23,6 +23,23 @@ class Strip {
         this.idx.push(a, b, d, b, e, d);
       }
   }
+  // a convex polygon as a fan: pts are [x, y, z, u, v]
+  fan(pts) {
+    // facing up whichever way round the points come
+    let a2 = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i],
+        q = pts[(i + 1) % pts.length];
+      a2 += p[0] * q[2] - q[0] * p[2];
+    }
+    if (a2 > 0) pts = pts.slice().reverse();
+    const base = this.pos.length / 3;
+    for (const q of pts) {
+      this.pos.push(q[0], q[1], q[2]);
+      this.uv.push(q[3], q[4]);
+    }
+    for (let i = 1; i + 1 < pts.length; i++) this.idx.push(base, base + i + 1, base + i);
+  }
   mesh(mat, shadow) {
     if (!this.idx.length) return null;
     const g = new THREE.BufferGeometry();
@@ -273,26 +290,40 @@ function buildTerrain(city) {
     o[3] = o[4] = 0;
   });
   city.add(ap.mesh(W3.mats.apron));
-  // the water never shows inside an excavation dug below it (the garden avenue goes 13 m down): the same dig mask hides it
-  let wm = W3.mats.water;
-  if (W3.exTex) {
-    wm = wm.clone();
-    const prev = W3.mats.water.onBeforeCompile;
-    wm.onBeforeCompile = (sh, r) => {
-      if (prev) prev.call(wm, sh, r);
-      sh.uniforms.exMask = { value: W3.exTex };
-      sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec2 vExW;')
-        .replace(
-          '#include <begin_vertex>',
-          '#include <begin_vertex>\nvExW = (modelMatrix * vec4(position, 1.0)).xz / ' + WORLD.toFixed(1) + ';'
-        );
-      sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec2 vExW; uniform sampler2D exMask;')
-        .replace('void main() {', 'void main() {\n  if (texture2D(exMask, vExW).a > 0.5) discard;');
-    };
-    wm.customProgramCacheKey = () => 'water-exmask';
-  }
+  /* the water shows only where the ground is under it: a wet map from the heights (with a margin) is sampled where the
+     water would be drawn. Without it, wherever the ground is cut away (excavated roads, cuts for level roads) the eye
+     looks down through the hole and finds the water plane beneath the land, a blue sliver at the edge of the cut. */
+  const wet = new Uint8Array(HV * HV * 4);
+  for (let k = 0; k < HV * HV; k++) wet[k * 4 + 3] = S.hm[k] < WATER + 1.2 ? 255 : 0;
+  const wetTex = new THREE.DataTexture(wet, HV, HV, THREE.RGBAFormat);
+  wetTex.magFilter = wetTex.minFilter = THREE.LinearFilter;
+  wetTex.needsUpdate = true;
+  const wm = W3.mats.water.clone(),
+    prev = W3.mats.water.onBeforeCompile;
+  wm.onBeforeCompile = (sh, r) => {
+    if (prev) prev.call(wm, sh, r);
+    sh.uniforms.exMask = { value: W3.exTex || wetTex };
+    sh.uniforms.wetMap = { value: wetTex };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vExW;')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvExW = (modelMatrix * vec4(position, 1.0)).xz / ' + WORLD.toFixed(1) + ';'
+      );
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vExW; uniform sampler2D exMask, wetMap;')
+      .replace(
+        'void main() {',
+        'void main() {\n  if (all(greaterThan(vExW, vec2(0.0))) && all(lessThan(vExW, vec2(1.0)))) {\n' +
+          (W3.exTex ? '    if (texture2D(exMask, vExW).a > 0.5) discard;\n' : '') +
+          '    if (texture2D(wetMap, (vExW * ' +
+          HN.toFixed(1) +
+          ' + 0.5) / ' +
+          HV.toFixed(1) +
+          ').a < 0.5) discard;\n  }'
+      );
+  };
+  wm.customProgramCacheKey = () => 'water-wet' + (W3.exTex ? '-ex' : '') + HV;
   const w = new THREE.Mesh(new THREE.PlaneGeometry(16000, 16000), wm);
   w.rotation.x = -Math.PI / 2;
   w.position.set(C, WATER, C);

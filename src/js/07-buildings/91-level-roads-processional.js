@@ -15,6 +15,21 @@
         c.fill();
       }
       W3.exTex.needsUpdate = true;
+      /* under every cut, a floor just below the road: where the road's own surfaces leave a gap at the edge of the cut
+         (at junctions, where no retaining wall stands), the eye finds stone there, not the sky through the ground */
+      for (const q of W3.cutQuads) {
+        const w = (q[6] + 1.2) / (q[6] + 0.2),
+          mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+          m0 = mid(q[0], q[3]),
+          m1 = mid(q[1], q[2]),
+          out = (m, e) => [m[0] + (e[0] - m[0]) * w, m[1] + (e[1] - m[1]) * w],
+          A = P3(out(m0, q[0]), q[4] - 0.12),
+          B = P3(out(m1, q[1]), q[5] - 0.12),
+          C = P3(out(m1, q[2]), q[5] - 0.12),
+          D = P3(out(m0, q[3]), q[4] - 0.12);
+        quad('R:travRoof', A, B, C, D, Z2, Z2, Z2, Z2);
+        quad('R:travRoof', D, C, B, A, Z2, Z2, Z2, Z2);
+      }
     }
     for (const r of W3.retain) {
       const up = (r.ga + r.gb) / 2 > (r.ya + r.yb) / 2;

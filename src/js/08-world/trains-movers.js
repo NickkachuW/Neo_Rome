@@ -131,7 +131,15 @@ function levelRoad(p, pr, sm, n, tot) {
         l.push(o);
       }
     if (i === n - 1 || pr.e[i + 1] > 0.3) continue;
-    W3.cutQuads.push([E(i, -tot - 0.2), E(i + 1, -tot - 0.2), E(i + 1, tot + 0.2), E(i, tot + 0.2)]);
+    W3.cutQuads.push([
+      E(i, -tot - 0.2),
+      E(i + 1, -tot - 0.2),
+      E(i + 1, tot + 0.2),
+      E(i, tot + 0.2),
+      pr.t[i],
+      pr.t[i + 1],
+      tot
+    ]);
     for (const sg of [-1, 1]) {
       const g0 = hAt(...E(i, sg * (tot + 0.8))),
         g1 = hAt(...E(i + 1, sg * (tot + 0.8))),

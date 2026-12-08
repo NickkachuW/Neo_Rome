@@ -125,7 +125,11 @@ function buildPaths(city, profiles) {
       walk: new Strip(),
       rail: new Strip(),
       conc: new Strip(),
-      railing: new Strip()
+      railing: new Strip(),
+      square: new Strip(),
+      patch: new Strip(),
+      island: new Strip(),
+      kerb: new Strip()
     },
     piers = [];
   const ROME = isRome(),
@@ -566,10 +570,23 @@ function buildPaths(city, profiles) {
         l.push({ x: sm.x[i], z: sm.y[i], y: pr.d[i] + lay, hw: dw });
       }
   });
+  if (ROME) crossingSquares(profiles, G.square);
+  if (ROME) shallowJoins(profiles, G);
   const add = (s, mat, shadow) => {
     const m = s.mesh(mat, shadow);
     if (m) city.add(m);
   };
+  add(G.square, M3.walkR);
+  // these pieces are laid without regard to which way round their grids run: seen from either side
+  const both = m => {
+    const c = (W3.dsMats = W3.dsMats || new Map()).get(m) || m.clone();
+    c.side = THREE.DoubleSide;
+    W3.dsMats.set(m, c);
+    return c;
+  };
+  add(G.patch, both(ROME ? M3.avenueR : M3.avenue));
+  add(G.island, both(M3.roof.garden));
+  add(G.kerb, both(ROME ? M3.walkR : M3.walk));
   add(G.walk, ROME ? M3.walkR : M3.walk);
   add(G.street, ROME ? M3.streetR : M3.street);
   add(G.avenue, ROME ? M3.avenueR : M3.avenue);
@@ -616,5 +633,259 @@ function buildPaths(city, profiles) {
     });
     im.castShadow = im.receiveShadow = true;
     city.add(im);
+  }
+}
+
+/* Where a special road (via triumphalis, excavated or glass-deck via, cryptoporticus, walkway) crosses or meets a street,
+   avenue or alley at ground level, the two roads used to lay their pavements across each other: bands, spikes and
+   kerbs in the carriageway. Now the place where their corridors overlap becomes one square of flagstones, laid just
+   above both, tilted with both roads, its corners rounded: one surface, like a raised crossing. */
+const SQUARE_KINDS = new Set(['triumph', 'trench', 'glassvia', 'crypto', 'foot']),
+  PLAIN_KINDS = new Set(['street', 'avenue', 'alley']);
+function crossingSquares(profiles, strip) {
+  const near = (sm, x, z) => {
+    let best = -1,
+      bd = Infinity;
+    for (let i = 0; i < sm.n; i++) {
+      const d = (sm.x[i] - x) ** 2 + (sm.y[i] - z) ** 2;
+      if (d < bd) {
+        bd = d;
+        best = i;
+      }
+    }
+    return best;
+  };
+  // the corridor of a road around point i: a quad L m either way along it (cut at the road's ends), tot m either side
+  const band = (o, i, L) => {
+    const sm = o.pr.sm,
+      K = KINDS[o.p.kind],
+      tot = K.road / 2 + K.walk,
+      ux = -sm.ny[i],
+      uz = sm.nx[i],
+      a = Math.max(-L, -sm.s[i]),
+      b = Math.min(L, sm.len - sm.s[i]),
+      P = (t, v) => [sm.x[i] + ux * t + sm.nx[i] * v, sm.y[i] + uz * t + sm.ny[i] * v];
+    return [P(a, -tot), P(b, -tot), P(b, tot), P(a, tot)];
+  };
+  const clip = (poly, A, B) => {
+    // keep the part of poly left of the line A->B
+    const out = [],
+      side = q => (B[0] - A[0]) * (q[1] - A[1]) - (B[1] - A[1]) * (q[0] - A[0]);
+    for (let k = 0; k < poly.length; k++) {
+      const p = poly[k],
+        q = poly[(k + 1) % poly.length],
+        sp = side(p),
+        sq = side(q);
+      if (sp >= 0) out.push(p);
+      if (sp >= 0 !== sq >= 0) {
+        const t = sp / (sp - sq);
+        out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
+      }
+    }
+    return out;
+  };
+  const inter = (P, Q) => {
+    let r = P;
+    const ccw = (Q[1][0] - Q[0][0]) * (Q[2][1] - Q[0][1]) - (Q[1][1] - Q[0][1]) * (Q[2][0] - Q[0][0]) > 0;
+    for (let k = 0; k < Q.length && r.length; k++)
+      r = ccw ? clip(r, Q[k], Q[(k + 1) % Q.length]) : clip(r, Q[(k + 1) % Q.length], Q[k]);
+    return r;
+  };
+  const sp = profiles.filter(o => SQUARE_KINDS.has(o.p.kind) && o.p.level === 'ground'),
+    pl = profiles.filter(o => PLAIN_KINDS.has(o.p.kind) && o.p.level === 'ground'),
+    done = [];
+  for (const a of sp)
+    for (const b of pl) {
+      const sa = a.pr.sm,
+        sb = b.pr.sm;
+      // where the two meet: sample the special road and keep the points inside the other's corridor
+      const totB = KINDS[b.p.kind].road / 2 + KINDS[b.p.kind].walk;
+      for (let i = 0; i < sa.n; i++) {
+        const j = near(sb, sa.x[i], sa.y[i]);
+        if (j < 0 || Math.hypot(sb.x[j] - sa.x[i], sb.y[j] - sa.y[i]) > totB) continue;
+        const cx = sa.x[i],
+          cz = sa.y[i];
+        if (done.some(d => Math.hypot(d[0] - cx, d[1] - cz) < 30)) continue;
+        done.push([cx, cz]);
+        let poly = inter(band(a, i, 40), band(b, j, 40));
+        if (poly.length < 3) continue;
+        // rounded corners: push the vertices out a little along their bisectors, then cut each corner
+        const mx = poly.reduce((s, q) => s + q[0], 0) / poly.length,
+          mz = poly.reduce((s, q) => s + q[1], 0) / poly.length;
+        const round = [];
+        for (let k = 0; k < poly.length; k++) {
+          const p = poly[k],
+            pv = poly[(k + poly.length - 1) % poly.length],
+            nx = poly[(k + 1) % poly.length],
+            d1 = Math.hypot(pv[0] - p[0], pv[1] - p[1]),
+            d2 = Math.hypot(nx[0] - p[0], nx[1] - p[1]),
+            r = Math.min(2.5, d1 / 3, d2 / 3),
+            g = 0.6 / Math.hypot(p[0] - mx, p[1] - mz);
+          const q = [p[0] + (p[0] - mx) * g, p[1] + (p[1] - mz) * g];
+          round.push([q[0] + ((pv[0] - p[0]) * r) / d1, q[1] + ((pv[1] - p[1]) * r) / d1]);
+          round.push([q[0] + ((nx[0] - p[0]) * r) / d2, q[1] + ((nx[1] - p[1]) * r) / d2]);
+        }
+        // height: a plane through the meeting point that follows both roads' slopes
+        const ya = a.pr.d[i],
+          yb = b.pr.d[j],
+          ga =
+            (a.pr.d[Math.min(sa.n - 1, i + 1)] - a.pr.d[Math.max(0, i - 1)]) /
+            Math.max(0.1, sa.s[Math.min(sa.n - 1, i + 1)] - sa.s[Math.max(0, i - 1)]),
+          gb =
+            (b.pr.d[Math.min(sb.n - 1, j + 1)] - b.pr.d[Math.max(0, j - 1)]) /
+            Math.max(0.1, sb.s[Math.min(sb.n - 1, j + 1)] - sb.s[Math.max(0, j - 1)]),
+          ua = [-sa.ny[i], sa.nx[i]],
+          ub = [-sb.ny[j], sb.nx[j]],
+          det = ua[0] * ub[1] - ua[1] * ub[0],
+          y0 = Math.max(ya, yb) + 0.36;
+        strip.fan(
+          round.map(q => {
+            const dx = q[0] - cx,
+              dz = q[1] - cz;
+            let y = y0;
+            if (Math.abs(det) > 0.2) {
+              const s1 = (dx * ub[1] - dz * ub[0]) / det,
+                s2 = (ua[0] * dz - ua[1] * dx) / det;
+              y += s1 * ga + s2 * gb;
+            }
+            return [q[0], y, q[1], q[0] / 2, q[1] / 2];
+          })
+        );
+      }
+    }
+}
+
+/* A street or alley that meets an avenue (or the via triumphalis) at under 30 degrees used to lay its cobbles over half
+   the avenue. Now the avenue's paving is laid again over the street where the two overlap, so the avenue runs whole and
+   the street merges into it as a lane; and the narrow wedge between the street's near edge and the avenue's
+   carriageway becomes a kerbed, planted island ending in a rounded point. */
+function shallowJoins(profiles, G) {
+  W3.joinStats = { joins: 0, patches: 0, islands: 0 };
+  const big = profiles.filter(o => (o.p.kind === 'avenue' || o.p.kind === 'triumph') && o.p.level === 'ground'),
+    small = profiles.filter(
+      o => (o.p.kind === 'street' || o.p.kind === 'alley') && o.p.level === 'ground' && !o.p.closed
+    );
+  const nearest = (sm, x, z) => {
+    let best = 0,
+      bd = Infinity;
+    for (let i = 0; i < sm.n; i++) {
+      const d = (sm.x[i] - x) ** 2 + (sm.y[i] - z) ** 2;
+      if (d < bd) {
+        bd = d;
+        best = i;
+      }
+    }
+    return [best, Math.sqrt(bd)];
+  };
+  for (const a of big) {
+    const sa = a.pr.sm,
+      KA = KINDS[a.p.kind],
+      hA = KA.road / 2,
+      tA = hA + KA.walk;
+    for (const b of small) {
+      const sb = b.pr.sm,
+        KB = KINDS[b.p.kind],
+        hB = KB.road / 2,
+        tB = hB + KB.walk;
+      for (const end of [0, sb.n - 1]) {
+        const [i, d] = nearest(sa, sb.x[end], sb.y[end]);
+        if (d > tA + 1) continue;
+        // the street's direction toward its end, against the avenue's
+        const back = end ? Math.max(0, end - 4) : Math.min(sb.n - 1, 4),
+          dx = sb.x[end] - sb.x[back],
+          dz = sb.y[end] - sb.y[back],
+          L = Math.hypot(dx, dz) || 1,
+          ux = -sa.ny[i],
+          uz = sa.nx[i],
+          cos = Math.abs((dx * ux + dz * uz) / L);
+        if (cos < Math.cos((30 * Math.PI) / 180)) continue;
+        W3.joinStats.joins++;
+        // local frame of the avenue at i: along (ux, uz), across (nx, ny)
+        const nx = sa.nx[i],
+          ny = sa.ny[i],
+          ox = sa.x[i],
+          oz = sa.y[i],
+          side = Math.sign((sb.x[back] - ox) * nx + (sb.y[back] - oz) * ny) || 1,
+          loc = (x, z) => [(x - ox) * ux + (z - oz) * uz, (x - ox) * nx + (z - oz) * ny],
+          wor = (s, v) => [ox + ux * s + nx * v, oz + uz * s + ny * v],
+          // heights from the nearest samples of both roads, so the island and the patch sit above whichever is higher
+          nearY = (o, sm, x, z, k0) => {
+            let best = k0,
+              bd = Infinity;
+            for (let k = Math.max(0, k0 - 60); k < Math.min(sm.n, k0 + 60); k++) {
+              const dd = (sm.x[k] - x) ** 2 + (sm.y[k] - z) ** 2;
+              if (dd < bd) {
+                bd = dd;
+                best = k;
+              }
+            }
+            return o.pr.d[best];
+          },
+          yAt = (x, z) => Math.max(nearY(a, sa, x, z, i), nearY(b, sb, x, z, end), hAt(x, z)),
+          yA = (s, v) => {
+            const w = wor(s, v || 0);
+            return yAt(w[0], w[1]);
+          };
+        // the street's centreline in the avenue's frame, sampled back from its end over the stretch inside the avenue
+        const pts = [];
+        for (let k = end, n = 0; n < sb.n; n++, k += end ? -1 : 1) {
+          if (k < 0 || k >= sb.n) break;
+          const q = loc(sb.x[k], sb.y[k]);
+          pts.push(q);
+          if (Math.abs(q[1]) > tA + tB + 2) break;
+        }
+        if (pts.length < 3) continue;
+        // the street's near edge (toward the avenue) as a line v = v0 + m (s - s0), fitted from the end and the last point
+        const p0 = pts[0],
+          p1 = pts[pts.length - 1],
+          m = (p1[1] - p0[1]) / (p1[0] - p0[0] || 1e-3),
+          edge = s => p0[1] + m * (s - p0[0]) - side * hB * Math.sqrt(1 + m * m),
+          kerbV = side * hA;
+        // 1. the avenue laid again over the overlap: from where the street's far walk enters the carriageway to its end
+        const sFar = p0[0] + (side * (hA + 0.5) - (p0[1] + side * tB * Math.sqrt(1 + m * m))) / (m || 1e-3),
+          s0 = Math.min(p0[0], sFar) - 2,
+          s1 = Math.max(p0[0], sFar) + 2;
+        if (Math.abs(s1 - s0) > 160) continue;
+        const ns = Math.max(2, Math.ceil((s1 - s0) / 4) + 1);
+        W3.joinStats.patches++;
+        G.patch.grid(ns, 2, (r, c, o5) => {
+          const s = s0 + ((s1 - s0) * r) / (ns - 1),
+            v = c ? hA : -hA,
+            w = wor(s, v);
+          o5[0] = w[0];
+          o5[2] = w[1];
+          o5[1] = yA(s, v) + 0.34;
+          o5[3] = (v + hA) / KA.road;
+          o5[4] = (sa.s[i] + s) / 8;
+        });
+        // 2. the island: between the avenue's kerb and the street's near edge, from the tip to where the gap is 4 m
+        const gap = s => side * (edge(s) - kerbV), // how far the street's near edge lies outside the kerb
+          sTip = p0[0] + (kerbV + side * hB * Math.sqrt(1 + m * m) - p0[1]) / (m || 1e-3);
+        const dir = Math.sign(p1[0] - p0[0]) || 1,
+          sEnd = sTip + dir * Math.min(60, 4 / Math.max(0.05, Math.abs(m)));
+        const ring = [];
+        const NS = 10;
+        for (let k = 0; k <= NS; k++) {
+          const s = sTip + ((sEnd - sTip) * k) / NS,
+            g = Math.max(0, gap(s) - 1.2);
+          ring.push([s, kerbV + side * 0.3]);
+          ring.push([s, kerbV + side * (0.3 + g)]);
+        }
+        if (Math.abs(gap(sEnd)) < 1.2) continue;
+        W3.joinStats.islands++;
+        const top = (r, c, o5, lift) => {
+          const q = ring[r * 2 + c],
+            w = wor(q[0], q[1]);
+          o5[0] = w[0];
+          o5[2] = w[1];
+          o5[1] = yA(q[0], q[1]) + lift;
+          o5[3] = w[0] / 3;
+          o5[4] = w[1] / 3;
+        };
+        G.island.grid(NS + 1, 2, (r, c, o5) => top(r, c, o5, 0.52));
+        for (const c of [0, 1]) G.kerb.grid(NS + 1, 2, (r, cc, o5) => top(r, c, o5, cc ? 0.52 : 0.2));
+        G.kerb.grid(2, 2, (r, cc, o5) => top(NS, cc, o5, r ? 0.52 : 0.2)); // the blunt end of the island
+      }
+    }
   }
 }
