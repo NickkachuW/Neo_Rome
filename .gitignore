@@ -5,3 +5,5 @@ tools/city2/*.npy
 tools/city2/*.png
 __pycache__/
 tools/city2/audit/img/
+tools/city2/audit/pages/
+tools/city2/audit/report/

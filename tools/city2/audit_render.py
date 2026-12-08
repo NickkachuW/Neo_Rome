@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.join(HERE, '../test'))
 from common import build_page, open_page, load_city, enter_walk, draw_now, capture
 from playwright.async_api import async_playwright
 SPOTS = json.load(open(os.environ.get('SPOTS') or os.path.join(HERE, 'audit/spots.json')))
-IMG = os.path.join(HERE, 'audit/img'); os.makedirs(IMG, exist_ok=True)
+IMG = os.environ.get('IMG') or os.path.join(HERE, 'audit/img'); os.makedirs(IMG, exist_ok=True)
 
 def order(sp):
     # snake through 200 m rows so neighbouring spots share their tiles

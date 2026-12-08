@@ -75,9 +75,9 @@ for l in avenues: P('avenue', l)
 for l in streets: P('street', l)
 for l in alleys: P('alley', l)
 P('avenue', [(MC[0] + RING * math.cos(a * math.pi / 16), MC[1] + RING * math.sin(a * math.pi / 16)) for a in range(32)], closed=True, curved=True)
-# along the river: the embankment at the water's edge, a street behind it
+# along the river: the embankment at the water's edge (a street behind it doubled the quay and the streets reaching it)
 for side in ('left', 'right'):
-    for off, kind in ((RIVER_Q := D['riverW'] / 2 + 1, 'quay'), (D['riverW'] / 2 + 17, 'street')):
+    for off, kind in ((D['riverW'] / 2 + 1, 'quay'),):
         g = river.parallel_offset(off, side, join_style=2)
         for s in (g.geoms if hasattr(g, 'geoms') else [g]):
             pts = [(min(max(x, 2), W - 2), min(max(y, 2), W - 2)) for x, y in s.simplify(1.5).coords]
@@ -87,6 +87,55 @@ for sp in D['special']:
     closed = len(pts) > 2 and pts[0] == pts[-1]
     if closed: pts = pts[:-1]
     P(sp['kind'], pts, sp.get('level', 'ground'), sp.get('h', 8), closed, sp.get('water', False))
+
+# clean-up found by the road audit (tools/city2/audit):
+# 1. a street or alley lying alongside another ground road for more than 40 m doubles it: dropped (streets only end on
+#    avenues and specials, so this leaves no dead end)
+HALF = {'street': 6, 'avenue': 11, 'alley': 3, 'rail': 6, 'foot': 1.8, 'escal': 2, 'trench': 9, 'glassvia': 9, 'crypto': 7.5,
+        'triumph': 12, 'gstair': 6.5, 'quay': 10, 'gardenvia': 13}
+line = lambda p: LineString([(p[6][j], p[6][j + 1]) for j in range(0, len(p[6]), 2)] + ([(p[6][0], p[6][1])] if p[3] else []))
+gnd = lambda p: p[1] != 'elev' and p[0] != 'rail'
+keep, n0 = [], len(paths)
+for i, p in enumerate(paths):
+    if p[0] in ('street', 'alley'):
+        L = line(p)
+        if any(j != i and gnd(o) and (o[0] not in ('street', 'alley') or j < i) and (j < i or o[0] not in ('street', 'alley'))
+               and L.intersection(line(o).buffer(HALF[o[0]] + HALF[p[0]] * 0.5)).length > 40
+               for j, o in enumerate(paths) if line(o).envelope.buffer(30).intersects(L.envelope)):
+            continue
+    if p[0] == 'avenue' and not p[3]:
+        # the same avenue twice (listed both ways), or a piece left lying along the megastructure's ring
+        L = line(p)
+        if any(o[0] == 'avenue' and (j < i or o[3]) and L.intersection(line(o).buffer(14)).length > 40 for j, o in enumerate(paths) if j != i):
+            continue
+    keep.append(p)
+paths = keep
+print('dropped', n0 - len(paths), 'streets and alleys doubling another road')
+# 2. a ground road end that touches no other road runs on straight to the nearest road (up to 120 m)
+nfix = 0
+for p in paths:
+    if not gnd(p) or p[3]: continue
+    for end in (0, 1):
+        L = line(p); q = Point(L.coords[0] if end == 0 else L.coords[-1])
+        others = [o for o in paths if o is not p and gnd(o)]
+        if any(line(o).distance(q) < HALF[o[0]] + 1.5 for o in others): continue
+        if min(q.x, q.y, W - q.x, W - q.y) < 8: continue
+        best = min(others, key=lambda o: line(o).distance(q))
+        Lb = line(best)
+        if Lb.distance(q) > 120: print('  still a dead end:', p[0], round(q.x), round(q.y)); continue
+        t = Lb.interpolate(Lb.project(q))
+        f = [round(t.x, 1), round(t.y, 1)]
+        p[6] = f + p[6] if end == 0 else p[6] + f
+        nfix += 1
+print('joined', nfix, 'road ends to the nearest road')
+# 3. elevated roads must come down clear of crossings: report any ground road within 100 m of an elevated end
+for p in paths:
+    if p[1] != 'elev' or p[3]: continue
+    L = line(p)
+    for q in (Point(L.coords[0]), Point(L.coords[-1])):
+        for o in paths:
+            if gnd(o) and o[0] in ('avenue', 'street') and L.intersection(line(o)).distance(q) < 100 if not L.intersection(line(o)).is_empty else False:
+                print('  elevated', p[0], 'lands within 100 m of a crossing with', o[0], 'at', round(q.x), round(q.y))
 
 # stations on the rail loop, at the middle of its straight runs
 loop = next(s['pts'] for s in D['special'] if s['kind'] == 'rail' and not s.get('water'))
