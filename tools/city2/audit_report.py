@@ -2,7 +2,7 @@
 its spot id, its position (for the game's Go box) and the reviewer's sentence."""
 import json, glob, os, textwrap
 from PIL import Image, ImageDraw, ImageFont
-HERE = os.path.dirname(os.path.abspath(__file__)); A = os.path.join(HERE, 'audit')
+HERE = os.path.dirname(os.path.abspath(__file__)); A = os.path.join(HERE, 'audit', os.environ.get('ROUND', 'r1'))
 S = {s['id']: s for s in json.load(open(os.path.join(A, 'spots.json')))}
 F = [x for f in sorted(glob.glob(os.path.join(A, 'findings_*.json'))) for x in json.load(open(f))]
 bad = [x for x in F if x.get('verdict') in ('wrong', 'odd') and x.get('label') not in ('other', None)]

@@ -10,7 +10,8 @@ Kinds:
   landing   where an elevated road or rail comes down to the ground
   over      an elevated road, rail or aqueduct passing over a ground road
   special   a special road (garden avenue, excavated via, triumphal road, stairs...) meeting an ordinary one
-  mark      a landmark closer to a road than its own size"""
+  mark      a landmark closer to a road than its own size
+  open      something the round before left open (carry.json)"""
 import json, math, os, itertools
 from shapely.geometry import LineString, Point
 from shapely.ops import unary_union
@@ -108,10 +109,17 @@ for s in spots:
     gap = {'hub': 60, 'sharp': 45, 'over': 90, 'special': 35}.get(s['kind'], 20)
     if any(o['kind'] == s['kind'] and math.hypot(o['x'] - s['x'], o['y'] - s['y']) < gap for o in out): continue
     out.append(s)
-for k, s in enumerate(out):
-    s['id'] = f"{s['kind']}-{k:03d}"
+# things left open by the round before (audit/<round>/carry.json: [{x, y, note, roads?}])
+carry = os.path.join(HERE, 'audit', os.environ.get('ROUND', 'r1'), 'carry.json')
+if os.path.exists(carry):
+    for c in json.load(open(carry)):
+        near = min(ground, key=lambda g: g['L'].distance(Point(c['x'], c['y'])))
+        add('open', c['x'], c['y'], c.get('roads') or [name(near)], c['note']); out.append(spots[-1])
+for s in out:
+    s['id'] = f"{s['kind']}-{s['x']:.0f}-{s['y']:.0f}"   # by position, so a spot keeps its name from round to round
     s['quarter'] = ('N' if s['y'] < 1600 else 'S') + ('W' if s['x'] < 1600 else 'E')
-os.makedirs(os.path.join(HERE, 'audit'), exist_ok=True)
-json.dump(out, open(os.path.join(HERE, 'audit/spots.json'), 'w'), indent=0)
+A = os.path.join(HERE, 'audit', os.environ.get('ROUND', 'r1'))
+os.makedirs(A, exist_ok=True)
+json.dump(out, open(os.path.join(A, 'spots.json'), 'w'), indent=0)
 from collections import Counter
 print(len(out), 'spots'); print(Counter(s['kind'] for s in out)); print(Counter(s['quarter'] for s in out))

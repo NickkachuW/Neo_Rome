@@ -4,8 +4,9 @@ street level, and a small map of the roads around it (the spot's own roads in re
 import sys, os, json, subprocess
 from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
-SPOTS = json.load(open(os.path.join(HERE, 'audit/spots.json')))
-IMG, OUTD = os.path.join(HERE, 'audit/img'), os.path.join(HERE, 'audit/pages'); os.makedirs(OUTD, exist_ok=True)
+A = os.path.join(HERE, 'audit', os.environ.get('ROUND', 'r1'))  # one folder per audit round
+SPOTS = json.load(open(os.path.join(A, 'spots.json')))
+IMG, OUTD = os.path.join(A, 'img'), os.path.join(A, 'pages'); os.makedirs(OUTD, exist_ok=True)
 js = os.path.join(HERE, '../../src/js/02-cities/river-city.js')
 D = json.loads(subprocess.run(['node', '-e', f"const fs=require('fs');eval(fs.readFileSync({json.dumps(js)},'utf8').replace('const RIVER_CITY','globalThis.RIVER_CITY'));process.stdout.write(JSON.stringify(RIVER_CITY))"], capture_output=True, text=True, check=True).stdout)
 PATHS = [(f'{p[0]}#{n}', p[0], p[1], [(p[6][j], p[6][j + 1]) for j in range(0, len(p[6]), 2)] + ([(p[6][0], p[6][1])] if p[3] else [])) for n, p in enumerate(D['paths'])]
