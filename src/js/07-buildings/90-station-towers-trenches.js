@@ -940,14 +940,15 @@
               wall('marble', A, B, fl - 0.2, top, fl);
               if (!inStair(mid, sg, 1))
                 decal(
-                  'fr' + (((i0 * 3 + (sg > 0 ? 1 : 0)) | 0) % TRADES.length),
+                  'trades',
                   F(i0),
                   0.6,
                   sm.s[i1] - sm.s[i0] - 0.6,
                   sg * (H2 - 0.04),
                   fl + 0.9,
                   fl + 3.0,
-                  sg > 0 ? -1 : 1
+                  sg > 0 ? -1 : 1,
+                  R2SIGNS.cell('trades', ((i0 * 3 + (sg > 0 ? 1 : 0)) | 0) % TRADES.length)
                 );
             }
             const par =

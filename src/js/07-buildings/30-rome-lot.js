@@ -51,7 +51,7 @@
     };
   };
   // a flat picture on a wall at depth v, facing toward -v (or +v when facing is 1), always reading left to right
-  const decal = (key, pt, ua, ub, v, ya, yb, facing) => {
+  const decal = (key, pt, ua, ub, v, ya, yb, facing, uvr) => {
     const o = pt(0, 0),
       t = pt(1, 0),
       n = pt(0, 1),
@@ -61,7 +61,34 @@
     const ok = (t[0] - o[0]) * -dz + (t[1] - o[1]) * dx >= 0,
       A = pt(ok ? ua : ub, v),
       B = pt(ok ? ub : ua, v);
-    quad('W:' + key, P3(A, ya), P3(B, ya), P3(B, yb), P3(A, yb), [0, 0], [1, 0], [1, 1], [0, 1]);
+    const [r0, r1, r2, r3] = uvr || [0, 0, 1, 1];
+    quad('W:' + key, P3(A, ya), P3(B, ya), P3(B, yb), P3(A, yb), [r0, r1], [r2, r1], [r2, r3], [r0, r3]);
+  };
+  // a banner: the SPQR banner, the legion vexillum (X1) or the festival banner (X2), by h in 0..1
+  const bannerDecal = (h, pt, ua, ub, v, ya, yb) =>
+    h < 0.34
+      ? decal('banner', pt, ua, ub, v, ya, yb)
+      : decal('bannerR2', pt, ua, ub, v, ya, yb, 0, R2SIGNS.cell('bannerR2', h < 0.67 ? 0 : 1));
+  /* a screen: scr0..scr2, the news screen scr3 (with its ticker strip just in front) or the garum screen scr4; noted in
+     W3.scrPos so the animation runs only near the player (R2SIGNS.step) */
+  const screenDecal = (k, pt, ua, ub, v, ya, yb, facing) => {
+    decal('scr' + k, pt, ua, ub, v, ya, yb, facing);
+    if (k === 3) {
+      const du = (ub - ua) / 32,
+        dy = yb - ya;
+      decal(
+        'scrTick',
+        pt,
+        ua + du,
+        ub - du,
+        v + (facing === 1 ? 0.03 : -0.03),
+        ya + (dy * 22) / 256,
+        ya + (dy * 50) / 256,
+        facing
+      );
+    }
+    const c = pt((ua + ub) / 2, v);
+    (W3.scrPos || (W3.scrPos = new Map())).set(((c[0] * 2) | 0) + ',' + ((c[1] * 2) | 0) + ',' + k, [c[0], c[1], k]);
   };
   const neonQuad = (key, p, q, ya, yb) => quad('W:' + key, P3(p, ya), P3(q, ya), P3(q, yb), P3(p, yb), Z2, Z2, Z2, Z2);
   /* One Roman lot: an arcaded ground floor and a brick or travertine base, then whatever later ages put on top.
@@ -185,12 +212,20 @@
           hw = Math.min(bw - 0.9, 2.7) / 2;
         if (hf < (dist === 's' ? 0.04 : 0.18) || hw < 0.6) continue;
         if (o.formal && hf > 0.62 && yBase - yG > 2.4) {
-          decal('banner', pt, uc - 0.75, uc + 0.75, -0.4, yBase - 0.3 - Math.min(4.5, yBase - yG - 0.6), yBase - 0.3);
+          bannerDecal(
+            hash2(uc * 1.3 + F0[1], F0[0] * 0.7),
+            pt,
+            uc - 0.75,
+            uc + 0.75,
+            -0.4,
+            yBase - 0.3 - Math.min(4.5, yBase - yG - 0.6),
+            yBase - 0.3
+          );
           box('goldR', pt, uc - 0.95, uc + 0.95, -0.5, 0, yBase - 0.32, yBase - 0.2, null);
           continue;
         }
         const ya = yG + 0.5;
-        decal('fr' + ti, pt, uc - hw, uc + hw, -0.06, ya, ya + hw);
+        decal('trades', pt, uc - hw, uc + hw, -0.06, ya, ya + hw, 0, R2SIGNS.cell('trades', ti));
       }
     if (!o.inner && !sunk && len > 5 && o.rome === 'step') {
       // portico: a colonnade over the pavement, tiled roof, ivy and jasmine hanging from the beam
@@ -616,8 +651,9 @@
         B = pt(us, sv1),
         A2 = pt(us + 0.14, sv0),
         B2 = pt(us + 0.14, sv1);
-      quad('W:sg' + ti, P3(A, ys0), P3(B, ys0), P3(B, ys1), P3(A, ys1), [1, 0], [0, 0], [0, 1], [1, 1]);
-      quad('W:sg' + ti, P3(B2, ys0), P3(A2, ys0), P3(A2, ys1), P3(B2, ys1), [1, 0], [0, 0], [0, 1], [1, 1]);
+      const [c0, c1, c2, c3] = R2SIGNS.cell('blades', ti);
+      quad('W:blades', P3(A, ys0), P3(B, ys0), P3(B, ys1), P3(A, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
+      quad('W:blades', P3(B2, ys0), P3(A2, ys0), P3(A2, ys1), P3(B2, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
       wall('metal', B, B2, ys0, ys1, ys0);
       flat('grey', [A, B, B2, A2], ys1);
       flat('grey', [A, B, B2, A2], ys0);

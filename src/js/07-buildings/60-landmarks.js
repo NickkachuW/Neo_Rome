@@ -525,7 +525,7 @@
       solid(box('travArch', pt, -16, 16, -12, -1, yb, g + 1.4, 'travRoof'), yb, g + 1.4);
       neonQuad('neonV', pt(16, -0.95), pt(-16, -0.95), g + 1.1, g + 1.35);
       solid(box('marble', pt, -19, 19, -14.5, -12, yb, g + 15, 'travRoof'), yb, g + 15);
-      decal('scr' + (((mk.x + mk.y) | 0) % 3), pt, -8, 8, -11.94, g + 3.5, g + 11.5, 1);
+      screenDecal(((mk.x + mk.y) | 0) % 5, pt, -8, 8, -11.94, g + 3.5, g + 11.5, 1);
       for (const u of [-16.5, -13, -10, 10, 13, 16.5]) column(pt, u, -11.2, g + 1.4, g + 13, 0.55);
       box('marble', pt, -19.5, 19.5, -12.2, -10.4, g + 13, g + 14.2, 'travRoof');
       for (const u of [-14, 14]) statue(pt, u, -6.5, g + 1.4, 1.3, u < 0 ? 'holoC' : 'holoV');
@@ -585,7 +585,8 @@
       solid(box('brickArch', pt, -46, 46, 19, 31, qy, qy + 12, 'travRoof'), qy, qy + 12);
       wall('arcR3', pt(-45, 18.94), pt(45, 18.94), qy, qy + 4.8, qy);
       box('marble', pt, -46.5, 46.5, 18.5, 31.5, qy + 11.3, qy + 12, 'tile');
-      for (const u of [-30, 0, 30]) decal('scr' + (((u + 30) / 30) | 0), pt, u - 6, u + 6, 18.9, qy + 6, qy + 10.5, -1);
+      for (const u of [-30, 0, 30])
+        screenDecal([4, 3, 2][((u + 30) / 30) | 0], pt, u - 6, u + 6, 18.9, qy + 6, qy + 10.5, -1);
       // ships: a hull, a deck, a mast with a sail and a lantern
       for (const [u, sail] of [
         [-28, 'awnR'],

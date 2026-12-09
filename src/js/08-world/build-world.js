@@ -30,6 +30,7 @@ function buildWorld() {
   const R = W3.testRegion,
     near = b => !R || b.outer.some(q => Math.hypot(q[0] - R.x, q[1] - R.z) < R.r);
   W3.megaCores = [];
+  W3.scrPos = new Map();
   W3.sunkLots = [];
   W3.megaArcs = [];
   W3.tiles = null;
@@ -59,7 +60,7 @@ function buildWorld() {
   const moving = (W3.moving = new THREE.Group());
   city.add(moving);
   buildTrains(moving, profiles);
-  W3.movers = [];
+  W3.movers = [R2SIGNS.step];
   if (W3.megaCores.length || (W3.tiles && S.marks.some(m => m.t === 'mega'))) W3.movers.push(megaCoreFlicker);
   buildMovers(moving, profiles);
   // three r128 culls instanced meshes by the bounds of one copy at the origin; keep them all drawn

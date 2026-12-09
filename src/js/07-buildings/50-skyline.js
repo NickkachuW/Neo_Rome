@@ -432,8 +432,8 @@
     box('marble', pt, u0 - 0.4, u1 + 0.4, v0 - 0.4, v1 + 0.4, yP - 0.7, yP, 'travRoof');
     // the guild's screen on the recessed wall, between the arcade and the entablature
     const sh = Math.min(5, (u1 - u0) * 0.2, yP - 7.4 - yF);
-    decal(
-      'scr' + (((hs * 7) | 0) % 3),
+    screenDecal(
+      ((hs * 7) | 0) % 5,
       pt,
       (u0 + u1) / 2 - sh,
       (u0 + u1) / 2 + sh,
@@ -462,14 +462,22 @@
         used: 0,
         long: true
       });
+    // a vertical neon sign: vs0..vs3, or X5 THERMAE / X6 CAVPONA (kept near their drawn proportions, centred on the span)
     const vsign = (u, yb, h) => {
-      const k = 'W:vs' + (((hs2 * 9) | 0) % 4),
+      const n = ((hs2 * 9) | 0) % 6,
+        k = n < 4 ? 'W:vs' + n : 'W:vsR2',
+        [c0, c1, c2, c3] = n < 4 ? [0, 0, 1, 1] : R2SIGNS.cell('vsR2', n - 4),
         A = pt(u, b0 - 0.3),
         B = pt(u, b0 - 2.6),
         A2 = pt(u + 0.14, b0 - 0.3),
         B2 = pt(u + 0.14, b0 - 2.6);
-      quad(k, P3(A, yb), P3(B, yb), P3(B, yb + h), P3(A, yb + h), [1, 0], [0, 0], [0, 1], [1, 1]);
-      quad(k, P3(B2, yb), P3(A2, yb), P3(A2, yb + h), P3(B2, yb + h), [1, 0], [0, 0], [0, 1], [1, 1]);
+      if (n >= 4) {
+        const h2 = Math.min(h, 18);
+        yb += (h - h2) / 2;
+        h = h2;
+      }
+      quad(k, P3(A, yb), P3(B, yb), P3(B, yb + h), P3(A, yb + h), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
+      quad(k, P3(B2, yb), P3(A2, yb), P3(A2, yb + h), P3(B2, yb + h), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
     };
     if (kind === 0) {
       const key = pick(['stoneGrid', 'ivoryW', 'travR'], hs2),
@@ -920,7 +928,15 @@
       solid(box('travR', pt, u0 + 0.8, u1 - 0.8, vp1, v1, yP, yC, 'travRoof'), yP, yC);
       door(pt(u0 + 0.8, vp1), pt(u1 - 0.8, vp1), nOut, yP, 3.4, 6.5, 'arcDoor', 0);
       for (const uu of [u0 + 3.2, u1 - 3.2])
-        decal('banner', pt, uu - 1.1, uu + 1.1, vp1 - 0.1, yE - 0.5 - Math.min(9, Hc - 2), yE - 0.5);
+        bannerDecal(
+          hash2(uu * 0.7 + hs, hs2 * 9.1),
+          pt,
+          uu - 1.1,
+          uu + 1.1,
+          vp1 - 0.1,
+          yE - 0.5 - Math.min(9, Hc - 2),
+          yE - 0.5
+        );
       shaft(pt, u0 + 2.5, u1 - 2.5, vp1 + 2, v1 - 2, yC, Math.max(yC + 30, yF + H), key, hs, {
         dome: hs2 > 0.45 && hs2 < 0.78,
         tholos: hs2 >= 0.78,
@@ -962,7 +978,7 @@
         0
       );
       for (const uu of [uc - W * 0.36, uc + W * 0.36])
-        decal('banner', pt, uu - 1.3, uu + 1.3, b0 + ins - 0.12, yP + 2, yE - 1.5);
+        bannerDecal(hash2(uu * 0.7 + hs, hs2 * 9.1), pt, uu - 1.3, uu + 1.3, b0 + ins - 0.12, yP + 2, yE - 1.5);
       box('marble', pt, u0 + 0.3, u1 - 0.3, b0 + 0.3, v1 - 0.3, yE, yE + 2.2, 'travRoof');
       neonQuad('neonV', pt(u0 + 0.5, b0 + 0.26), pt(u1 - 0.5, b0 + 0.26), yE + 0.1, yE + 0.35);
       decal('in' + (((hs2 * 97) | 0) % INSCR.length), pt, u0 + 1, u1 - 1, b0 + 0.24, yE + 0.45, yE + 2.0);
