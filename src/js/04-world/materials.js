@@ -1299,7 +1299,7 @@ function makeMaterials() {
     })
   });
 
-  // trade frescoes over the shop arches, blade signs with the trade in neon letters
+  // a lit decal: painted map, emissive paint for the night
   const glow2 = (paint, emitPaint, k, transp) => {
     const mt = new L({
       map: canvasTex(paint[0], paint[1], paint[2]),
@@ -1311,71 +1311,8 @@ function makeMaterials() {
     mt.userData.lit = k;
     return mt;
   };
-  TRADES.forEach((t, i) => {
-    const dark = t[0] === 'LVPANAR',
-      neon = NEONS[i % 3];
-    m.wall['fr' + i] = glow2(
-      [
-        256,
-        128,
-        g => {
-          g.fillStyle = dark ? '#5a1d23' : '#8a2a20';
-          g.fillRect(0, 0, 256, 128);
-          g.fillStyle = t[2];
-          g.fillRect(7, 7, 242, 114);
-          g.save();
-          g.translate(8, 0);
-          tradeIcon(g, i);
-          g.restore();
-          g.fillStyle = dark ? '#7a2a2a' : '#8a2a20';
-          g.fillRect(140, 18, 2, 92);
-          fitText(g, t[0], 198, 64, 104, 24, dark ? '#ff6a4a' : '#4a2a18');
-          g.fillStyle = 'rgba(255,255,255,.06)';
-          for (let k = 0; k < 40; k++) g.fillRect(hash2(k, i) * 256, hash2(i, k) * 128, 3, 2);
-        }
-      ],
-      g => {
-        g.fillStyle = '#000';
-        g.fillRect(0, 0, 256, 128);
-        g.fillStyle = '#5a3a22';
-        g.fillRect(7, 7, 242, 114);
-        if (dark) {
-          g.fillStyle = '#ff3a1e';
-          g.fillRect(62, 24, 20, 22);
-        }
-      },
-      0.35
-    );
-    m.wall['sg' + i] = glow2(
-      [
-        64,
-        256,
-        g => {
-          g.fillStyle = '#16110f';
-          g.fillRect(0, 0, 64, 256);
-          g.strokeStyle = neon;
-          g.lineWidth = 4;
-          g.strokeRect(5, 5, 54, 246);
-          const word = t[0].replace(' ', '').slice(0, 9),
-            n = word.length;
-          for (let k = 0; k < n; k++)
-            fitText(g, word[k], 32, 18 + ((k + 0.5) * 220) / n, 40, Math.min(28, 220 / n), neon);
-        }
-      ],
-      g => {
-        g.fillStyle = '#000';
-        g.fillRect(0, 0, 64, 256);
-        g.strokeStyle = neon;
-        g.lineWidth = 4;
-        g.strokeRect(5, 5, 54, 246);
-        const word = t[0].replace(' ', '').slice(0, 9),
-          n = word.length;
-        for (let k = 0; k < n; k++)
-          fitText(g, word[k], 32, 18 + ((k + 0.5) * 220) / n, 40, Math.min(28, 220 / n), neon);
-      },
-      1.3
-    );
-  });
+  // the round 2 signs: trade frescoes, blade signs, new banners, screens and vertical neon (signs-r2.js)
+  R2SIGNS.make(m);
   m.wall.granite = new L({
     map: canvasTex(
       64,
