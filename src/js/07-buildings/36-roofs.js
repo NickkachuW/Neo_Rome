@@ -406,7 +406,7 @@
           A0 = fr(a0, 0.03 * wo),
           A1 = fr(a0 + fw, 0.03 * wo);
         quad(
-          'W:fresco' + (((h * 60) | 0) % 6),
+          'W:fresco' + (((h * 60) | 0) % WALLART.MYTHS),
           [A0[0], yb, A0[1]],
           [A1[0], yb, A1[1]],
           [A1[0], yb + fh, A1[1]],

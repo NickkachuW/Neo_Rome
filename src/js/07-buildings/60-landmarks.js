@@ -770,8 +770,9 @@
         wall(key, Q0, Q1, g + 18, top, g + 18);
         wall(pick(['arcR1', 'arcR3', 'arcR2', 'arcR3'], hash2(hh, 3)), I1, I0, g - 1, g + 4.8, g - 1);
         wall(key, I1, I0, g + 4.8, top, g + 4.8);
-        wall(par, Q1, I1, g - 1, top, g);
-        wall(par, I0, Q0, g - 1, top, g);
+        const inH = [(Q0[0] + Q1[0] + I0[0] + I1[0]) / 4, (Q0[1] + Q1[1] + I0[1] + I1[1]) / 4]; // the side walls face out of the house
+        wall(par, Q1, I1, g - 1, top, g, inH);
+        wall(par, I0, Q0, g - 1, top, g, inH);
         flat(hh > 0.7 ? 'garden' : 'tile', [Q0, Q1, I1, I0], top);
         solid([Q0, Q1, I1, I0], g - 1, top);
         if (hh > 0.55) box('pot', frame(I0[0], I0[1], 0), -0.3, 0.3, -0.3, 0.3, top, top + 0.5, 'flowerR');

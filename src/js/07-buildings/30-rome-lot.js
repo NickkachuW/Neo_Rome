@@ -78,7 +78,8 @@
         : h4 < 0.4
           ? pick(['cornT', 'cornT', 'razT', 'concR2', 'finT'], hT)
           : pick(['razT', 'concR2', 'brickArch', 'eurT', 'terraR', 'finT', 'cornT', 'razT'], hT),
-      party: 'party' + ((hash2(h2 * 13, seed) * 9) | 0),
+      // party walls: the nine side and ad walls (party0..8) or the twelve myth walls (myth0..11)
+      party: (n => (n < 9 ? 'party' + n : 'myth' + (n - 9)))((hash2(h2 * 13, seed) * (9 + WALLART.MYTHS)) | 0),
       top: pick(['glassR', 'glassRB', 'latTop', 'gioTop', 'concR', 'latTop', 'gioTop', 'glassR'], hash2(h4 * 7, seed)),
       neon: h4 < 0.4 ? pick(['neonP', 'neonT', 'neonG', 'neonT', 'neonC', 'neonV'], h2) : null,
       band: h3 < 0.45 ? pick(['neonP', 'neonT', 'neonP', 'neonV'], h4) : null
@@ -198,7 +199,8 @@
       yG = yF + GF,
       yBase = yG + (base - 1) * FH;
     const e0 = trim0 ? 0.25 : 0,
-      e1 = trim1 ? 0.25 : 0;
+      e1 = trim1 ? 0.25 : 0,
+      inLot = pt((u0 + u1) / 2, D / 2); // party walls face away from it
     wall('plinth', F0, F1, y0, yS, yS);
     const gKey = at.ground === 'thermG' && len < 6 ? 'tabG' : at.ground; // the bar wants a wide front
     if (sunk) {
@@ -208,8 +210,8 @@
     if (yBase > yG) wall(at.wall, F0, F1, yG, yBase, yG);
     wall('plinth', K1, K0, y0, yF, yF);
     wall(at.wall, K1, K0, yF, yBase, yF);
-    wall(open1 ? at.wall : at.party, pt(u1 - e1, 0), pt(u1 - e1, D), open1 ? yF : y0, yBase, yF);
-    wall(open0 ? at.wall : at.party, pt(u0 + e0, D), pt(u0 + e0, 0), open0 ? yF : y0, yBase, yF);
+    wall(open1 ? at.wall : at.party, pt(u1 - e1, 0), pt(u1 - e1, D), open1 ? yF : y0, yBase, yF, !open1 && inLot);
+    wall(open0 ? at.wall : at.party, pt(u0 + e0, D), pt(u0 + e0, 0), open0 ? yF : y0, yBase, yF, !open0 && inLot);
     if (open1) wall('plinth', pt(u1, 0), pt(u1, D), y0, yF, yF);
     if (open0) wall('plinth', pt(u0, D), pt(u0, 0), y0, yF, yF);
     // the door in the middle arch (with an even number of bays, the one right of the middle), clear of the stone frame
@@ -239,8 +241,12 @@
       const u = u0 + (k * len) / nP;
       box('marble', pt, u - 0.34, u + 0.34, -0.32, 0, yS + 0.25, (rfOn(o) ? yG : yBase) - 0.3, 'travRoof');
       const hg = hash2(u * 3.1 + F0[0], F0[1] * 1.3 + k);
-      if (hg < (o.rome === 'step' ? 0.1 : 0.22))
-        decal('gf' + (((hg * 40) | 0) % 4), pt, u - 0.3, u + 0.3, -0.35, yS + 1.05, yS + 1.65);
+      // graffiti on the piers: most in the stacked old town (spray paint), scratched ones near the forum
+      const gk = o.rome === 'stack' ? 'stack' : o.formal ? 'forum' : '';
+      if (hg < (gk === 'stack' ? 0.34 : gk === 'forum' ? 0.26 : o.rome === 'step' ? 0.14 : 0.24)) {
+        const gi = WALLART.grafPick(hash2(hg * 57.3, u * 0.7), gk);
+        decal('gfA', pt, u - 0.32, u + 0.32, -0.35, yS + 1.0, yS + 1.64, 0, WALLART.grafUV(gi));
+      }
     }
     const dist = o.formal ? 'f' : o.rome === 'step' ? 'm' : 's',
       pool = TRADE_BY[dist];
@@ -409,8 +415,8 @@
         prevQ = [A, Bq, T1, T0];
         wall(key, A, Bq, yb, yt, yb);
         wall(key, T1, T0, yb, yt, yb);
-        wall(trim1 ? key : at.party, Bq, T1, yb, yt, yb);
-        wall(trim0 ? key : at.party, T0, A, yb, yt, yb);
+        wall(trim1 ? key : at.party, Bq, T1, yb, yt, yb, !trim1 && inLot);
+        wall(trim0 ? key : at.party, T0, A, yb, yt, yb, !trim0 && inLot);
         if (trim1) reliefTier(sideFr(a1, 1), key, v, D, 0, yb, yt, a1 * 1.3 + k, o, -1, false);
         if (trim0) reliefTier(sideFr(a0, -1), key, 0, D - v, 0, yb, yt, a0 * 1.7 + k, o, -1, false);
         // an open loggia of arches across one storey of a taller tier
@@ -611,8 +617,8 @@
       wall(at.tier, A, Bq, yb, yt, yb);
       reliefTier(pt, at.tier, u0 + (trim0 ? v0 : 0), u1 - (trim1 ? v0 : 0), v0, yb, yt, u0 * 1.3 + F0[0], o, -1, false);
       wall(at.tier, K1, K0, yb, yt, yb);
-      wall(trim1 || open1 ? at.tier : at.party, Bq, K1, yb, yt, yb);
-      wall(trim0 || open0 ? at.tier : at.party, K0, A, yb, yt, yb);
+      wall(trim1 || open1 ? at.tier : at.party, Bq, K1, yb, yt, yb, !(trim1 || open1) && inLot);
+      wall(trim0 || open0 ? at.tier : at.party, K0, A, yb, yt, yb, !(trim0 || open0) && inLot);
       if ((trim1 || open1) && !(trim1 && v0 > 0)) {
         reliefTier(sideFr(u1, 1), at.tier, v0, D, 0, yb, yt, u1 * 1.3 + F0[1], o, -1, false);
         reliefCrown(sideFr(u1, 1), v0, D, 0, yt, u1 * 1.3, o);

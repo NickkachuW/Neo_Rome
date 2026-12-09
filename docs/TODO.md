@@ -172,8 +172,10 @@ the Roman city builder; the visuals above can be built now.
 - Overlap at 1079.8 1020.4 30.9 -2.17 0.45 24 (overlap-1079 view): small solids at 6-10 m inside a stacked insula,
   a roof shack against a neighbour.
 - Level hillside streets: uphill retaining walls stand in front of shop doors.
-- Advertisement walls (party0..2) still tile every 20 m in world coordinates, so ads are cropped at corners; the
-  myth frescoes are fitted per wall (frescoWall in 07-buildings/00-kit.js), the same could be done for ads.
+- Side walls (round 2, wallart.js): S4 S5 S6 A2 A3 are fitted per wall (fitWall); S1 S2 S3 A1 tile in square tiles
+  sized to a whole number per wall width (8 to 20 m). Open: the myth and fitted walls are placed on the whole party
+  wall, so where the neighbour is as tall they are hidden; only partyDress knows the exposed part. The neon murals'
+  lettering (M4 SOLI INVICTO, M7 IANVS GEMINVS) turns into unreadable squiggles in the edge-traced neon version.
 - Black patches reported on the user's AMD RX 9070 XT at 963.7 1412.2 133.1 -2.64 -0.14 16.25 (High graphics).
   Not reproducible in the software renderer. NaN/Inf guards were added to the AO, composite and grade passes;
   ask whether it still happens, and whether also on Low.
