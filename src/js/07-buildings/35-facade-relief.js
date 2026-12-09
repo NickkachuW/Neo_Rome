@@ -2,7 +2,8 @@
      The windows, arches and pilasters of the Roman walls are painted (wallTex, arcR). On the street fronts of Roman lots
      the painted features get projecting stone on top: window surrounds, sills, lintels with keystones, open shutters,
      flower boxes, string courses and a cornice on the base; pilasters, archivolts and entablatures on the arched tiers;
-     archivolts, imposts and jambs on the arcade. Everything is instanced: one geometry per piece type, the transforms
+     on every wall painted with the shop arches (arcR, at any height, wherever wall() draws it) a bold stone frame built
+     out from the wall: pilasters, imposts, an archivolt with a keystone, a cornice. Everything is instanced: one geometry per piece type, the transforms
      are collected while the lots are built and drawn by reliefFlush at the end of buildBuildings.
      Piece geometry is modelled in metres for a nominal bay and floor and stretched along the wall to the real bay
      (the stretch is at most a few per cent, so the normals stay right). Local axes: x along the wall, y up, z into
@@ -11,7 +12,19 @@
      fits, v = height above yRef; a texture tile is 8 bays by 8 floors, canvas row 0 at the top of the tile, so the
      bottom floor of the tile starts at yRef. Window cells are 64 px: the punched window's glass x 17..47, y 12..50
      (from the cell's top), its sill y 50..53. */
-  const RF = { kit: [], arch: [], arc: [], pil: [], stone: [], shut: [], fbox: [], bloom: [], lite: [], crown: [] };
+  const RF = {
+    kit: [],
+    arch: [],
+    arcP: [],
+    arcV: [],
+    pil: [],
+    stone: [],
+    shut: [],
+    fbox: [],
+    bloom: [],
+    lite: [],
+    crown: []
+  };
   const RF_FH = 3.3; // the floor height painted on every Roman wall (walls[k].fh)
   /* Relief only up to RF_H above the lot's street; higher up the paint alone carries the facade (agreed: geometry on the
      lower floors, the texture higher up, to hold the triangle count). rfTop is set by reliefBase for the tiers above:
@@ -186,12 +199,9 @@
       seed = F0[0] * 0.173 + F0[1] * 0.311,
       old = at.wall.endsWith('O'),
       st = rfStone(seed, old);
-    // the arcade
+    // the arcade's frame comes from wall() itself (arcFrame)
     const nbA = Math.max(1, Math.round(len / 3.6)),
       bwA = len / nbA;
-    if (yA1 - yA0 > 3.6 && /^arcR/.test(at.ground))
-      for (let k = 0; k < nbA; k++)
-        rfPut(RF.arc, pt, u0 + (k + 0.5) * bwA, 0, yA0, bwA / 3.6, (yA1 - yA0) / 4.8, 1, st);
     rfBand(pt, u0, u1, 0, yA1 - 0.45, yA1 - 0.3, 0.2, st);
     if (yBase - yG < RF_FH - 0.1) return;
     // the trade signs on the first base floor and the banners from the base cornice (as in romeLot)
@@ -215,6 +225,48 @@
     // a stepped cornice under the slab romeLot puts at the top of the base
     rfBand(pt, u0, u1, 0, yBase - 0.62, yBase - 0.3, 0.24, st);
     rfBand(pt, u0, u1, 0, yBase - 0.76, yBase - 0.62, 0.13, st);
+  };
+
+  /* The shop arches (arcR1..3 and their old versions; option A of the arch-depth sketch): a stone frame stands 0.35 m
+     out from the wall on every bay of the paint, the door stays painted. Called by wall() for every arcR wall, so it
+     reaches every floor, landmark and the megastructure. The paint: a bay of 3.6 m (fitted to the wall, nb bays), a tile
+     4.8 m high repeated up the wall from yRef; in each tile the opening's springing at 2.5875 m, its half-width 1.153 m,
+     its crown 4.125 m, the painted cornice band from 4.54 m. A tile gets the frame where the wall holds it to above the
+     keystone; pilasters alone where only the jambs fit. A cornice runs over each framed tile and, on the top tile, down
+     over the slice of the next tile the paint shows when the wall stops a little above 4.8 m.
+     Collision stays at the wall, as for all the relief: the frame is drawn only, so nothing can catch the player. */
+  const ARC_H = 4.8,
+    ARC_TOP = 4.62; // the frame's highest point (the keystone) above the tile's foot
+  const arcFrame = (key, p, q, len, nb, yb, yt, yRef) => {
+    if (len < 2.5 || yt - yb < 2.8) return;
+    const tx = (q[0] - p[0]) / len,
+      tz = (q[1] - p[1]) / len,
+      ang = Math.atan2(-tz, tx), // the piece's +z into the wall, so the frame stands on the wall's visible side
+      bw = len / nb,
+      sx = bw / 3.6,
+      seed = p[0] * 0.173 + p[1] * 0.311 + q[0] * 0.07,
+      st = rfStone(seed, key.endsWith('O'));
+    const at = s => [p[0] + tx * s, p[1] + tz * s];
+    const n0 = Math.ceil((yb - yRef) / ARC_H - 0.01);
+    for (let n = n0; ; n++) {
+      const t0 = yRef + n * ARC_H,
+        h = yt - t0;
+      if (h < 2.8) break;
+      const whole = h >= ARC_TOP - 0.02;
+      for (let i = 0; i < nb; i++) {
+        const P = at((i + 0.5) * bw),
+          e = [P[0], t0, P[1], ang, sx, 1, 1, st];
+        RF.arcP.push(e);
+        if (whole) RF.arcV.push(e);
+      }
+      if (!whole) break;
+      // the cornice: to the next tile, or on the top tile over the bit of paint above it
+      const next = yt - (t0 + ARC_H) >= ARC_TOP - 0.02,
+        top = next ? t0 + ARC_H : yt - (t0 + ARC_H) < 0.7 ? yt : t0 + ARC_H,
+        M = at(len / 2);
+      if (top - t0 - 4.54 > 0.05) RF.stone.push([M[0], t0 + 4.54, M[1], ang, len, top - t0 - 4.54, 0.22, st]);
+      if (!next) break;
+    }
   };
 
   /* ---- the piece geometries ---- */
@@ -431,13 +483,19 @@
         bx(-0.28, 0.28, 0.22, 2.78, -0.15, 0, 'tb');
         bx(-0.38, 0.38, 2.78, 2.95, -0.24);
       }),
-    // an arch of the arcade, bay 3.6 m, 4.8 m high: archivolt on the painted frame, keystone, imposts, jambs
-    arc: () =>
-      rfGeo(({ bx, sym, band }) => {
-        band(2.5875, 1.153, 1.5375, 1.322, 1.7625, -0.16, 9);
-        bx(-0.17, 0.17, 4.0, 4.5, -0.26, 0, 't');
-        sym(1.08, 1.42, 2.42, 2.62, -0.22);
-        sym(1.153, 1.322, 0, 2.42, -0.1, 0, 'tbo');
+    // a shop arch, bay 3.6 m, tile 4.8 m: a pilaster 0.5 m wide and 0.35 m proud each side of the opening, on a plinth,
+    // under an impost block
+    arcP: () =>
+      rfGeo(({ sym }) => {
+        sym(1.1, 1.71, 0, 0.3, -0.42, 0, 'b');
+        sym(1.153, 1.653, 0.3, 2.36, -0.35, 0, 'tb');
+        sym(1.08, 1.73, 2.36, 2.5875, -0.43);
+      }),
+    // ... and the archivolt springing from the imposts round the painted opening, with its keystone
+    arcV: () =>
+      rfGeo(({ bx, band }) => {
+        band(2.5875, 1.153, 1.5375, 1.653, 1.9375, -0.35, 8);
+        bx(-0.2, 0.2, 3.98, ARC_TOP, -0.43);
       })
   };
   const reliefFlush = city => {

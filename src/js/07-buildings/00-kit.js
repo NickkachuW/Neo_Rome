@@ -40,6 +40,7 @@ function buildBuildings(city, blocks) {
     tri3(k, a, b, c, ua, ub, uc);
     tri3(k, a, c, d, ua, uc, ud);
   };
+  const ARC_KEYS = new Set(['arcR1', 'arcR2', 'arcR3', 'arcR1O', 'arcR2O', 'arcR3O']);
   // a vertical wall between two map points; window bays are fitted to its length
   const wall = (key, p, q, yb, yt, yRef) => {
     const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
@@ -48,6 +49,8 @@ function buildBuildings(city, blocks) {
       return frescoWall(+key[5] - 3, p, q, yb, yt, yRef, len);
     const bay = BAY[key] || 0,
       u1 = bay ? Math.max(1, Math.round(len / bay)) * bay : len;
+    // the painted shop arches get a stone frame built out from the wall (35-facade-relief), wherever they are drawn
+    if (ARC_KEYS.has(key)) arcFrame(key, p, q, len, Math.round(u1 / bay), yb, yt, yRef);
     quad(
       'W:' + key,
       [p[0], yb, p[1]],
