@@ -11,6 +11,7 @@
 03-editor/map-draw.js
 03-editor/map-input.js
 04-world/textures.js
+04-world/facades-r2.js
 04-world/materials.js
 04-world/world-sky-haze.js
 05-gfx/postfx.js

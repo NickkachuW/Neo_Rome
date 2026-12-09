@@ -51,7 +51,7 @@
           jit: h3 * 0.5,
           wall: pick(
             o.romeVilla
-              ? ['ochreR', 'terraR', 'travR', 'ochreR', 'housePale']
+              ? ['ochreR', 'terraR', 'travR', 'loggR', 'housePale', 'rustR', 'ochreR']
               : ['house', 'housePale', 'brick', 'plaster', 'houseWhite'],
             h2
           ),
@@ -840,7 +840,7 @@
           fl = Math.max(o.old ? 1 : 2, Math.round(b.floors * (0.55 + 0.3 * hh))),
           yT = g + o.GF + (fl - 1) * o.FH + hh * 0.4;
         const key = o.rome
-          ? pick(['brickR', 'ochreR', 'travArch', 'travR', 'terraR'], hh)
+          ? pick(['brickR', 'ochreR', 'travArch', 'travR', 'terraR', 'brickBR', 'retiR'], hh)
           : o.old
             ? pick(['timber', 'timberB'], hh)
             : o.paris

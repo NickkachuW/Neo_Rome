@@ -464,7 +464,7 @@
       seed = u0 * 1.9 + F0[1],
       A = o.alley || 5.5;
     // the light relief on the base floors and on a punched tier (the tier starts at yBase)
-    if (yBase - yG > 2) reliefPunched(pt, at.wall, u0, u1, 0, yG, yG, yBase, seed, null, true);
+    if (yBase - yG > 2 && rfPunch(at.wall)) reliefPunched(pt, at.wall, u0, u1, 0, yG, yG, yBase, seed, null, true);
     if (o.rome === 'stack' && /^(brick|trav|ochre|terra)R$/.test(at.tier) && top - yBase > 3)
       reliefPunched(pt, at.tier, u0, u1, 0, yBase, yBase, top, seed + 3, null, true);
     box('metal', pt, u1 - 0.42, u1 - 0.3, -0.17, -0.05, yF, top, null); // a downpipe

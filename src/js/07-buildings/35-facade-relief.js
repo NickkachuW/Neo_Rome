@@ -164,6 +164,16 @@
   };
   // arched terrace tiers with relief carry their own pilasters on the bays; romeLot leaves its plain ones out there
   const reliefHasPilasters = (key, o, yb) => rfOn(o) && yb < rfTop && /^(trav|brick|ochre)Arch$/.test(key);
+  /* The window kits are fitted to the one punched layout (glass x 17..47 of a 64 px cell). The round 2 walls
+     (facades-r2.js) paint other layouts, so they get no window relief: only the base cornice and the arcade-free
+     ground. rfPunch: a wall with the punched layout. rfBays: on a round 2 tier or top, how many spans the terrace
+     pilasters in romeLot get so that they stand on the painted piers (0: the old 4.6 m spacing). */
+  const rfPunch = k => /^(brick|trav|ochre|terra)R$/.test(k.replace(/O$/, ''));
+  const rfBays = (key, a0, a1) => {
+    if (!/^(eurT|finT|cornT|latTop|gioTop)$/.test(key)) return 0;
+    const n = Math.max(1, Math.round((a1 - a0) / BAY[key]));
+    return BAY[key] > 5 || n % 2 ? n : n / 2; // a module each on the tops, every second bay on the tiers
+  };
   /* The base of a Roman lot: the arcade (arcR1..3, a bay of 3.6 m, 4.8 m high, painted from yF) and the base floors
      (yG..yBase, painted from yG). The trade signs romeLot paints on the first base floor are left clear (the same hashes
      as romeLot). */
@@ -179,7 +189,7 @@
     // the arcade
     const nbA = Math.max(1, Math.round(len / 3.6)),
       bwA = len / nbA;
-    if (yA1 - yA0 > 3.6)
+    if (yA1 - yA0 > 3.6 && /^arcR/.test(at.ground))
       for (let k = 0; k < nbA; k++)
         rfPut(RF.arc, pt, u0 + (k + 0.5) * bwA, 0, yA0, bwA / 3.6, (yA1 - yA0) / 4.8, 1, st);
     rfBand(pt, u0, u1, 0, yA1 - 0.45, yA1 - 0.3, 0.2, st);
@@ -201,7 +211,7 @@
     const skip = (uc, y) =>
       (y < yG + 1 && signs.some(([a, b]) => uc + 1 > a && uc - 1 < b)) ||
       banners.some(([ub, yb]) => Math.abs(uc - ub) < 1.7 && y + 2.9 > yb);
-    reliefPunched(pt, at.wall, u0, u1, 0, yG, yG, yBase, seed, skip);
+    if (rfPunch(at.wall)) reliefPunched(pt, at.wall, u0, u1, 0, yG, yG, yBase, seed, skip);
     // a stepped cornice under the slab romeLot puts at the top of the base
     rfBand(pt, u0, u1, 0, yBase - 0.62, yBase - 0.3, 0.24, st);
     rfBand(pt, u0, u1, 0, yBase - 0.76, yBase - 0.62, 0.13, st);

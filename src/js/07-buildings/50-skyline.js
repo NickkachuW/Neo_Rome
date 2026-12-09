@@ -890,7 +890,7 @@
     const key =
       kind === 'B'
         ? pick(['glassRB', 'bronze', 'glassB', 'glassRB'], hs2)
-        : pick(['glassR', 'glassRB', 'concR', 'goldGlass', 'travR', 'glassR', 'bronze'], hs2);
+        : pick(['glassR', 'glassRB', 'gioTop', 'goldGlass', 'travR', 'glassR', 'bronze', 'latTop'], hs2);
     solid(box('marble', pt, u0, u1, v0 + sv, v1, y0, yP, 'travRoof'), y0, yP);
     for (let s = 0; s < 4; s++)
       box('marble', pt, u0 + 1.2, u1 - 1.2, v0 + (sv * s) / 4, v0 + sv, y0, yF + (2.4 * (s + 1)) / 4, 'travRoof');
@@ -1010,7 +1010,7 @@
         tb1,
         yR,
         Math.max(yR + 30, yF + H),
-        pick(['travR', 'goldGlass', 'bronze', 'glassRB', 'travR'], hs2),
+        pick(['travR', 'goldGlass', 'bronze', 'glassRB', 'travR', 'latTop'], hs2),
         hs,
         {
           dome: hs2 < 0.45,

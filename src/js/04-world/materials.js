@@ -981,6 +981,7 @@ function makeMaterials() {
   m.wall.arcR2O = glowing(arcR('#ff7a1a', 2), arcGlow('#ff7a1a'), 1.1);
   m.wall.arcR3O = glowing(arcR(null, 3), arcGlow(null), 1.0);
   m.bay.arcR1 = m.bay.arcR2 = m.bay.arcR3 = m.bay.arcR1O = m.bay.arcR2O = m.bay.arcR3O = 3.6;
+  facadesR2(m); // round 2 facades, ground floors and their glow (facades-r2.js)
   m.wall.arcDoor = glowing(
     canvasTex(64, 128, g => {
       g.fillStyle = '#e4d7bb';

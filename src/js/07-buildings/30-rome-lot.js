@@ -34,18 +34,52 @@
        stacked insulae of the old town, rarer where the temple-corporations keep their frontages clean. */
     const pOld = clamp((o.romeBase - 2) / 3, 0, 1) * (o.rome === 'stack' ? 1.25 : o.formal ? 0.4 : 1),
       old = GROUND_OVR === null && hash2(h * 91.7, seed + 29) < pOld ? 'O' : ''; // no rain inside the megastructure
+    /* Round 2 facades (facades-r2.js): the new base walls take about half the picks, opus reticulatum (retiR) on the
+       oldest ground; the new tiers take most of the plain concrete's place (neon cornice stucco on lots with neon), the
+       new tops share with the glass; taberna and thermopolium fronts beside the arcades on the newer ground. */
+    const hR = hash2(h * 57.1, seed + 43),
+      hT = hash2(h4 * 5.3, seed + 41),
+      hG = hash2(h3 * 19.7, seed + 47),
+      pRet = old ? 0.4 : clamp((o.romeBase - 2) / 3, 0, 1) * 0.25,
+      ground = old
+        ? pick(['arcR1', 'arcR2', 'arcR3', 'arcR3', 'arcR1', 'arcR3'], h3) + old
+        : pick(
+            ['arcR1', 'arcR2', 'arcR3', 'arcR3', 'arcR1', 'arcR3', 'tabG', 'tabG', o.formal ? 'tabG' : 'thermG'],
+            hG
+          );
     return {
       floors,
       jit: 0,
       base,
       door: 'arcDoor',
-      wall: pick(['brickR', 'travR', 'ochreR', 'terraR', 'brickR', 'travR'], h2) + old,
-      ground: pick(['arcR1', 'arcR2', 'arcR3', 'arcR3', 'arcR1', 'arcR3'], h3) + old,
+      wall:
+        (hR < pRet
+          ? 'retiR'
+          : pick(
+              [
+                'brickR',
+                'travR',
+                'ochreR',
+                'terraR',
+                'brickR',
+                'travR',
+                'rustR',
+                'brickBR',
+                'loggR',
+                'rustR',
+                'brickBR',
+                'loggR'
+              ],
+              h2
+            )) + old,
+      ground,
       tier: step
-        ? pick(['travArch', 'concR', 'brickArch', 'ochreArch', 'concR', 'travArch'], h4)
-        : pick(['concR2', 'concR2', 'brickArch', 'concR', 'terraR'], h4),
+        ? pick(['travArch', 'eurT', 'brickArch', 'ochreArch', 'finT', 'travArch', 'razT', 'concR'], hT)
+        : h4 < 0.4
+          ? pick(['cornT', 'cornT', 'razT', 'concR2', 'finT'], hT)
+          : pick(['razT', 'concR2', 'brickArch', 'eurT', 'terraR', 'finT', 'cornT', 'razT'], hT),
       party: 'party' + ((hash2(h2 * 13, seed) * 9) | 0),
-      top: pick(['glassR', 'glassRB', 'concR', 'glassR'], hash2(h4 * 7, seed)),
+      top: pick(['glassR', 'glassRB', 'latTop', 'gioTop', 'concR', 'latTop', 'gioTop', 'glassR'], hash2(h4 * 7, seed)),
       neon: h4 < 0.4 ? pick(['neonP', 'neonT', 'neonG', 'neonT', 'neonC', 'neonV'], h2) : null,
       band: h3 < 0.45 ? pick(['neonP', 'neonT', 'neonP', 'neonV'], h4) : null
     };
@@ -139,10 +173,11 @@
     const e0 = trim0 ? 0.25 : 0,
       e1 = trim1 ? 0.25 : 0;
     wall('plinth', F0, F1, y0, yS, yS);
+    const gKey = at.ground === 'thermG' && len < 6 ? 'tabG' : at.ground; // the bar wants a wide front
     if (sunk) {
-      wall(at.ground, F0, F1, yS, yS + GF, yS);
+      wall(gKey, F0, F1, yS, yS + GF, yS);
       wall('blockStone', F0, F1, yS + GF, yG, yS + GF);
-    } else wall(at.ground, F0, F1, yF, yG, yF);
+    } else wall(gKey, F0, F1, yF, yG, yF);
     if (yBase > yG) wall(at.wall, F0, F1, yG, yBase, yG);
     wall('plinth', K1, K0, y0, yF, yF);
     wall(at.wall, K1, K0, yF, yBase, yF);
@@ -168,8 +203,9 @@
     const nb = Math.max(1, Math.round(len / 3.6)),
       bw = len / nb,
       hv = hash2(F0[0] * 0.37 + u0, F0[1] * 0.91);
-    for (let k = 1; k < nb; k++) {
-      const u = u0 + k * bw;
+    const nP = gKey === 'thermG' ? Math.max(1, Math.round(len / BAY.thermG)) : nb; // a bar is two bays wide
+    for (let k = 1; k < nP; k++) {
+      const u = u0 + (k * len) / nP;
       box('marble', pt, u - 0.34, u + 0.34, -0.32, 0, yS + 0.25, (rfOn(o) ? yG : yBase) - 0.3, 'travRoof');
       const hg = hash2(u * 3.1 + F0[0], F0[1] * 1.3 + k);
       if (hg < (o.rome === 'step' ? 0.1 : 0.22))
@@ -370,12 +406,12 @@
           wall('loggiaDark', pt(a0 + 0.2, v - 0.03), pt(a1 - 0.2, v - 0.03), yL, yL + FH, yL);
         }
         if (a1 - a0 > 7) {
-          const glassy = key === 'glassR' || key === 'glassRB',
+          const glassy = key === 'glassR' || key === 'glassRB' || key === 'latTop',
             pk = glassy ? 'bronzeP' : 'marble',
-            np = Math.max(1, Math.round((a1 - a0) / 4.6)),
+            np = rfBays(key, a0, a1) || Math.max(1, Math.round((a1 - a0) / 4.6)),
             pw = (a1 - a0) / np,
             hb = hash2(a0 * 3.7 + F0[0], k * 11 + F0[1]);
-          for (let j = 0; j <= np && !reliefHasPilasters(key, o, yb); j++) {
+          for (let j = 0; j <= np && !reliefHasPilasters(key, o, yb) && key !== 'razT'; j++) {
             const u = a0 + j * pw;
             box(pk, pt, Math.max(a0, u - 0.3), Math.min(a1, u + 0.3), v - 0.3, v, yb, yt - 0.5, 'travRoof');
           }
