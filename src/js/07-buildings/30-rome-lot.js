@@ -150,7 +150,11 @@
     wall(open0 ? at.wall : at.party, pt(u0 + e0, D), pt(u0 + e0, 0), open0 ? yF : y0, yBase, yF);
     if (open1) wall('plinth', pt(u1, 0), pt(u1, D), y0, yF, yF);
     if (open0) wall('plinth', pt(u0, D), pt(u0, 0), y0, yF, yF);
-    if (len > 5) door(F0, F1, nOut, yS, 2.2, 3.3, 'arcDoor', 0);
+    // the door in the middle arch (with an even number of bays, the one right of the middle), clear of the stone frame
+    if (len > 5) {
+      const nA = Math.max(1, Math.round(len / 3.6));
+      door(nA % 2 ? F0 : pt(u0 + len / nA, 0), F1, nOut, yS, 2.2, 3.3, 'arcDoor', 0);
+    }
     const cor = (y, d) => {
       const C0 = pt(u0, -d),
         C1 = pt(u1, -d);
