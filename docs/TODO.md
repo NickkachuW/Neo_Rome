@@ -1,6 +1,13 @@
 # Open work
 
 ## Next up
+- **Round 2 textures and wall art** (chosen 9 Dec 2026, tools/city2/audit/r2/PICKS.md, drawings in r2/proposals/):
+  12 new facades (B1 B3 B5 B6, T1 to T4, G1 G3, P1 P2), side walls S1 to S6 and ad walls A1 to A3, 12 myth scenes
+  (6 redrawn, 6 new; each also a party-wall scene and a neon mural), 12 graffiti, the 18 trade frescoes and 18 blade
+  signs redrawn, banners and screens X1 to X6 with the screens animated (ticker scroll, atlas frames, flicker; no
+  per-frame redraws). Shop arches get option A: a built-out stone frame (pilasters and archivolt about 0.35 m proud),
+  door still painted; flat arches seen at 1135.7 1396.9 8.3 2.52 0.50 24 (find the building). Parked: real recesses
+  behind alpha cut-outs near the player, painted depth for all textures, an FPS check on Nicolas's machine.
 - **Train interior, follow-ups** (built 8 Dec 2026 from /home/claude/proposals/train sketch sheet; Nicolas chose a
   panorama car at the front and "Metro of the Empire" cars behind; Ride train puts you inside, WASD walks through the
   cars, E sits or stands; `trainCarTpl` in trains-movers.js, `stepRide` in walking.js, test with tools/test/ride.py).
