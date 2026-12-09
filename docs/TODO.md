@@ -1,6 +1,7 @@
 # Open work
 
 ## Next up
+- **Resume here (10 Dec):** view check passed for 63 of 66 views; river-palatine, river-forum and river-arches crashed the test browser in one batch (memory?) and are not checked yet: run them one at a time, then publish dist to the artifact (not yet published).
 - **Round 2, built 9 Dec 2026: follow-ups** (four builder branches merged: facades-r2.js, signs-r2.js, wallart.js,
   arcFrame in 35-facade-relief.js; after-images in tools/city2/audit/r2/after/):
   - new base walls have no window relief (the relief only fits the old punched grid), so they look flatter close up
