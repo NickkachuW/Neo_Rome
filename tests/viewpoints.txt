@@ -64,3 +64,4 @@ river-garden-avenue | river | saved 5
 river-mega-ridge    | river | saved 6
 river-palatine      | river | saved 7
 river-forum         | river | saved 8
+river-arches | river | 1135.7 1396.9 8.3 2.52 0.50 24

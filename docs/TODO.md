@@ -1,6 +1,16 @@
 # Open work
 
 ## Next up
+- **Round 2, built 9 Dec 2026: follow-ups** (four builder branches merged: facades-r2.js, signs-r2.js, wallart.js,
+  arcFrame in 35-facade-relief.js; after-images in tools/city2/audit/r2/after/):
+  - new base walls have no window relief (the relief only fits the old punched grid), so they look flatter close up
+  - T1 fins read as stripes from afar; T4 neon tubes are thin lines at Low graphics (High not checked)
+  - X5/X6 vertical neon capped at 18 m (drawing not stretched), short next to the 60-70 m old vs signs
+  - screens: garum rays/jar bob and the scan band dropped (frames only); screens of one design animate in step
+  - myth and fitted walls cover the whole party wall, so many are hidden behind equally tall neighbours (only
+    partyDress knows the exposed part); neon murals of M4/M7 turn their lettering into squiggles
+  - side walls other than S4/A2 and the graffiti have no night glow; graffiti are pier-sized (0.64 m)
+  - the old ADS array in textures.js is unused; river city +84 draw calls (new materials per tile)
 - **Round 2 textures and wall art** (chosen 9 Dec 2026, tools/city2/audit/r2/PICKS.md, drawings in r2/proposals/):
   12 new facades (B1 B3 B5 B6, T1 to T4, G1 G3, P1 P2), side walls S1 to S6 and ad walls A1 to A3, 12 myth scenes
   (6 redrawn, 6 new; each also a party-wall scene and a neon mural), 12 graffiti, the 18 trade frescoes and 18 blade
