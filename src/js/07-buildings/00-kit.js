@@ -41,63 +41,98 @@ function buildBuildings(city, blocks) {
     tri3(k, a, c, d, ua, uc, ud);
   };
   // a vertical wall between two map points; window bays are fitted to its length
-  const wall = (key, p, q, yb, yt, yRef) => {
+  // inside: a point inside the building the wall belongs to; the wall is then turned to face away from it, so that
+  // pictures and lettering on side walls read the right way round from outside
+  const wall = (key, p, q, yb, yt, yRef, inside) => {
+    if (inside && (p[1] - q[1]) * (inside[0] - p[0]) + (q[0] - p[0]) * (inside[1] - p[1]) > 0) [p, q] = [q, p];
     const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
     if (yt - yb < 0.05 || len < 0.05) return;
-    if (ROME && key.length === 6 && key.startsWith('party') && key[5] >= '3')
-      return frescoWall(+key[5] - 3, p, q, yb, yt, yRef, len);
+    if (key.startsWith('myth')) return frescoWall(+key.slice(4), p, q, yb, yt, yRef, len);
+    if (key.startsWith('party') && WALLART.FIT.includes(+key.slice(5)))
+      return fitWall(+key.slice(5), p, q, yb, yt, yRef, len);
+    // the tiled side and ad walls: square tiles sized so that a whole number fits the wall's width (20 m, or less on a
+    // narrow wall, never under 8 m), so posters and lettering are not cut at the corners
+    const sk = /^party\d$/.test(key) ? 20 / Math.max(8, len / Math.max(1, Math.round(len / 20))) : 1;
     const bay = BAY[key] || 0,
-      u1 = bay ? Math.max(1, Math.round(len / bay)) * bay : len;
+      u1 = bay ? Math.max(1, Math.round(len / bay)) * bay : len * sk;
     quad(
       'W:' + key,
       [p[0], yb, p[1]],
       [q[0], yb, q[1]],
       [q[0], yt, q[1]],
       [p[0], yt, p[1]],
-      [0, yb - yRef],
-      [u1, yb - yRef],
-      [u1, yt - yRef],
-      [0, yt - yRef]
+      [0, (yb - yRef) * sk],
+      [u1, (yb - yRef) * sk],
+      [u1, (yt - yRef) * sk],
+      [0, (yt - yRef) * sk]
     );
   };
   /* a myth wall: the scenes are placed by the wall's own size, never cut at a corner. Low walls get one fitted fresco (two or three
      side by side on long walls), taller walls stacked registers with marble bands between, the tallest blank walls one giant neon mural. */
-  const MYNEON = ['neonC', 'neonG', 'neonC', 'neonP', 'neonK', 'neonV'];
-  const frescoWall = (k, p, q, yb, yt, yRef, len) => {
-    const part = (key, s0, s1, y0, y1, fit) => {
-      if (s1 - s0 < 0.02 || y1 - y0 < 0.02) return;
-      const A = lerp2(p, q, s0 / len),
-        C = lerp2(p, q, s1 / len);
-      quad(
-        'W:' + key,
-        [A[0], y0, A[1]],
-        [C[0], y0, C[1]],
-        [C[0], y1, C[1]],
-        [A[0], y1, A[1]],
-        fit ? [0, 0] : [s0, y0 - yRef],
-        fit ? [1, 0] : [s1, y0 - yRef],
-        fit ? [1, 1] : [s1, y1 - yRef],
-        fit ? [0, 1] : [s0, y1 - yRef]
-      );
-    };
-    // fill [S0,S1] x [Y0,Y1] with the ground key, leaving panels at the columns x rows, each panel drawn with key(i, j)
-    const grid = (fill, S0, S1, Y0, Y1, cols, rows, key) => {
-      let s = S0;
-      for (const [a, b] of cols) {
-        part(fill, s, a, Y0, Y1);
-        s = b;
-      }
-      part(fill, s, S1, Y0, Y1);
-      cols.forEach(([a, b], i) => {
-        let y = Y0;
-        rows.forEach(([c, d], j) => {
-          part(fill, a, b, y, c);
-          part(key(i, j), a, b, c, d, true);
-          y = d;
-        });
-        part(fill, a, b, y, Y1);
+  const MYNEON = ['neonC', 'neonG', 'neonT', 'neonP'];
+  // a piece of the wall p..q from s0 to s1 along it, y0 to y1 high: tiled in metres, or one picture fitted to it
+  const wallPart = (p, q, yRef, len) => (key, s0, s1, y0, y1, fit) => {
+    if (s1 - s0 < 0.02 || y1 - y0 < 0.02) return;
+    const A = lerp2(p, q, s0 / len),
+      C = lerp2(p, q, s1 / len);
+    quad(
+      'W:' + key,
+      [A[0], y0, A[1]],
+      [C[0], y0, C[1]],
+      [C[0], y1, C[1]],
+      [A[0], y1, A[1]],
+      fit ? [0, 0] : [s0, y0 - yRef],
+      fit ? [1, 0] : [s1, y0 - yRef],
+      fit ? [1, 1] : [s1, y1 - yRef],
+      fit ? [0, 1] : [s0, y1 - yRef]
+    );
+  };
+  // fill [S0,S1] x [Y0,Y1] with the ground key, leaving panels at the columns x rows, each panel drawn with key(i, j)
+  const wallGrid = part => (fill, S0, S1, Y0, Y1, cols, rows, key) => {
+    let s = S0;
+    for (const [a, b] of cols) {
+      part(fill, s, a, Y0, Y1);
+      s = b;
+    }
+    part(fill, s, S1, Y0, Y1);
+    cols.forEach(([a, b], i) => {
+      let y = Y0;
+      rows.forEach(([c, d], j) => {
+        part(fill, a, b, y, c);
+        part(key(i, j), a, b, c, d, true);
+        y = d;
       });
-    };
+      part(fill, a, b, y, Y1);
+    });
+  };
+  /* a wall with the big painted adverts and murals (S4 S5 S6 A2 A3): each picture fitted whole, as large as the wall allows
+     up to 18 m, hung from the top where it shows above lower neighbours; two side by side or up to three stacked on big walls,
+     each a different one; old plaster around them */
+  const fitWall = (k, p, q, yb, yt, yRef, len) => {
+    const part = wallPart(p, q, yRef, len),
+      grid = wallGrid(part),
+      FIT = WALLART.FIT,
+      top = yt - 0.6,
+      base = Math.max(yb, yRef) + 0.6,
+      Hv = top - base,
+      side = Math.min(Hv, len - 1.2, 18);
+    if (side < 3) {
+      part('plasterP', 0, len, yb, yt);
+      return;
+    }
+    const nc = len - 1.2 > 2 * side + 2 ? 2 : 1,
+      nr = Math.max(1, Math.min(3, Math.floor((Hv + 1.5) / (side + 1.5)))),
+      gap = (len - nc * side) / (nc + 1),
+      cols = [],
+      rows = [];
+    for (let i = 0; i < nc; i++) cols.push([gap + i * (side + gap), gap + i * (side + gap) + side]);
+    for (let j = nr - 1; j >= 0; j--) rows.push([top - side - j * (side + 1.5), top - j * (side + 1.5)]);
+    const i0 = FIT.indexOf(k);
+    grid('plasterP', 0, len, yb, yt, cols, rows, (i, j) => 'party' + FIT[(i0 + i + 2 * (nr - 1 - j)) % FIT.length]);
+  };
+  const frescoWall = (k, p, q, yb, yt, yRef, len) => {
+    const part = wallPart(p, q, yRef, len),
+      grid = wallGrid(part);
     const hs = hash2(p[0] * 0.37 + q[1] * 0.11, p[1] * 0.23 + q[0] * 0.07),
       base = Math.max(yb, yRef) + 1.2,
       top = yt - 0.8,
@@ -107,7 +142,7 @@ function buildBuildings(city, blocks) {
       return;
     }
     const yk = Math.floor(Math.max(0, yb) / 6.5),
-      myth = (i, j) => (k + i * 2 + j + yk) % 6; // stacked tiers of one block change scene
+      myth = (i, j) => (k + i * 5 + j * 7 + yk) % WALLART.MYTHS; // stacked tiers of one block change scene
     if (Hv > 32 && len > 14 && hs < 0.55) {
       // the giant mural on a dark ground, ringed in neon
       const S0 = 1.2,
@@ -115,7 +150,7 @@ function buildBuildings(city, blocks) {
         Y0 = base + 1.5,
         Y1 = top - 0.6,
         b = 0.3,
-        nk = MYNEON[k];
+        nk = MYNEON[k % MYNEON.length];
       part('frescoPl', 0, len, yb, Y0);
       part('frescoPl', 0, len, Y1, yt);
       part('frescoPl', 0, S0, Y0, Y1);
