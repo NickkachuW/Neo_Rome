@@ -77,6 +77,82 @@
       };
       const cross = excCross(p, sm),
         inCross = (s, pad = 0) => cross.some(([a, b]) => s > a - pad && s < b + pad);
+      /* other garden avenues crossing this one: the two pits open into each other. Each takes the deeper of the two
+         at every point, so this one's terraces and arcades stop where the other's lower steps begin, and the levels
+         turn the four corners. gCut(v, thr): where along this avenue the point at offset v lies within thr of the
+         other's middle line (and alongside its length); sub() takes those stretches out of [a, b]. */
+      const gx = [];
+      for (const q of W3.profiles) {
+        if (q === o || !EXC[q.p.kind] || !EXC[q.p.kind].garden || q.p.level !== 'ground') continue;
+        const qs = q.pr.sm;
+        let bd = 25,
+          bi = -1,
+          bk = -1;
+        for (let k = 0; k < qs.n; k++)
+          for (let i = 0; i < n; i++) {
+            const dd = (qs.x[k] - sm.x[i]) ** 2 + (qs.y[k] - sm.y[i]) ** 2;
+            if (dd < bd) {
+              bd = dd;
+              bi = i;
+              bk = k;
+            }
+          }
+        if (bi < 0) continue;
+        const tA = [sm.ny[bi], -sm.nx[bi]],
+          nA = [sm.nx[bi], sm.ny[bi]],
+          tB = [qs.ny[bk], -qs.nx[bk]],
+          nB = [qs.nx[bk], qs.ny[bk]],
+          dot = (a, b) => a[0] * b[0] + a[1] * b[1],
+          d0 = [sm.x[bi] - qs.x[bk], sm.y[bi] - qs.y[bk]],
+          k1 = dot(tA, nB);
+        if (Math.abs(k1) < 0.3) continue;
+        gx.push({
+          sC: sm.s[bi],
+          k1,
+          k2: dot(nA, nB),
+          off0: dot(d0, nB),
+          j1: dot(tA, tB),
+          j2: dot(nA, tB),
+          wC: dot(d0, tB),
+          w0: -qs.s[bk],
+          w1: qs.len - qs.s[bk]
+        });
+      }
+      const gCut = (v, thr) => {
+        const out = [];
+        for (const g of gx) {
+          let a = g.sC + (-thr - g.off0 - v * g.k2) / g.k1,
+            b = g.sC + (thr - g.off0 - v * g.k2) / g.k1;
+          if (a > b) [a, b] = [b, a];
+          // only alongside the other avenue's length (a T-junction leaves the far side whole)
+          const w = s => g.wC + (s - g.sC) * g.j1 + v * g.j2;
+          if (Math.abs(g.j1) > 1e-3) {
+            let c = g.sC + (g.w0 - g.wC - v * g.j2) / g.j1,
+              d = g.sC + (g.w1 - g.wC - v * g.j2) / g.j1;
+            if (c > d) [c, d] = [d, c];
+            a = Math.max(a, c);
+            b = Math.min(b, d);
+          } else if (w(g.sC) < g.w0 || w(g.sC) > g.w1) continue;
+          if (b > a) out.push([a, b]);
+        }
+        return out;
+      };
+      const sub = (a, b, cuts) => {
+        let segs = [[a, b]];
+        for (const [c, d] of cuts) {
+          const nx = [];
+          for (const [p0, p1] of segs) {
+            if (d <= p0 || c >= p1) nx.push([p0, p1]);
+            else {
+              if (c > p0) nx.push([p0, c]);
+              if (d < p1) nx.push([d, p1]);
+            }
+          }
+          segs = nx;
+        }
+        return segs.filter(([p0, p1]) => p1 - p0 > 0.05);
+      };
+      const nearG = (s, pad) => gx.some(g => Math.abs(s - g.sC) < pad + XS[2] + 3);
       const L0 = sm.s[0],
         L1 = sm.s[n - 1];
       // an end at the river's embankment opens onto the quay up a broad stair (its floor lies below the water)
@@ -162,10 +238,17 @@
       const stairs = [],
         fbs = [];
       for (let s0 = L0 + 14, k = 0; s0 + 8 < L1 - 6; s0 += 38, k++)
-        if (!inCross(s0, 6) && !inCross(s0 + 8, 6) && !(qA && s0 < L0 + STAIR + 4) && !(qB && s0 + 8 > L1 - STAIR - 4))
+        if (
+          !inCross(s0, 6) &&
+          !inCross(s0 + 8, 6) &&
+          !nearG(s0, 2) &&
+          !nearG(s0 + 8, 2) &&
+          !(qA && s0 < L0 + STAIR + 4) &&
+          !(qB && s0 + 8 > L1 - STAIR - 4)
+        )
           stairs.push({ s0, L: k % 3, side: k % 2 ? -1 : 1 });
       for (let s0 = L0 + 33, k = 0; s0 < L1 - 12; s0 += 70, k++)
-        if (!inCross(s0, 8) && !(qA && s0 < L0 + STAIR + 4) && !(qB && s0 > L1 - STAIR - 4))
+        if (!inCross(s0, 8) && !nearG(s0, 4) && !(qA && s0 < L0 + STAIR + 4) && !(qB && s0 > L1 - STAIR - 4))
           fbs.push({ s0, L: k % 2 ? 2 : 1 });
       const stairTopIn = (sa, sb, L, side) =>
         stairs.some(st => st.L === L && st.side === side && st.s0 < sb && st.s0 + 7.6 > sa);
@@ -174,18 +257,33 @@
         const j = i + 1,
           ya = dS(i) - E.d,
           yb = dS(j) - E.d;
-        const band = (key, v0, v1, dy, us) =>
-          quad(
-            key,
-            P3(PV(i, v0), ya + dy),
-            P3(PV(j, v0), yb + dy),
-            P3(PV(j, v1), yb + dy),
-            P3(PV(i, v1), ya + dy),
-            [v0 / us, sm.s[i] / us],
-            [v0 / us, sm.s[j] / us],
-            [v1 / us, sm.s[j] / us],
-            [v1 / us, sm.s[i] / us]
-          );
+        // a band of paving from v0 to v1; thr: left out where the crossing garden avenue lies deeper
+        const band = (key, v0, v1, dy, us, thr) => {
+          const si = sm.s[i],
+            sj = sm.s[j],
+            segs = thr ? sub(si, sj, gCut((v0 + v1) / 2, thr)) : [[si, sj]];
+          for (const [a, b] of segs) {
+            const ta = (a - si) / (sj - si || 1),
+              tb = (b - si) / (sj - si || 1),
+              at = (v, t) => {
+                const p0 = PV(i, v),
+                  p1 = PV(j, v);
+                return [lerp(p0[0], p1[0], t), lerp(p0[1], p1[1], t)];
+              },
+              y = t => lerp(ya, yb, t) + dy;
+            quad(
+              key,
+              P3(at(v0, ta), y(ta)),
+              P3(at(v0, tb), y(tb)),
+              P3(at(v1, tb), y(tb)),
+              P3(at(v1, ta), y(ta)),
+              [v0 / us, a / us],
+              [v0 / us, b / us],
+              [v1 / us, b / us],
+              [v1 / us, a / us]
+            );
+          }
+        };
         band('R:streetRV', -XS[0], XS[0], 0.02, 8);
         band('R:waterR', -0.25, 0.25, 0.04, 2);
         for (const sg of [-1, 1]) {
@@ -193,20 +291,10 @@
           for (let L = 1; L <= 2; L++) {
             const va = a * XS[L - 1],
               vb = a * XS[L];
-            band('R:walkRV', Math.min(va, vb), Math.max(va, vb), L * LV + 0.02, 2);
+            band('R:walkRV', Math.min(va, vb), Math.max(va, vb), L * LV + 0.02, 2, XS[L - 1]);
           }
-          // the street-level walk along the edge
-          quad(
-            'R:walkRV',
-            P3(PV(i, sg * XS[2]), dS(i) + 0.07),
-            P3(PV(j, sg * XS[2]), dS(j) + 0.07),
-            P3(PV(j, sg * tot), dS(j) + 0.07),
-            P3(PV(i, sg * tot), dS(i) + 0.07),
-            [0, sm.s[i] / 2],
-            [0, sm.s[j] / 2],
-            [K.walk / 2, sm.s[j] / 2],
-            [K.walk / 2, sm.s[i] / 2]
-          );
+          // the street-level walk along the edge (not across a crossing garden avenue's pit)
+          band('R:walkRV', Math.min(sg * XS[2], sg * tot), Math.max(sg * XS[2], sg * tot), E.d + 0.07, 2, XS[2]);
         }
         // walking: the floor is the walkway; the terraces, stairs and bridges are solids on it; under a crossing the street is a lid
         const mid = (sm.s[i] + sm.s[j]) / 2,
@@ -229,90 +317,104 @@
       for (let c = 0; c < cuts.length - 1; c++) {
         const i0 = cuts[c],
           i1 = cuts[c + 1],
-          Fc = F(i0),
-          len = sm.s[i1] - sm.s[i0],
-          sa = sm.s[i0],
-          sb = sm.s[i1],
+          Fc0 = F(i0),
+          len0 = sm.s[i1] - sm.s[i0],
+          sa0 = sm.s[i0],
+          sb0 = sm.s[i1],
           yb = (dS(i0) + dS(i1)) / 2 - E.d,
-          nb = Math.max(1, Math.round(len / 4.4)),
-          bw = len / nb,
           hh = hash2(i0 * 3.7 + sm.x[0], sm.y[0]);
         for (const sg of [-1, 1])
-          for (let L = 0; L < 3; L++) {
-            const x = XS[L],
-              y0 = yb + L * LV,
-              y1 = y0 + LV;
-            const sh = new THREE.Shape();
-            sh.moveTo(0, 0);
-            sh.lineTo(len, 0);
-            sh.lineTo(len, LV);
-            sh.lineTo(0, LV);
-            sh.lineTo(0, 0);
-            for (let k = 0; k < nb; k++) {
-              const x0 = k * bw + 0.6,
-                x1 = (k + 1) * bw - 0.6,
-                r = (x1 - x0) / 2,
-                ys = LV - 0.55 - r;
-              if (r < 0.5 || ys < 1.2) continue;
-              const hp = new THREE.Path();
-              hp.moveTo(x0, 0.05);
-              hp.lineTo(x1, 0.05);
-              hp.lineTo(x1, ys);
-              hp.absarc((x0 + x1) / 2, ys, r, 0, Math.PI, false);
-              hp.lineTo(x0, 0.05);
-              sh.holes.push(hp);
-            }
-            const key = L === 1 ? 'ochreR' : pick(['brickP', 'brickR'], hash2(hh * 7 + L, sg));
-            extrudeV(sh, 0.6, Fc, sg > 0 ? x : -x - 0.6, y0, key);
-            // the gallery behind: its floor, the shopfronts at the back, the ceiling under the terrace above
-            const gA = sg * (x + 0.6),
-              gB = sg * (x + 2.6);
-            flat('travRoof', [Fc(0, gA), Fc(len, gA), Fc(len, gB), Fc(0, gB)], y0 + 0.03);
-            wall(pick(['arcR1', 'arcR2', 'arcR3'], hash2(hh + L, sg * 3)), Fc(0, gB), Fc(len, gB), y0, y1, y0);
-            wall('loggiaDark', Fc(0, gA), Fc(len, gA), y1 - 0.35, y1 - 0.3, y1);
-            // the cornice, the planter on the edge above and the ivy falling over the arches
-            box('marble', Fc, 0, len, sg > 0 ? x - 0.25 : -x, sg > 0 ? x : -x + 0.25, y1 - 0.5, y1 - 0.2, 'travRoof');
-            // no planter where the stairs come up, nor at street level where a bridge joins
-            if (!stairTopIn(sa, sb, L, sg) && !(L === 2 && cross.some(([za, zb]) => za < sb && zb > sa))) {
-              box('marble', Fc, 0, len, sg > 0 ? x : -x - 0.85, sg > 0 ? x + 0.85 : -x, y1, y1 + 0.55, 'hedge');
-              wall('iron', Fc(0, sg * (x + 0.05)), Fc(len, sg * (x + 0.05)), y1 + 0.55, y1 + 1.1, y1 + 0.55);
-              solid(
-                [Fc(0, sg * x), Fc(len, sg * x), Fc(len, sg * (x + 0.85)), Fc(0, sg * (x + 0.85))],
-                y1 - 0.5,
-                y1 + 1.1
-              );
-              if (hash2(c * 5 + L, sg + hh) > 0.12) {
-                const lv = 1.8 + 1.4 * hash2(c + L * 3, sg * 7);
-                wall(
-                  'vine',
-                  Fc(0.2, sg * (x - 0.1)),
-                  Fc(len - 0.2, sg * (x - 0.1)),
-                  y1 - 0.2 - lv,
-                  y1 - 0.2,
-                  y1 - 0.2 - lv
+          for (let L = 0; L < 3; L++)
+            // the riser stops where a crossing garden avenue's lower steps begin
+            for (const [pa, pb] of sub(sa0, sb0, gCut(sg * XS[L], XS[L]))) {
+              const x = XS[L],
+                y0 = yb + L * LV,
+                y1 = y0 + LV,
+                Fc = (u, v) => Fc0(u + pa - sa0, v),
+                len = pb - pa,
+                sa = pa,
+                sb = pb,
+                nb = Math.max(1, Math.round(len / 4.4)),
+                bw = len / nb;
+              const sh = new THREE.Shape();
+              sh.moveTo(0, 0);
+              sh.lineTo(len, 0);
+              sh.lineTo(len, LV);
+              sh.lineTo(0, LV);
+              sh.lineTo(0, 0);
+              for (let k = 0; k < nb; k++) {
+                const x0 = k * bw + 0.6,
+                  x1 = (k + 1) * bw - 0.6,
+                  r = (x1 - x0) / 2,
+                  ys = LV - 0.55 - r;
+                if (r < 0.5 || ys < 1.2) continue;
+                const hp = new THREE.Path();
+                hp.moveTo(x0, 0.05);
+                hp.lineTo(x1, 0.05);
+                hp.lineTo(x1, ys);
+                hp.absarc((x0 + x1) / 2, ys, r, 0, Math.PI, false);
+                hp.lineTo(x0, 0.05);
+                sh.holes.push(hp);
+              }
+              const key = L === 1 ? 'ochreR' : pick(['brickP', 'brickR'], hash2(hh * 7 + L, sg));
+              extrudeV(sh, 0.6, Fc, sg > 0 ? x : -x - 0.6, y0, key);
+              // the gallery behind: its floor, the shopfronts at the back, the ceiling under the terrace above
+              const gA = sg * (x + 0.6),
+                gB = sg * (x + 2.6);
+              flat('travRoof', [Fc(0, gA), Fc(len, gA), Fc(len, gB), Fc(0, gB)], y0 + 0.03);
+              wall(pick(['arcR1', 'arcR2', 'arcR3'], hash2(hh + L, sg * 3)), Fc(0, gB), Fc(len, gB), y0, y1, y0);
+              wall('loggiaDark', Fc(0, gA), Fc(len, gA), y1 - 0.35, y1 - 0.3, y1);
+              // the cornice, the planter on the edge above and the ivy falling over the arches
+              box('marble', Fc, 0, len, sg > 0 ? x - 0.25 : -x, sg > 0 ? x : -x + 0.25, y1 - 0.5, y1 - 0.2, 'travRoof');
+              // no planter where the stairs come up, nor at street level where a bridge joins
+              if (!stairTopIn(sa, sb, L, sg) && !(L === 2 && cross.some(([za, zb]) => za < sb && zb > sa))) {
+                box('marble', Fc, 0, len, sg > 0 ? x : -x - 0.85, sg > 0 ? x + 0.85 : -x, y1, y1 + 0.55, 'hedge');
+                wall('iron', Fc(0, sg * (x + 0.05)), Fc(len, sg * (x + 0.05)), y1 + 0.55, y1 + 1.1, y1 + 0.55);
+                solid(
+                  [Fc(0, sg * x), Fc(len, sg * x), Fc(len, sg * (x + 0.85)), Fc(0, sg * (x + 0.85))],
+                  y1 - 0.5,
+                  y1 + 1.1
                 );
+                if (hash2(c * 5 + L, sg + hh) > 0.12) {
+                  const lv = 1.8 + 1.4 * hash2(c + L * 3, sg * 7);
+                  wall(
+                    'vine',
+                    Fc(0.2, sg * (x - 0.1)),
+                    Fc(len - 0.2, sg * (x - 0.1)),
+                    y1 - 0.2 - lv,
+                    y1 - 0.2,
+                    y1 - 0.2 - lv
+                  );
+                }
+              }
+              if (L < 2 && hash2(c * 3 + L, sg * 11) > 0.55) {
+                // a small tree in a big pot on the terrace
+                const v = sg * (XS[L + 1] - 1.0);
+                box('pot', Fc, len / 2 - 0.45, len / 2 + 0.45, v - 0.45, v + 0.45, y1, y1 + 0.8, 'hedge');
+                box('hedge', Fc, len / 2 - 0.8, len / 2 + 0.8, v - 0.8, v + 0.8, y1 + 1.3, y1 + 2.6, 'hedge');
               }
             }
-            if (L < 2 && hash2(c * 3 + L, sg * 11) > 0.55) {
-              // a small tree in a big pot on the terrace
-              const v = sg * (XS[L + 1] - 1.0);
-              box('pot', Fc, len / 2 - 0.45, len / 2 + 0.45, v - 0.45, v + 0.45, y1, y1 + 0.8, 'hedge');
-              box('hedge', Fc, len / 2 - 0.8, len / 2 + 0.8, v - 0.8, v + 0.8, y1 + 1.3, y1 + 2.6, 'hedge');
-            }
-          }
         // the stepped ground the terraces stand on (walkable), the gallery ceilings
         for (const sg of [-1, 1]) {
           for (let L = 1; L <= 2; L++) {
             const va = sg * XS[L - 1],
               vb = sg * XS[L];
-            solid([Fc(0, va), Fc(len, va), Fc(len, vb), Fc(0, vb)], yb - 0.5, yb + L * LV);
+            for (const [pa, pb] of sub(sa0, sb0, gCut((va + vb) / 2, XS[L - 1]))) {
+              const u0 = pa - sa0,
+                u1 = pb - sa0;
+              solid([Fc0(u0, va), Fc0(u1, va), Fc0(u1, vb), Fc0(u0, vb)], yb - 0.5, yb + L * LV);
+            }
           }
           // the edge of the cut: a planter and railing to lean on, but where a street crosses only the street's surface
-          solid(
-            [Fc(0, sg * XS[2]), Fc(len, sg * XS[2]), Fc(len, sg * (XS[2] + 0.6)), Fc(0, sg * (XS[2] + 0.6))],
-            yb - 0.5,
-            yb + E.d + (cross.some(([za, zb]) => za < sb && zb > sa) ? 0 : 1.1)
-          );
+          for (const [pa, pb] of sub(sa0, sb0, gCut(sg * (XS[2] + 0.3), XS[2]))) {
+            const u0 = pa - sa0,
+              u1 = pb - sa0;
+            solid(
+              [Fc0(u0, sg * XS[2]), Fc0(u1, sg * XS[2]), Fc0(u1, sg * (XS[2] + 0.6)), Fc0(u0, sg * (XS[2] + 0.6))],
+              yb - 0.5,
+              yb + E.d + (cross.some(([za, zb]) => za < pb && zb > pa) ? 0 : 1.1)
+            );
+          }
         }
       }
       /* a bridge for every street that crosses or meets the avenue, as wide as the street and turned with it: a stone
@@ -648,6 +750,8 @@
           B = PV(i, XS[2]),
           Ao = F(i)(dir * 0.6, -XS[2]),
           Bo = F(i)(dir * 0.6, XS[2]);
+        // an end inside a crossing garden avenue's pit stays open into it
+        if (gx.length && gCut(0, XS[2]).some(([a, b]) => sm.s[i] > a - 1 && sm.s[i] < b + 1)) continue;
         wall('brickP', A, B, dS(i) - E.d - 0.2, dS(i), dS(i) - E.d);
         if (!(i === 0 ? qA : qB)) {
           // under a street that crosses the end the wall stops at the street's surface: no parapet standing in the road

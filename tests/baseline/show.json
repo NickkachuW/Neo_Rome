@@ -1,5 +1,5 @@
 {
- "buildMs": 8282,
+ "buildMs": 7674,
  "byMaterial": {
   "LineBasicMaterial:15171b:": 22146,
   "MeshBasicMaterial:721108:": 4802,
@@ -117,7 +117,7 @@
   "ShaderMaterial::": 90336
  },
  "drawCalls": 1132,
- "hashGeo": 807740932,
+ "hashGeo": 807739132,
  "hashInst": 864535044,
  "instances": 307609,
  "movers": 6,

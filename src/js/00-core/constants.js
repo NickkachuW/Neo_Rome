@@ -71,6 +71,8 @@ function excCross(p, sm) {
     out = [];
   for (const q of S.paths) {
     if (q === p || q.kind === 'rail' || (q.level && q.level !== 'ground')) continue;
+    // two garden avenues that cross open into each other (no bridge, no deck): see gardenVia
+    if (EXC[p.kind] && EXC[p.kind].garden && EXC[q.kind] && EXC[q.kind].garden) continue;
     const qs = samplePath(q),
       lim = KINDS[q.kind].road / 2 + KINDS[q.kind].walk + 0.5;
     for (let j = 0; j < qs.n; j++)

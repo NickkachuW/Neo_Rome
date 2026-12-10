@@ -341,9 +341,11 @@ const GFX = {
     radDay: 0.25,
     radNight: 0.35,
     bloomHaze: 0.4,
-    bloomHazeNight: 0.7,
-    radHaze: 0.4,
-    thrHaze: 0.2,
+    // in mist at night the glow grows only a little and stays tight: wider, stronger halos ran the lit windows of a
+    // facade into one milky smear ("dirty glasses", 10 Dec 2026)
+    bloomHazeNight: 0.4,
+    radHaze: 0.12,
+    thrHaze: 0.08,
     shaft: 0.7,
     shaftReach: 0.85,
     shaftSpread: 0.26,

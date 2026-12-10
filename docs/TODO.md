@@ -1,6 +1,16 @@
 # Open work
 
 ## Next up
+- **Garden avenues crossing each other** (10 Dec 2026, Nicolas's "derp city", tests/cities/derp_city.json): they now
+  open into each other: no deck or vault over the crossing; each avenue takes the deeper of the two at every point, so
+  its terraces, arcades, planters and street walk stop where the other's lower steps begin and the three levels turn
+  the four corners (`gx`, `gCut`, `sub` in gardenVia; excCross skips garden avenue pairs). An end that lies inside
+  another garden avenue stays open. Render a saved city file: `python3 tools/test/cityfile.py <file> "x z y yaw pitch t"`
+  (`--high`, `--haze`, `--pre js`). Open: nothing in the middle of the crossing yet (a fountain or a sunken piazza
+  was the earlier idea); the galleries behind the arcades meet in the corners without a proper corner bay.
+- **Night haze bloom** (10 Dec 2026): at full haze at night the bloom grew stronger, lower-thresholded and much wider,
+  which ran a tower's lit windows into a milky smear. Now bloomHazeNight 0.4, radHaze 0.12, thrHaze 0.08 (were 0.7,
+  0.4, 0.2): crisp windows with a tight halo, mist still glows around lamps.
 - **Statues, lamp light, trains and trams** (built and published 10 Dec 2026, artifact version 1796931383-7365, Nicolas's list):
   - Statues: every statue is one of 14 figures (`08-world/statues.js`: Augustus, Minerva, Mars, Venus, Jupiter
     enthroned, Victory on a globe, Neptune, an equestrian emperor, the she-wolf with the twins, a gladiator, Hercules,
