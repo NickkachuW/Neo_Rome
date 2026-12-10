@@ -1,3 +1,83 @@
+  /* The courtyard of a block of lots: a paved walk behind a colonnade, a garden inside it, a fountain in the middle.
+     Only where the court is a real room (at least 8 m across) and no inner ring was built into it; level ground only. */
+  const peristyle = (b, pole, o) => {
+    const rC = pole.r - o.depth;
+    if (GROUND_OVR !== null || rC < 4 || rC > 16.5) return;
+    const F = polyField(b.outer),
+      bad = q =>
+        !M.open[clamp((q[1] / ZC) | 0, 0, ZN - 1) * ZN + clamp((q[0] / ZC) | 0, 0, ZN - 1)] ||
+        b.holes.some(h => pointInPoly(q[0], q[1], h)) ||
+        (o.avoid || []).some(r => pointInPoly(q[0], q[1], r));
+    for (const raw of fieldLoops(F, o.depth + 1.3, 40)) {
+      const loop = simplifyClosed(raw, 0.9),
+        m = loop.length;
+      if (m < 3 || loop.some(bad)) continue;
+      let lo = Infinity,
+        hi = -Infinity,
+        cx = 0,
+        cy = 0;
+      for (const q of loop) {
+        const h = hAt(q[0], q[1]);
+        lo = Math.min(lo, h);
+        hi = Math.max(hi, h);
+        cx += q[0] / m;
+        cy += q[1] / m;
+      }
+      if (hi - lo > 1.2 || lo < SHORE + 0.4 || !pointInPoly(cx, cy, loop)) continue;
+      if (W3.cornerLog) W3.cornerLog.push(['court', Math.round(cx), Math.round(cy), Math.round(hi)]);
+      const y = hi + 0.07,
+        yE = y + 3.5,
+        I = (u, v) => [u, v];
+      // the paving, as a fan round the middle (the court may bend)
+      for (let j = 0; j < m; j++) flat('travRoof', [[cx, cy], loop[j], loop[(j + 1) % m]], y);
+      for (let j = 0; j < m; j++) {
+        const P = loop[j],
+          Q = loop[(j + 1) % m],
+          len = Math.hypot(Q[0] - P[0], Q[1] - P[1]);
+        if (len < 2.4) continue;
+        const nc = Math.max(1, Math.round(len / 3.3));
+        for (let k = 0; k < nc; k++)
+          column(I, P[0] + ((Q[0] - P[0]) * k) / nc, P[1] + ((Q[1] - P[1]) * k) / nc, y, yE, 0.24);
+        wall('marble', P, Q, yE, yE + 0.55, 0);
+        wall('marble', Q, P, yE, yE + 0.55, 0);
+        const tx = ((Q[0] - P[0]) / len) * 0.3,
+          ty = ((Q[1] - P[1]) / len) * 0.3,
+          B4 = [
+            [P[0] - ty, P[1] + tx],
+            [Q[0] - ty, Q[1] + tx],
+            [Q[0] + ty, Q[1] - tx],
+            [P[0] + ty, P[1] - tx]
+          ];
+        flat('travRoof', B4, yE + 0.55);
+      }
+      // the garden: the same outline drawn in towards the middle, a hedge round it
+      const k = clamp(1 - 2.8 / Math.max(3, rC - 1.3), 0.25, 0.8),
+        gard = loop.map(q => [cx + (q[0] - cx) * k, cy + (q[1] - cy) * k]);
+      for (let j = 0; j < m; j++) {
+        const P = gard[j],
+          Q = gard[(j + 1) % m];
+        flat('garden', [[cx, cy], P, Q], y + 0.05);
+        wall('hedge', P, Q, y, y + 0.7, y);
+        wall('hedge', Q, P, y, y + 0.7, y);
+      }
+      if (rC > 5.5) {
+        const rf = clamp(rC * 0.22, 1.2, 2.6);
+        loft([ring(I, cx, cy, rf, 18, y), ring(I, cx, cy, rf, 18, y + 0.65)], 'marble', 'travRoof', y, true);
+        flat(
+          'waterR',
+          ring(I, cx, cy, rf - 0.25, 18, 0).map(q => [q[0], q[2]]),
+          y + 0.55
+        );
+        box('marble', I, cx - 0.4, cx + 0.4, cy - 0.4, cy + 0.4, y + 0.5, y + 2.2, 'travRoof');
+        box('bronzeP', I, cx - 0.25, cx + 0.25, cy - 0.25, cy + 0.25, y + 2.2, y + 3.3, 'bronzeR');
+        solid(
+          ring(I, cx, cy, rf, 8, 0).map(q => [q[0], q[2]]),
+          y - 1,
+          y + 0.65
+        );
+      }
+    }
+  };
   const romeBlock = (b, yF, y0, pole) => {
     const age = AGE_OVR !== null ? AGE_OVR : ageAt(pole.x, pole.y),
       rb = 2 + Math.round(3 * age),
@@ -8,6 +88,11 @@
         r2 = b.outer[(i + 1) % b.outer.length];
       per += Math.hypot(r2[0] - q[0], r2[1] - q[1]);
     }
+    /* How deep the lots go. What is left in the middle after two lots of the usual depth decides it: under 8 m is no
+       courtyard at all, so the lots grow until they meet (with a light well above the base once they are deep); from
+       8 m there is a courtyard, which gets a peristyle garden; past about 30 m infill() builds an inner ring. */
+    const meets = Dn => 2 * pole.r - 2 * Dn < 8,
+      lotDepth = Dn => (meets(Dn) ? Math.min(Dn + 4, pole.r - 0.3) : Dn);
     const plain = (fl, key, roof) => {
       const yTop = yF + 4.8 + (fl - 1) * 3.3;
       addSolid(b.outer, b.holes, y0, yTop, key, roof, yF);
@@ -144,7 +229,8 @@
     if (t === ZT.SETBACK || t === ZT.OLD || t === ZT.PARIS) {
       const kind = t === ZT.SETBACK ? 'step' : t === ZT.OLD ? 'stack' : 'twin';
       const o = {
-        depth: Math.min(kind === 'step' ? 18 : kind === 'stack' ? 14 : 12, pole.r - 2),
+        depth: lotDepth(kind === 'step' ? 18 : kind === 'stack' ? 14 : 12),
+        well: kind === 'step' && meets(18) ? 3 : 0,
         lotW: kind === 'step' ? 13 + 6 * b.seed : kind === 'stack' ? 11 : 8.5,
         FH: 3.3,
         GF: 4.8,
@@ -156,6 +242,7 @@
       o.avoid = b.holes;
       if (pole.r >= 8 && frontLots({ outer: b.outer, holes: [], floors: b.floors, seed: b.seed }, yF, y0, o)) {
         infill(b, pole, o);
+        peristyle(b, pole, o);
         return;
       }
       plain(
@@ -172,7 +259,8 @@
       const ST = HEIGHT_CAP === null && WORLD > 1600 && b.floors > 36,
         out = [],
         o = {
-          depth: Math.min(ST ? 34 : 18, pole.r - 2),
+          depth: ST ? Math.min(34, pole.r - 2) : lotDepth(18),
+          well: !ST && meets(18) ? 3 : 0,
           lotW: ST ? 30 + 6 * b.seed : 14 + 4 * b.seed,
           FH: 3.3,
           GF: 4.8,
@@ -203,6 +291,7 @@
             avoid: out.concat(b.holes)
           })
         );
+        peristyle(b, pole, Object.assign({}, o, { avoid: out.concat(b.holes) }));
         return;
       }
       plain(12, 'travArch', 'garden');
@@ -225,7 +314,8 @@
       }
       const out = [],
         o = {
-          depth: Math.min(18, pole.r - 2),
+          depth: lotDepth(18),
+          well: meets(18) ? 3 : 0,
           lotW: 14 + 4 * b.seed,
           FH: 3.3,
           GF: 4.8,
@@ -249,6 +339,7 @@
             avoid: out.concat(b.holes)
           })
         );
+        peristyle(b, pole, Object.assign({}, o, { avoid: out.concat(b.holes) }));
         return;
       }
       plain(Math.min(Fw, rb + 4), 'brickR', 'garden');

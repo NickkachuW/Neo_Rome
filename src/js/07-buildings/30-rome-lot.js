@@ -18,14 +18,56 @@
   })();
   const ageAt = (x, y) => clamp(1 - Math.hypot(x - AGE.x, y - AGE.y) / 750, 0, 1);
   const P3 = (q, y) => [q[0], y, q[1]];
-  const romeAttr = (h, corner, h2, h3, F, seed, o) => {
+  /* Neighbours agree. The wall, the tier and the top of a lot each follow a slow drift over the map (vband), so one
+     street is mostly brick and the next mostly travertine; one lot in five still goes its own way. Inside the
+     megastructure the old free pick stays. */
+  const WALL_ALL = [
+      'brickR',
+      'travR',
+      'ochreR',
+      'terraR',
+      'brickR',
+      'travR',
+      'rustR',
+      'brickBR',
+      'loggR',
+      'rustR',
+      'brickBR',
+      'loggR'
+    ],
+    WALL_FAM = [
+      ['brickR', 'brickBR', 'brickR', 'rustR', 'brickBR'],
+      ['travR', 'loggR', 'travR', 'travR', 'loggR'],
+      ['ochreR', 'terraR', 'ochreR', 'loggR'],
+      ['rustR', 'terraR', 'brickBR', 'rustR']
+    ],
+    TIER_ALL = ['travArch', 'eurT', 'brickArch', 'ochreArch', 'finT', 'travArch', 'razT', 'concR'],
+    TIER_FAM = [
+      ['travArch', 'brickArch', 'ochreArch', 'travArch'],
+      ['eurT', 'finT', 'razT', 'eurT'],
+      ['concR', 'travArch', 'finT', 'brickArch']
+    ],
+    TOP_ALL = ['glassR', 'glassRB', 'latTop', 'gioTop', 'concR', 'latTop', 'gioTop', 'glassR'],
+    TOP_FAM = [
+      ['glassR', 'glassRB', 'glassR'],
+      ['latTop', 'gioTop', 'latTop'],
+      ['gioTop', 'concR', 'glassRB']
+    ];
+  const romeAttr = (h, corner, h2, h3, F, seed, o, pos) => {
     const h4 = hash2(h * 313, seed + 17),
       step = o.rome === 'step';
+    // one stepped lot in fourteen stands well above its street, one in eight sits low
+    const hO = hash2(h * 733, seed + 61),
+      tall = !step || corner || GROUND_OVR !== null ? 1 : hO < 0.07 ? 1.55 : hO > 0.875 ? 0.72 : 1;
+    const fam = pos && GROUND_OVR === null && hash2(h * 411, seed + 53) >= 0.2,
+      wallList = fam ? WALL_FAM[vband(pos[0], pos[1], 110, 3, 4)] : WALL_ALL,
+      tierList = fam ? TIER_FAM[vband(pos[0], pos[1], 150, 5, 3)] : TIER_ALL,
+      topList = fam ? TOP_FAM[vband(pos[0], pos[1], 180, 9, 3)] : TOP_ALL;
     let floors = step
       ? clamp(
-          Math.round(F * (0.82 + 0.36 * h)) + (corner ? Math.max(1, Math.round(F * 0.12)) : 0),
+          Math.round(F * (0.82 + 0.36 * h) * tall) + (corner ? Math.max(1, Math.round(F * 0.12)) : 0),
           3,
-          Math.round(F * 1.35) + 1
+          Math.round(F * 1.35 * Math.max(1, tall)) + 1
         )
       : clamp(Math.round(F * (0.65 + 0.7 * h)), 3, Math.round(F * 1.6) + 2);
     if (HEIGHT_CAP !== null) floors = Math.min(floors, Math.max(3, Math.floor((HEIGHT_CAP - o.GF) / o.FH) + 1));
@@ -52,35 +94,16 @@
       jit: 0,
       base,
       door: 'arcDoor',
-      wall:
-        (hR < pRet
-          ? 'retiR'
-          : pick(
-              [
-                'brickR',
-                'travR',
-                'ochreR',
-                'terraR',
-                'brickR',
-                'travR',
-                'rustR',
-                'brickBR',
-                'loggR',
-                'rustR',
-                'brickBR',
-                'loggR'
-              ],
-              h2
-            )) + old,
+      wall: (hR < pRet ? 'retiR' : pick(wallList, h2)) + old,
       ground,
       tier: step
-        ? pick(['travArch', 'eurT', 'brickArch', 'ochreArch', 'finT', 'travArch', 'razT', 'concR'], hT)
+        ? pick(tierList, hT)
         : h4 < 0.4
           ? pick(['cornT', 'cornT', 'razT', 'concR2', 'finT'], hT)
           : pick(['razT', 'concR2', 'brickArch', 'eurT', 'terraR', 'finT', 'cornT', 'razT'], hT),
       // party walls: the nine side and ad walls (party0..8) or the twelve myth walls (myth0..11)
       party: (n => (n < 9 ? 'party' + n : 'myth' + (n - 9)))((hash2(h2 * 13, seed) * (9 + WALLART.MYTHS)) | 0),
-      top: pick(['glassR', 'glassRB', 'latTop', 'gioTop', 'concR', 'latTop', 'gioTop', 'glassR'], hash2(h4 * 7, seed)),
+      top: pick(topList, hash2(h4 * 7, seed)),
       neon: h4 < 0.4 ? pick(['neonP', 'neonT', 'neonG', 'neonT', 'neonC', 'neonV'], h2) : null,
       band: h3 < 0.45 ? pick(['neonP', 'neonT', 'neonP', 'neonV'], h4) : null
     };
@@ -339,6 +362,8 @@
     }
     flat('travRoof', [F0, F1, K1, K0], yBase);
     solid([F0, F1, K1, K0], y0, yBase);
+    // a light well: where lots meet back to back in the middle of a block, the floors above the base stop short of the back
+    if (o.well && o.rome === 'step' && !o.inner && D > 13) D -= o.well;
     let rem = at.floors - base,
       yb = yBase,
       top = yBase;

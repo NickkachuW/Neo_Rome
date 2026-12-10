@@ -21,10 +21,10 @@
       GF = o.GF;
     const inside = (x, y) => pointInPoly(x, y, src),
       maxT = Math.max(0, Math.floor((D - 5) / o.step));
-    const attr = (h, corner) => {
+    const attr = (h, corner, pos) => {
       const h2 = hash2(h * 7919, seed + 3),
         h3 = hash2(h * 104729, seed + 11);
-      if (o.rome) return romeAttr(h, corner, h2, h3, F, seed, o);
+      if (o.rome) return romeAttr(h, corner, h2, h3, F, seed, o, pos);
       if (o.old)
         return {
           floors: clamp(F + Math.round(h * 1.2 - 0.6), 1, 3),
@@ -88,7 +88,8 @@
       return {
         convex: cr > 0,
         sharp,
-        at: attr(hash2(p[0] * 3.3, p[1] * 7.1), sharp)
+        turn,
+        at: attr(hash2(p[0] * 3.3, p[1] * 7.1), sharp, p)
       };
     });
     const frontWalls = (at, P, Q, nOut, yTop, withDoor) => {
@@ -282,13 +283,13 @@
       }
       solid([F0, F1, K1, K0], y0, yR);
     };
-    const lot = (O0, t, nIn, u0, u1, at, trim0, trim1, open0, open1) => {
+    const lot = (O0, t, nIn, u0, u1, at, trim0, trim1, open0, open1, Dl = D) => {
       const pt = (u, v) => [O0[0] + t[0] * u + nIn[0] * v, O0[1] + t[1] * u + nIn[1] * v],
         nOut = [-nIn[0], -nIn[1]];
       const F0 = pt(u0, 0),
         F1 = pt(u1, 0),
-        K0 = pt(u0, D),
-        K1 = pt(u1, D),
+        K0 = pt(u0, Dl),
+        K1 = pt(u1, Dl),
         base = [F0, F1, K1, K0];
       const mid = pt((u0 + u1) / 2, 0),
         hb = base.map(q => hAt(q[0], q[1])),
@@ -296,7 +297,7 @@
       yF = Math.max(hAt(mid[0], mid[1]), SHORE);
       y0 = Math.min(yF, hb[0], hb[1], hb[2], hb[3]) - 1.5; // each lot sits on its own street level
       if (o.rome) {
-        romeLot(pt, u0, u1, at, trim0, trim1, open0, open1, D, yF, y0, o, maxT);
+        romeLot(pt, u0, u1, at, trim0, trim1, open0, open1, Dl, yF, y0, o, Math.max(0, Math.floor((Dl - 5) / o.step)));
         return;
       }
       if (o.paris) {
@@ -618,6 +619,209 @@
         }
       }
     }
+    /* Roman lots take the depth that fits where they stand, between Dmin and D, so a block that narrows or bends is
+       still built to its edges. */
+    const adapt = !!o.rome && !o.inner && GROUND_OVR === null,
+      Dmin = adapt ? Math.min(D, 9) : D;
+    /* Corners get a building of their own, set out before the lots (Rome):
+       - a sharp corner (under about 70 degrees) a prow house with a domed drum at its nose, and in front of it a small
+         paved point with a fountain where the wedge is too thin to build;
+       - a wide corner (the street turning 20 to 60 degrees) one hinge house whose front bends with the street, a turret
+         at the bend.
+       The lots then start square against these, instead of leaving the corner open. */
+    const cornerHouse = (poly, nFront, at, drum, big) => {
+      let cx = 0,
+        cy = 0,
+        lo = Infinity;
+      for (const q of poly) {
+        cx += q[0] / poly.length;
+        cy += q[1] / poly.length;
+        lo = Math.min(lo, hAt(q[0], q[1]));
+      }
+      const yf = Math.max(hAt(cx, cy), SHORE),
+        yb0 = Math.min(yf, lo) - 1.5,
+        fl = clamp(at.base + 2, 4, Math.max(4, at.floors)),
+        yG = yf + GF,
+        yT = yG + (fl - 1) * FH,
+        m = poly.length;
+      let best = 0,
+        bl = 0;
+      for (let j = 0; j < m; j++) {
+        const P = poly[j],
+          Q = poly[(j + 1) % m],
+          len = Math.hypot(Q[0] - P[0], Q[1] - P[1]);
+        if (len < 0.3) continue;
+        if (j < nFront) {
+          const tx = (Q[0] - P[0]) / len,
+            ty = (Q[1] - P[1]) / len,
+            nO = [ty * sg, -tx * sg];
+          wall('plinth', P, Q, yb0, yf, yf);
+          wall(at.ground, P, Q, yf, yG, yf);
+          wall(at.wall, P, Q, yG, yT, yG);
+          for (const [y, d] of [
+            [yG, 0.35],
+            [yT, 0.5]
+          ]) {
+            const C0 = [P[0] + nO[0] * d, P[1] + nO[1] * d],
+              C1 = [Q[0] + nO[0] * d, Q[1] + nO[1] * d];
+            wall('marble', C0, C1, y - 0.3, y + 0.3, 0);
+            flat('travRoof', [P, Q, C1, C0], y + 0.3);
+            flat('travRoof', [P, Q, C1, C0], y - 0.3);
+          }
+          if (at.band)
+            neonQuad(
+              at.band,
+              [P[0] + nO[0] * 0.37, P[1] + nO[1] * 0.37],
+              [Q[0] + nO[0] * 0.37, Q[1] + nO[1] * 0.37],
+              yG - 0.62,
+              yG - 0.42
+            );
+          if (len > bl) {
+            bl = len;
+            best = j;
+          }
+        } else {
+          wall('plinth', P, Q, yb0, yf, yf);
+          wall(at.wall, P, Q, yf, yT, yf);
+        }
+      }
+      {
+        const P = poly[best],
+          Q = poly[(best + 1) % m],
+          len = Math.hypot(Q[0] - P[0], Q[1] - P[1]);
+        door(P, Q, [((Q[1] - P[1]) / len) * sg, (-(Q[0] - P[0]) / len) * sg], yf, 2.2, 3.3, 'arcDoor', 0);
+      }
+      flatUV('cotto', poly, yT);
+      solid(poly, yb0, yT);
+      // the drum: arches all the way up, a marble cornice, a gilded dome
+      const I = (u, v) => [u, v],
+        R = drum.r,
+        yD = yT + (big ? 1.6 : 1) * FH,
+        C = (r, y, k) => ring(I, drum.x, drum.y, r, k || 20, y);
+      loft([C(R, yb0), C(R, yf)], 'plinth', 'travRoof', yb0);
+      loft([C(R, yf), C(R, yD)], 'travArch', 'travRoof', yf);
+      loft([C(R + 0.4, yD), C(R + 0.4, yD + 0.6)], 'marble', 'travRoof', yD, true);
+      for (const y of [yG, yT])
+        loft([C(R + 0.3, y - 0.25), C(R + 0.3, y + 0.25)], 'marble', 'travRoof', y - 0.25, true);
+      const dm = [];
+      for (const a of [0, 0.5, 0.95, 1.3, 1.52])
+        dm.push(C(Math.max(0.08, (R + 0.1) * Math.cos(a)), yD + 0.6 + R * 0.85 * Math.sin(a)));
+      loft(dm, 'goldR', 'glazedGold', yD + 0.6);
+      box(
+        'goldR',
+        I,
+        drum.x - 0.15,
+        drum.x + 0.15,
+        drum.y - 0.15,
+        drum.y + 0.15,
+        yD + 0.5 + R * 0.85,
+        yD + 1.7 + R * 0.85,
+        'glazedGold'
+      );
+      solid(
+        C(R, 0, 10).map(q => [q[0], q[2]]),
+        yb0,
+        yD + 0.6 + R * 0.85
+      );
+      if (W3.cornerLog)
+        W3.cornerLog.push([big ? 'prow' : 'hinge', Math.round(drum.x), Math.round(drum.y), Math.round(yT)]); // for the test tools
+      built++;
+    };
+    if (adapt)
+      for (let i = 0; i < n; i++) {
+        const c = corners[i],
+          ep = E[(i + n - 1) % n],
+          en = E[i];
+        if (!c.convex || !ep || !en) continue;
+        const V = src[i],
+          th = Math.PI - c.turn, // the corner's own angle
+          bx = en.t[0] - ep.t[0],
+          by = en.t[1] - ep.t[1],
+          bl = Math.hypot(bx, by) || 1,
+          bis = [bx / bl, by / bl],
+          on = (e, sgn, d) => [V[0] + sgn * e.t[0] * d, V[1] + sgn * e.t[1] * d];
+        let poly = null,
+          nFront = 0,
+          drum = null,
+          tip = null;
+        if (th > 0.38 && th < 1.22) {
+          const cc = Math.min(4.5 / Math.sin(th / 2), 14),
+            s1 = Dmin / Math.tan(th / 2);
+          if (s1 - cc < 4 || ep.L < s1 + 5 || en.L < s1 + 5) continue;
+          const C1 = on(ep, -1, cc),
+            C2 = on(en, 1, cc),
+            hb = s1 / Math.cos(th / 2),
+            rr = Math.hypot(C2[0] - C1[0], C2[1] - C1[1]) * 0.5,
+            dc = cc * Math.cos(th / 2) + rr * 0.45;
+          poly = [on(ep, -1, s1), C1, C2, on(en, 1, s1), [V[0] + bis[0] * hb, V[1] + bis[1] * hb]];
+          nFront = 3;
+          drum = { x: V[0] + bis[0] * dc, y: V[1] + bis[1] * dc, r: rr * 0.98 };
+          tip = [V, C1, C2];
+        } else if (c.turn > 0.35 && c.turn < 1.05) {
+          const w = clamp(o.lotW * 0.6, 7, 11),
+            Dh = Math.min(D, (0.8 * w) / Math.tan(c.turn / 2));
+          if (Dh < 6 || ep.L < w + 6 || en.L < w + 6) continue;
+          const Pa = on(ep, -1, w),
+            Nb = on(en, 1, w);
+          poly = [
+            Pa,
+            V,
+            Nb,
+            [Nb[0] + en.nIn[0] * Dh, Nb[1] + en.nIn[1] * Dh],
+            [Pa[0] + ep.nIn[0] * Dh, Pa[1] + ep.nIn[1] * Dh]
+          ];
+          nFront = 2;
+          drum = { x: V[0] + bis[0] * 1.5, y: V[1] + bis[1] * 1.5, r: 2.5 };
+        } else continue;
+        // the whole footprint must be free ground inside the block
+        let cx = 0,
+          cy = 0;
+        for (const q of poly) {
+          cx += q[0] / poly.length;
+          cy += q[1] / poly.length;
+        }
+        const probes = [[cx, cy]];
+        for (let j = 0; j < poly.length; j++) {
+          const q = poly[j],
+            r2 = poly[(j + 1) % poly.length];
+          probes.push([q[0] + (cx - q[0]) * 0.15, q[1] + (cy - q[1]) * 0.15]);
+          probes.push([
+            (q[0] + r2[0]) / 2 + (cx - (q[0] + r2[0]) / 2) * 0.15,
+            (q[1] + r2[1]) / 2 + (cy - (q[1] + r2[1]) / 2) * 0.15
+          ]);
+        }
+        if (probes.some(q => !inside(q[0], q[1]) || hit(q[0], q[1]))) continue;
+        {
+          const hs = poly.map(q => hAt(q[0], q[1]));
+          if (Math.max(...hs) - Math.min(...hs) > 3 || Math.min(...hs) < SHORE - 0.2) continue;
+        }
+        cornerHouse(poly, nFront, c.at, drum, !!tip);
+        avoid.push(poly);
+        if (o.out) o.out.push(poly);
+        c.done = true;
+        if (tip) {
+          avoid.push(tip);
+          const yt = Math.max(hAt(tip[1][0], tip[1][1]), hAt(tip[2][0], tip[2][1]), SHORE) + 0.06,
+            I = (u, v) => [u, v],
+            fd = Math.hypot(tip[1][0] - V[0], tip[1][1] - V[1]) * Math.cos(th / 2) * 0.66,
+            fx = V[0] + bis[0] * fd,
+            fy = V[1] + bis[1] * fd,
+            rf = clamp(fd * Math.tan(th / 2) * 0.55, 0.7, 1.7);
+          flat('travRoof', tip, yt);
+          loft([ring(I, fx, fy, rf, 14, yt), ring(I, fx, fy, rf, 14, yt + 0.55)], 'marble', 'travRoof', yt, true);
+          flat(
+            'waterR',
+            ring(I, fx, fy, rf - 0.2, 14, 0).map(q => [q[0], q[2]]),
+            yt + 0.45
+          );
+          box('bronzeP', I, fx - 0.18, fx + 0.18, fy - 0.18, fy + 0.18, yt + 0.4, yt + 1.9, 'bronzeR');
+          solid(
+            ring(I, fx, fy, rf, 8, 0).map(q => [q[0], q[2]]),
+            yt - 1,
+            yt + 0.55
+          );
+        }
+      }
     for (let i = 0; i < n; i++) {
       const ed = E[i];
       if (!ed) continue;
@@ -631,7 +835,7 @@
       let ra = -1;
       for (let s = first; ; s += 1) {
         const ss = Math.min(s, last),
-          good = ed.fits(ss, D);
+          good = ed.fits(ss, Dmin);
         if (good && ra < 0) ra = ss;
         if ((!good || ss >= last) && ra >= 0) {
           const rb = good ? ss : ss - 1;
@@ -660,8 +864,34 @@
         let cnt = Math.max(1, Math.round(len / o.lotW));
         if (cnt === 1 && len >= 10) cnt = 2;
         const cuts = [a];
-        for (let k = 1; k < cnt; k++)
-          cuts.push(a + (len * (k + (hash2(i * 31 + k + ri * 97, seed) - 0.5) * 0.5)) / cnt);
+        if (o.rome && !o.inner && GROUND_OVR === null && len >= 20) {
+          /* Roman street fronts are uneven: slivers of two bays beside palazzi twice the usual width. Widths are drawn
+             one by one until the run is full, then stretched to fit it exactly; the lots at a street corner are never
+             slivers, and nothing is narrower than 6.5 m. */
+          const ws = [];
+          let sum = 0;
+          for (let k = 0; sum < len && k < 60; k++) {
+            const hw = hash2(i * 31 + k * 7 + ri * 97, seed + 5);
+            let f = hw < 0.2 ? 0.5 : hw < 0.38 ? 0.72 : hw < 0.7 ? 1 : hw < 0.88 ? 1.35 : 1.85;
+            if (k === 0 && a === 0 && f < 1) f = 1;
+            const w = Math.max(6.5, o.lotW * f);
+            ws.push(w);
+            sum += w;
+          }
+          if (ws.length > 1 && sum - len > ws[ws.length - 1] * 0.5) sum -= ws.pop(); // the last one would be squeezed thin
+          if (e === L && ws.length > 1 && ws[ws.length - 1] < o.lotW) {
+            sum += o.lotW - ws[ws.length - 1];
+            ws[ws.length - 1] = o.lotW;
+          }
+          cnt = ws.length;
+          let u = a;
+          for (let k = 0; k < cnt - 1; k++) {
+            u += (ws[k] * len) / sum;
+            cuts.push(u);
+          }
+        } else
+          for (let k = 1; k < cnt; k++)
+            cuts.push(a + (len * (k + (hash2(i * 31 + k + ri * 97, seed) - 0.5) * 0.5)) / cnt);
         cuts.push(e);
         const gapAt = o.gaps && len >= 46 && cnt >= 2 ? cnt >> 1 : -1; // a passage through to the alleys behind
         for (let k = 0; k < cnt; k++) {
@@ -669,23 +899,40 @@
             atEnd = k === cnt - 1 && e === L,
             c0 = corners[i],
             c1 = corners[(i + 1) % n];
+          let Dl = D;
+          if (adapt && D > Dmin) {
+            const ua = cuts[k] + (k === gapAt ? 2.4 : 0) + 0.4,
+              ub = cuts[k + 1] - (k + 1 === gapAt ? 2.4 : 0) - 0.4,
+              ns = Math.max(1, Math.ceil((ub - ua) / 2.5));
+            for (; Dl > Dmin; Dl -= 1.5) {
+              let ok = true;
+              for (let q = 0; ok && q <= ns; q++) ok = ed.fits(clamp(ua + ((ub - ua) * q) / ns, first, last), Dl);
+              if (ok) break;
+            }
+            Dl = Math.max(Dl, Dmin);
+          }
           lot(
             O0,
             t,
             nIn,
             cuts[k] + (k === gapAt ? 2.4 : 0),
             cuts[k + 1] - (k + 1 === gapAt ? 2.4 : 0),
-            atStart ? c0.at : atEnd ? c1.at : attr(hash2(i * 17 + k * 5 + ri * 53, seed + 1), false),
+            atStart
+              ? c0.at
+              : atEnd
+                ? c1.at
+                : attr(hash2(i * 17 + k * 5 + ri * 53, seed + 1), false, ed.P((cuts[k] + cuts[k + 1]) / 2, 0)),
             atStart && c0.sharp,
             atEnd && c1.sharp,
             k === gapAt,
-            k + 1 === gapAt
+            k + 1 === gapAt,
+            Dl
           );
           built++;
           {
             const ua = cuts[k] + 0.3,
               ub = cuts[k + 1] - 0.3;
-            if (ub > ua) avoid.push([ed.P(ua, 0.3), ed.P(ub, 0.3), ed.P(ub, D - 0.3), ed.P(ua, D - 0.3)]);
+            if (ub > ua) avoid.push([ed.P(ua, 0.3), ed.P(ub, 0.3), ed.P(ub, Dl - 0.3), ed.P(ua, Dl - 0.3)]);
           } // later edges keep out of this lot, so corners are not built twice
         }
       });
@@ -699,7 +946,7 @@
       const sp = spans[(i + n - 1) % n],
         sn = spans[i],
         c = corners[i];
-      if (!sp || !sn || !c.convex) continue;
+      if (!sp || !sn || !c.convex || c.done) continue;
       const gp = sp.L - sp.e,
         gn = sn.a;
       if (gp < 2 || gn < 2 || (o.rome && (gp > 12 || gn > 12))) continue; // big leftover corners stay open in Rome: they read as crude wedges

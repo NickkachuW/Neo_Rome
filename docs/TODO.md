@@ -1,6 +1,25 @@
 # Open work
 
 ## Next up
+- **Building variety, round 3** (started 10 Dec 2026; Nicolas chose from concept sketches in chat). Built so far:
+  - Streets that agree: `vnoise`/`vband` (constants.js) give each place a wall, tier and top family, so a street is
+    mostly brick or mostly travertine; one lot in five still picks freely (`romeAttr`, WALL_FAM/TIER_FAM/TOP_FAM).
+    Lot widths are uneven (0.5x to 1.85x the block's lot width, never under 6.5 m; `frontLots`), one stepped lot in
+    fourteen is about 1.5x taller and one in eight lower.
+  - Block fill (`lotDepth`/`meets` in romeBlock): the leftover middle after two 18 m lots decides. Under 8 m the lots
+    deepen until they meet, with a 3 m light well above the base (`o.well`); 8 m and more gets a courtyard with a
+    colonnade, garden and fountain (`peristyle`, 80-blocks.js) unless infill() builds an inner ring. Roman lots also
+    take the depth that fits where they stand, 9 m to the block's depth (`adapt`, `Dl` in frontLots).
+  - Corners (`cornerHouse` in frontLots, set out before the lots): sharp corners (about 22 to 70 degrees) get a prow
+    house with a domed drum at the nose and a small paved point with a fountain; wide corners (street turning 20 to 60
+    degrees) get a hinge house with a turret. Test hook: set `W3.cornerLog = []` before a build to list them.
+  - Weak still: corner houses have painted fronts only (no relief, portico or terraces, so they look plainer than
+    their neighbours); the courtyard garden is a flat lawn; no way into a courtyard from the street; light wells and
+    corner houses not built inside the megastructure; thresholds (8 m, 70 degrees) not tuned on the river city.
+  - Still to build, all chosen by Nicolas: roof families for stepped insulae (hipped tile, barrel vault, sign and
+    pad were Claude's picks, not yet confirmed); glass treatments (glazed arcade as a common facade, giant order in
+    bronze, glass tower through an old brick shell: his favourite); rare lots (corner rotunda, small temple, bath
+    house lot, glass-roofed arcade).
 - **Holograms, solid light, and smooth statues** (built and published 10 Dec 2026; Nicolas chose "C. solid light /
   voxel" from a sheet of three looks; research and critique in tools/holo/):
   - Figures (`08-world/statue-sdf.js`, a subagent's work): each body is one signed-distance field (rounded cones and

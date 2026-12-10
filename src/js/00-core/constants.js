@@ -39,6 +39,26 @@ function hash2(x, y) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
+/* Smooth noise in 0..1 over the map: hash2 on a lattice of `cell` metres, blended between the lattice points. Lots read
+   it at their own place, so neighbours agree (a brick street, a travertine corner) where separate dice never would. */
+function vnoise(x, y, cell, salt) {
+  const gx = x / cell,
+    gy = y / cell,
+    ix = Math.floor(gx),
+    iy = Math.floor(gy),
+    fx = smooth01(gx - ix),
+    fy = smooth01(gy - iy),
+    h = (a, b) => hash2(a * 7 + salt, b * 13 + salt * 3);
+  const a = h(ix, iy),
+    b = h(ix + 1, iy),
+    c = h(ix, iy + 1),
+    d = h(ix + 1, iy + 1);
+  return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+}
+// the same noise spread to fill 0..1 more evenly, and cut into n bands: which of n families a place belongs to
+const vband = (x, y, cell, salt, n) =>
+  Math.min(n - 1, (clamp((vnoise(x, y, cell, salt) - 0.5) * 2.1 + 0.5, 0, 0.9999) * n) | 0);
+
 /* rail lines are double track: the track centres sit this far either side of the line's centre */
 const RAIL_TRACK = 2.0;
 const KINDS = {

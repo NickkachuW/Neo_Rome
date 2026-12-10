@@ -68,3 +68,8 @@ river-arches | river | 1135.7 1396.9 8.3 2.52 0.50 24
 hologram-venus-day   | show | 856 216 7.2 -0.72 0.12 14
 hologram-venus-night | show | 856 216 7.2 -0.72 0.12 21.5
 hologram-tower-wolf  | show | 1322 1243 118 -0.8 0.08 20.5
+prow-corner          | show | 790 834 16 0 0.05 10
+prow-from-above      | show | 850 790 70 1.3 -0.9 10
+courtyard-garden     | show | 833 367 70 1.57 -1.5 10
+hinge-house          | show | 955 1122 95 1.57 -1.5 10
+insula-roofscape     | show | 566.2 948.3 60 -0.75 -0.5 10
