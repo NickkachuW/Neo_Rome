@@ -1,7 +1,7 @@
 # Open work
 
 ## Next up
-- **Statues, lamp light, trains and trams** (built 10 Dec 2026, Nicolas's list):
+- **Statues, lamp light, trains and trams** (built and published 10 Dec 2026, artifact version 1796931383-7365, Nicolas's list):
   - Statues: every statue is one of 14 figures (`08-world/statues.js`: Augustus, Minerva, Mars, Venus, Jupiter
     enthroned, Victory on a globe, Neptune, an equestrian emperor, the she-wolf with the twins, a gladiator, Hercules,
     an eagle-bearer, a Vestal, a senator), instanced per figure and material, picked by hash of place. Holograms get
