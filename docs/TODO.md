@@ -1,6 +1,11 @@
 # Open work
 
 ## Next up
+- **Haze to 150** (10 Dec 2026): the slider runs to 150; past 100 only the density grows (up to 1.5x, and two
+  thirds of the distance you can see at 100); colour, city glow and bloom stay as at 100. The step is subtle at night
+  and high up (the mist is thickest at the ground). Proposed next, not built: fog lit by the city at night (a brighter,
+  warmer murk near the ground so dark walls fade into glow rather than grey), halos that grow with the fog between
+  you and a light instead of the same screen-space bloom everywhere, and lamp cones that thicken with haze.
 - **Garden avenues crossing each other** (10 Dec 2026, Nicolas's "derp city", tests/cities/derp_city.json): they now
   open into each other: no deck or vault over the crossing; each avenue takes the deeper of the two at every point, so
   its terraces, arcades, planters and street walk stop where the other's lower steps begin and the three levels turn

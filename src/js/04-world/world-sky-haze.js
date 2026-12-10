@@ -159,10 +159,13 @@ function fogVolInstall() {
   }
 }
 /* the haze slider in two parts: up to 15 it is the old even haze; above that most of the extra goes into the ground mist */
+/* the slider runs to 150: past 100 the mist only gets thicker (up to 1.5 times the density, and two thirds of the
+   distance you can see at 100), everything else (its colour, the city glow in it, the bloom) stays as at 100 */
 function hazeSplit(v) {
   const h = clamp(v / 100, 0, 1);
   return {
     h,
+    thick: 1 + 0.5 * clamp((v - 100) / 50, 0, 1),
     even: h <= 0.15 ? h : 0.15 + (h - 0.15) * 0.45,
     ground: smooth01((h - 0.08) / 0.8),
     tint: smooth01((h - 0.1) / 0.4)
@@ -175,7 +178,7 @@ function fogVolUpdate() {
     warm = (W3.warm || 0) * (1 - nf),
     fc = W3.scene.fog.color;
   const fv = W3.fogVol;
-  fv.x = 0.013 * Math.pow(hs.ground, 1.3);
+  fv.x = 0.013 * Math.pow(hs.ground, 1.3) * hs.thick;
   fv.y = 1 / lerp(80, 45, hs.h);
   fv.z = 0;
   fv.w = 0.75 * nf * hs.tint;
@@ -206,7 +209,7 @@ function fogVolUpdate() {
 function hazeStored() {
   try {
     const v = +localStorage.getItem('neo-rome-haze');
-    return isFinite(v) && localStorage.getItem('neo-rome-haze') !== null ? clamp(v, 0, 100) : 15;
+    return isFinite(v) && localStorage.getItem('neo-rome-haze') !== null ? clamp(v, 0, 150) : 15;
   } catch (e) {
     return 15;
   }
@@ -217,12 +220,12 @@ function glowFog(m) {
   m.needsUpdate = true;
 }
 function setHaze(v) {
-  W3.haze = v = clamp(+v || 0, 0, 100);
+  W3.haze = v = clamp(+v || 0, 0, 150);
   const h = v / 100;
-  const e = hazeSplit(v).even;
+  const { even: e, thick } = hazeSplit(v);
   if (W3.scene && W3.scene.fog) {
-    W3.scene.fog.near = lerp(250, 6, Math.pow(e, 0.5));
-    W3.scene.fog.far = lerp(4200, 180, Math.pow(e, 0.45));
+    W3.scene.fog.near = lerp(250, 6, Math.pow(e, 0.5)) / thick;
+    W3.scene.fog.far = lerp(4200, 180, Math.pow(e, 0.45)) / thick;
   }
   const M3 = W3.mats;
   if (M3 && !W3.glowNoFog) {

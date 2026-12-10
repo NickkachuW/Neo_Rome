@@ -447,7 +447,7 @@ function gfxSun() {
   if (!GFX.comp) return;
   const c = GFX.cfg,
     nf = W3.night || 0,
-    hz = (W3.haze || 0) / 100;
+    hz = Math.min(1, (W3.haze || 0) / 100);
   // in mist, lights get wider, softer halos: mostly at night, so noon does not glow all over
   GFX.bloom.strength = lerp(c.bloomDay, c.bloomNight, nf) * (1 + lerp(c.bloomHaze, c.bloomHazeNight, nf) * hz);
   GFX.bloom.threshold = Math.exp(lerp(Math.log(c.thrDay), Math.log(c.thrNight), nf)) * (1 - c.thrHaze * hz * nf);
@@ -473,7 +473,7 @@ function gfxShaft() {
         f: new THREE.Vector3()
       });
   const nf = W3.night || 0,
-    hz = (W3.haze || 0) / 100;
+    hz = Math.min(1, (W3.haze || 0) / 100);
   sh.k = 0;
   const amt = c.shaft * smooth01((hz - 0.2) / 0.35) * Math.pow(1 - nf, 2);
   if (amt <= 0 || !W3.sunDir) return;
