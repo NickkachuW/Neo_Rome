@@ -179,19 +179,25 @@ function fogVolUpdate() {
     fc = W3.scene.fog.color;
   const fv = W3.fogVol;
   fv.x = 0.013 * Math.pow(hs.ground, 1.3) * hs.thick;
-  fv.y = 1 / lerp(80, 45, hs.h);
+  /* how high the mist reaches (it halves every 0.69 H): shallow in light haze, deep in thick haze, so the towers sink
+     into thick haze too and not only the streets (10 Dec 2026: H was 45 m at full haze, a sixth of the mist left at 80 m) */
+  const H = hs.h < 0.3 ? lerp(80, 60, hs.h / 0.3) : lerp(60, 140, (hs.h - 0.3) / 0.7);
+  fv.y = 1 / (H * (1 + (0.15 * (hs.thick - 1)) / 0.5));
   fv.z = 0;
-  fv.w = 0.75 * nf * hs.tint;
+  // at night the mist is lit by the city: a warm glow that is strongest low down but reaches well up the towers
+  fv.w = 0.9 * nf * hs.tint;
   // the colour of the air: blue-grey by day, warm at golden hour (from the sky), a dusky violet at night
   const day = new THREE.Color(0xa9b8c8).convertSRGBToLinear(),
     dusk = new THREE.Color(0x2e2c42).convertSRGBToLinear();
   fc.lerp(day, 0.35 * hs.tint * (1 - warm) * (1 - nf));
   fc.lerp(dusk, 0.55 * hs.tint * nf);
-  const glow = new THREE.Color(0x5c4654).convertSRGBToLinear();
+  // the night air itself: a lit, warm murk rather than dark violet, so dark walls fade into glow and lights dim into it
+  fc.lerp(new THREE.Color(0x4a3c44).convertSRGBToLinear(), 0.8 * hs.tint * nf);
+  const glow = new THREE.Color(0x9a7464).convertSRGBToLinear();
   W3.fogTint.x = glow.r;
   W3.fogTint.y = glow.g;
   W3.fogTint.z = glow.b;
-  W3.fogTint.w = 1 / 35;
+  W3.fogTint.w = 1 / 90;
   // light scattered forwards: strong and warm near the setting sun, mild at noon, a faint pale glow round the moon
   const sc = W3.sun.color,
     k = hs.tint * (lerp(0.25, 0.9, warm) * (1 - nf) + 0.12 * nf);
