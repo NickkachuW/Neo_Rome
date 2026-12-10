@@ -23,7 +23,7 @@
     route chosen by hash at junctions, a tram waits behind one ahead. Open: curves can pass over a fountain or obelisk
     plinth in a junction; no stop shelters; two trams coming from different arms can overlap in a junction; river city
     has 96 trams (step is O(n^2), fine so far).
-  - Cost: show city +1.8 M triangles and about +800 meshes (vehicles about 7 meshes a car outside; the interior only
+  - Cost: show city +1.6 M triangles and +381 draw calls (1132) (vehicles about 7 meshes a car outside; the interior only
     within 200-300 m; cars hidden past 1-1.5 km). Frame rate not measured on Nicolas's machine.
 - **Round 2 published 10 Dec 2026** (artifact version 1796926766-31a8): 66 of 66 views render clean (the three river
   views only crash the test browser when run in one batch with others: run river views in small batches).
