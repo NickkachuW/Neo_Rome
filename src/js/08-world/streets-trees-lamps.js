@@ -24,7 +24,8 @@ function buildRomeStreets(city, profiles) {
     stones = [],
     cab = [],
     lights = [],
-    fountains = [];
+    fountains = [],
+    cones = [];
   const free = (x, z) => x > 0 && z > 0 && x < WORLD && z < WORLD;
   for (const o of profiles) {
     const p = o.p,
@@ -61,6 +62,8 @@ function buildRomeStreets(city, profiles) {
         heads.push([x, y + 7.0, z]);
         pools.push([x + nx * 4, y, z + ny * 4]);
         pools.push([x - nx * 4, y, z - ny * 4]);
+        for (const sg of [-1, 1])
+          cones.push([x + sg * nx * 1.5, y + 6.05, z + sg * ny * 1.5, x + sg * nx * 4, y + 0.1, z + sg * ny * 4, 3.6]);
         const top = [x, y + 6.6, z];
         if (prev) {
           const sag = (a, b, s, light) => {
@@ -168,6 +171,7 @@ function buildRomeStreets(city, profiles) {
     mx.compose(new THREE.Vector3(e[0], e[1] + 0.13, e[2]), rot, sc)
   );
   if (pm) pm.renderOrder = 4;
+  lightCones(city, cones);
   if (cab.length) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(cab, 3));
@@ -441,4 +445,9 @@ function buildLamps(city, profiles) {
   });
   pools.renderOrder = 4;
   city.add(pools);
+  // the light falling through the air from each lamp to its pool on the ground (seen at night)
+  lightCones(
+    city,
+    lamps.map(l => [l.x + l.hx * 0.5, l.y + 6.4, l.z + l.hz * 0.5, l.x + l.hx * 1.2, l.y + 0.1, l.z + l.hz * 1.2, 4.2])
+  );
 }

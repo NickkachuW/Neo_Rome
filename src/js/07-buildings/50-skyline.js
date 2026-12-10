@@ -616,7 +616,7 @@
           yz + 2.22,
           true
         );
-        statue(pt, cu, cv, yz + 2.35, clamp(rr * 0.75, 2.4, 5.5), hs2 > 0.5 ? 'holoV' : 'holoC');
+        statue(pt, cu, cv, yz + 2.35, clamp(rr * 0.75, 2.4, 5.5), hs2 > 0.5 ? 'holoV' : 'holoC', { wide: true });
         for (const [u, v] of [
           [p0 + 1, q0 + 1],
           [p1 - 1, q1 - 1]

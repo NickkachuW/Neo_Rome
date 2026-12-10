@@ -257,20 +257,9 @@
     box('goldR', pt, u - 0.22 * s, u + 0.22 * s, v - 0.75 * s, v - 0.35 * s, y + 1.5 * s, y + 1.95 * s, 'glazedGold');
   };
   /* a standing figure in a cloak with a raised arm and a standard, about 4 m tall at s = 1 */
-  const statue = (pt, u, v, y, s, key) => {
-    key = key || 'bronzeP';
-    const rk =
-        key === 'goldR' ? 'glazedGold' : key === 'marble' ? 'travRoof' : key.startsWith('holo') ? key : 'bronzeR',
-      B = (a, b, c, d, e, f) => box(key, pt, u + a * s, u + b * s, v + c * s, v + d * s, y + e * s, y + f * s, rk);
-    B(-0.42, -0.08, -0.25, 0.25, 0, 1.75);
-    B(0.08, 0.42, -0.25, 0.25, 0, 1.75);
-    B(-0.58, 0.58, -0.32, 0.32, 1.7, 3.1);
-    B(-0.66, 0.66, 0.18, 0.42, 0.7, 3.05);
-    B(-0.24, 0.24, -0.24, 0.24, 3.15, 3.75);
-    B(0.58, 0.8, -0.14, 0.14, 2.6, 4.25);
-    B(-0.82, -0.6, -0.16, 0.16, 1.9, 3.0);
-    B(0.66, 0.72, -0.04, 0.04, 1.6, 5.4);
-  };
+  // one of the fourteen figures of 08-world/statues.js, picked by place; opts.wide also allows the seated, mounted and
+  // animal ones. Recorded here, drawn (instanced) by statueFlush at the end of buildBuildings.
+  const statue = (pt, u, v, y, s, key, opts) => statueAdd(pt, u, v, y, s, key, opts);
   /* a fire bowl on a bronze stand */
   const brazier = (pt, u, v, y) => {
     box('bronzeP', pt, u - 0.15, u + 0.15, v - 0.15, v + 0.15, y, y + 0.9, null);

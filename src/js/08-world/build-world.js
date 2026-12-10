@@ -20,6 +20,9 @@ function buildWorld() {
   W3.retain = [];
   W3.moverGrid = new Map();
   W3.trains = [];
+  W3.trams = [];
+  W3.statueLog = [];
+  STAT_LIST.length = 0;
   W3.rcols = [];
   W3.openGrid = new Map();
   buildTerrain(city);

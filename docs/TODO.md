@@ -1,6 +1,30 @@
 # Open work
 
 ## Next up
+- **Statues, lamp light, trains and trams** (built 10 Dec 2026, Nicolas's list):
+  - Statues: every statue is one of 14 figures (`08-world/statues.js`: Augustus, Minerva, Mars, Venus, Jupiter
+    enthroned, Victory on a globe, Neptune, an equestrian emperor, the she-wolf with the twins, a gladiator, Hercules,
+    an eagle-bearer, a Vestal, a senator), instanced per figure and material, picked by hash of place. Holograms get
+    their own shader (scan lines, bright silhouette, a beam from the feet, a depth pre-pass). `statue(..., { wide: true })`
+    also allows the seated, mounted and animal figures (tower crowns, the piazza ring, the square). Sheet of all of them:
+    `python3 tools/test/statue_sheet.py`. Open: faces and hands are simple (mannequin-like up close); the pediment
+    seated/reclining figures are still the old blocks; gold pediment acroteria can be a gladiator or Hercules.
+  - Lamp light in the air: a cone of additive light from every lamp to its pool (`lightCones`), night only. It passes
+    through trees and awnings (no occlusion).
+  - Trains: an engine at each end (one at the front on a loop line), panorama car behind it, metro cars between, up to
+    5 vehicles (the 110 m platforms are the limit: longer trains need longer stations). Real doorways with sliding
+    leaves on the platform side; trains wait 16 s at stations (they never stopped before: the stop dropped out of the
+    target list in its last 1.5 m). Walk in at an open door to board (walk mode), walk out at the next station; Ride train
+    starts in the leading engine's cab. Test: `python3 tools/test/board.py show --region none` (and `--tram`).
+    Open: no glass in the windows; doors open only on the outer side (fine for side platforms); engine nose is
+    extruded and plain close up; FPS on Nicolas's machine.
+  - Trams: a network (`buildTramNet`): lanes stop short of every junction of two tram ways and curves join each lane in
+    to each lane out by another arm; dead ends turn round. Two-car trams you can walk in, doors both sides at stops,
+    route chosen by hash at junctions, a tram waits behind one ahead. Open: curves can pass over a fountain or obelisk
+    plinth in a junction; no stop shelters; two trams coming from different arms can overlap in a junction; river city
+    has 96 trams (step is O(n^2), fine so far).
+  - Cost: show city +1.8 M triangles and about +800 meshes (vehicles about 7 meshes a car outside; the interior only
+    within 200-300 m; cars hidden past 1-1.5 km). Frame rate not measured on Nicolas's machine.
 - **Round 2 published 10 Dec 2026** (artifact version 1796926766-31a8): 66 of 66 views render clean (the three river
   views only crash the test browser when run in one batch with others: run river views in small batches).
 - **Round 2, built 9 Dec 2026: follow-ups** (four builder branches merged: facades-r2.js, signs-r2.js, wallart.js,

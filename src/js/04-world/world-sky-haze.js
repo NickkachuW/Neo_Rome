@@ -297,6 +297,9 @@ function setSun(t) {
   M3.steam.opacity = 0.22 + 0.08 * nf;
   for (const mt of [M3.trainWin, M3.mDark, ...(M3.trainLit || [])]) mt.emissiveIntensity = mt.userData.lit * nf;
   M3.lampPool.opacity = 0.32 * nf;
+  CONE_U.uOn.value = nf;
+  HOLO_U.uNight.value = nf;
+  HOLO_U.uBeam.value = 0.35 + 0.65 * nf;
   M3.strings.opacity = 0.2 + 0.8 * nf;
   M3.lampHead.color.setHex(nf > 0.2 ? 0xffd9a0 : 0xfff1c9);
   W3.renderer.toneMappingExposure = 1;

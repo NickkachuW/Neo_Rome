@@ -110,6 +110,15 @@ function stepWalk(dt) {
     dz = (dz / l) * sp * dt;
     let nx = clamp(P.x + dx, 0.5, WORLD - 0.5),
       nz = clamp(P.z + dz, 0.5, WORLD - 0.5);
+    // trains and trams: in at an open door, otherwise their sides are in the way
+    if (!P.flying || P.y - surfaceAt(P.x, P.z, P.y) < 0.8) {
+      const rc = rideCheck(nx, nz, P.y, P.yaw, P.pitch);
+      if (rc === 'on') return stepRide(0);
+      if (rc === 'block') {
+        nx = P.x;
+        nz = P.z;
+      }
+    }
     if (!wallAt(P.x, P.z, P.y)) {
       if (wallAt(nx, nz, P.y)) {
         if (!wallAt(nx, P.z, P.y)) nz = P.z;
@@ -172,41 +181,133 @@ function stepWalk(dt) {
   cam.position.set(P.x, P.y + 1.7, P.z);
   cam.lookAt(P.x + cy * cp, P.y + 1.7 + Math.sin(P.pitch), P.z + sy * cp);
 }
-/* Riding: you are inside a car of the train. W3.ride holds the car, your place in it (x along, z across, in the car's
-   own coordinates), where you look (relative to the car) and the seat you sit on (-1 standing). Walk through the
-   cars by their gangways; E sits on the nearest seat or stands up again. */
+/* Riding: you are inside a car of a train or a tram. W3.ride holds the vehicle, the car, your place in it (x along, z
+   across, in the car's own coordinates), where you look (relative to the car) and the seat you sit on (-1 standing).
+   Walk through the cars by their gangways; E sits on the nearest seat or stands up again. "Ride train" puts you in
+   the leading car; on foot you get on by walking in at an open door (trains open on the platform side at stations,
+   trams on both sides at their stops), and off the same way. */
 function rideBoard() {
   const R = W3.ride,
     t = W3.trains[R.line % W3.trains.length];
   if (!t) return;
   const n = t.cars.length,
-    lead = t.dir > 0 ? n - 1 : 0;
+    lead = t.dir > 0 ? n - 1 : 0,
+    tp = t.cars[lead].userData.tpl;
   R.train = t;
   R.car = lead;
-  R.x = -t.dir * 4.5;
+  // in an engine, stand in the cab behind the seats
+  R.x = !tp.doors.length && tp.seats.length ? tp.seats[0].sx : -t.dir * 4.5;
   R.z = 0;
   R.seat = -1;
   R.yaw = t.dir > 0 ? 0 : Math.PI;
   R.pitch = 0;
+  R.aboard = true;
+}
+// the vehicles you can get on
+function rideVehicles() {
+  return W3.trams ? W3.trains.concat(W3.trams) : W3.trains;
+}
+// is the door at x open on the side of z?
+function rideDoorAt(t, tp, x, z) {
+  if (t.doors < 0.85) return false;
+  const sd = z > 0 ? 1 : -1;
+  if (t.doorSide && t.doorSide !== sd) return false;
+  for (const d of tp.doors) if (Math.abs(x - d) < tp.dw - 0.2) return true;
+  return false;
 }
 function rideFree(t, car, x, z) {
   const tp = t.cars[car].userData.tpl,
+    D = tp.D,
     r = 0.25;
-  if (Math.abs(x) > 8.95 - r) {
+  if (Math.abs(x) > D.L - 0.05 - r) {
     // only through a gangway, and only within the train
     if (Math.abs(z) > 0.45 - r) return false;
     if (tp.ends[x > 0 ? 1 : 0] !== 'gang') return false;
   }
-  if (Math.abs(z) > TRAIN_HW - r) return false;
+  if (Math.abs(z) > D.HW - r && !rideDoorAt(t, tp, x, z)) return false;
   for (const b of tp.blocks) if (x > b[0] - r && x < b[1] + r && z > b[2] - r && z < b[3] + r) return false;
   return true;
+}
+// step out of the car at (x, z), on to the platform or the street
+function rideAlight(R, t) {
+  const g = t.cars[R.car],
+    D = g.userData.tpl.D,
+    p = new THREE.Vector3(R.x, D.FY, R.z),
+    d = new THREE.Vector3(Math.cos(R.yaw), 0, Math.sin(R.yaw));
+  g.updateMatrixWorld();
+  g.localToWorld(p);
+  d.transformDirection(g.matrixWorld);
+  const P = W3.player;
+  P.x = clamp(p.x, 0.5, WORLD - 0.5);
+  P.z = clamp(p.z, 0.5, WORLD - 0.5);
+  P.y = Math.max(surfaceAt(P.x, P.z, p.y + 0.3), p.y - 1.5);
+  P.vy = 0;
+  P.flying = false;
+  P.yaw = Math.atan2(d.z, d.x);
+  P.pitch = R.pitch;
+  R.train = null;
+  R.aboard = false;
+  R.seat = -1;
+  R.offTime = performance.now();
+  if (APP.view === 'train') {
+    APP.view = 'walk';
+    for (const k of ['map', 'walk', 'train']) $('view-' + k).classList.toggle('on', APP.view === k);
+    setHudHelp();
+  }
+  setHint(t.kind === 'tram' ? 'Off the tram.' : 'Off the train.', 1600);
+}
+/* on foot: walking into an open door gets you on; elsewhere a standing car is in your way. Returns true if you got on. */
+const _vl = new THREE.Vector3(),
+  _vd = new THREE.Vector3();
+function rideCheck(x, z, feet, yaw, pitch) {
+  const R = W3.ride;
+  if (R.offTime && performance.now() - R.offTime < 700) return 'free';
+  for (const t of rideVehicles()) {
+    const g0 = t.cars[0];
+    if ((g0.position.x - x) ** 2 + (g0.position.z - z) ** 2 > 140 * 140) continue;
+    for (let k = 0; k < t.cars.length; k++) {
+      const g = t.cars[k];
+      if ((g.position.x - x) ** 2 + (g.position.z - z) ** 2 > 15 * 15) continue;
+      const tp = g.userData.tpl,
+        D = tp.D;
+      g.updateMatrixWorld();
+      _vl.set(x, feet + 0.4, z);
+      g.worldToLocal(_vl);
+      if (Math.abs(_vl.x) > D.L + 0.1 || Math.abs(_vl.z) > D.OW + 0.1 || _vl.y < D.FY - 1.3 || _vl.y > D.CE + 0.6)
+        continue;
+      if (rideDoorAt(t, tp, _vl.x, _vl.z) && Math.abs(_vl.y - 0.4 - D.FY) < 0.9) {
+        if (Math.abs(_vl.z) > D.OW - 0.1) return 'free'; // in the doorway: one more step
+        _vd.set(Math.cos(yaw), 0, Math.sin(yaw)).transformDirection(new THREE.Matrix4().copy(g.matrixWorld).invert());
+        R.train = t;
+        R.car = k;
+        R.x = _vl.x;
+        R.z = Math.sign(_vl.z) * Math.min(Math.abs(_vl.z), D.HW + 0.2);
+        R.yaw = Math.atan2(_vd.z, _vd.x);
+        R.pitch = pitch;
+        R.seat = -1;
+        R.aboard = true;
+        setHint(
+          t.kind === 'tram'
+            ? 'On the tram. Walk out at an open door to get off.'
+            : 'On the train. Walk out at an open door to get off.',
+          3000
+        );
+        return 'on';
+      }
+      return 'block';
+    }
+  }
+  return 'free';
 }
 function stepRide(dt) {
   const R = W3.ride,
     K = W3.keys;
-  if (!R.train || R.train !== W3.trains[R.line % W3.trains.length]) rideBoard();
+  if (APP.view === 'train' && (!R.train || !R.aboard)) rideBoard();
   const t = R.train;
-  if (!t) return;
+  if (!t) {
+    R.aboard = false;
+    return;
+  }
   const ePress = K.has('e') && !R.eHeld;
   R.eHeld = K.has('e');
   let tp = t.cars[R.car].userData.tpl;
@@ -256,13 +357,20 @@ function stepRide(dt) {
         R.z += dz;
       } else if (rideFree(t, R.car, R.x + dx, R.z)) R.x += dx;
       else if (rideFree(t, R.car, R.x, R.z + dz)) R.z += dz;
-      // through the gangway into the next car (cars stand 19 m apart along the track)
-      if (R.x > 9.5 && R.car < t.cars.length - 1) {
-        R.car++;
-        R.x -= 19;
-      } else if (R.x < -9.5 && R.car > 0) {
-        R.car--;
-        R.x += 19;
+      // out through an open door
+      if (Math.abs(R.z) > tp.D.OW + 0.15) {
+        rideAlight(R, t);
+        return;
+      }
+      // through the gangway into the next car; t.carStep says which way the index runs along +x
+      const half = t.pitch / 2,
+        st = t.carStep || 1;
+      if (R.x > half && R.car + st >= 0 && R.car + st < t.cars.length) {
+        R.car += st;
+        R.x -= t.pitch;
+      } else if (R.x < -half && R.car - st >= 0 && R.car - st < t.cars.length) {
+        R.car -= st;
+        R.x += t.pitch;
       }
       tp = t.cars[R.car].userData.tpl;
     }
@@ -273,25 +381,31 @@ function stepRide(dt) {
     dir = R._dir || (R._dir = new THREE.Vector3()),
     cp = Math.cos(R.pitch);
   g.updateMatrixWorld();
-  eye.set(st ? st.x : R.x, TRAIN_FY + (st ? 1.2 : 1.62), st ? st.z : R.z);
+  eye.set(st ? st.x : R.x, tp.D.FY + (st ? 1.2 : 1.62), st ? st.z : R.z);
   g.localToWorld(eye);
   dir.set(Math.cos(R.yaw) * cp, Math.sin(R.pitch), Math.sin(R.yaw) * cp).transformDirection(g.matrixWorld);
   W3.camera.position.copy(eye);
   W3.camera.lookAt(eye.x + dir.x, eye.y + dir.y, eye.z + dir.z);
+  // keep the walking position with you, so leaving the view puts you where the car is
+  const P = W3.player;
+  P.x = clamp(eye.x, 0.5, WORLD - 0.5);
+  P.z = clamp(eye.z, 0.5, WORLD - 0.5);
+  P.y = eye.y - 1.7;
 }
 function look(dx, dy) {
-  const o = APP.view === 'train' ? W3.ride : W3.player;
+  const o = APP.view === 'train' || W3.ride.aboard ? W3.ride : W3.player;
   o.yaw += dx * 0.0023;
   o.pitch = clamp(o.pitch - dy * 0.0023, -1.45, 1.45);
 }
 function frame(ts) {
   if (!W3.running) return;
-  const dt = Math.min(0.1, (ts - W3.last) / 1000 || 0);
+  const dt = clamp((ts - W3.last) / 1000 || 0, 0, 0.1);
   W3.last = ts;
+  HOLO_U.uTime.value = W3.tileSync ? 0 : (ts / 1000) % 1000;
   const v = W3.ride.kmh / 3.6;
   for (const t of W3.trains) stepTrain(t, dt, v);
   if (W3.movers) for (const m of W3.movers) m(dt);
-  if (APP.view === 'train' && W3.trains.length) stepRide(dt);
+  if ((APP.view === 'train' && W3.trains.length) || W3.ride.aboard) stepRide(dt);
   else stepWalk(dt);
   const cam = W3.camera;
   W3.sky.position.copy(cam.position);
@@ -417,6 +531,7 @@ function enterWorld(mode) {
       return;
     }
     W3.ride.train = null;
+    W3.ride.aboard = false;
     worldMsg(
       mode === 'train' && !W3.trains.length
         ? 'There is no rail line yet. Go back to the map and draw one with the Rail tool.'

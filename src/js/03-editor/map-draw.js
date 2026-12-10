@@ -549,7 +549,9 @@ function finishDraft(closed) {
     commit({ paths: 1 });
     setHint(
       p.kind === 'rail'
-        ? 'Rail line added. Open Ride train to travel along it.'
+        ? p.closed
+          ? 'Rail loop added: trains run round it, one each way. Add stations with the Station tool.'
+          : 'Rail line added. Open Ride train to travel along it. Clicking the first point again makes a loop.'
         : 'Road added. Shade the blocks beside it with the Shade tool.',
       3500
     );

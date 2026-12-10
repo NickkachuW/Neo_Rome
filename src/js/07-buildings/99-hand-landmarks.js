@@ -69,6 +69,7 @@
     }
   }
   reliefFlush(city);
+  statueFlush(city);
   for (const key in B) {
     const b = B[key];
     if (!b.pos.length) continue;

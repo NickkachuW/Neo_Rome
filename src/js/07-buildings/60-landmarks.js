@@ -808,7 +808,7 @@
           g + 0.52,
           true
         );
-        statue(f, 0, 0, g + 0.6, 2.4, k % 2 ? 'holoV' : 'holoC');
+        statue(f, 0, 0, g + 0.6, 2.4, k % 2 ? 'holoV' : 'holoC', { wide: true });
       }
       // the piazza fountain
       const pq = frame(cx, cz, 0);
@@ -1258,7 +1258,7 @@
           g,
           true
         );
-        statue(pt, sg * 12, -22, g + 0.7, 1.4, sg < 0 ? 'holoC' : 'holoV');
+        statue(pt, sg * 12, -22, g + 0.7, 1.4, sg < 0 ? 'holoC' : 'holoV', { wide: true });
         brazier(pt, sg * 18, -10, g);
         brazier(pt, sg * 18, -29, g);
       }
