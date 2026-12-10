@@ -17,8 +17,8 @@ JS = r'''async ({kinds, size, mode}) => {
     let mesh;
     if (holo) {
       const d = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, side: THREE.DoubleSide }));
-      const m = new THREE.Mesh(g, holoMat(0xffc27a)); d.renderOrder = 1; m.renderOrder = 2;
-      HOLO_U.uNight.value = 1; sc.add(d, m); mesh = m;
+      const m = new THREE.Mesh(g, holoStyleMat('voxel', 0xffa23a, 'front')); d.renderOrder = 1; m.renderOrder = 2;
+      HOLO_SU.uNight.value = 1; HOLO_SU.uTime.value = 3; sc.add(d, m); mesh = m;
       const b = new THREE.Mesh(lightConeGeo(), lightConeMat(0xffb060, 0.3, { value: 1 }));
       b.scale.set(1.1, -2.2, 1.1); b.renderOrder = 0; sc.add(b);
       const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.4, 0.3, 32), new THREE.MeshBasicMaterial({ color: 0x2a2228 }));

@@ -40,6 +40,8 @@
 07-buildings/99-hand-landmarks.js
 08-world/streets-trees-lamps.js
 08-world/columns.js
+08-world/holo-shader.js
+08-world/statue-sdf.js
 08-world/statues.js
 08-world/trains-movers.js
 08-world/tiles.js

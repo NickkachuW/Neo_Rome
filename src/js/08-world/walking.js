@@ -401,7 +401,7 @@ function frame(ts) {
   if (!W3.running) return;
   const dt = clamp((ts - W3.last) / 1000 || 0, 0, 0.1);
   W3.last = ts;
-  HOLO_U.uTime.value = W3.tileSync ? 0 : (ts / 1000) % 1000;
+  holoFrame(ts);
   const v = W3.ride.kmh / 3.6;
   for (const t of W3.trains) stepTrain(t, dt, v);
   if (W3.movers) for (const m of W3.movers) m(dt);

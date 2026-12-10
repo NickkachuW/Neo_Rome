@@ -25,10 +25,19 @@ const STATUE_KINDS = [
   ['orator', 0]
 ];
 const STAT_GEO = {};
+// the height of the pelvis in a standing 1.8-unit figure, and the field's cell size: per figure, and round the heads
+const PEL_Y = 0.97,
+  STAT_H = { def: 0.023, equestrian: 0.028, lupa: 0.023, jupiter: 0.023 },
+  STAT_HF = 0.012,
+  // and the most triangles the body and the heads and hands may keep once flat places are simplified
+  STAT_T = { body: 3800, fine: 1300 };
 const STAT_LIST = [];
 function statueGeo(kind) {
   if (STAT_GEO[kind]) return STAT_GEO[kind];
   const items = [],
+    // the body's field, and a second one for the heads and hands, polygonised finer
+    F = sdfField(),
+    FF = sdfField(),
     // tessellation: every segment count is scaled by this (about 4,000 triangles a figure)
     SQ = n => Math.max(4, Math.round(n * 0.62));
   const V = (x, y, z) => new THREE.Vector3(x, y, z),
@@ -77,8 +86,9 @@ function statueGeo(kind) {
      ellipse; off(t) shifts each height (t 0 at the top, 1 at the hem) sideways, for a hem blown back or a hip pushed out */
   const robe = (prof, folds, o) => {
     o = o || {};
+    // the lathe's faces point outward when its profile runs upward
     const g = new THREE.LatheGeometry(
-        prof.map(p => new THREE.Vector2(p[0], p[1])),
+        (prof[0][1] > prof[prof.length - 1][1] ? prof.slice().reverse() : prof).map(p => new THREE.Vector2(p[0], p[1])),
         SQ(o.seg || 28)
       ),
       P = g.attributes.position,
@@ -162,160 +172,244 @@ function statueGeo(kind) {
     extrude(c2, 0.03, M(root, Q(...rot), V(mirror ? -1 : 1, 1, 1)).multiply(M(V(0, 0, 0.03))));
   };
   /* a human figure, standing on y = 0 and facing +z. Its right side is -x. o: build ('m' man, 'f' woman, 'h' heroic),
-     armR/armL [upper, fore] directions, legR/legL [thigh, shin] directions, lean (forward, rad), sway (sideways),
-     turn (the head, rad), hair, beard, nude (bare chest), base (lift the whole body), seated. Returns its joints. */
+     armR/armL [upper, fore] directions, legR/legL [thigh, shin, foot] directions, lean (forward, rad), sway (the upper
+     body sideways), hipTilt (the pelvis sideways, for contrapposto), turn/nod/tilt (the head), hair, beard, cuirass,
+     base (lift the whole body). The body is not built from separate pieces: it is recorded into the field F as
+     rounded cones and ellipsoids melted together, and polygonised once at the end. Returns its joints. */
   const human = o => {
     const f = o.build === 'f',
       h = o.build === 'h',
-      k = f ? 0.94 : 1,
-      W = h ? 1.12 : f ? 0.88 : 1,
+      k = f ? 0.95 : 1,
+      W = h ? 1.1 : f ? 0.9 : 1,
+      LW = h ? 1.08 : f ? 0.96 : 1,
       y0 = o.base || 0,
-      pel = V(o.hip || 0, y0 + 0.95 * k, 0),
+      pel = V(o.hip || 0, y0 + PEL_Y * k, 0),
       up = new THREE.Quaternion().setFromEuler(new THREE.Euler(o.lean || 0, o.twist || 0, o.sway || 0)),
-      U = (x, y, z) => V(x, y, z).applyQuaternion(up).add(pel);
-    const J = { pel };
-    // legs
+      pq = new THREE.Quaternion().setFromEuler(
+        new THREE.Euler((o.lean || 0) * 0.3, (o.twist || 0) * 0.3, o.hipTilt || 0)
+      ),
+      U = (x, y, z) => V(x, y, z).applyQuaternion(up).add(pel),
+      Pv = (x, y, z) => V(x, y, z).applyQuaternion(pq).add(pel),
+      fwd = V(0, 0, 1).applyQuaternion(up);
+    const J = { pel, lean: o.lean || 0 };
+    // the trunk: pelvis and buttocks in the pelvis's frame, belly, rib cage and chest in the upper body's
+    F.ell(Pv(0, -0.01, -0.012), (f ? 0.158 : 0.142) * W, 0.11, f ? 0.105 : 0.1, pq, 0.05);
+    for (const sd of [-1, 1])
+      F.ell(Pv(sd * (f ? 0.068 : 0.062) * W, -0.065, -0.06), f ? 0.078 : 0.07, f ? 0.09 : 0.085, 0.066, pq, 0.04);
+    F.ell(U(0, 0.15, 0.012), (f ? 0.112 : 0.125) * W, 0.13, f ? 0.085 : 0.09, up, 0.07);
+    F.ell(U(0, 0.31, -0.012), (f ? 0.122 : 0.148) * W, f ? 0.16 : 0.17, f ? 0.095 : 0.104, up, 0.07);
+    F.ell(U(0, 0.405, -0.012), (f ? 0.135 : 0.168) * W, 0.08, f ? 0.085 : 0.095, up, 0.05);
+    for (const sd of [-1, 1]) {
+      F.ell(U(sd * 0.075 * W, 0.385, -0.07), 0.065 * W, 0.085, 0.035, up, 0.04); // shoulder blades
+      if (f) F.ell(U(sd * 0.064, 0.325, 0.062), 0.056, 0.054, 0.05, up.clone().multiply(Q(0, sd * 0.25, 0)), 0.04);
+      else if (!o.cuirass)
+        F.ell(U(sd * 0.07 * W, 0.37, 0.055), 0.078 * W, 0.055, 0.042, up.clone().multiply(Q(0, 0, -sd * 0.18)), 0.03);
+    }
+    if (h && !o.cuirass) {
+      // the heroic belly: a gentle rectus and the swell of the obliques over the hips, no separate muscles
+      F.ell(U(0, 0.155, 0.065), 0.072, 0.13, 0.04, up, 0.035);
+      for (const sd of [-1, 1]) F.ell(U(sd * 0.105, 0.06, 0.012), 0.05, 0.08, 0.07, up, 0.045);
+    }
+    if (o.cuirass) {
+      // a muscled cuirass follows the body: one smooth shell over chest and belly, flaring a little at its lower edge
+      F.ell(U(0, 0.33, 0.0), 0.178, 0.2, 0.122, up, 0.06);
+      F.ell(U(0, 0.11, 0.012), 0.152, 0.13, 0.108, up, 0.06);
+      for (const sd of [-1, 1]) F.ell(U(sd * 0.075, 0.37, 0.07), 0.082, 0.058, 0.05, up, 0.05);
+    }
+    // legs, in the world's frame from the hips
     for (const [sd, leg] of [
       [-1, o.legR],
       [1, o.legL]
     ]) {
-      const hp = pel.clone().add(V(sd * 0.095 * W, -0.04, 0)),
-        th = leg ? leg[0] : D(sd * 0.03, -1, 0),
-        sh = leg ? leg[1] : D(0, -1, 0),
-        kn = hp.clone().addScaledVector(th, 0.45 * k),
-        an = kn.clone().addScaledVector(sh, 0.43 * k);
+      const hp = Pv(sd * 0.088 * W, -0.045, 0),
+        th = leg ? leg[0].clone().normalize() : D(sd * 0.03, -1, 0),
+        sh = leg ? leg[1].clone().normalize() : D(0, -1, 0),
+        kn = hp.clone().addScaledVector(th, 0.43 * k),
+        an = kn.clone().addScaledVector(sh, 0.425 * k),
+        fd = leg && leg[2] ? leg[2].clone().normalize() : D(sd * 0.15, 0, 1),
+        lf = V(fd.x, 0, fd.z).normalize();
       if (!o.noLegs) {
-        rod(hp, kn, 0.085 * W, 0.056 * W, 10);
-        ell(
-          kn
+        F.cone(hp, kn, 0.086 * LW, 0.052 * LW, 0.045);
+        F.along(
+          hp
             .clone()
-            .addScaledVector(sh, 0.13)
-            .add(V(0, 0, -0.025)),
-          0.052 * W,
+            .lerp(kn, 0.1)
+            .add(V(-sd * 0.025, 0, 0)),
+          th,
+          lf,
+          0.07 * LW,
+          0.13,
+          0.07 * LW,
+          0.04
+        ); // inner thigh
+        F.along(hp.clone().lerp(kn, 0.45).addScaledVector(lf, 0.022), th, lf, 0.07 * LW, 0.2, 0.062 * LW, 0.035); // quadriceps
+        F.ell(
+          kn.clone().addScaledVector(lf, 0.036).addScaledVector(sh, 0.01),
+          0.03,
+          0.034,
+          0.02,
+          sdfAxes(sh, lf),
+          0.02
+        ); // kneecap
+        F.cone(kn, an, 0.05 * LW, 0.029 * LW, 0.03);
+        F.along(
+          kn.clone().addScaledVector(sh, 0.14).addScaledVector(lf, -0.024),
+          sh,
+          lf,
+          0.05 * LW,
           0.12,
-          0.055 * W,
-          null,
-          10
+          0.045 * LW,
+          0.035
+        ); // calf
+        // the foot: heel, arch and the ball of the foot, flattened underneath
+        F.cone(
+          an,
+          an
+            .clone()
+            .add(V(0, -0.035, 0))
+            .addScaledVector(fd, -0.03),
+          0.032,
+          0.03,
+          0.02
         );
-        rod(kn, an, 0.052 * W, 0.036 * W, 9);
-        const fd = leg && leg[2] ? leg[2] : D(sd * 0.15, 0, 1);
-        ell(
+        F.along(
+          an
+            .clone()
+            .add(V(0, -0.036, 0))
+            .addScaledVector(fd, 0.07),
+          fd,
+          V(0, 1, 0),
+          0.036,
+          0.1,
+          0.026,
+          0.025
+        );
+        F.along(
           an
             .clone()
             .add(V(0, -0.045, 0))
-            .addScaledVector(fd, 0.07),
-          0.045,
-          0.035,
-          0.115,
-          [0, Math.atan2(fd.x, fd.z), 0],
-          10
+            .addScaledVector(fd, 0.15),
+          fd,
+          V(0, 1, 0),
+          0.042,
+          0.05,
+          0.018,
+          0.02
         );
       }
       J[sd < 0 ? 'kneeR' : 'kneeL'] = kn;
       J[sd < 0 ? 'ankleR' : 'ankleL'] = an;
       J[sd < 0 ? 'hipR' : 'hipL'] = hp;
     }
-    // body: one smooth torso turned on a lathe (hips, waist, rib cage, the slope to the shoulders), with the
-    // breast or the pectorals, the shoulder blades and the buttocks laid over it
-    const torso = f
-      ? [
-          [0.001, -0.12],
-          [0.12, -0.1],
-          [0.18, -0.02],
-          [0.175, 0.06],
-          [0.135, 0.17],
-          [0.15, 0.27],
-          [0.16, 0.36],
-          [0.15, 0.44],
-          [0.09, 0.5],
-          [0.05, 0.52]
-        ]
-      : [
-          [0.001, -0.12],
-          [0.12, -0.1],
-          [0.165, -0.02],
-          [0.16, 0.06],
-          [0.145, 0.16],
-          [0.17, 0.27],
-          [0.19, 0.38],
-          [0.185, 0.45],
-          [0.11, 0.51],
-          [0.06, 0.53]
-        ];
-    robe(torso.map(p => [p[0] * W, p[1] * k]).reverse(), [1, 0], { m: M(pel, up), sz: f ? 0.7 : 0.66, seg: 24 });
     const abd = U(0, 0.16, 0.005),
       chest = U(0, 0.35, 0);
-    if (f) for (const sd of [-1, 1]) ell(U(sd * 0.072, 0.33, 0.085), 0.062, 0.058, 0.055, null, 10);
-    else for (const sd of [-1, 1]) ell(U(sd * 0.075 * W, 0.37, 0.085), 0.085 * W, 0.06, 0.04, [0, 0, -sd * 0.2], 10);
+    // neck and the slope of the shoulders
+    const nr = (f ? 0.041 : 0.049) * (h ? 1.08 : 1),
+      neck0 = U(0, 0.49 * k, -0.018),
+      neck1 = U(0, 0.6 * k, 0.0);
+    F.cone(neck0, neck1, nr * 1.08, nr, 0.04);
+    // the head, in its own frame H: origin at the top of the neck, face toward +z
+    const hr = Q(o.nod || 0, o.turn || 0, o.tilt || 0).multiply(up),
+      hs = f ? 0.94 : 1,
+      H = (x, y, z) =>
+        V(x * hs, y * hs, z * hs)
+          .applyQuaternion(hr)
+          .add(neck1),
+      HE = (x, y, z, rx, ry, rz, kk, sub) => FF.ell(H(x, y, z), rx * hs, ry * hs, rz * hs, hr, kk, sub);
+    HE(0, 0.1, -0.005, 0.073, 0.095, 0.094, 0.03); // cranium
+    HE(0, 0.06, 0.035, 0.058, 0.075, 0.068, 0.025); // face
+    HE(0, 0.022, 0.045, f ? 0.046 : 0.052, 0.035, 0.05, 0.02); // jaw
+    HE(0, 0.0, 0.083, 0.022, 0.02, 0.018, 0.015); // chin
+    HE(0, 0.114, 0.083, 0.058, 0.016, 0.022, 0.015); // brow
     for (const sd of [-1, 1]) {
-      ell(U(sd * 0.08 * W, 0.37, -0.09), 0.07 * W, 0.09, 0.035, null, 8);
-      ell(U(sd * 0.075 * W, -0.06, -0.08), 0.085 * W, 0.08, 0.06, null, 10);
+      HE(sd * 0.045, 0.08, 0.075, 0.022, 0.018, 0.018, 0.02); // cheekbones
+      HE(sd * 0.072, 0.08, 0.0, 0.011, 0.027, 0.017, 0.01); // ears
+      HE(sd * 0.029, 0.095, 0.112, 0.014, 0.009, 0.012, 0.01, true); // eye sockets
+      HE(sd * 0.029, 0.094, 0.1, 0.011, 0.008, 0.008, 0.006); // eyeballs
     }
-    if (h || !f)
-      for (let r = 0; r < 3; r++)
-        for (const sd of [-1, 1]) ell(U(sd * 0.038, 0.06 + r * 0.06, 0.098), 0.032, 0.026, 0.016, null, 6);
-    const neck0 = U(0, 0.5 * k, -0.01),
-      neck1 = U(0, 0.6 * k, 0.005);
-    rod(neck0, neck1, (f ? 0.048 : 0.058) * W, (f ? 0.042 : 0.05) * W, 9);
-    const hr = Q(0, o.turn || 0, 0).multiply(up),
-      H = (x, y, z) => V(x, y, z).applyQuaternion(hr).add(neck1),
-      head = H(0, 0.085, 0.012);
-    ell(head, 0.086 * (f ? 0.94 : 1), 0.108, 0.1, [o.lean || 0, o.turn || 0, 0], 14);
-    ell(H(0, 0.035, 0.055), 0.06, 0.045, 0.055, [o.lean || 0, o.turn || 0, 0], 10); // jaw and chin
-    bx(H(0, 0.075, 0.105), 0.024, 0.05, 0.035, [-0.25 + (o.lean || 0), o.turn || 0, 0]); // nose
-    for (const sd of [-1, 1]) ell(H(sd * 0.082, 0.08, -0.005), 0.014, 0.03, 0.02, null, 6); // ears
-    ell(H(0, 0.118, 0.07), 0.07, 0.018, 0.035, [o.lean || 0, o.turn || 0, 0], 8); // brow
-    J.head = head;
+    FF.cone(H(0, 0.108, 0.097), H(0, 0.058, 0.118), 0.011 * hs, 0.016 * hs, 0.012); // nose
+    // the head is meshed on its own, finer grid: the body's neck rises into it, and a slightly thinner stub of neck
+    // under the head hides inside the body's
+    F.cone(neck1, H(0, 0.07, -0.01), nr, nr * 0.95, 0.03);
+    FF.cone(H(0, 0.06, -0.01), H(0, -0.05, -0.012), nr * 0.95, nr * 0.92, 0.03);
+    HE(0, 0.056, 0.106, 0.02, 0.012, 0.012, 0.01); // nostrils
+    HE(0, 0.032, 0.1, 0.024, 0.011, 0.012, 0.01); // lips
+    J.head = H(0, 0.09, 0.01);
     J.hr = hr;
     J.H = H;
-    if (o.hair !== 'none') {
-      ell(H(0, 0.115, -0.012), 0.093, 0.085, 0.1, [o.lean || 0, o.turn || 0, 0], 12);
-      if (o.hair === 'curly' || o.hair === 'long')
-        for (let i = 0; i < 9; i++) {
-          const a = -1.4 + (i / 8) * 2.8;
-          ball(H(Math.sin(a) * 0.085, 0.13 + 0.03 * Math.cos(a * 2), Math.cos(a) * 0.06 - 0.01), 0.03, 6);
+    if (o.hair && o.hair !== 'none') {
+      HE(0, 0.112, -0.022, 0.084, 0.098, 0.104, 0.006); // the cap of hair, leaving the forehead bare
+      if (o.hair === 'curly')
+        // soft locks round the hairline and over the crown, melted into the cap
+        for (let i = 0; i < 13; i++) {
+          const a = -1.75 + (i / 12) * 3.5,
+            row = i % 2;
+          HE(
+            Math.sin(a) * (0.072 - row * 0.012),
+            0.15 + row * 0.04 - (0.02 * Math.abs(a)) / 1.75,
+            Math.cos(a) * (0.07 - row * 0.012) - 0.02,
+            0.026,
+            0.024,
+            0.026,
+            0.016
+          );
         }
-      if (o.hair === 'long')
-        for (const sd of [-1, 1])
-          tube([H(sd * 0.07, 0.08, -0.04), H(sd * 0.1, -0.02, -0.05), H(sd * 0.12, -0.12, -0.02)], 0.03, 6);
-      if (o.hair === 'bun') ell(H(0, 0.1, -0.11), 0.055, 0.045, 0.045, null, 10);
+      if (o.hair === 'long') {
+        for (const sd of [-1, 1]) F.cone(H(sd * 0.06, 0.1, -0.04), U(sd * 0.085, 0.43, -0.055), 0.032, 0.027, 0.03);
+        F.cone(H(0, 0.1, -0.07), U(0, 0.44, -0.08), 0.058, 0.042, 0.03);
+      }
+      if (o.hair === 'bun') HE(0, 0.11, -0.105, 0.045, 0.038, 0.035, 0.015);
     }
     if (o.beard) {
-      ell(H(0, 0.0, 0.065), 0.075, 0.075, 0.055, [0.2, o.turn || 0, 0], 10);
-      for (let i = 0; i < 5; i++) {
-        const a = -0.9 + (i / 4) * 1.8;
-        ball(H(Math.sin(a) * 0.06, -0.035 - 0.02 * Math.cos(a), 0.07 + Math.cos(a) * 0.025), 0.024, 6);
-      }
+      HE(0, 0.03, 0.045, 0.064, 0.055, 0.058, 0.02);
+      for (const x of [-0.03, 0, 0.03]) HE(x, -0.01 - (x ? 0 : 0.008), 0.08, 0.026, 0.028, 0.024, 0.02);
+      HE(0, 0.046, 0.103, 0.032, 0.01, 0.012, 0.008); // moustache
     }
-    // arms
+    // arms: shoulder, upper arm, forearm and hand, the muscles laid along the bones
     for (const [sd, arm] of [
       [-1, o.armR],
       [1, o.armL]
     ]) {
-      const sh = U(sd * (f ? 0.165 : 0.2) * W, 0.47 * k, -0.01);
-      const ua = arm ? arm[0].clone().applyQuaternion(up) : D(sd * 0.15, -1, 0),
-        fa = arm ? arm[1].clone().applyQuaternion(up) : D(sd * 0.05, -1, 0.15),
+      const sh = U(sd * (f ? 0.16 : 0.185) * W, 0.47 * k, -0.012);
+      const ua = arm ? arm[0].clone().normalize().applyQuaternion(up) : D(sd * 0.15, -1, 0),
+        fa = arm ? arm[1].clone().normalize().applyQuaternion(up) : D(sd * 0.05, -1, 0.15),
         el = sh.clone().addScaledVector(ua, 0.29 * k),
-        wr = el.clone().addScaledVector(fa, 0.26 * k),
-        hd = wr.clone().addScaledVector(fa, 0.08);
-      rod(sh, el, 0.055 * W, 0.042 * W, 9);
-      rod(el, wr, 0.042 * W, 0.03 * W, 9);
-      const dq = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), ua),
-        fq = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), fa);
-      add(
-        new THREE.SphereGeometry(1, 10, 7),
-        M(
-          sh
-            .clone()
-            .addScaledVector(ua, 0.06)
-            .add(V(sd * 0.01, 0.01, 0)),
-          dq,
-          V(0.07 * W, 0.11, 0.068 * W)
-        )
-      );
-      add(new THREE.SphereGeometry(1, 9, 6), M(sh.clone().addScaledVector(ua, 0.17), dq, V(0.057 * W, 0.1, 0.06 * W)));
-      add(new THREE.SphereGeometry(1, 9, 6), M(el.clone().addScaledVector(fa, 0.08), fq, V(0.047 * W, 0.1, 0.045 * W)));
-      ell(hd, 0.03, 0.05, 0.045, [Math.acos(Math.max(-1, Math.min(1, fa.y))), Math.atan2(fa.x, fa.z), 0], 8);
+        wr = el.clone().addScaledVector(fa, 0.25 * k),
+        hd = wr.clone().addScaledVector(fa, 0.075),
+        // the hand's palm faces the body when the arm hangs: its thin axis runs across the forearm
+        side = V(1, 0, 0).applyQuaternion(up),
+        palm = sdfAxes(fa, side);
+      F.cone(U(sd * 0.03, 0.52 * k, -0.03), sh.clone().add(V(0, 0.015, 0)), 0.048, 0.042, 0.05); // trapezius
+      F.along(
+        sh
+          .clone()
+          .addScaledVector(ua, 0.05)
+          .addScaledVector(side, sd * 0.012),
+        ua,
+        fwd,
+        0.06 * W,
+        0.095,
+        0.058 * W,
+        0.04
+      ); // deltoid
+      F.cone(sh, el, 0.046 * W, 0.034 * W, 0.035);
+      F.along(sh.clone().addScaledVector(ua, 0.17), ua, fwd, 0.043 * W, 0.1, 0.044 * W, 0.03); // biceps and triceps
+      F.cone(el, wr.clone().addScaledVector(fa, 0.015), 0.036 * W, 0.021 * W, 0.025);
+      F.along(el.clone().addScaledVector(fa, 0.075), fa, side, 0.042 * W, 0.085, 0.034 * W, 0.025); // forearm
+      // the hand, on the fine grid, with a stub of wrist hidden in the forearm
+      FF.cone(wr.clone().addScaledVector(fa, -0.05), wr, 0.019 * W, 0.019 * W, 0.01);
+      FF.ell(wr.clone().addScaledVector(fa, 0.055), 0.04 * k, 0.055 * k, 0.02, palm, 0.02); // hand
+      FF.cone(
+        wr.clone().addScaledVector(fa, 0.02).addScaledVector(palm[0], 0.02),
+        wr
+          .clone()
+          .addScaledVector(fa, 0.07)
+          .addScaledVector(palm[0], 0.03)
+          .addScaledVector(palm[2], -sd * 0.02),
+        0.013,
+        0.01,
+        0.012
+      ); // thumb
       J[sd < 0 ? 'shR' : 'shL'] = sh;
       J[sd < 0 ? 'elR' : 'elL'] = el;
       J[sd < 0 ? 'handR' : 'handL'] = hd;
@@ -326,12 +420,9 @@ function statueGeo(kind) {
     return J;
   };
   // armour and clothes, on a body's joints
+  // the cuirass itself is part of the body (human's cuirass option); this adds its belt and the leather strips
   const cuirass = J => {
-    ell(J.chest.clone().add(V(0, 0, 0.004)), 0.205, 0.165, 0.13, null, 16);
-    ell(J.abd.clone().add(V(0, -0.01, 0.004)), 0.155, 0.14, 0.12, null, 14);
-    // the muscles of the cuirass, and a belt
-    for (const sd of [-1, 1]) ell(J.U(sd * 0.085, 0.38, 0.09), 0.08, 0.055, 0.05, null, 10);
-    torus(J.U(0, 0.06, 0), 0.155, 0.014, [Math.PI / 2, 0, 0]);
+    torus(J.U(0, 0.0, 0.01), 0.15, 0.014, [Math.PI / 2, 0, 0]);
     // the pteruges: leather strips hanging in two rows from the waist and the shoulders
     for (let row = 0; row < 2; row++)
       for (let i = 0; i < 18; i++) {
@@ -367,10 +458,13 @@ function statueGeo(kind) {
       Object.assign({ sz: 0.85, foldGrow: 1, off: t => [J.pel.x, 0] }, o || {})
     );
   const helmet = (J, crest, cheek) => {
-    const H = J.H;
-    ell(H(0, 0.125, 0.0), 0.1, 0.085, 0.112, [J.lean || 0, 0, 0], 14);
-    bx(H(0, 0.075, 0.098), 0.17, 0.02, 0.03); // brim over the brow
-    if (cheek) for (const sd of [-1, 1]) bx(H(sd * 0.085, 0.03, 0.04), 0.015, 0.09, 0.07, [0, sd * 0.2, 0]);
+    const H = J.H,
+      sp = (c, sx, sy, sz) => add(new THREE.SphereGeometry(1, 16, 10), M(c, J.hr, V(sx, sy, sz)));
+    sp(H(0, 0.125, -0.005), 0.088, 0.088, 0.104); // the bowl, turned with the head
+    sp(H(0, 0.098, 0.0), 0.094, 0.014, 0.112); // its rim and the peak over the brow
+    if (cheek)
+      for (const sd of [-1, 1])
+        rbx(H(sd * 0.078, 0.04, 0.035), 0.014, 0.09, 0.07, 0.005, J.hr.clone().multiply(Q(0, sd * 0.2, 0)));
     if (crest) {
       const sh = new THREE.Shape();
       sh.moveTo(-0.14, 0);
@@ -400,7 +494,9 @@ function statueGeo(kind) {
           [r * 1.02, -0.02],
           [r * 0.96, -0.03],
           [0.001, -0.02]
-        ].map(p => new THREE.Vector2(p[0], p[1])),
+        ]
+          .reverse()
+          .map(p => new THREE.Vector2(p[0], p[1])),
         24
       ),
       M(c, q)
@@ -422,6 +518,99 @@ function statueGeo(kind) {
     ball(hand.clone().addScaledVector(d, -0.07), 0.025, 6);
     return tip;
   };
+  // a box with bevelled edges (r), so that flat props catch a highlight along their edges
+  const rbx = (c, sx, sy, sz, r, rot) => {
+    r = Math.min(r, sx / 2.2, sy / 2.2, sz / 2.2);
+    const sh = new THREE.Shape(),
+      w = sx / 2 - r,
+      hh = sy / 2 - r;
+    sh.moveTo(-w, -hh);
+    sh.lineTo(w, -hh);
+    sh.lineTo(w, hh);
+    sh.lineTo(-w, hh);
+    sh.lineTo(-w, -hh);
+    const g = new THREE.ExtrudeGeometry(sh, {
+      depth: sz - 2 * r,
+      bevelEnabled: true,
+      bevelSize: r,
+      bevelThickness: r,
+      bevelSegments: 2,
+      curveSegments: 2
+    }).translate(0, 0, -(sz - 2 * r) / 2);
+    add(g, M(c, rot ? (rot.isQuaternion ? rot : Q(...rot)) : null));
+  };
+  // a dolphin in the body's field: an arched body through pts (head first), a beak, flippers and the tail flukes
+  const dolphin = (pts, r) => {
+    const rs = [0.75, 1, 0.85, 0.55, 0.3];
+    for (let i = 0; i < pts.length - 1; i++)
+      F.cone(pts[i], pts[i + 1], r * rs[Math.min(i, 4)], r * rs[Math.min(i + 1, 4)], r * 0.5);
+    const d = pts[0].clone().sub(pts[1]).normalize();
+    F.cone(pts[0], pts[0].clone().addScaledVector(d, r * 1.4), r * 0.45, r * 0.25, r * 0.4); // beak
+    const e = pts[pts.length - 1],
+      te = e
+        .clone()
+        .sub(pts[pts.length - 2])
+        .normalize(),
+      sd = sdfAxes(te, V(0, 1, 0));
+    for (const s of [-1, 1])
+      F.cone(
+        e,
+        e
+          .clone()
+          .addScaledVector(te, r * 0.6)
+          .addScaledVector(sd[0], s * r * 1.3),
+        r * 0.25,
+        r * 0.08,
+        r * 0.3
+      );
+  };
+  /* a small child (Cupid, the twins) in the fields: c the seat or knees, facing dir, its head tipped up by look;
+     arms [right, left] directions; kneel: legs folded under it */
+  const putto = (c, dir, arms, kneel, look) => {
+    const ax = sdfAxes(V(0, 1, 0), dir),
+      L = (x, y, z) => c.clone().addScaledVector(ax[0], x).addScaledVector(ax[1], y).addScaledVector(ax[2], z);
+    F.ell(L(0, 0.06, 0), 0.07, 0.06, 0.06, ax, 0.03); // seat
+    F.ell(L(0, 0.15, 0.005), 0.06, 0.075, 0.052, ax, 0.04); // belly and chest
+    F.cone(L(0, 0.2, 0), L(0, 0.25, 0.005), 0.03, 0.028, 0.02);
+    const hq = new THREE.Quaternion()
+        .setFromRotationMatrix(new THREE.Matrix4().makeBasis(ax[0], ax[1], ax[2]))
+        .multiply(Q(-(look || 0), 0, 0)),
+      hc = L(0, 0.3, 0.01);
+    FF.ell(hc, 0.055, 0.058, 0.055, hq, 0.02);
+    FF.ell(
+      hc
+        .clone()
+        .add(V(0, -0.02, 0).applyQuaternion(hq))
+        .add(V(0, 0, 0.025).applyQuaternion(hq)),
+      0.038,
+      0.034,
+      0.036,
+      hq,
+      0.02
+    ); // cheeks
+    FF.cone(
+      hc.clone().add(V(0, -0.05, -0.01).applyQuaternion(hq)),
+      hc.clone().add(V(0, -0.09, -0.01).applyQuaternion(hq)),
+      0.026,
+      0.026,
+      0.015
+    );
+    for (const [s, a] of [
+      [-1, arms[0]],
+      [1, arms[1]]
+    ]) {
+      const sh = L(s * 0.05, 0.2, 0),
+        d = a.clone().normalize();
+      F.cone(sh, sh.clone().addScaledVector(d, 0.13), 0.024, 0.018, 0.02);
+      F.ell(sh.clone().addScaledVector(d, 0.145), 0.018, 0.022, 0.016, null, 0.01);
+      // legs: thighs forward, shins folded back under (kneeling) or hanging (seated)
+      const hp = L(s * 0.035, 0.05, 0.01),
+        kn = kneel ? L(s * 0.045, 0.025, 0.1) : L(s * 0.05, 0.04, 0.11),
+        ft = kneel ? L(s * 0.045, 0.015, -0.04) : L(s * 0.055, -0.08, 0.13);
+      F.cone(hp, kn, 0.035, 0.025, 0.025);
+      F.cone(kn, ft, 0.024, 0.018, 0.02);
+    }
+  };
   const eagleBird = (c, s, yaw) => {
     const R = Q(0, yaw || 0, 0),
       P = (x, y, z) =>
@@ -439,14 +628,17 @@ function statueGeo(kind) {
   const K = {
     augustus() {
       const J = human({
-        armR: [D(-0.35, 0.55, 0.6), D(-0.2, 0.92, 0.3)],
-        armL: [D(0.25, -1, 0.1), D(0.12, -0.15, 1)],
-        legR: [D(-0.02, -1, 0), D(0, -1, 0)],
-        legL: [D(0.06, -1, 0.18), D(0.02, -1, -0.25), D(0.3, -0.2, 0.9)],
-        hip: 0.015,
-        sway: -0.04,
-        turn: -0.25,
-        hair: 'short'
+        armR: [D(-0.4, 0.4, 0.55), D(-0.12, 0.85, 0.5)],
+        armL: [D(0.22, -1, 0.05), D(0.12, -0.2, 1)],
+        legR: [D(-0.03, -1, 0), D(0, -1, 0.02), D(-0.2, 0, 1)],
+        legL: [D(0.08, -1, 0.15), D(0.02, -1, -0.28), D(0.3, -0.35, 0.9)],
+        hip: -0.02,
+        hipTilt: -0.05,
+        sway: 0.04,
+        turn: -0.3,
+        tilt: 0.06,
+        hair: 'curly',
+        cuirass: true
       });
       cuirass(J);
       tunicSkirt(J, 0.66);
@@ -474,17 +666,24 @@ function statueGeo(kind) {
       // the sceptre, upright in the left hand
       rod(J.handL.clone().add(V(0, -0.9, 0)), J.handL.clone().add(V(0, 0.75, 0)), 0.016, 0.016, 6, false);
       ball(J.handL.clone().add(V(0, 0.78, 0)), 0.04, 8);
-      // Cupid on a dolphin by the right leg, as at Prima Porta
-      ell(V(-0.25, 0.2, 0.05), 0.07, 0.18, 0.06, [0, 0, 0.4], 8);
-      ball(V(-0.3, 0.42, 0.05), 0.06, 8);
-      tube([V(-0.18, 0.02, 0.15), V(-0.26, 0.12, 0.08), V(-0.22, 0.28, -0.02), V(-0.12, 0.3, -0.08)], 0.05, 7);
+      // Cupid riding a dolphin by the right leg, as at Prima Porta
+      dolphin(
+        [V(-0.2, 0.05, 0.2), V(-0.27, 0.12, 0.07), V(-0.3, 0.2, -0.06), V(-0.26, 0.3, -0.14), V(-0.2, 0.38, -0.12)],
+        0.06
+      );
+      putto(V(-0.29, 0.2, -0.03), D(0.3, 0, 1), [D(-0.4, 0.8, 0.3), D(0.5, 0.6, 0.4)], false, 0.4);
     },
     minerva() {
       const J = human({
         build: 'f',
-        armR: [D(-0.55, -0.2, 0.15), D(-0.05, 1, 0.1)],
-        armL: [D(0.3, -1, 0.15), D(0.25, -0.4, 0.4)],
+        armR: [D(-0.55, -0.15, 0.2), D(-0.05, 1, 0.12)],
+        armL: [D(0.3, -1, 0.1), D(0.35, -0.35, 0.4)],
         legL: [D(0.06, -1, 0.15), D(0.02, -1, -0.2)],
+        hipTilt: 0.04,
+        sway: -0.03,
+        turn: -0.15,
+        tilt: -0.05,
+        nod: 0.08,
         hair: 'long',
         noLegs: true
       });
@@ -501,25 +700,33 @@ function statueGeo(kind) {
         { sz: 0.82, foldGrow: 0.7, hem: 0.02 }
       );
       // the aegis over the breast, a gorgon at its middle, and a belt
-      ell(J.U(0, 0.4, 0.01), 0.21, 0.11, 0.14, null, 14);
-      ball(J.U(0, 0.38, 0.14), 0.035, 8);
+      F.ell(J.U(0, 0.4, 0.012), 0.175, 0.09, 0.115, null, 0.03);
+      FF.ell(J.U(0, 0.38, 0.115), 0.032, 0.035, 0.02, null, 0.01);
       torus(J.U(0, 0.14, 0), 0.155, 0.015, [Math.PI / 2, 0, 0]);
       helmet(J, true, false);
       spear(V(J.handR.x, 0.02, J.handR.z), J.handR.clone().add(V(0, 0.75, 0)));
       // the great shield standing at her left side, the owl on its rim
-      roundShield(V(0.48, 0.45, 0.05), D(1, 0.05, 0.25), 0.42);
-      ell(V(0.47, 0.93, 0.08), 0.05, 0.07, 0.045, null, 8);
-      ball(V(0.47, 1.01, 0.09), 0.04, 8);
+      roundShield(V(0.48, 0.42, 0.05), D(1, 0.05, 0.25), 0.4);
+      // the owl perched on its rim: body, head with ear tufts and a beak
+      FF.ell(V(0.47, 0.88, 0.07), 0.045, 0.065, 0.045, null, 0.02);
+      FF.ell(V(0.47, 0.96, 0.08), 0.04, 0.035, 0.035, null, 0.02);
+      for (const sd of [-1, 1])
+        FF.cone(V(0.47 + sd * 0.025, 0.98, 0.075), V(0.47 + sd * 0.035, 1.02, 0.07), 0.012, 0.004, 0.008);
+      FF.cone(V(0.47, 0.96, 0.11), V(0.47, 0.94, 0.125), 0.008, 0.003, 0.005);
     },
     mars() {
       const J = human({
-        armR: [D(-0.45, 0.35, 0.2), D(-0.05, 0.95, 0.25)],
-        armL: [D(0.3, -0.7, 0.5), D(0.1, 0.2, 1)],
-        legR: [D(-0.08, -1, -0.25), D(0, -1, -0.15), D(-0.2, 0, 1)],
-        legL: [D(0.05, -1, 0.35), D(0, -1, 0)],
+        armR: [D(-0.45, 0.3, 0.2), D(-0.05, 0.95, 0.25)],
+        armL: [D(0.3, -0.75, 0.45), D(0.1, 0.15, 1)],
+        legR: [D(-0.06, -1, -0.2), D(0, -1, -0.12), D(-0.2, 0, 1)],
+        legL: [D(0.05, -1, 0.3), D(0, -1, 0.02)],
+        hipTilt: 0.03,
+        sway: -0.03,
         beard: true,
         hair: 'curly',
-        turn: 0.15
+        turn: 0.2,
+        tilt: -0.05,
+        cuirass: true
       });
       cuirass(J);
       tunicSkirt(J, 0.68);
@@ -531,7 +738,7 @@ function statueGeo(kind) {
       ])
         rod(kn.clone().add(V(0, -0.02, 0.02)), an.clone().add(V(0, 0.06, 0.01)), 0.063, 0.045, 9, false);
       spear(J.handR.clone().add(V(0, -1.05, 0)), J.handR.clone().add(V(0, 0.65, 0.02)));
-      roundShield(J.handL.clone().add(V(0.05, 0, 0.08)), D(0.2, 0.05, 1), 0.36);
+      roundShield(J.handL.clone().add(V(0.05, 0, 0.08)), D(0.25, 0.05, 1), 0.3);
       // the cloak hanging down his back
       const rows = [];
       for (let i = 0; i <= 6; i++) {
@@ -548,13 +755,16 @@ function statueGeo(kind) {
     venus() {
       const J = human({
         build: 'f',
-        armR: [D(-0.1, -1, 0.35), D(0.6, 0.1, 0.6)],
+        armR: [D(-0.12, -1, 0.3), D(0.6, 0.0, 0.65)],
         armL: [D(0.3, -0.6, 0.5), D(-0.15, 0.85, 0.3)],
-        legR: [D(-0.02, -1, 0), D(0, -1, 0)],
+        legR: [D(-0.03, -1, 0), D(0, -1, 0)],
         legL: [D(0.0, -1, 0.15), D(0.04, -1, -0.2)],
         hip: 0.03,
-        sway: -0.08,
+        hipTilt: -0.07,
+        sway: 0.05,
         turn: 0.35,
+        tilt: 0.1,
+        nod: 0.1,
         hair: 'bun',
         nude: true
       });
@@ -571,37 +781,65 @@ function statueGeo(kind) {
       );
       tube([J.U(-0.17, 0.0, 0.06), J.handR.clone().add(V(0, -0.03, 0)), J.U(0.16, -0.02, 0.08)], 0.04, 7);
       ball(J.handL.clone().add(V(0, 0.06, 0.01)), 0.04, 10); // the apple
-      // a tall vase at her side with the drape falling over it
-      robe(
-        [
-          [0.03, 0.72],
-          [0.06, 0.66],
-          [0.05, 0.56],
-          [0.13, 0.36],
-          [0.1, 0.12],
-          [0.08, 0.0]
-        ],
-        [8, 0.03],
-        { m: M(V(-0.42, 0, 0)), seg: 18 }
+      // a tall hydria at her side: foot, swelling body, shoulder, neck and lip, with its handles
+      const vp = [
+        [0.07, 0.0],
+        [0.075, 0.02],
+        [0.05, 0.05],
+        [0.075, 0.1],
+        [0.115, 0.2],
+        [0.135, 0.32],
+        [0.13, 0.42],
+        [0.1, 0.5],
+        [0.05, 0.56],
+        [0.042, 0.62],
+        [0.045, 0.68],
+        [0.07, 0.71],
+        [0.065, 0.73],
+        [0.035, 0.725]
+      ];
+      add(
+        new THREE.LatheGeometry(
+          vp.map(p => new THREE.Vector2(p[0], p[1])),
+          SQ(30)
+        ),
+        M(V(-0.42, 0, 0))
       );
+      for (const sd of [-1, 1])
+        tube(
+          [
+            V(-0.42 + sd * 0.11, 0.42, 0),
+            V(-0.42 + sd * 0.15, 0.5, 0),
+            V(-0.42 + sd * 0.12, 0.58, 0),
+            V(-0.42 + sd * 0.045, 0.6, 0)
+          ],
+          0.012,
+          6
+        );
     },
     jupiter() {
       // seated on a high-backed throne, the thunderbolt in his right hand, the sceptre raised in the left, his eagle at his feet
       const seat = 0.55;
-      bx(V(0, seat / 2, -0.08), 0.68, seat, 0.55);
-      bx(V(0, seat + 0.55, -0.33), 0.68, 1.1, 0.07);
+      // the throne: a moulded base, the seat block with a cushion, a back with a rolled top, arms on turned posts
+      rbx(V(0, 0.04, -0.06), 0.74, 0.08, 0.62, 0.025);
+      rbx(V(0, seat / 2 + 0.02, -0.08), 0.66, seat - 0.08, 0.54, 0.03);
+      rbx(V(0, seat - 0.01, -0.06), 0.62, 0.05, 0.52, 0.022);
+      rbx(V(0, seat + 0.42, -0.32), 0.62, 0.85, 0.07, 0.03);
+      rod(V(-0.33, seat + 0.86, -0.32), V(0.33, seat + 0.86, -0.32), 0.045, 0.045, 10);
       for (const sd of [-1, 1]) {
-        bx(V(sd * 0.32, seat + 0.2, -0.05), 0.06, 0.06, 0.5);
-        rod(V(sd * 0.32, seat, 0.18), V(sd * 0.32, seat + 0.2, 0.18), 0.03, 0.03, 6);
-        ball(V(sd * 0.32, seat + 1.12, -0.33), 0.06, 8);
+        rbx(V(sd * 0.32, seat + 0.21, -0.07), 0.06, 0.045, 0.5, 0.018);
+        rod(V(sd * 0.32, seat, 0.15), V(sd * 0.32, seat + 0.19, 0.15), 0.026, 0.03, 8);
+        ball(V(sd * 0.32, seat + 0.23, 0.17), 0.04, 8);
       }
-      bx(V(0, 0.05, 0.35), 0.6, 0.1, 0.3); // footstool
+      rbx(V(0, 0.06, 0.36), 0.56, 0.08, 0.28, 0.025); // footstool
       const J = human({
-        base: seat - 0.95 + 0.06,
+        base: seat - PEL_Y + 0.06,
         legR: [D(-0.08, 0, 1), D(0, -1, 0.05), D(-0.1, 0, 1)],
         legL: [D(0.08, 0, 1), D(0.02, -1, -0.12), D(0.1, 0, 1)],
         armR: [D(-0.2, -0.9, 0.35), D(0.05, -0.1, 1)],
         armL: [D(0.45, 0.6, 0.1), D(0.05, 1, 0.1)],
+        turn: -0.12,
+        nod: 0.06,
         beard: true,
         hair: 'curly',
         build: 'h'
@@ -650,6 +888,8 @@ function statueGeo(kind) {
         legR: [D(-0.03, -1, 0.05), D(0, -1, 0)],
         legL: [D(0.03, -1, -0.3), D(0, -1, -0.5), D(0.1, -0.6, 0.8)],
         lean: 0.12,
+        tilt: 0.08,
+        nod: -0.1,
         hair: 'bun',
         noLegs: false
       });
@@ -695,11 +935,14 @@ function statueGeo(kind) {
         build: 'h',
         armR: [D(-0.4, 0.75, 0.15), D(-0.05, 1, 0.05)],
         armL: [D(0.5, -0.3, 0.6), D(0.3, 0.2, 0.9)],
-        legR: [D(-0.03, -1, 0), D(0, -1, 0)],
-        legL: [D(0.05, -1, 0.45), D(0, -1, 0.0)],
+        legR: [D(-0.03, -1, 0), D(0, -1, 0.02)],
+        legL: [D(0.08, -0.75, 0.65), D(0, -1, -0.05), D(0.1, -0.15, 1)],
+        hipTilt: -0.04,
+        sway: 0.03,
         beard: true,
         hair: 'long',
-        turn: 0.2
+        turn: 0.25,
+        tilt: 0.06
       });
       // a cloth slung round the hips, falling at his right
       robe(
@@ -721,65 +964,68 @@ function statueGeo(kind) {
         rod(b.clone().add(V(sd * 0.09, 0, 0)), b.clone().add(V(sd * 0.09, 0.2, 0)), 0.012, 0.012, 5, false);
         cone(b.clone().add(V(sd * 0.09, 0.2, 0)), b.clone().add(V(sd * 0.09, 0.28, 0)), 0.025, 4);
       }
-      // a dolphin coiling up beside his raised left foot
-      tube(
-        [V(0.35, 0.02, 0.35), V(0.3, 0.12, 0.2), V(0.22, 0.28, 0.3), V(0.3, 0.42, 0.42), V(0.4, 0.38, 0.5)],
-        0.075,
-        9
+      // a dolphin under his raised left foot, its tail curling up behind
+      dolphin(
+        [V(0.15, 0.09, 0.36), V(0.28, 0.08, 0.24), V(0.36, 0.13, 0.07), V(0.34, 0.3, -0.03), V(0.27, 0.42, 0.0)],
+        0.075
       );
-      ell(V(0.42, 0.37, 0.53), 0.05, 0.05, 0.09, [0.3, 0.7, 0], 8);
-      const ts = new THREE.Shape();
-      ts.moveTo(0, 0);
-      ts.quadraticCurveTo(0.1, 0.05, 0.16, 0.12);
-      ts.quadraticCurveTo(0.05, 0.03, 0, 0.02);
-      ts.quadraticCurveTo(-0.05, 0.03, -0.16, 0.12);
-      ts.quadraticCurveTo(-0.1, 0.05, 0, 0);
-      extrude(ts, 0.02, M(V(0.35, 0.0, 0.38), Q(-1.2, 0.5, 0)));
     },
     equestrian() {
       // a horse pacing with one foreleg raised; the rider, bearded and cloaked, holds his right arm out over the crowd
-      const hb = V(0, 1.12, 0);
-      ell(hb, 0.27, 0.3, 0.68, null, 18); // barrel
-      ell(V(0, 1.18, 0.45), 0.27, 0.3, 0.3, null, 14); // chest
-      ell(V(0, 1.18, -0.5), 0.28, 0.3, 0.32, null, 14); // haunch
-      const n0 = V(0, 1.3, 0.62),
-        n1 = V(0, 1.78, 0.9);
-      rod(n0, n1, 0.18, 0.11, 12);
-      ell(V(0, 1.75, 1.1), 0.1, 0.12, 0.24, [0.75, 0, 0], 12); // head
-      ell(V(0, 1.6, 1.24), 0.075, 0.08, 0.1, [0.6, 0, 0], 10); // muzzle
-      for (const sd of [-1, 1]) cone(V(sd * 0.05, 1.92, 0.93), V(sd * 0.06, 2.04, 0.92), 0.025, 5);
-      // the mane, a crest of tufts along the neck
-      for (let i = 0; i < 7; i++) {
-        const c = n0
-          .clone()
-          .lerp(n1, i / 6)
-          .add(V(0, 0.13 - 0.03 * (i / 6), -0.08));
-        ell(c, 0.03, 0.07, 0.06, [0.6, 0, 0], 6);
+      // the horse, one smooth body: barrel, deep chest, rounded quarters, the shoulders and thighs over them
+      F.ell(V(0, 1.12, -0.02), 0.25, 0.27, 0.55, null, 0.1); // barrel
+      F.ell(V(0, 1.16, 0.43), 0.22, 0.27, 0.24, null, 0.1); // chest
+      F.ell(V(0, 1.2, -0.5), 0.24, 0.25, 0.28, null, 0.1); // quarters
+      F.ell(V(0, 1.36, -0.66), 0.1, 0.06, 0.1, null, 0.08); // dock
+      for (const sd of [-1, 1]) {
+        F.ell(V(sd * 0.11, 1.12, 0.42), 0.1, 0.24, 0.14, Q(-0.35, 0, 0), 0.07); // shoulder
+        F.ell(V(sd * 0.12, 1.06, -0.52), 0.11, 0.26, 0.17, Q(0.2, 0, 0), 0.07); // thigh
       }
-      tube([V(0, 1.25, -0.82), V(0, 1.05, -0.98), V(0, 0.65, -0.98), V(0, 0.42, -0.9)], 0.06, 7); // tail
-      // legs: shoulder/hip, knee, fetlock, hoof
-      const leg = (x, z, a1, a2, a3) => {
+      // the neck arched up to the head, a clipped mane along its crest
+      F.cone(V(0, 1.28, 0.5), V(0, 1.74, 0.88), 0.19, 0.1, 0.09);
+      F.cone(V(0, 1.47, 0.5), V(0, 1.86, 0.86), 0.05, 0.035, 0.05);
+      // the head: poll, broad cheeks, the long face down to the muzzle, ears and eyes
+      F.ell(V(0, 1.78, 0.98), 0.085, 0.1, 0.11, Q(0.6, 0, 0), 0.05);
+      F.cone(V(0, 1.78, 0.98), V(0, 1.56, 1.2), 0.075, 0.06, 0.05);
+      F.ell(V(0, 1.55, 1.2), 0.062, 0.065, 0.075, Q(0.7, 0, 0), 0.04);
+      for (const sd of [-1, 1]) {
+        F.cone(V(sd * 0.045, 1.86, 0.92), V(sd * 0.055, 1.98, 0.9), 0.025, 0.007, 0.02);
+        F.ell(V(sd * 0.072, 1.77, 1.02), 0.018, 0.02, 0.022, null, 0.015);
+        F.ell(V(sd * 0.04, 1.54, 1.26), 0.016, 0.016, 0.014, null, 0.012, true); // nostrils
+      }
+      // the tail
+      F.cone(V(0, 1.34, -0.72), V(0, 1.15, -0.9), 0.05, 0.07, 0.05);
+      F.cone(V(0, 1.15, -0.9), V(0, 0.75, -0.95), 0.07, 0.06, 0.05);
+      F.cone(V(0, 0.75, -0.95), V(0, 0.5, -0.88), 0.06, 0.035, 0.04);
+      // legs: forearm or gaskin, knee or hock, cannon, fetlock, pastern and hoof
+      const leg = (x, z, a1, a2, a3, hind) => {
         const top = V(x, 1.0, z),
           k = top.clone().addScaledVector(a1, 0.42),
           f = k.clone().addScaledVector(a2, 0.38),
-          h = f.clone().addScaledVector(a3, 0.16);
-        rod(top, k, 0.1, 0.055, 9);
-        rod(k, f, 0.05, 0.04, 8);
-        rod(f, h, 0.04, 0.05, 8);
+          h = f.clone().addScaledVector(a3, 0.14);
+        F.cone(top.clone().add(V(0, 0.12, 0)), k, hind ? 0.11 : 0.095, 0.05, 0.06);
+        F.ell(k, 0.05, 0.06, 0.055, null, 0.03); // knee or hock
+        F.cone(k, f, 0.042, 0.036, 0.03);
+        F.ell(f, 0.044, 0.045, 0.05, null, 0.025); // fetlock
+        F.cone(f, h, 0.036, 0.04, 0.02);
+        F.cone(h, h.clone().addScaledVector(a3, 0.05), 0.048, 0.058, 0.012); // hoof
         return h;
       };
-      leg(-0.14, 0.45, D(0, -1, 0.05), D(0, -1, 0), D(0, -1, 0.05));
-      leg(0.14, 0.45, D(0, -0.6, 0.6), D(0, -1, -0.5), D(0, -0.6, -0.4)); // raised
-      leg(-0.14, -0.5, D(0, -1, -0.2), D(0, -1, 0.15), D(0, -1, 0.05));
-      leg(0.14, -0.5, D(0, -1, -0.05), D(0, -1, 0.1), D(0, -1, 0.05));
-      ell(V(0, 1.43, -0.02), 0.29, 0.04, 0.32, null, 12); // saddle cloth
+      leg(-0.13, 0.43, D(0, -1, 0.05), D(0, -1, 0), D(0, -1, 0.15));
+      leg(0.13, 0.43, D(0, -0.6, 0.65), D(0, -1, -0.5), D(0, -0.6, -0.55)); // raised
+      leg(-0.13, -0.52, D(0, -1, -0.25), D(0, -1, 0.12), D(0, -1, 0.15), true);
+      leg(0.13, -0.52, D(0, -1, -0.1), D(0, -1, 0.12), D(0, -1, 0.15), true);
+      // the saddle cloth
+      F.ell(V(0, 1.4, -0.02), 0.29, 0.045, 0.3, null, 0.03);
       // the rider
       const J = human({
-        base: 1.42 - 0.95 + 0.04,
+        base: 1.42 - PEL_Y + 0.04,
         legR: [D(-0.35, -0.45, 0.8), D(-0.12, -1, -0.1), D(0, -0.3, 1)],
         legL: [D(0.35, -0.45, 0.8), D(0.12, -1, -0.1), D(0, -0.3, 1)],
-        armR: [D(-0.55, 0.1, 0.65), D(-0.4, 0.2, 0.9)],
+        armR: [D(-0.6, 0.05, 0.6), D(-0.4, 0.25, 0.9)],
         armL: [D(0.2, -0.9, 0.35), D(0, -0.4, 1)],
+        turn: -0.15,
+        nod: 0.08,
         beard: true,
         hair: 'curly'
       });
@@ -806,52 +1052,73 @@ function statueGeo(kind) {
       tube([J.handL, V(0, 1.55, 0.7), V(0, 1.7, 1.0)], 0.01, 4); // reins
     },
     lupa() {
-      // the she-wolf, lean and long, head turned to look back over her shoulder; the twins kneel beneath her to suckle
-      const Y = 0.6;
-      ell(V(0, Y, -0.05), 0.17, 0.19, 0.5, null, 16);
-      ell(V(0, Y + 0.04, 0.33), 0.19, 0.22, 0.22, null, 14);
-      ell(V(0, Y - 0.02, -0.4), 0.17, 0.18, 0.2, null, 12);
-      const n0 = V(0, Y + 0.1, 0.45),
-        hd = V(0.16, Y + 0.3, 0.68);
-      rod(n0, hd, 0.15, 0.1, 10);
-      ell(hd, 0.1, 0.1, 0.12, [0, 0.6, 0], 12);
-      const sn = D(0.55, -0.25, 0.8);
-      rod(hd.clone().addScaledVector(sn, 0.05), hd.clone().addScaledVector(sn, 0.2), 0.06, 0.035, 8); // snout
-      ball(hd.clone().addScaledVector(sn, 0.21), 0.025, 6);
-      for (const sd of [-1, 1])
-        cone(hd.clone().add(V(sd * 0.055, 0.07, -0.04)), hd.clone().add(V(sd * 0.065, 0.18, -0.07)), 0.035, 5);
-      // the ruff in stiff curls along the neck and shoulders, the ribs, the teats
-      for (let i = 0; i < 7; i++) {
-        const c = n0.clone().lerp(hd, i / 7);
-        for (const sd of [-1, 0, 1])
-          ell(c.clone().add(V(sd * 0.08, 0.08 - Math.abs(sd) * 0.03, -0.03)), 0.04, 0.035, 0.035, [0.3, 0, 0], 6);
-      }
-      for (let i = 0; i < 4; i++) torus(V(0, Y, -0.15 + i * 0.09), 0.175, 0.008, [0, 0, Math.PI * 0.95], Math.PI * 1.1);
-      for (let i = 0; i < 6; i++) ball(V(i % 2 ? 0.06 : -0.06, Y - 0.18, -0.2 + (i >> 1) * 0.15), 0.025, 6);
-      const leg = (x, z, k) => {
-        const top = V(x, Y - 0.02, z),
-          kn = top.clone().add(V(0, -0.28, k * 0.05)),
-          ft = kn.clone().add(V(0, -0.27, -k * 0.03));
-        rod(top, kn, 0.065, 0.04, 8);
-        rod(kn, ft, 0.035, 0.03, 8);
-        ell(ft.clone().add(V(0, -0.01, 0.035)), 0.035, 0.022, 0.055, null, 6);
-      };
-      leg(-0.1, 0.36, 1);
-      leg(0.1, 0.36, 1);
-      leg(-0.1, -0.4, -1);
-      leg(0.1, -0.4, -1);
-      tube([V(0, Y + 0.05, -0.55), V(0, Y - 0.12, -0.7), V(0, Y - 0.38, -0.72), V(0, Y - 0.5, -0.64)], 0.045, 7);
-      // the twins, one on each side, kneeling, faces turned up
+      /* the she-wolf of the Capitol: a lean, deep-chested body with a tucked-up waist, legs braced, the neck held
+         forward under a heavy ruff, the head turned toward the onlooker, ears pricked; the twins kneel beneath her */
+      F.ell(V(0, 0.62, 0.26), 0.14, 0.2, 0.2, Q(-0.25, 0, 0), 0.09); // chest
+      F.ell(V(0, 0.66, 0.0), 0.13, 0.15, 0.24, null, 0.09); // ribs
+      F.ell(V(0, 0.69, -0.26), 0.095, 0.1, 0.17, null, 0.08); // waist, tucked up
+      F.ell(V(0, 0.68, -0.44), 0.11, 0.12, 0.12, null, 0.07); // haunch
       for (const sd of [-1, 1]) {
-        const c = V(sd * 0.05, 0, sd * 0.1 - 0.05),
-          babe = (x, y, z) => c.clone().add(V(x, y, z));
-        ell(babe(0, 0.1, 0), 0.07, 0.08, 0.065, null, 10);
-        ell(babe(0, 0.2, 0.01), 0.065, 0.075, 0.06, null, 10);
-        ball(babe(0, 0.32, 0.03), 0.058, 10);
-        rod(babe(-0.05, 0.24, 0.03), babe(-0.06, 0.36, 0.06), 0.022, 0.018, 6);
-        rod(babe(0.05, 0.24, 0.03), babe(0.07, 0.36, 0.05), 0.022, 0.018, 6);
-        for (const kk of [-1, 1]) rod(babe(kk * 0.035, 0.05, 0), babe(kk * 0.045, 0.02, 0.11), 0.028, 0.022, 6);
+        F.ell(V(sd * 0.08, 0.6, 0.26), 0.055, 0.15, 0.09, Q(-0.3, 0, 0), 0.05); // shoulder
+        F.ell(V(sd * 0.075, 0.6, -0.45), 0.055, 0.14, 0.11, Q(0.35, 0, 0), 0.05); // thigh
+        for (let i = 0; i < 3; i++)
+          F.ell(V(sd * 0.045, 0.5 + i * 0.03, -0.08 + i * 0.1), 0.02, 0.022, 0.02, null, 0.02); // teats
       }
+      // neck and ruff, the ruff in a few broad locks
+      const hd = V(0.12, 0.86, 0.56);
+      F.cone(V(0, 0.68, 0.34), hd, 0.12, 0.075, 0.07);
+      F.ell(V(0.03, 0.74, 0.42), 0.12, 0.12, 0.11, Q(-0.5, 0.2, 0), 0.05);
+      for (let i = 0; i < 5; i++) {
+        const a = -1.2 + (i / 4) * 2.4;
+        F.ell(
+          V(0.03 + Math.sin(a) * 0.11, 0.8 + 0.04 * Math.cos(a), 0.42 - 0.03 * Math.cos(a)),
+          0.035,
+          0.05,
+          0.03,
+          Q(-0.6, a * 0.5, 0),
+          0.03
+        );
+      }
+      // the head: skull, long snout and jaw, a slightly open mouth, ears, brows
+      const hq = Q(0.25, 0.7, 0),
+        HH = (x, y, z) => V(x, y, z).applyQuaternion(hq).add(hd);
+      FF.ell(HH(0, 0, 0), 0.075, 0.07, 0.085, hq, 0.03);
+      FF.cone(HH(0, -0.005, 0.05), HH(0, -0.02, 0.2), 0.05, 0.024, 0.03); // muzzle
+      FF.cone(HH(0, -0.045, 0.04), HH(0, -0.055, 0.17), 0.035, 0.016, 0.02); // lower jaw
+      FF.ell(HH(0, -0.034, 0.12), 0.05, 0.007, 0.08, hq, 0.006, true); // the open mouth
+      FF.ell(HH(0, -0.004, 0.205), 0.018, 0.015, 0.014, hq, 0.01); // nose
+      for (const sd of [-1, 1]) {
+        FF.cone(HH(sd * 0.042, 0.045, -0.015), HH(sd * 0.055, 0.125, -0.035), 0.026, 0.006, 0.015); // ears
+        FF.ell(HH(sd * 0.04, 0.035, 0.05), 0.022, 0.012, 0.02, hq, 0.012); // brows
+      }
+      // legs: forelegs straight and braced, hind legs angled at the hock; paws
+      const leg = (pts, r) => {
+        for (let i = 0; i < pts.length - 1; i++) F.cone(pts[i], pts[i + 1], r[i], r[i + 1], 0.035);
+        const p = pts[pts.length - 1];
+        F.ell(p.clone().add(V(0, -0.005, 0.03)), 0.035, 0.022, 0.05, null, 0.02);
+      };
+      for (const sd of [-1, 1]) {
+        leg(
+          [V(sd * 0.085, 0.58, 0.3), V(sd * 0.08, 0.38, 0.27), V(sd * 0.075, 0.1, 0.3), V(sd * 0.075, 0.025, 0.32)],
+          [0.06, 0.04, 0.03, 0.028]
+        );
+        leg(
+          [
+            V(sd * 0.08, 0.6, -0.44),
+            V(sd * 0.085, 0.38, -0.34),
+            V(sd * 0.08, 0.18, -0.52),
+            V(sd * 0.078, 0.025, -0.47)
+          ],
+          [0.065, 0.045, 0.03, 0.028]
+        );
+      }
+      // the tail, bushy and hanging
+      F.cone(V(0, 0.74, -0.53), V(0, 0.6, -0.66), 0.035, 0.05, 0.04);
+      F.cone(V(0, 0.6, -0.66), V(0, 0.32, -0.7), 0.05, 0.045, 0.04);
+      F.cone(V(0, 0.32, -0.7), V(0, 0.2, -0.64), 0.045, 0.018, 0.03);
+      // the twins, kneeling under her belly, faces turned up
+      putto(V(0.12, 0.0, 0.08), D(-1, 0, 0.2), [D(-0.2, 1, 0.3), D(-0.4, 0.9, -0.3)], true, 0.5);
+      putto(V(-0.12, 0.0, -0.15), D(1, 0, -0.2), [D(0.3, 1, -0.1), D(0.1, 0.8, 0.5)], true, 0.6);
     },
     gladiator() {
       // a murmillo: crested helmet with a grille, the tall curved scutum, the short sword drawn back, a padded sword arm
@@ -862,7 +1129,9 @@ function statueGeo(kind) {
         legR: [D(-0.25, -1, -0.2), D(-0.05, -1, -0.1), D(-0.4, 0, 0.9)],
         legL: [D(0.2, -1, 0.35), D(0.02, -1, 0.05)],
         lean: 0.1,
-        turn: -0.15,
+        hipTilt: 0.04,
+        turn: -0.2,
+        nod: 0.06,
         hair: 'none'
       });
       // loincloth and broad belt
@@ -878,33 +1147,60 @@ function statueGeo(kind) {
       torus(J.U(0, 0.02, 0), 0.165, 0.035, [Math.PI / 2, 0, 0]);
       // the helmet: a deep bowl, a broad brim, a grille over the face, a tall fish crest
       const H = J.H;
-      ell(H(0, 0.11, 0), 0.115, 0.12, 0.125, null, 14);
-      torus(H(0, 0.03, 0), 0.135, 0.018, [Math.PI / 2 + 0.15, 0, 0]);
+      add(new THREE.SphereGeometry(1, 16, 11), M(H(0, 0.11, 0), J.hr, V(0.108, 0.118, 0.118)));
+      add(
+        new THREE.SphereGeometry(1, 20, 6),
+        M(H(0, 0.07, -0.01), J.hr.clone().multiply(Q(0.2, 0, 0)), V(0.15, 0.014, 0.16))
+      ); // the broad brim
       for (let i = 0; i < 5; i++)
-        rod(H(-0.08 + i * 0.04, 0.02, 0.115), H(-0.08 + i * 0.04, 0.16, 0.118), 0.005, 0.005, 4, false);
-      for (let i = 0; i < 3; i++) torus(H(0, 0.05 + i * 0.045, 0.02), 0.1, 0.005, [Math.PI / 2, 0, 0], Math.PI);
+        rod(H(-0.06 + i * 0.03, 0.03, 0.108), H(-0.06 + i * 0.03, 0.15, 0.108), 0.005, 0.005, 4, false);
       const cs = new THREE.Shape();
       cs.moveTo(-0.16, 0);
       cs.quadraticCurveTo(-0.05, 0.22, 0.14, 0.2);
       cs.lineTo(0.17, 0.25);
       cs.lineTo(0.18, 0.14);
       cs.quadraticCurveTo(0.05, 0.04, -0.16, 0);
-      extrude(cs, 0.03, M(H(0, 0.2, 0), J.hr.clone().multiply(Q(0, -Math.PI / 2, 0))));
-      // the padded sleeve: rings down the sword arm
-      for (let i = 0; i < 7; i++) {
-        const c = J.shR.clone().lerp(J.handR, i / 7),
-          d = J.handR.clone().sub(J.shR).normalize();
-        add(
-          new THREE.TorusGeometry(0.05 - i * 0.003, 0.014, 5, 12),
-          M(c, new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), d))
+      extrude(cs, 0.03, M(H(0, 0.16, -0.01), J.hr.clone().multiply(Q(0, -Math.PI / 2, 0))));
+      // the padded sleeve (manica): the sword arm thickened in one smooth quilted sheath
+      const wrR = J.handR.clone().lerp(J.elR, 0.25);
+      F.cone(J.shR.clone().lerp(J.elR, -0.1), J.elR, 0.06, 0.052, 0.02);
+      F.cone(J.elR, wrR, 0.052, 0.04, 0.02);
+      for (let i = 1; i < 4; i++)
+        F.ell(
+          J.shR.clone().lerp(J.elR, i * 0.28),
+          0.062,
+          0.03,
+          0.062,
+          sdfAxes(J.elR.clone().sub(J.shR), V(0, 0, 1)),
+          0.03
         );
-      }
       rod(J.kneeL.clone().add(V(0, -0.03, 0.03)), J.ankleL.clone().add(V(0, 0.07, 0.02)), 0.066, 0.048, 9, false);
       sword(J.handR, D(0.15, 0.2, 1));
       // the scutum: a curved board, a boss in the middle and a rim
-      const sc = new THREE.CylinderGeometry(0.36, 0.36, 0.78, 16, 1, true, -0.5, 1.0);
+      const ss = new THREE.Shape(),
+        arcP = (r, t) => [r * Math.sin(t), -r * Math.cos(t)];
+      ss.moveTo(...arcP(0.37, -0.5));
+      for (let i = 1; i <= 12; i++) ss.lineTo(...arcP(0.37, -0.5 + i / 12));
+      for (let i = 12; i >= 0; i--) ss.lineTo(...arcP(0.345, -0.5 + i / 12));
+      const sc = new THREE.ExtrudeGeometry(ss, {
+        depth: 0.74,
+        bevelEnabled: true,
+        bevelSize: 0.012,
+        bevelThickness: 0.02,
+        bevelSegments: 2
+      })
+        .translate(0, 0, -0.37)
+        .rotateX(-Math.PI / 2);
       add(sc, M(J.handL.clone().add(V(0.12, -0.05, -0.22)), Q(0, 0.55, 0)));
-      ball(J.handL.clone().add(V(0.12 + Math.sin(0.55) * 0.36, -0.05, -0.22 + Math.cos(0.55) * 0.36)), 0.06, 10);
+      // the boss
+      add(
+        new THREE.SphereGeometry(0.065, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2),
+        M(
+          J.handL.clone().add(V(0.12 + Math.sin(0.55) * 0.365, -0.05, -0.22 + Math.cos(0.55) * 0.365)),
+          new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), D(Math.sin(0.55), 0, Math.cos(0.55))),
+          V(1, 0.6, 1)
+        )
+      );
     },
     hercules() {
       // resting, as the Farnese Hercules: leaning on his club, the lion skin over it, his right hand behind his back
@@ -916,24 +1212,37 @@ function statueGeo(kind) {
         legL: [D(0.04, -1, 0.2), D(0, -1, -0.15)],
         lean: 0.15,
         sway: 0.12,
-        turn: 0.1,
+        hipTilt: -0.05,
+        turn: 0.15,
+        nod: 0.2,
+        tilt: 0.08,
         beard: true,
         hair: 'curly'
       });
       // the club, under his left armpit, on a rock
       const top = J.shL.clone().add(V(0.12, -0.06, 0.02)),
         foot = V(0.5, 0.48, 0.05);
-      rod(foot, top, 0.07, 0.05, 9);
-      for (let i = 0; i < 6; i++)
-        ball(
-          foot
-            .clone()
-            .lerp(top, 0.15 + i * 0.13)
-            .add(V(i % 2 ? 0.05 : -0.05, 0, 0.03)),
-          0.03,
-          6
-        );
-      ell(V(0.5, 0.24, 0.05), 0.2, 0.25, 0.22, null, 12); // rock
+      // a knotted club, heavy end down: a lathe tapering from the head to the grip, its knots as gentle swellings
+      const cd = top.clone().sub(foot),
+        cl = cd.length();
+      robe(
+        [
+          [0.001, 0],
+          [0.06, 0.01],
+          [0.085, 0.08],
+          [0.08, 0.2],
+          [0.065, cl * 0.45],
+          [0.045, cl * 0.8],
+          [0.04, cl - 0.02],
+          [0.001, cl]
+        ],
+        [5, 0.12],
+        { m: M(foot, new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), cd.normalize())), seg: 14 }
+      );
+      // the rock it rests on
+      F.ell(V(0.5, 0.2, 0.05), 0.2, 0.2, 0.2, Q(0.2, 0.5, 0.1), 0.06);
+      F.ell(V(0.42, 0.3, 0.1), 0.12, 0.17, 0.14, Q(0, 0.3, 0.3), 0.06);
+      F.ell(V(0.58, 0.12, -0.08), 0.15, 0.12, 0.13, null, 0.06);
       // the lion skin hanging over the club, the head with its mane at the top
       robe(
         [
@@ -945,11 +1254,11 @@ function statueGeo(kind) {
         [7, 0.2],
         { m: M(V(top.x - 0.02, 0, top.z + 0.02)), sz: 0.7, seg: 18, hem: 0.04 }
       );
-      ball(top.clone().add(V(0.02, -0.12, 0.12)), 0.08, 10);
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
-        ball(top.clone().add(V(Math.cos(a) * 0.08, -0.12 + Math.sin(a) * 0.08, 0.08)), 0.035, 6);
-      }
+      const lh = top.clone().add(V(0.02, -0.14, 0.11));
+      FF.ell(lh.clone().add(V(0, 0, -0.03)), 0.1, 0.1, 0.05, null, 0.04); // the mane
+      FF.ell(lh, 0.06, 0.065, 0.06, null, 0.03);
+      FF.ell(lh.clone().add(V(0, -0.035, 0.05)), 0.035, 0.03, 0.04, null, 0.02); // muzzle
+      for (const sd of [-1, 1]) FF.ell(lh.clone().add(V(sd * 0.05, 0.06, 0.0)), 0.02, 0.022, 0.012, null, 0.012); // ears
       // the apples of the Hesperides in the hand behind his back
       for (let i = 0; i < 3; i++) ball(J.handR.clone().add(V(-0.02 + i * 0.03, 0.02, -0.04)), 0.028, 8);
     },
@@ -959,9 +1268,13 @@ function statueGeo(kind) {
         armR: [D(-0.4, -0.4, 0.3), D(0.05, 1, 0.15)],
         armL: [D(0.3, -1, 0.0), D(-0.3, -0.25, 0.9)],
         legR: [D(-0.02, -1, 0), D(0, -1, 0)],
-        legL: [D(0.05, -1, 0.12), D(0, -1, -0.12)],
-        turn: -0.1,
-        hair: 'short'
+        legL: [D(0.07, -1, 0.14), D(0, -1, -0.14), D(0.25, -0.15, 1)],
+        hipTilt: -0.04,
+        sway: 0.03,
+        turn: -0.15,
+        nod: -0.08,
+        hair: 'short',
+        cuirass: true
       });
       for (let i = 0; i < 6; i++) {
         const y = 0.05 + i * 0.065,
@@ -988,12 +1301,12 @@ function statueGeo(kind) {
       sword(J.U(0.19, 0.02, 0.04), D(0.05, -1, 0.1));
       // the pole, the wreath and the eagle with spread wings, a thunderbolt in its claws
       const p0 = V(J.handR.x, 0.02, J.handR.z),
-        p1 = J.handR.clone().add(V(0, 1.15, 0));
+        p1 = J.handR.clone().add(V(0, 0.85, 0));
       rod(p0, p1, 0.02, 0.018, 6, false);
       torus(p1.clone().add(V(0, -0.3, 0)), 0.1, 0.018, [0, 0, 0]);
       torus(p1.clone().add(V(0, -0.6, 0)), 0.06, 0.02, [Math.PI / 2, 0, 0]);
       bx(p1.clone().add(V(0, 0.02, 0)), 0.18, 0.04, 0.04);
-      eagleBird(p1.clone().add(V(0, 0.15, 0)), 1.0, 0);
+      eagleBird(p1.clone().add(V(0, 0.14, 0)), 0.9, 0);
     },
     vestal() {
       // a priestess of Vesta, veiled, holding the bowl of the sacred fire before her
@@ -1001,6 +1314,8 @@ function statueGeo(kind) {
         build: 'f',
         armR: [D(-0.2, -0.9, 0.35), D(0.35, 0.3, 0.9)],
         armL: [D(0.2, -0.9, 0.35), D(-0.35, 0.3, 0.9)],
+        nod: 0.15,
+        tilt: 0.05,
         hair: 'bun',
         noLegs: true
       });
@@ -1048,21 +1363,31 @@ function statueGeo(kind) {
         [1, 0],
         { m: M(V(b.x, 0, b.z)), seg: 18 }
       );
-      for (const [x, z, hgt] of [
-        [0, 0, 0.32],
-        [0.04, 0.02, 0.22],
-        [-0.04, -0.01, 0.24]
-      ])
-        cone(b.clone().add(V(x, 0.02, z)), b.clone().add(V(x * 1.5, hgt, z)), 0.05, 6);
+      // the flame: one teardrop whose folds deepen into tongues toward its tip
+      robe(
+        [
+          [0.001, b.y + 0.0],
+          [0.055, b.y + 0.04],
+          [0.07, b.y + 0.09],
+          [0.055, b.y + 0.17],
+          [0.028, b.y + 0.25],
+          [0.001, b.y + 0.33]
+        ],
+        [5, 0.4],
+        { m: M(V(b.x, 0, b.z)), seg: 20, foldGrow: 1.2, off: t => [0.02 * t * t, -0.01 * t] }
+      );
     },
     orator() {
       // a senator in the toga, speaking: right arm out, a scroll in the left hand, a box of scrolls at his feet
       const J = human({
-        armR: [D(-0.45, -0.35, 0.6), D(-0.3, 0.1, 1)],
+        armR: [D(-0.55, -0.6, 0.45), D(-0.35, 0.3, 0.9)],
         armL: [D(0.25, -1, 0.1), D(0.05, -0.2, 1)],
         legR: [D(-0.02, -1, 0), D(0, -1, 0)],
         legL: [D(0.04, -1, 0.15), D(0, -1, -0.15)],
-        turn: -0.2,
+        sway: 0.03,
+        turn: -0.35,
+        tilt: -0.06,
+        nod: -0.05,
         hair: 'short',
         noLegs: true
       });
@@ -1104,18 +1429,35 @@ function statueGeo(kind) {
       tube([J.U(0.15, 0.5, -0.1), J.U(0.05, 0.1, -0.2), J.U(-0.1, -0.5, -0.19), V(-0.1, 0.15, -0.2)], 0.05, 7);
       for (const sd of [-1, 1]) ell(V(sd * 0.09, 0.04, 0.17), 0.05, 0.035, 0.1, null, 8); // shoes peeping out
       rod(J.handL.clone().add(V(-0.06, 0, 0.01)), J.handL.clone().add(V(0.08, 0, 0.01)), 0.025, 0.025, 8);
-      add(new THREE.CylinderGeometry(0.1, 0.1, 0.3, 14), M(V(-0.34, 0.15, 0.08)));
-      for (let i = 0; i < 4; i++)
-        rod(
-          V(-0.38 + i * 0.03, 0.3, 0.05 + (i % 2) * 0.05),
-          V(-0.38 + i * 0.03, 0.36, 0.05 + (i % 2) * 0.05),
-          0.022,
-          0.022,
-          6
-        );
+      // the capsa: a round box of scrolls with a lid hinged open, two scroll ends showing
+      add(
+        new THREE.LatheGeometry(
+          [
+            [0.001, 0],
+            [0.1, 0],
+            [0.108, 0.02],
+            [0.1, 0.04],
+            [0.1, 0.24],
+            [0.108, 0.26],
+            [0.1, 0.28],
+            [0.09, 0.28],
+            [0.001, 0.27]
+          ].map(p => new THREE.Vector2(p[0], p[1])),
+          SQ(24)
+        ),
+        M(V(-0.34, 0, 0.08))
+      );
+      add(new THREE.CylinderGeometry(0.108, 0.108, 0.03, SQ(24)), M(V(-0.34, 0.31, -0.03), Q(-1.1, 0, 0)));
+      for (const [x, z] of [
+        [-0.37, 0.1],
+        [-0.31, 0.06]
+      ])
+        add(new THREE.CylinderGeometry(0.028, 0.028, 0.08, 10), M(V(x, 0.3, z), Q(0.15, 0, 0)));
     }
   };
   K[kind]();
+  for (const g of [F.mesh(STAT_H[kind] || STAT_H.def, STAT_T.body), FF.mesh(STAT_HF, STAT_T.fine)])
+    if (g) items.push([g, new THREE.Matrix4()]);
   // the scale that puts the top of the figure where the old statue's head was (3.75 over its base)
   const g = geoJoin(items);
   g.computeBoundingBox();
@@ -1129,59 +1471,27 @@ function statueGeo(kind) {
   g.userData.box = bb;
   return g;
 }
-/* the hologram material: unlit and see-through, brighter where the surface turns away from you, scan lines drifting
-   up through it in world height. uNight brightens it after dark. */
-const HOLO_U = { uTime: { value: 0 }, uNight: { value: 0 }, uBeam: { value: 0.35 } };
-function holoMat(color) {
-  const m = new THREE.MeshBasicMaterial({
-    color,
-    transparent: true,
-    opacity: 0.72,
-    depthWrite: false,
-    side: THREE.DoubleSide
-  });
-  m.onBeforeCompile = sh => {
-    sh.uniforms.uTime = HOLO_U.uTime;
-    sh.uniforms.uNight = HOLO_U.uNight;
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vHN; varying vec3 vHV; varying float vHY;')
-      .replace(
-        '#include <project_vertex>',
-        `#include <project_vertex>
-        vec3 hn = normal; vec4 hw = vec4(transformed, 1.0);
-        #ifdef USE_INSTANCING
-          hn = mat3(instanceMatrix) * hn; hw = instanceMatrix * hw;
-        #endif
-        vHN = normalize(normalMatrix * hn); vHV = -mvPosition.xyz; vHY = (modelMatrix * hw).y;`
-      );
-    sh.fragmentShader = sh.fragmentShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nvarying vec3 vHN; varying vec3 vHV; varying float vHY; uniform float uTime; uniform float uNight;'
-      )
-      .replace(
-        'vec4 diffuseColor = vec4( diffuse, opacity );',
-        `float hf = 1.0 - abs(dot(normalize(vHN), normalize(vHV)));
-        float hl = fract(vHY * 7.0 - uTime * 0.9);
-        float hs = 0.62 + 0.38 * smoothstep(0.15, 0.5, hl) * (1.0 - smoothstep(0.6, 0.95, hl));
-        float hb = smoothstep(0.92, 1.0, fract(vHY * 0.12 - uTime * 0.11));
-        vec4 diffuseColor = vec4(diffuse * (0.55 + 1.1 * pow(hf, 1.6) + 0.8 * hb) * hs * (1.15 + 0.35 * uNight),
-          opacity * clamp(0.5 - 0.12 * uNight + 0.7 * pow(hf, 1.2) + 0.4 * hb, 0.0, 1.0) * hs);`
-      );
-  };
-  m.customProgramCacheKey = () => 'holo1';
-  return m;
-}
-function holoMats() {
-  const M3 = W3.mats;
-  if (!M3.holoFig) {
-    M3.holoFig = { holoC: holoMat(0xffa23a), holoV: holoMat(0xff5522) };
-    for (const k in M3.holoFig) glowFog(M3.holoFig[k]);
+/* holograms are drawn in the solid-light look of holo-shader.js (W3.holoStyle, 'voxel' unless set): a faint back
+   pass, a depth pass and the front pass, over an emitter in the plinth: a dark lens, a thin bright ring, light pooled
+   around the feet, and a beam that only shows as the haze thickens */
+function holoMats(key) {
+  const M3 = W3.mats,
+    set = holoStyleSet(W3.holoStyle || 'voxel', key === 'holoV' ? 0xff5522 : 0xffa23a);
+  if (!M3.holoDepth) {
     M3.holoDepth = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, side: THREE.DoubleSide });
-    M3.holoBeam = lightConeMat(0xffb060, 0.3, HOLO_U.uBeam);
-    M3.holoBeamV = lightConeMat(0xff6a32, 0.3, HOLO_U.uBeam);
+    M3.holoLens = new THREE.MeshBasicMaterial({ color: 0x15100e });
+    M3.holoRing = new THREE.MeshBasicMaterial({ color: 0xffb060 });
+    M3.holoRing.userData.neon = new THREE.Color(0xffb060);
+    M3.holoPool = new THREE.MeshBasicMaterial({
+      color: 0xff8a30,
+      transparent: true,
+      opacity: 0.1,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    M3.holoBeam = lightConeMat(0xffa050, 0.5, HOLO_SU.uBeam);
   }
-  return M3;
+  return set;
 }
 /* statue(): record one. opts.wide lets the seated, mounted and animal figures stand there too. */
 function statueAdd(pt, u, v, y, s, key, opts) {
@@ -1207,7 +1517,7 @@ function statueFlush(city) {
     STAT_LIST.map(e => [e.kind, e.key, +e.x.toFixed(1), +e.z.toFixed(1), +e.y.toFixed(1), +e.s.toFixed(2)])
   );
   for (const e of STAT_LIST) (groups[e.kind + '|' + e.key] = groups[e.kind + '|' + e.key] || []).push(e);
-  const beams = { holoC: [], holoV: [] };
+  const emit = [];
   for (const gk in groups) {
     const [kind, key] = gk.split('|'),
       list = groups[gk],
@@ -1219,17 +1529,20 @@ function statueFlush(city) {
         im.setMatrixAt(i, mx);
       };
     if (holo) {
-      holoMats();
-      const d = new THREE.InstancedMesh(geo, M3.holoDepth, list.length),
-        im = new THREE.InstancedMesh(geo, M3.holoFig[key] || M3.holoFig.holoC, list.length);
+      const S = holoMats(key),
+        back = new THREE.InstancedMesh(geo, S.back, list.length),
+        d = new THREE.InstancedMesh(geo, M3.holoDepth, list.length),
+        im = new THREE.InstancedMesh(geo, S.front, list.length);
       list.forEach((e, i) => {
+        set(back, i, e);
         set(d, i, e);
         set(im, i, e);
-        beams[key === 'holoV' ? 'holoV' : 'holoC'].push(e);
+        emit.push(e);
       });
+      back.renderOrder = 5;
       d.renderOrder = 6;
       im.renderOrder = 7;
-      city.add(d, im);
+      city.add(back, d, im);
     } else {
       const im = new THREE.InstancedMesh(geo, M3.wall[key] || M3.wall.bronzeP, list.length);
       list.forEach((e, i) => set(im, i, e));
@@ -1238,18 +1551,44 @@ function statueFlush(city) {
       city.add(im);
     }
   }
-  // the hologram's beam: a narrow cone of light from an emitter at its feet, opening as it rises
-  for (const k in beams) {
-    const list = beams[k];
-    if (!list.length) continue;
-    const im = new THREE.InstancedMesh(lightConeGeo(), k === 'holoV' ? M3.holoBeamV : M3.holoBeam, list.length);
-    list.forEach((e, i) => {
+  // the emitters, all in four instanced meshes: lens, ring, the pool of light, and the beam (seen in haze)
+  if (emit.length) {
+    const n = emit.length,
+      flat = new THREE.Matrix4().makeRotationX(-Math.PI / 2),
+      lens = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 28), M3.holoLens, n),
+      ring = new THREE.InstancedMesh(new THREE.RingGeometry(1, 1.07, 40), M3.holoRing, n),
+      pool = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 28), M3.holoPool, n),
+      beam = new THREE.InstancedMesh(lightConeGeo(), M3.holoBeam, n),
+      sc = new THREE.Matrix4();
+    emit.forEach((e, i) => {
+      const r = 0.62 * e.s;
+      lens.setMatrixAt(
+        i,
+        mx
+          .makeTranslation(e.x, e.y + 0.012, e.z)
+          .multiply(sc.makeScale(r, 1, r))
+          .multiply(flat)
+      );
+      ring.setMatrixAt(
+        i,
+        mx
+          .makeTranslation(e.x, e.y + 0.02, e.z)
+          .multiply(sc.makeScale(r, 1, r))
+          .multiply(flat)
+      );
+      pool.setMatrixAt(
+        i,
+        mx
+          .makeTranslation(e.x, e.y + 0.03, e.z)
+          .multiply(sc.makeScale(r * 1.9, 1, r * 1.9))
+          .multiply(flat)
+      );
       // the cone geometry runs from its narrow top (y 0) down to its wide foot (y -1): turned over, it opens upward
-      mx.makeScale(1.1 * e.s, -2.2 * e.s, 1.1 * e.s).setPosition(e.x, e.y, e.z);
-      im.setMatrixAt(i, mx);
+      beam.setMatrixAt(i, mx.makeScale(1.0 * e.s, -4.2 * e.s, 1.0 * e.s).setPosition(e.x, e.y, e.z));
     });
-    im.renderOrder = 5;
-    city.add(im);
+    pool.renderOrder = 4;
+    beam.renderOrder = 4;
+    city.add(lens, ring, pool, beam);
   }
   STAT_LIST.length = 0;
 }
@@ -1272,22 +1611,28 @@ function lightConeGeo() {
 const CONE_U = { uOn: { value: 0 } };
 function lightConeMat(color, k, on) {
   const m = new THREE.ShaderMaterial({
-    uniforms: { uCol: { value: new THREE.Color(color) }, uK: { value: k }, uOn: on || CONE_U.uOn },
-    vertexShader: `attribute float hcone; varying float vT; varying vec3 vN; varying vec3 vV;
+    uniforms: {
+      uCol: { value: new THREE.Color(color) },
+      uK: { value: k },
+      uOn: on || CONE_U.uOn,
+      uFogK: HOLO_SU.uFogK
+    },
+    vertexShader: `attribute float hcone; varying float vT; varying vec3 vN; varying vec3 vV; varying float vD;
       void main() {
         vec4 p = vec4(position, 1.0); vec3 n = normal;
         #ifdef USE_INSTANCING
           p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
         #endif
         vec4 mv = modelViewMatrix * p;
-        vT = hcone; vN = normalize(normalMatrix * n); vV = normalize(-mv.xyz);
+        vT = hcone; vN = normalize(normalMatrix * n); vV = normalize(-mv.xyz); vD = length(mv.xyz);
         gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: `uniform vec3 uCol; uniform float uK; uniform float uOn; varying float vT; varying vec3 vN; varying vec3 vV;
+    fragmentShader: `uniform vec3 uCol; uniform float uK; uniform float uOn; uniform float uFogK; varying float vT; varying vec3 vN; varying vec3 vV; varying float vD;
       void main() {
         float e = abs(dot(normalize(vN), normalize(vV)));
         float a = uK * uOn * pow(e, 1.25) * (1.0 - 0.5 * vT) * smoothstep(0.0, 0.06, vT) * (1.0 - smoothstep(0.97, 1.0, vT));
-        gl_FragColor = vec4(uCol * a, 1.0);
+        // the haze takes the light away with distance, like everything else
+        gl_FragColor = vec4(uCol * a * exp(-uFogK * vD), 1.0);
       }`,
     transparent: true,
     depthWrite: false,

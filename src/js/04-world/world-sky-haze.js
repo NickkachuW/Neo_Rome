@@ -307,8 +307,10 @@ function setSun(t) {
   for (const mt of [M3.trainWin, M3.mDark, ...(M3.trainLit || [])]) mt.emissiveIntensity = mt.userData.lit * nf;
   M3.lampPool.opacity = 0.32 * nf;
   CONE_U.uOn.value = nf;
-  HOLO_U.uNight.value = nf;
-  HOLO_U.uBeam.value = 0.35 + 0.65 * nf;
+  HOLO_SU.uNight.value = nf;
+  // the emitter's beam shows only as the haze thickens, and mostly at night
+  HOLO_SU.uBeam.value = smooth01(((W3.haze || 0) - 20) / 80) * (0.25 + 0.75 * nf);
+  if (W3.mats.holoPool) W3.mats.holoPool.opacity = 0.06 + 0.2 * nf;
   M3.strings.opacity = 0.2 + 0.8 * nf;
   M3.lampHead.color.setHex(nf > 0.2 ? 0xffd9a0 : 0xfff1c9);
   W3.renderer.toneMappingExposure = 1;

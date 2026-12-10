@@ -1,6 +1,25 @@
 # Open work
 
 ## Next up
+- **Holograms, solid light, and smooth statues** (built and published 10 Dec 2026; Nicolas chose "C. solid light /
+  voxel" from a sheet of three looks; research and critique in tools/holo/):
+  - Figures (`08-world/statue-sdf.js`, a subagent's work): each body is one signed-distance field (rounded cones and
+    ellipsoids melted with a smooth minimum), meshed with surface nets and simplified; heads and hands on a finer grid.
+    Classical proportions, faces with brow/nose/jaw, contrapposto (`hipTilt`, `nod`, `tilt`), she-wolf, horse and
+    dolphins rebuilt, props redrawn. About 5-7.5k triangles a figure (STAT_T in statues.js lowers it), 30-115 ms to
+    build each. Weak still: mitten hands, faceted robes and cloaks, the Vestal is mostly a cone, wolf legs a bit long,
+    a stray cloak flap on the equestrian, feet not solved to the ground, pediment figures still the old blocks.
+  - Look (`08-world/holo-shader.js`, `W3.holoStyle`, default 'voxel'; 'field' and 'cine' also work): cells of light with
+    dark seams and dropouts (more toward the head and edges), a fixed capture light for form, hot core / amber
+    falloff, brightest at the feet, a back pass for volume, a rare glitch (every 20-50 s per statue, 0.25 s: slices
+    jump, half the cells drop), added light at night and covering amber by day, fading into haze by distance
+    (uFogK from holoFrame; no haze colour painted on). Emitter: dark lens, thin ring, light pool, a beam only in haze.
+    Compare looks: `python3 tools/test/holo_styles.py` (`--glitch`). Open: holograms cast no light on their
+    surroundings; one look city-wide (per-district looks or cell size by wealth were ideas); the other holo things
+    (tower crowns' fountains and neon crowns, tholos domes in holoC/holoV) still use the old flat material; the
+    callers' own neon ring lofts under the statue remain.
+  - Lamp cones now fade into haze with distance too, but in thick night haze they still read as pale tents.
+  - Cost: show +1.44 M triangles (three passes per hologram, denser figures), +26 draw calls.
 - **Haze to 150** (10 Dec 2026): the slider runs to 150; past 100 only the density grows (up to 1.5x, and two
   thirds of the distance you can see at 100); colour, city glow and bloom stay as at 100. The step is subtle at night
   and high up (the mist is thickest at the ground).

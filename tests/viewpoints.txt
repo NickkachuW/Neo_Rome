@@ -65,3 +65,6 @@ river-mega-ridge    | river | saved 6
 river-palatine      | river | saved 7
 river-forum         | river | saved 8
 river-arches | river | 1135.7 1396.9 8.3 2.52 0.50 24
+hologram-venus-day   | show | 856 216 7.2 -0.72 0.12 14
+hologram-venus-night | show | 856 216 7.2 -0.72 0.12 21.5
+hologram-tower-wolf  | show | 1322 1243 118 -0.8 0.08 20.5

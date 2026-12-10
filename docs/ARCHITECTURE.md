@@ -23,7 +23,7 @@ A first map of the code. Each section names the files to open for a kind of chan
 | `05-gfx` | the High graphics pipeline: depth AO, bloom, light shafts, colour grade (`gfxBuild`, `renderView`) |
 | `06-build` | terrain mesh, roads and bridges (`pathProfile`: a road's height along its length), stations, lot helpers |
 | `07-buildings` | `buildBuildings(city, blocks)`, in pieces (below) |
-| `08-world` | Rome street furniture, trees, lamps, every column (`columns.js`: Attic base, fluted shaft, Corinthian capital, instanced), trains, movers (trams, flying craft, airships), `buildWorld`, `tiles.js` (large cities built in tiles around the player), walking and collision |
+| `08-world` | Rome street furniture, trees, lamps, every column (`columns.js`: Attic base, fluted shaft, Corinthian capital, instanced), statues (`statues.js`: 14 figures, instanced; bodies from `statue-sdf.js`; hologram looks in `holo-shader.js`), trains, movers (trams, flying craft, airships), `buildWorld`, `tiles.js` (large cities built in tiles around the player), walking and collision |
 | `09-app` | autosave (localStorage and IndexedDB), menus, views, dialogs |
 
 ### `07-buildings`: one function in pieces
