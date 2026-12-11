@@ -332,7 +332,7 @@ function romeCity() {
       y < 1540 &&
       Math.hypot(x - MEGA[0], y - MEGA[1]) > 238 &&
       Math.hypot(x - AMPH[0], y - AMPH[1]) > 92 &&
-      Math.hypot(x - THERM[0], y - THERM[1]) > 50
+      Math.hypot(x - THERM[0], y - THERM[1]) > 82
     );
   };
   const runs = (horiz, c, a0, a1, kind, test) => {
@@ -565,6 +565,7 @@ function showcaseCity() {
         L = land(x, y);
       S.hm[j * HV + i] = r < 23 ? -4 : r < 31 ? lerp(-4, L, smooth01((r - 23) / 8)) : L;
     }
+  levelSite(450, 870, 72, 110); // a terrace for the baths
   S.paths = [];
   S.stations = [];
   S.marks = [];

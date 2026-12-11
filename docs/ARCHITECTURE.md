@@ -39,6 +39,7 @@ A first map of the code. Each section names the files to open for a kind of chan
 | `50-skyline` | `shaft`, `skyTower` (the imperial skyline towers), `templeTower` |
 | `60-landmarks` | `romeMark1`: every landmark type (temples, baths, amphitheatre, palace, ...) |
 | `61-megastructure` | `megaStructure`: the imperial megastructure (levels of arches, steel decks with light slots, a town per level, the neon core, the summit frame, dome and temple). Its thickening rules are `megaGrowth(n)` in `00-core/constants.js` |
+| `62-baths` | `baths`: the baths, a building you walk into (brief and sketches: `docs/bath-house.md`). Rooms are laid out in the landmark's frame; `run` builds a wall with doorways, `slab` a floor you can stand on, `stoop` steps down to the street. Its floor clears the highest ground under it |
 | `70-infra-bridges` | pipes and conduits, `clash` tests, skybridges between towers |
 | `80-blocks` | `romeBlock`, and the main loop over all blocks that decides what each block becomes |
 | `90-...` to `99-...` | towers over stations, excavated streets (and the garden avenue, `gardenVia`: three stepped levels of arcades with hanging gardens, footbridges, stairs and a vault under every street that crosses or meets it; `excCross` in constants.js finds those), level roads with retaining walls, processional ways and aqueduct water, street life (fountains, stalls, plaques, holograms), deck shops, station stoas, hand-placed landmarks |
@@ -50,7 +51,9 @@ A first map of the code. Each section names the files to open for a kind of chan
   the roof bucket `m.roof[key]`. Wall UVs are in metres, so textures tile with `canvasTex(..., 1/20, 1/20)` (20 m a tile).
 - **Frames:** `frame(cx, cy, angle)` returns `pt(u, v)`: u along the street, v into the block. Most building code is
   written in (u, v).
-- **Collision:** call `solid(polygon, y0, y1)` for anything you can't walk through.
+- **Collision:** call `solid(polygon, y0, y1)` for anything you can't walk through. You stand on the top of any solid
+  within a 1.2 m step of your feet, and walk under one that starts more than 1.7 m above them: floors, stairs and
+  doorways inside a building are all just solids (`62-baths.js`). A solid lower than 1.2 m is a step, not a barrier.
 - **Night light:** a material with `userData.lit = k` gets emissive intensity k at night. Neon-only materials
   (`MeshBasicMaterial`) are always bright.
 - **No randomness:** variety comes from `hash2(a, b)` of positions, so every build is identical. Keep it that way:
@@ -69,6 +72,9 @@ their middle lies (the megastructure is a tile of its own) and builds a plain ma
 leave the grid with it. `W3.tileSync = true` (set by the test tools) builds every needed tile at once.
 
 ## Testing hooks
+
+- `python3 tools/test/baths.py` renders views placed in the baths' own frame and walks through the building on foot
+  with the game's collision (in at the portico, up the stair, round the gallery); `W3.baths` holds each baths' floor.
 
 - `W3.testRegion = { x, z, r }` set before a build keeps only the blocks within r metres (used by `spot.py`).
 - The test tools stop the animation loop and draw frames themselves (`draw_now` in `tools/test/common.py`).

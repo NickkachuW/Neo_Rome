@@ -218,8 +218,8 @@ const MARKS_R = {
   },
   thermae: {
     label: 'Baths',
-    r: 50,
-    note: 'A glass dome, half-domes and domed wings, steam rising from the vents'
+    r: 68,
+    note: 'Baths you can walk into: an open-roofed cold hall with a gallery, warm and hot rooms, a court, a bar and library'
   },
   obelisk: {
     label: 'Obelisk',
@@ -352,7 +352,7 @@ function markShape(m) {
     case 'amph':
       return oval(83, 69, 36);
     case 'thermae':
-      return rect(-35, 35, -25, 25);
+      return rect(-53, 53, -42.5, 37);
     case 'nymph':
       return rect(-26, 26, -32, 8);
     case 'sanct':

@@ -5,6 +5,16 @@ let GROUND_OVR = null;
 // Roman bases are) is AGE_OVR instead of the distance from the forum.
 let HEIGHT_CAP = null,
   AGE_OVR = null;
+/* Level the ground for a large building: flat at the height of (cx, cy) within r0 metres, eased back into the land
+   by r1. For the built-in cities, which set S.hm themselves; call it after the heights are filled in. */
+function levelSite(cx, cy, r0, r1) {
+  const t0 = hAt(cx, cy);
+  for (let j = 0; j < HV; j++)
+    for (let i = 0; i < HV; i++) {
+      const d = Math.hypot(i * HC - cx, j * HC - cy);
+      if (d < r1) S.hm[j * HV + i] = lerp(t0, S.hm[j * HV + i], smooth01((d - r0) / (r1 - r0)));
+    }
+}
 function hAt(x, y) {
   if (GROUND_OVR !== null) return GROUND_OVR;
   const gx = clamp(x / HC, 0, HN - 1e-6),

@@ -816,68 +816,7 @@
       box('marble', pq, -0.6, 0.6, -0.6, 0.6, g + 0.7, g + 3.6, 'travRoof');
       box('bronzeP', pq, -0.3, 0.3, -0.3, 0.3, g + 3.6, g + 5.4, 'bronzeR');
     } else if (mk.t === 'thermae') {
-      /* Baths: a brick hall under a glass dome on a drum, apses with half-domes on the long sides, domed wings at each end,
-         arched entrances along the front, steam from the vents */
-      solid(box('brickArch', pt, -22, 22, -15, 15, g - 1.5, g + 20, 'travRoof'), g - 1.5, g + 20);
-      box('marble', pt, -22.6, 22.6, -15.6, 15.6, g + 19.2, g + 20.2, 'travRoof');
-      wall('arcR3', pt(-21, -15.06), pt(21, -15.06), g, g + 4.8, g);
-      wall('arcR3', pt(21, 15.06), pt(-21, 15.06), g, g + 4.8, g);
-      for (const s of [-1, 1]) {
-        solid(
-          box('brickR', pt, s > 0 ? 22 : -34, s > 0 ? 34 : -22, -12, 12, g - 1.5, g + 12, 'travRoof'),
-          g - 1.5,
-          g + 12
-        );
-        domeAt(pt, s * 28, 0, 6.5, g + 12, 'brickP');
-        box('goldR', pt, s * 28 - 0.5, s * 28 + 0.5, -0.5, 0.5, g + 18.3, g + 20, 'glazedGold');
-        // apse: a half-dome on each long side
-        const half = [0, 0.4, 0.8, 1.15, 1.45].map(a => {
-          const R = 9 * Math.cos(a) + 0.05,
-            y = g + 20 + 9 * Math.sin(a),
-            q = [];
-          for (let j = 0; j <= 10; j++) {
-            const t = (j / 10) * Math.PI,
-              pp = pt(R * Math.cos(t), s * (15 + R * Math.sin(t)));
-            q.push([pp[0], y, pp[1]]);
-          }
-          return q;
-        });
-        loft(half, 'brickP', 'travRoof', g + 20, true);
-        for (let j = 0; j < 4; j++) {
-          const vx = pt(s * 30, -8 + j * 5.3),
-            wt = g + 12 + 1 + j * 0.2;
-          for (let q = 0; q < 4; q++) puff(vx[0], wt + 2 + q * 3.2, vx[1], 1.2 + q * 0.7);
-        }
-      }
-      loft([ring(pt, 0, 0, 12.5, 24, g + 20), ring(pt, 0, 0, 12.5, 24, g + 26)], 'glassRB', 'travRoof', g + 20);
-      for (let k = 0; k < 14; k++) {
-        const a = (k / 14) * 2 * Math.PI;
-        column(pt, Math.cos(a) * 13.3, Math.sin(a) * 13.3, g + 20, g + 26, 0.42);
-      }
-      domeAt(pt, 0, 0, 13, g + 26.5, 'glassR');
-      for (const [r, y, k] of [
-        [12.6, g + 20.2, 'neonC'],
-        [13.9, g + 26.65, 'neonV']
-      ]) {
-        const ra = ring(pt, 0, 0, r, 32, y),
-          rb = ring(pt, 0, 0, r, 32, y + 0.35);
-        for (let i = 0; i < 32; i++) {
-          const j = (i + 1) % 32;
-          quad('W:' + k, ra[i], ra[j], rb[j], rb[i], Z2, Z2, Z2, Z2);
-          quad('W:' + k, ra[j], ra[i], rb[i], rb[j], Z2, Z2, Z2, Z2);
-        }
-      }
-      box('marble', pt, -20, 20, -24.5, -16.5, g - 0.6, g + 0.5, 'travRoof');
-      flat('aquaGlow', [pt(-19.2, -23.7), pt(19.2, -23.7), pt(19.2, -17.3), pt(-19.2, -17.3)], g + 0.55);
-      for (let u = -32; u <= 32; u += 4) if (Math.abs(u) > 21) column(pt, u, -23.5, g, g + 7, 0.4);
-      for (const u of [-22, 22]) statue(pt, u, -20, g, 1.2, 'marble');
-      loft([ring(pt, 0, 0, 13.8, 24, g + 26), ring(pt, 0, 0, 13.8, 24, g + 26.6)], 'marble', 'travRoof', g + 26, true);
-      loft([ring(pt, 0, 0, 2, 12, g + 39), ring(pt, 0, 0, 2, 12, g + 43)], 'goldR', 'glazedGold', g + 39, true);
-      for (let q = 0; q < 5; q++) {
-        const c = pt(0, 0);
-        puff(c[0], g + 45 + q * 3.5, c[1], 1.4 + q * 0.8);
-      }
-      decal('in' + (((mk.x * 3 + mk.y) | 0) % INSCR.length), pt, -16, 16, -15.7, g + 16.5, g + 18.9);
+      baths(mk, g, pt); // 62-baths.js
     } else if (mk.t === 'obelisk') {
       for (let s = 0; s < 3; s++)
         box('marble', pt, -4 + s, 4 - s, -4 + s, 4 - s, g - 1 + s * 0.8, g - 0.2 + s * 0.8, 'travRoof');

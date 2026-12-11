@@ -1447,6 +1447,7 @@ function riverCity() {
     return g;
   };
   for (let j = 0; j < HV; j++) for (let i = 0; i < HV; i++) S.hm[j * HV + i] = ground(i * HC, j * HC);
+  levelSite(520, 2300, 72, 110); // a terrace for the baths
 
   // zones: each district's kind, heights drifting with a slow noise, villas then pines up the hills, and the three
   // cores where heights climb exponentially (a gentle rise far out, then steeper and steeper toward the middle)

@@ -64,7 +64,7 @@ function megaCity() {
   const ok = (x, y) =>
     dC(x, y) > 352 &&
     Math.hypot(x - 280, y - 1100) > 120 &&
-    Math.hypot(x - 330, y - 520) > 70 &&
+    Math.hypot(x - 282, y - 491) > 82 &&
     Math.hypot(x - 1300, y - 1100) > 60 &&
     x > 60 &&
     x < 1540 &&
@@ -155,7 +155,8 @@ function megaCity() {
     { x: 800, y: 1230, t: 'gate', a: 0 },
     { x: 800, y: 1090, t: 'obelisk', a: 0 },
     { x: 280, y: 1100, t: 'sanct', a: -0.5 },
-    { x: 330, y: 520, t: 'thermae', a: 0 },
+    // the baths stand outside the outer ring street and face it (they used to sit on it)
+    { x: 282, y: 491, t: 'thermae', a: 2.108 },
     { x: 1300, y: 1100, t: 'capitol', a: -2.6 },
     { x: 1086, y: 800, t: 'colossus', a: 0 },
     { x: 514, y: 800, t: 'hcol', a: 0 }

@@ -232,7 +232,14 @@ function drawMarks(px) {
       ctx.moveTo(56, 0);
       ctx.ellipse(0, 0, 56, 42, 0, 0, 7);
     } else if (m.t === 'thermae') {
-      ctx.rect(-34, -15, 68, 30);
+      // 62-baths.js: court, front block, cold hall, bar; the warm rooms and the round hot room behind
+      ctx.rect(-52, -31, 28, 36);
+      ctx.rect(-24, -35, 48, 40);
+      ctx.rect(24, -31, 28, 36);
+      ctx.rect(-24, 5, 48, 8);
+      ctx.moveTo(12, 24);
+      ctx.arc(0, 24, 12, 0, 7);
+      ctx.rect(-12, -39, 24, 4);
     } else if (m.t === 'capitol') {
       ctx.rect(-22, -20, 44, 46);
       ctx.rect(-14, -34, 28, 14);

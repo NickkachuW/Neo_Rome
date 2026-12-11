@@ -20,6 +20,23 @@
     pad were Claude's picks, not yet confirmed); glass treatments (glazed arcade as a common facade, giant order in
     bronze, glass tower through an old brick shell: his favourite); rare lots (corner rotunda, small temple, bath
     house lot, glass-roofed arcade).
+- **The baths, rebuilt to walk into** (design decided 10 Dec 2026, brief and sketches in `docs/bath-house.md`; branch
+  `bath-house`, not on main or the published page yet):
+  - Phase 1, the shell, is built (`07-buildings/62-baths.js`): plan B at 104 x 70 m, portico, entrance hall and changing
+    rooms, the cold hall with its open roof, atrium pool, gallery and two stairs, warm room, sauna, furnace, the domed
+    hot room, the exercise court with its colonnade, the bar with the library above, the lounge over the entrance.
+    Bare materials. `python3 tools/test/baths.py` walks it on foot: in at the portico, round the pool, up the stair,
+    round the gallery, into the lounge.
+  - The landmark's radius grew from 50 to 68 m. Showcase and river cities: the ground under the baths is levelled
+    (`levelSite`). Rome and megastructure cities: the street grid keeps 82 m clear. Megastructure city: the baths moved
+    from (330, 520), where they sat on the outer ring street, to (282, 491), facing that street.
+  - Found in the shell: nothing lights an enclosed room. By day the sun's shadow leaves interiors on the hemisphere
+    light alone (flat, readable); at night they are black except for lit materials (the pools). The rooms phase has to
+    bring its own light: lit materials on walls and vaults, and cones like the street lamps' for the sealed lamps.
+  - Open, shell: no stair to the roof terrace or inside the bar block (the library is reached from the gallery); no rail
+    along the stairs; the court's floor is stone, not sand; the hall's upper outer walls are plain brick; cities saved
+    before this change keep their streets, which may now run into the larger footprint.
+  - Next: phase 2 (rooms, from the sketches), 3 (water, steam, light), 4 (night pass, performance).
 - **Holograms, solid light, and smooth statues** (built and published 10 Dec 2026; Nicolas chose "C. solid light /
   voxel" from a sheet of three looks; research and critique in tools/holo/):
   - Figures (`08-world/statue-sdf.js`, a subagent's work): each body is one signed-distance field (rounded cones and
