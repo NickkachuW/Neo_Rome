@@ -2230,5 +2230,19 @@ function makeMaterials() {
       }
     })
   });
+  // window walls mark their glass for the reflections (glassMaskHook, postfx.js)
+  for (const k in m.wall) {
+    const mt = m.wall[k];
+    if (
+      mt &&
+      mt.isMeshLambertMaterial &&
+      !/^arcR/.test(k) && // the dark of an arcade is a way in, not a pane
+      mt.map &&
+      mt.emissiveMap &&
+      !mt.transparent &&
+      mt.onBeforeCompile === THREE.Material.prototype.onBeforeCompile
+    )
+      mt.onBeforeCompile = glassMaskHook;
+  }
   return m;
 }

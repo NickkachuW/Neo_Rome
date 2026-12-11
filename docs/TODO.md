@@ -1,6 +1,21 @@
 # Open work
 
 ## Next up
+- **Glass reflections, a trial** (11 Dec 2026; Nicolas asked to try screen-space reflection after asking whether real
+  reflection of the surroundings was really too heavy). Off by default; the Reflections slider in the walk panel sets
+  `GFX.cfg.ssr` (remembered in localStorage `neo-rome-ssr`), High graphics only.
+  - How: window walls mark their glass in the alpha of the scene picture (`glassMaskHook`, postfx.js; glass is found
+    by its paint, dark and blue-grey; arcade grounds `arcR*` are left out). The last scene step (`reflection()` in the
+    composite shader) follows the mirrored line of sight through the depth picture, 26 steps over `ssrDist` 150 m, and
+    falls back to the sky's own colours with a sun glint (`skyRefl`) where the line leaves the screen.
+  - Honest state: in most views the glass shows sky, because a pane facing you mirrors what is behind you. Real
+    buildings show up only at grazing angles and in the lower floors. Small window panes turn sky-blue by day, which
+    reads well at street level; big curtain walls get paler and lose some colour; at night the glass goes a little
+    milky and neon is rarely caught. Dotted edges where hit and miss alternate (the jitter). Not measured on a real
+    GPU: the test machine renders in software.
+  - If it stays: tune strength per day and night, hide the jitter (a blur or more steps), and consider a moving probe
+    (cube map near the walker, drawn from the far model) for what is off screen. `GFX.cfg.ssr` = 10, 11, 12 show the
+    glass mask, the fresnel and the reflection alone.
 - **Building variety, round 3** (started 10 Dec 2026; Nicolas chose from concept sketches in chat). Built so far:
   - Streets that agree: `vnoise`/`vband` (constants.js) give each place a wall, tier and top family, so a street is
     mostly brick or mostly travertine; one lot in five still picks freely (`romeAttr`, WALL_FAM/TIER_FAM/TOP_FAM).

@@ -1,3 +1,18 @@
+/* Glass for the reflections below. Every window wall tells the picture where its glass is, in the alpha of the scene
+   picture (1 = no glass). Glass is found by its paint: window panes and curtain walls are dark and blue-grey, while
+   stone, brick and plaster are warm. A lit window reflects less. makeMaterials() hangs this on the window walls. */
+function glassMaskHook(sh) {
+  sh.fragmentShader = sh.fragmentShader.replace(
+    '#include <dithering_fragment>',
+    `#include <dithering_fragment>
+    {
+      float gCool = smoothstep(1.2, 1.5, diffuseColor.b / max(diffuseColor.r, 0.004));
+      float gDark = 1.0 - smoothstep(0.25, 0.5, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)));
+      float gLit = clamp(dot(totalEmissiveRadiance, vec3(0.5)), 0.0, 1.0);
+      gl_FragColor.a = 1.0 - 0.92 * gCool * gDark * (1.0 - 0.75 * gLit);
+    }`
+  );
+}
 function gfxScenePass(scene, camera, o) {
   // the class is made here, not at load, so a missing three.js cannot break the page
   class GfxScenePass extends THREE.Pass {
@@ -161,15 +176,75 @@ function gfxScenePass(scene, camera, o) {
           fogVol: { value: W3.fogVol },
           fogTint: { value: W3.fogTint },
           fogSunCol: { value: W3.fogSunCol },
-          fogSunDir: { value: W3.fogSunDir }
+          fogSunDir: { value: W3.fogSunDir },
+          texel: { value: new THREE.Vector2() },
+          ssr: { value: 0 },
+          ssrDist: { value: 150 },
+          skyTop: { value: W3.sky.material.uniforms.top.value },
+          skyHor: { value: W3.sky.material.uniforms.hor.value },
+          skySun: { value: W3.sky.material.uniforms.sunDir.value },
+          skySunCol: { value: W3.sky.material.uniforms.sunCol.value }
         },
         vertexShader: GFX_VS,
         depthTest: false,
         depthWrite: false,
         fragmentShader: `#include <packing>
+        uniform vec2 texel; uniform float ssr, ssrDist; uniform vec3 skyTop, skyHor, skySun, skySunCol;
         uniform sampler2D tColor, tAO, tDepth, tShaft; uniform float strength, useAO, showAO, useShaft, cNear, cFar, camY, fogNear, fogFar; uniform vec2 pTan; uniform mat3 camRot; uniform vec3 shaftCol, fogColor;
         uniform vec4 fogVol, fogTint, fogSunCol, fogSunDir; varying vec2 vUv;
         ${FOG_GLSL}
+        float vzAt(vec2 uv) { return perspectiveDepthToViewZ(texture2D(tDepth, uv).x, cNear, cFar); }
+        vec3 vposAt(vec2 uv) { float z = vzAt(uv); return vec3((uv * 2.0 - 1.0) * pTan * -z, z); }
+        vec2 uvOf(vec3 P) { return P.xy / (-P.z * pTan) * 0.5 + 0.5; }
+        /* Screen-space reflection: from a glass pixel, follow the mirrored line of sight through the picture's own
+           depth until it meets something that is on screen, and show that in the glass. What is behind the viewer or
+           off the screen cannot be found; there the glass shows the sky in that direction instead (the same colours
+           the sky dome uses, with the sun's glint), or, looking down, the dim haze of the street. */
+        vec3 skyRefl(vec3 Rw) {
+          vec3 c = mix(skyHor, skyTop, pow(max(Rw.y, 0.0), 0.5));
+          float s = max(dot(Rw, skySun), 0.0);
+          c += skySunCol * (pow(s, 400.0) * 1.2 + pow(s, 60.0) * 0.22 + pow(s, 6.0) * 0.1);
+          return mix(c, fogColor * 0.3, smoothstep(0.0, -0.3, Rw.y));
+        }
+        #define SSR_N 26
+        vec4 reflection(vec3 P, float dist) {
+          vec2 uv0 = (floor(vUv / texel) + 0.5) * texel;
+          vec3 Pr = vposAt(uv0 + vec2(texel.x, 0.0)), Pl = vposAt(uv0 - vec2(texel.x, 0.0)), Pu = vposAt(uv0 + vec2(0.0, texel.y)), Pd = vposAt(uv0 - vec2(0.0, texel.y));
+          vec3 dx = abs(Pr.z - P.z) < abs(P.z - Pl.z) ? Pr - P : P - Pl;
+          vec3 dy = abs(Pu.z - P.z) < abs(P.z - Pd.z) ? Pu - P : P - Pd;
+          vec3 N = normalize(cross(dx, dy)), V = normalize(P);
+          if (dot(N, V) > 0.0) N = -N;
+          vec3 R = reflect(V, N);
+          float fres = 0.1 + 0.9 * pow(1.0 - max(dot(-V, N), 0.0), 3.0);
+          float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+          float t0 = 0.2 + dist * 0.015, tPrev = t0, conf = 0.0, ended = 0.0, sky = 0.0;
+          vec2 huv = vUv;
+          for (int i = 0; i < SSR_N; i++) {
+            float f = (float(i) + jit) / float(SSR_N), t = t0 + ssrDist * f * f;
+            vec3 Q = P + R * t;
+            if (Q.z > -cNear * 2.0) { ended = 1.0; break; }
+            vec2 uv = uvOf(Q);
+            if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { ended = 1.0; break; }
+            float dq = texture2D(tDepth, uv).x;
+            sky = step(0.99999, dq);
+            float dz = perspectiveDepthToViewZ(dq, cNear, cFar) - Q.z;       // above 0: the line has passed behind what is drawn there
+            if (dz > 0.0 && sky < 0.5) {
+              ended = 1.0;
+              if (dz < 2.0 + (t - tPrev) * 1.5) {
+                float a = tPrev, b = t;
+                for (int j = 0; j < 4; j++) { float m = 0.5 * (a + b); vec3 Qm = P + R * m; if (vzAt(uvOf(Qm)) - Qm.z > 0.0) b = m; else a = m; }
+                huv = uvOf(P + R * b); conf = 1.0;
+              }
+              break;
+            }
+            tPrev = t; huv = uv;
+          }
+          if (ended < 0.5 && sky > 0.5) conf = 1.0;                             // ran out into open sky that is on screen
+          vec2 e = smoothstep(vec2(0.0), vec2(0.07), huv) * (1.0 - smoothstep(vec2(0.93), vec2(1.0), huv));
+          conf *= e.x * e.y;
+          vec3 rc = clamp(texture2D(tColor, clamp(huv, texel, 1.0 - texel)).rgb, 0.0, 64.0);
+          return vec4(mix(skyRefl(normalize(camRot * R)), rc, conf), fres);
+        }
         void main() {
           vec4 c = texture2D(tColor, vUv);
           // a NaN or infinite pixel from the scene would be smeared by the bloom blur into a black square: drop it here
@@ -185,6 +260,17 @@ function gfxScenePass(scene, camera, o) {
             float z = perspectiveDepthToViewZ(d0, cNear, cFar); vec3 rel = camRot * vec3((vUv * 2.0 - 1.0) * pTan * -z, z);
             ao = mix(ao, 1.0, fogVolFactor(rel, camY, smoothstep(fogNear, fogFar, -z)));
             c.rgb *= mix(1.0, ao, strength);
+          }
+          float glass = 1.0 - clamp(c.a, 0.0, 1.0);
+          if (ssr > 0.0 && glass > 0.04 && d0 < 0.99999) {
+            vec3 P = vposAt(vUv); float dist = -P.z, far = 1.0 - smoothstep(ssrDist * 2.0, ssrDist * 3.5, dist);
+            if (far > 0.0) {
+              vec3 rel = camRot * P;
+              float clear = 1.0 - fogVolFactor(rel, camY, smoothstep(fogNear, fogFar, dist));
+              vec4 r = reflection(P, dist);
+              c.rgb = mix(c.rgb, r.rgb, clamp(glass * r.a * ssr * far * clear, 0.0, 1.0));
+              if (ssr > 9.5) c.rgb = ssr > 11.5 ? r.rgb : ssr > 10.5 ? vec3(r.a) : vec3(glass);   // debugging: GFX.cfg.ssr = 10 glass, 11 fresnel, 12 the reflection alone
+            }
           }
           if (useShaft > 0.5) c.rgb += shaftCol * texture2D(tShaft, vUv).r;
           if (showAO > 0.5) c.rgb = vec3(texture2D(tAO, vUv).r);   // debugging: GFX.cfg.aoShow = 1 shows the occlusion alone
@@ -205,6 +291,7 @@ function gfxScenePass(scene, camera, o) {
       this.w = w;
       this.h = h;
       this.aoMat.uniforms.texel.value.set(1 / w, 1 / h);
+      this.compMat.uniforms.texel.value.set(1 / w, 1 / h);
     }
     render(renderer, writeBuffer) {
       const cam = this.cam,
@@ -212,6 +299,21 @@ function gfxScenePass(scene, camera, o) {
       renderer.setRenderTarget(this.rt);
       renderer.clear();
       renderer.render(this.sceneRef, cam);
+      {
+        // what the last step needs to place a pixel in the world, whether or not the occlusion runs
+        const k = this.compMat.uniforms,
+          fog = this.sceneRef.fog;
+        k.cNear.value = cam.near;
+        k.cFar.value = cam.far;
+        k.pTan.value.set(1 / cam.projectionMatrix.elements[0], 1 / cam.projectionMatrix.elements[5]);
+        k.camRot.value.setFromMatrix4(cam.matrixWorld);
+        k.camY.value = cam.position.y;
+        k.fogNear.value = fog ? fog.near : 1e5;
+        k.fogFar.value = fog ? Math.max(fog.far, fog.near + 1) : 2e5;
+        if (fog) k.fogColor.value.copy(fog.color);
+        k.ssr.value = this.ao ? c.ssr : 0;
+        k.ssrDist.value = c.ssrDist;
+      }
       if (this.ao && c.aoStrength > 0) {
         for (const m of [this.aoMat, this.blurMat]) {
           const u = m.uniforms;
