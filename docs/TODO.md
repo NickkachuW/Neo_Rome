@@ -23,18 +23,24 @@
 - **The baths, rebuilt to walk into** (design decided 10 Dec 2026, brief and sketches in `docs/bath-house.md`; branch
   `bath-house`, not on main or the published page yet):
   - Phase 1, the shell, is built (`07-buildings/62-baths.js`): plan B at 104 x 70 m, portico, entrance hall and changing
-    rooms, the cold hall with its open roof, atrium pool, gallery and two stairs, warm room, sauna, furnace, the domed
-    hot room, the exercise court with its colonnade, the bar with the library above, the lounge over the entrance.
-    Bare materials. `python3 tools/test/baths.py` walks it on foot: in at the portico, round the pool, up the stair,
-    round the gallery, into the lounge.
+    rooms, the cold hall with its open roof, atrium pool, gallery, two stairs and a two-storey colonnade round the void,
+    warm room, sauna, furnace, the domed hot room, the exercise court with its colonnade, the bar with the library
+    above, the lounge over the entrance. `python3 tools/test/baths.py` walks it on foot: in at the portico, round the
+    pool, up the stair, round the gallery, into the lounge.
+  - Interiors are textured (11 Dec, Nicolas found the bare shell "far too bland"): `bathWall` (marble dado of coloured
+    panels, brick with bonding courses, cornice; one 7 m storey per repeat), `bathClere` (the hall's top storey with
+    lunette windows, also its outside face), `bathBrick`, `bathFloor` (cut-marble squares), `bathCeil`/`bathCoffer`
+    (coffers under every floor and roof and in the dome), red marble in the sauna, frescoes on the changing rooms' end
+    walls. All in `materials.js`, each carrying a little of its own light at night.
   - The landmark's radius grew from 50 to 68 m. Showcase and river cities: the ground under the baths is levelled
     (`levelSite`). Rome and megastructure cities: the street grid keeps 82 m clear. Megastructure city: the baths moved
     from (330, 520), where they sat on the outer ring street, to (282, 491), facing that street.
   - Found in the shell: nothing lights an enclosed room. By day the sun's shadow leaves interiors on the hemisphere
-    light alone (flat, readable); at night they are black except for lit materials (the pools). The rooms phase has to
-    bring its own light: lit materials on walls and vaults, and cones like the street lamps' for the sealed lamps.
+    light alone; at night only lit materials show. For now the interior materials glow faintly at night (`userData.lit`),
+    which reads as even lamplight with no source. Phase 3 should add the sources: sealed lamps with cones like the
+    street lamps', neon cornices, the heat column.
   - Open, shell: no stair to the roof terrace or inside the bar block (the library is reached from the gallery); no rail
-    along the stairs; the court's floor is stone, not sand; the hall's upper outer walls are plain brick; cities saved
+    along the stairs; the full `npm run views` sheet has not been looked at for this branch yet; cities saved
     before this change keep their streets, which may now run into the larger footprint.
   - Next: phase 2 (rooms, from the sketches), 3 (water, steam, light), 4 (night pass, performance).
 - **Holograms, solid light, and smooth statues** (built and published 10 Dec 2026; Nicolas chose "C. solid light /

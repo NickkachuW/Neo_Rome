@@ -39,7 +39,7 @@ A first map of the code. Each section names the files to open for a kind of chan
 | `50-skyline` | `shaft`, `skyTower` (the imperial skyline towers), `templeTower` |
 | `60-landmarks` | `romeMark1`: every landmark type (temples, baths, amphitheatre, palace, ...) |
 | `61-megastructure` | `megaStructure`: the imperial megastructure (levels of arches, steel decks with light slots, a town per level, the neon core, the summit frame, dome and temple). Its thickening rules are `megaGrowth(n)` in `00-core/constants.js` |
-| `62-baths` | `baths`: the baths, a building you walk into (brief and sketches: `docs/bath-house.md`). Rooms are laid out in the landmark's frame; `run` builds a wall with doorways, `slab` a floor you can stand on, `stoop` steps down to the street. Its floor clears the highest ground under it |
+| `62-baths` | `baths`: the baths, a building you walk into (brief and sketches: `docs/bath-house.md`). Rooms are laid out in the landmark's frame; `run` builds a wall with doorways and a material per face (bands by height), `slab` a floor you can stand on, `tile` a textured level surface, `stoop` steps down to the street. Its floor clears the highest ground under it. Its materials (`bath*`, end of `materials.js`) are the only textured floors and ceilings in the game |
 | `70-infra-bridges` | pipes and conduits, `clash` tests, skybridges between towers |
 | `80-blocks` | `romeBlock`, and the main loop over all blocks that decides what each block becomes |
 | `90-...` to `99-...` | towers over stations, excavated streets (and the garden avenue, `gardenVia`: three stepped levels of arcades with hanging gardens, footbridges, stairs and a vault under every street that crosses or meets it; `excCross` in constants.js finds those), level roads with retaining walls, processional ways and aqueduct water, street life (fountains, stalls, plaques, holograms), deck shops, station stoas, hand-placed landmarks |
@@ -54,6 +54,9 @@ A first map of the code. Each section names the files to open for a kind of chan
 - **Collision:** call `solid(polygon, y0, y1)` for anything you can't walk through. You stand on the top of any solid
   within a 1.2 m step of your feet, and walk under one that starts more than 1.7 m above them: floors, stairs and
   doorways inside a building are all just solids (`62-baths.js`). A solid lower than 1.2 m is a step, not a barrier.
+- **Which way a face points:** `wall(key, p, q, ...)` faces the left of the direction p to q in the frame's (u, v);
+  a level polygon given in the order of `box()`'s corners faces down. Most materials are two-sided, so it only shows
+  with one-sided ones and with pictures and lettering, which come out mirrored on a wall drawn the wrong way round.
 - **Night light:** a material with `userData.lit = k` gets emissive intensity k at night. Neon-only materials
   (`MeshBasicMaterial`) are always bright.
 - **No randomness:** variety comes from `hash2(a, b)` of positions, so every build is identical. Keep it that way:

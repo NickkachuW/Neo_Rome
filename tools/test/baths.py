@@ -33,6 +33,8 @@ VIEWS = [
     ('bar',         27, -12,  0,   50, -12,  3),
     ('library',     27, -12,  7,   50, -12,  9),
     ('lounge',     -20, -29,  7,   20, -29,  8),
+    ('changing',   -10, -29,  0,  -24, -29,  3),
+    ('sauna',      -22,   6,  0,  -11,  12,  3),
 ]
 # on foot: start in the street, in through the portico, round the pool, up the right stair, along the gallery
 WALK = [(0, -48), (0, -30), (0, -20), (-12, -19), (-12, 0.5), (2, 0.8), (2.6, 3.5), (13.5, 3.5), (18, 0), (18, -20), (0, -20), (0, -28)]

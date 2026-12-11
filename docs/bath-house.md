@@ -53,8 +53,10 @@ library roof +13 m; cold hall roof +21 m; top of the dome +23 m.
 
 ## Build phases
 
-1. **Shell** (this branch): walls with doorways, floors, pools you can wade into, the gallery with both stairs, the open
-   roof, the dome, the portico, the court colonnade. Bare materials. Purpose: judge the proportions on foot.
+1. **Shell** (built): walls with doorways, floors, pools you can wade into, the gallery with both stairs, the open
+   roof, the dome, the portico, the court colonnade. Purpose: judge the proportions on foot. Textured since 11 Dec:
+   marble dado and brick walls, lunette windows in the hall's top storey, cut-marble floors, coffered ceilings and
+   dome, a colonnade round the void, frescoes in the changing rooms.
 2. **Rooms**: the fittings from the sketches, room by room.
 3. **Water, steam and light**: pool light, steam, neon, sealed lamps, the heat column's glow.
 4. **Night pass and performance check.**
