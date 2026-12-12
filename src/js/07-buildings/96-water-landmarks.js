@@ -207,13 +207,15 @@
         d = dirAt(a);
       wlLamp(P(RW - 0.46, a), -d[0], -d[1], yP + 3.2);
     }
-    // two little bridges over the water, front and back, with bronze rails
+    // two little bridges over the water, front and back, with bronze rails you cannot step over (their solid reaches
+    // a little above the handrail, as the walk needs)
     for (const s of [-1, 1]) {
       const va = s < 0 ? -(RM + 0.4) : RI - 0.4,
         vb = s < 0 ? -(RI - 0.4) : RM + 0.4;
       box('marble', pt, -1.6, 1.6, va, vb, yP - 0.2, yP + 0.3, 'travRoof');
       solid(wlRect(pt, -1.6, 1.6, va, vb), yP - 0.2, yP + 0.3);
       for (const u of [-1.5, 1.5]) {
+        solid(wlRect(pt, u - 0.1, u + 0.1, va, vb), yP + 0.3, yP + 1.75);
         box('bronzeP', pt, u - 0.05, u + 0.05, va, vb, yP + 1.2, yP + 1.3, 'bronzeR');
         for (let v = va + 0.3; v < vb; v += 2.2)
           box('bronzeP', pt, u - 0.05, u + 0.05, v - 0.05, v + 0.05, yP + 0.3, yP + 1.2, null);
