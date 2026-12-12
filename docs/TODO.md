@@ -4,6 +4,12 @@
 - **The zoning plan** (decided item by item with Nicolas on 12 Dec 2026; nothing built yet). The record is
   `docs/ZONING.md`; the full instruction per item is in the sheet it links to; the pictures he saw are in
   `docs/zoning/`. Start with the block cutting fix (item 76) and save version 3 (item 19).
+  - Done on branch zoning/editor-tools (not yet tried by Nicolas): 15 hill brush (Shade panel, "Height across the
+    area: Even / Hill", floors at the edge plus the floors slider for the middle; works with Fill, Polygon and Brush;
+    `03-editor/hill-brush.js`), 20 band stops under the floors slider (`03-editor/bands.js`, table keyed by shade id),
+    50 height setting for the Temple tower (`pagoda`) and Giant-order temple (`temple`): 20 to 90 floors of 3.6 m,
+    stored as the mark's `n` (`MARK_FLOORS` in `02-cities/city-io.js`); marks saved without it keep their old varied
+    height. The hill only reads well once block cutting (76) averages each block.
 - **Glass reflections, a trial** (11 Dec 2026; Nicolas asked to try screen-space reflection after asking whether real
   reflection of the surroundings was really too heavy). Off by default; the Reflections slider in the walk panel sets
   `GFX.cfg.ssr` (remembered in localStorage `neo-rome-ssr`), High graphics only.

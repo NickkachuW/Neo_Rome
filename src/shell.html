@@ -139,6 +139,18 @@
           <label class="label" for="in-floors">Floors (darker shade is taller)</label>
           <div class="range"><input type="range" id="in-floors" min="3" max="20" step="1" value="5"><output id="out-floors" for="in-floors">5</output></div>
           <div class="ramp" id="floor-ramp" aria-hidden="true"></div>
+          <div class="bands" id="floor-bands" aria-hidden="true" hidden></div>
+        </div>
+        <div class="field" id="row-zheight">
+          <span class="label">Height across the area</span>
+          <div class="seg" id="g-zheight">
+            <button type="button" data-v="even">Even</button>
+            <button type="button" data-v="hill" title="Tallest in the middle of what you shade, fading to the edge">Hill</button>
+          </div>
+        </div>
+        <div class="field" id="row-zlow" hidden>
+          <label class="label" for="in-zlow">Floors at the edge</label>
+          <div class="range"><input type="range" id="in-zlow" min="3" max="20" step="1" value="5"><output id="out-zlow" for="in-zlow">5</output></div>
         </div>
         <div class="field">
           <span class="label">Apply with</span>
@@ -152,7 +164,7 @@
           <label class="label" for="in-zsize">Brush size</label>
           <div class="range"><input type="range" id="in-zsize" min="4" max="120" step="2" value="24"><output id="out-zsize" for="in-zsize">24 m</output></div>
         </div>
-        <p class="help">Polygon shades the shape you draw corner by corner. Fill shades the whole patch enclosed by roads, water and other shades. Roads always cut through, so one shaded area becomes several city blocks.</p>
+        <p class="help">Polygon shades the shape you draw corner by corner. Fill shades the whole patch enclosed by roads, water and other shades. Roads always cut through, so one shaded area becomes several city blocks. With Hill, the middle of what you shade gets the floors above and its edge the floors at the edge; a brush stroke becomes a hill when you let go.</p>
       </section>
 
       <section id="panel-terrain" class="panel" hidden>
@@ -202,6 +214,11 @@
           <label class="label" for="in-mega">Levels</label>
           <div class="range"><input type="range" id="in-mega" min="1" max="12" step="1" value="8"><output id="out-mega" for="in-mega">8</output></div>
           <p class="help">Each level is 80 m. Adding levels makes the old ones below thicker. Applies to the megastructures on the map and the next one you place.</p>
+        </div>
+        <div class="field" id="row-mheight" hidden>
+          <label class="label" for="in-mheight">Height</label>
+          <div class="range"><input type="range" id="in-mheight" min="20" max="90" step="1" value="50"><output id="out-mheight" for="in-mheight">50</output></div>
+          <p class="help">Floors of 3.6 m. Sets the next one you place, and the one you placed last.</p>
         </div>
         <p class="help" id="mark-help">Click the map to place it and drag to turn it. Click a landmark to remove it. Buildings around it make room, so you can set one down in the middle of a block of towers.</p>
       </section>

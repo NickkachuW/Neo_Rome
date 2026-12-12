@@ -80,8 +80,11 @@
   const romeMark1 = (mk, g, pt) => {
     const hs = hash2(mk.x * 1.3, mk.y * 2.1),
       hs2 = hash2(mk.y * 0.7, mk.x * 1.9);
-    if (mk.t === 'pagoda') templeTower('A', pt, -16, 16, -21, 21, g, g - 2, 150 + 70 * hs, hs, hs2, hs > 0.5);
-    else if (mk.t === 'temple') templeTower('B', pt, -21, 21, -25, 25, g, g - 2, 130 + 60 * hs, hs, hs2);
+    // height: the floors set when it was placed (3.6 m each), or for older saves the varied height it always had
+    if (mk.t === 'pagoda')
+      templeTower('A', pt, -16, 16, -21, 21, g, g - 2, mk.n ? mk.n * 3.6 : 150 + 70 * hs, hs, hs2, hs > 0.5);
+    else if (mk.t === 'temple')
+      templeTower('B', pt, -21, 21, -25, 25, g, g - 2, mk.n ? mk.n * 3.6 : 130 + 60 * hs, hs, hs2);
     else if (mk.t === 'strand') {
       // the old temple, whole, with columns all round
       const yP = g + 2,

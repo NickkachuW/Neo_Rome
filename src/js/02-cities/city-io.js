@@ -1,3 +1,9 @@
+/* Landmarks with a height setting: m.n is their height in floors of 3.6 m (for the megastructure m.n is its
+   levels). A mark saved without m.n keeps the height it always had, varied by its position. */
+const MARK_FLOORS = {
+  pagoda: { min: 20, max: 90, def: 50 },
+  temple: { min: 20, max: 90, def: 45 }
+};
 function packPaths() {
   return S.paths.map(p => ({
     id: p.id,
@@ -116,7 +122,9 @@ function applyCity(c) {
     .filter(q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1]) && MARKS[q[2]])
     .map(q => {
       const m = { x: +q[0], y: +q[1], t: q[2], a: +q[3] || 0 };
-      if (isFinite(q[4]) && +q[4] > 0) m.n = Math.max(1, Math.min(12, Math.round(+q[4])));
+      const mf = MARK_FLOORS[m.t];
+      if (isFinite(q[4]) && +q[4] > 0)
+        m.n = mf ? clamp(Math.round(+q[4]), mf.min, mf.max) : clamp(Math.round(+q[4]), 1, 12);
       return m;
     });
   S.views = (Array.isArray(c.meta.views) ? c.meta.views : [])

@@ -106,7 +106,8 @@ cv.addEventListener('pointerdown', e => {
   } else if (ED.tool === 'road' || ED.tool === 'rail') {
     draftClick(w, e);
   } else if (ED.tool === 'zone') {
-    const zb = zoneByte(ED.zone.type, ED.zone.floors[ED.zone.type] || 0);
+    const hill = hillOn(),
+      zb = hill ? zoneByte(ED.zone.type, hillLow()) : zoneByte(ED.zone.type, ED.zone.floors[ED.zone.type] || 0);
     if (ED.zone.mode === 'poly') {
       // click to place corners; click the first corner again (or Enter, or double-click) to shade the polygon
       const pp = ED.zpoly || (ED.zpoly = []),
@@ -119,7 +120,11 @@ cv.addEventListener('pointerdown', e => {
     }
     if (ED.zone.mode === 'fill') {
       if (w.x < 0 || w.y < 0 || w.x > WORLD || w.y > WORLD) return;
-      const n = fillBlock(w.x, w.y, zb);
+      let n;
+      if (hill) {
+        const H = hillMask();
+        n = hillFill(H, w.x, w.y) ? hillApply(H, ED.zone.type, hillLow(), ED.zone.floors[ED.zone.type]) : -1;
+      } else n = fillBlock(w.x, w.y, zb);
       if (n < 0) setHint('That spot is a road or water. Click inside a block.', 2500);
       else if (n > 0) {
         dirty.zoneLayer = true;
@@ -132,9 +137,12 @@ cv.addEventListener('pointerdown', e => {
           );
       }
     } else {
+      // a hill stroke shows the edge shade while you paint and turns into the hill when you let go
       paintZone(w.x, w.y, ED.zone.size / 2, zb);
+      const H = hill ? hillMask() : null;
+      if (H) hillCircle(H, w.x, w.y, ED.zone.size / 2);
       dirty.zoneLayer = true;
-      ED.drag = { type: 'zone', zb, lx: w.x, ly: w.y };
+      ED.drag = { type: 'zone', zb, lx: w.x, ly: w.y, hill: H, zt: ED.zone.type };
       requestDraw();
     }
   } else if (ED.tool === 'terrain') {
@@ -176,6 +184,10 @@ cv.addEventListener('pointerdown', e => {
     } else if (w.x >= 0 && w.y >= 0 && w.x <= WORLD && w.y <= WORLD) {
       const m = { x: w.x, y: w.y, t: ED.markType, a: 0 };
       if (m.t === 'mega') m.n = ED.megaLevels;
+      if (MARK_FLOORS[m.t]) {
+        m.n = ED.markFloors[m.t];
+        ED.lastMark = m;
+      }
       S.marks.push(m);
       dirty.roads = true;
       ED.drag = { type: 'mark', m };
@@ -219,7 +231,12 @@ cv.addEventListener('pointermove', e => {
   if (d && d.type === 'zone') {
     const dist = Math.hypot(w.x - d.lx, w.y - d.ly),
       n = Math.max(1, Math.ceil(dist / (ED.zone.size / 4)));
-    for (let i = 1; i <= n; i++) paintZone(lerp(d.lx, w.x, i / n), lerp(d.ly, w.y, i / n), ED.zone.size / 2, d.zb);
+    for (let i = 1; i <= n; i++) {
+      const x = lerp(d.lx, w.x, i / n),
+        y = lerp(d.ly, w.y, i / n);
+      paintZone(x, y, ED.zone.size / 2, d.zb);
+      if (d.hill) hillCircle(d.hill, x, y, ED.zone.size / 2);
+    }
     d.lx = w.x;
     d.ly = w.y;
     dirty.zoneLayer = true;
@@ -246,7 +263,14 @@ function endDrag(e) {
   if (!d) return;
   if (d.type === 'pan' && d.button === 2 && d.moved < 5 && ED.draft) finishDraft(false);
   if (d.type === 'pt' && d.moved) commit({ paths: 1 });
-  if (d.type === 'zone') commit({ zone: 1 });
+  if (d.type === 'zone') {
+    if (d.hill) {
+      hillApply(d.hill, d.zt, hillLow(d.zt), ED.zone.floors[d.zt]);
+      dirty.zoneLayer = true;
+      requestDraw();
+    }
+    commit({ zone: 1 });
+  }
   if (d.type === 'terrain' && d.changed) commit({ hm: 1 });
   if (d.type === 'spawn') commit({});
   if (d.type === 'mark') commit({ paths: 1 });
@@ -276,7 +300,12 @@ function finishZonePoly() {
     requestDraw();
     return;
   }
-  const n = paintZonePoly(pp, zoneByte(ED.zone.type, ED.zone.floors[ED.zone.type] || 0));
+  let n;
+  if (hillOn()) {
+    const H = hillMask();
+    hillPoly(H, pp);
+    n = hillApply(H, ED.zone.type, hillLow(), ED.zone.floors[ED.zone.type]);
+  } else n = paintZonePoly(pp, zoneByte(ED.zone.type, ED.zone.floors[ED.zone.type] || 0));
   if (n) {
     dirty.zoneLayer = true;
     commit({ zone: 1 });
@@ -484,6 +513,13 @@ bindSeg(
   }
 );
 bindSeg(
+  'g-zheight',
+  () => (ED.zone.hill ? 'hill' : 'even'),
+  v => {
+    ED.zone.hill = v === 'hill';
+  }
+);
+bindSeg(
   'g-terrain',
   () => ED.terr.mode,
   v => {
@@ -530,6 +566,34 @@ $('in-mega').addEventListener('input', e => {
   requestDraw();
 });
 $('in-mega').addEventListener('change', () => commit({ paths: 1 }));
+// hill brush: is it on for the chosen shade, and its floors at the edge (the shade's lowest until set)
+const hillOn = () => ED.zone.hill && !!ZONES[ED.zone.type].mult;
+function hillLow(zt) {
+  if (zt === undefined) zt = ED.zone.type;
+  const z = ZONES[zt];
+  return clamp(ED.zone.low[zt] === undefined ? z.min : ED.zone.low[zt], z.min, z.max);
+}
+$('in-zlow').addEventListener('input', e => {
+  ED.zone.low[ED.zone.type] = +e.target.value;
+  syncUI();
+});
+$('in-mheight').addEventListener('input', e => {
+  const t = ED.markType,
+    lm = ED.lastMark;
+  ED.markFloors[t] = +e.target.value;
+  if (lm && lm.t === t && S.marks.includes(lm)) {
+    lm.n = ED.markFloors[t];
+    lm.changed = true;
+  }
+  syncUI();
+});
+$('in-mheight').addEventListener('change', () => {
+  const lm = ED.lastMark;
+  if (lm && lm.changed && S.marks.includes(lm)) {
+    delete lm.changed;
+    commit({ paths: 1 });
+  }
+});
 $('in-floors').addEventListener('input', e => {
   ED.zone.floors[ED.zone.type] = +e.target.value;
   syncUI();
@@ -676,6 +740,30 @@ function syncUI() {
     f.value = ED.zone.floors[zt];
     $('out-floors').textContent = zoneFloors(zoneByte(zt, ED.zone.floors[zt])) + ' floors';
     $('floor-ramp').style.background = 'linear-gradient(90deg,' + rgb(z.light) + ',' + rgb(z.dark) + ')';
+  }
+  const hill = hillOn();
+  $('row-floors').querySelector('.label').textContent = hill
+    ? 'Floors in the middle'
+    : 'Floors (darker shade is taller)';
+  $('row-zheight').hidden = !z.mult;
+  $('row-zlow').hidden = !hill;
+  if (hill) {
+    const f = $('in-zlow');
+    f.min = z.min;
+    f.max = z.max;
+    f.step = z.mult;
+    f.value = hillLow();
+    $('out-zlow').textContent = zoneFloors(zoneByte(zt, hillLow())) + ' floors';
+  }
+  if (!$('panel-zone').hidden) renderBands(zt, z.mult ? zoneFloors(zoneByte(zt, ED.zone.floors[zt])) : 0);
+  const mf = MARK_FLOORS[ED.markType];
+  $('row-mheight').hidden = !mf;
+  if (mf) {
+    const f = $('in-mheight');
+    f.min = mf.min;
+    f.max = mf.max;
+    f.value = ED.markFloors[ED.markType];
+    $('out-mheight').textContent = ED.markFloors[ED.markType] + ' floors';
   }
   $('row-mega').hidden = ED.markType !== 'mega';
   $('in-mega').value = ED.megaLevels;

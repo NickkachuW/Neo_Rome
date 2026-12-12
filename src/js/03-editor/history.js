@@ -82,7 +82,9 @@ const ED = {
     type: ZT.SETBACK,
     floors: { 4: 2, 5: 5, 6: 39, 7: 2, 8: 7, 9: 30, 10: 24 },
     mode: 'fill',
-    size: 24
+    size: 24,
+    hill: false, // hill brush: fade from `low` floors at the edge to the slider's floors in the middle
+    low: {}
   },
   floorsByMode: {
     rome: { 4: 2, 5: 12, 6: 48, 7: 16, 8: 18, 9: 39, 10: 36, 11: 64 }
@@ -90,6 +92,8 @@ const ED = {
   stationCover: false,
   markType: 'pagoda',
   megaLevels: 8,
+  markFloors: { pagoda: MARK_FLOORS.pagoda.def, temple: MARK_FLOORS.temple.def }, // next temple tower / temple
+  lastMark: null,
   terr: { mode: 'raise', size: 80, strength: 8, target: 0 }
 };
 const HINTS = {
