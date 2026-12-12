@@ -105,3 +105,21 @@ World rules (guides for detail, not simulation)
   Census hall: placed by hand, one landmark.
 - Walk-in interiors for the market hall (37) and the forum basilica (52): build both now (the baths and pool hall are
   done in another session on main).
+
+## Answers after wave 3 (12 Dec 2026, Nicolas)
+
+- Tower lights above 30 m in Imperial, Temple and Academy: keep them as the skyline's landmark lights; the light rule
+  applies at street level only.
+- Side walls in the calm shades (Temple, Imperial, Academy, Villas): myth frescoes, murals and edict boards instead of
+  posters, billboards, enamel signs and painted adverts.
+- Moving screens, the news ticker and the rare hologram glitch: leave as they are.
+- Boundary of light: keep buildings off its line.
+- Eagle standards: pairs facing each other across the road; in Villa and Academy shades keep them but with no lantern
+  and no glow; add a pair flanking each triumphal arch.
+- Bridged street: Alley (he picked Alley alone, not Street or Avenue).
+- Island villa: keep the glass dome over the garden court.
+- Forum: stairs up to the colonnade's upper storey; basilica clerestory windows glow warm at night.
+- Market hall interior: raise the aisles and add real upper galleries of shops.
+- Imperial skyline towers: never above the painted height (cap the second random factor).
+- Academy plaza: the forecourt turns to face the main street.
+- Census hall niches: lit day and night. Villa lamp lines: keep.
