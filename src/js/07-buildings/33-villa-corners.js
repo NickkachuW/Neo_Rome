@@ -128,3 +128,95 @@
     );
     return y1 + 0.4 + rg * 0.5;
   };
+
+  /* The tip in front of a villa corner house (Nicolas, 12 Dec 2026: paved, with a fountain; not a garden). The tip is
+     the triangle V, C1, C2 at the nose; the drum stands over its back. A small round fountain in the manner of the
+     paved squares' (78-paved-squares.js, paveFountain): a travertine basin with a marble rim, a pedestal with a bowl,
+     a bronze figure on the larger ones and a bronze pine cone on the small ones. It sits on the bisector, clear of
+     both streets and a step clear of the drum. Returns the basin radius, or 0 where even a 0.45 m basin cannot stand. */
+  W3.vTipLog = W3.vTipLog || null;
+  const vCornerTip = (tip, drum, th, bis) => {
+    const V = tip[0],
+      yt = Math.max(hAt(tip[1][0], tip[1][1]), hAt(tip[2][0], tip[2][1]), SHORE) + 0.06;
+    flat('travRoof', tip, yt);
+    const sh = Math.sin(th / 2),
+      dF = Math.hypot(drum.x - V[0], drum.y - V[1]) - drum.r, // from the nose to the drum's front
+      r = Math.min(1.9, ((dF - 1) * sh - 0.35) / (1 + sh));
+    const log = k => W3.vTipLog && W3.vTipLog.push(k + ' ' + Math.round(r * 100) / 100);
+    if (r < 0.45) {
+      // too narrow for a round basin: a drinking fountain, a marble pillar with a bronze spout over a small trough,
+      // its back to the drum and facing the nose
+      const d = dF - 0.8,
+        hw = d * Math.tan(th / 2) - 0.25;
+      if (hw < 0.32) return (log('none'), 0);
+      log('spout');
+      const g = frame(V[0] + bis[0] * d, V[1] + bis[1] * d, Math.atan2(bis[1], bis[0])),
+        w = Math.min(0.3, hw - 0.02),
+        yc = yt;
+      solid(box('marble', g, -0.4, 0, -w, w, yc - 0.2, yc + 1.15, 'travRoof'), yc - 0.2, yc + 1.15);
+      box('marble', g, -0.46, 0.06, -w - 0.04, w + 0.04, yc + 1.15, yc + 1.27, 'travRoof');
+      box('bronzeP', g, -0.62, -0.4, -0.04, 0.04, yc + 0.78, yc + 0.84, 'bronzeR');
+      const db = d - 1.15 > 0.2 ? 0.75 : 0.45,
+        tw = Math.min(w, (d - 0.4 - db) * Math.tan(th / 2) - 0.12);
+      if (tw > 0.15) {
+        box('marble', g, -0.4 - db, -0.4, -tw, tw, yc - 0.2, yc + 0.45, 'travRoof');
+        flat(
+          'waterR',
+          [g(-0.34 - db, -tw + 0.06), g(-0.46, -tw + 0.06), g(-0.46, tw - 0.06), g(-0.34 - db, tw - 0.06)],
+          yc + 0.47
+        );
+      }
+      return 0.3;
+    }
+    log('basin');
+    const d = dF - 1 - r,
+      x = V[0] + bis[0] * d,
+      z = V[1] + bis[1] * d,
+      f = frame(x, z, 0),
+      C = (rr, yy) => ring(f, 0, 0, rr, r > 1 ? 20 : 14, yy),
+      y = yt,
+      hb = 0.5, // basin wall
+      ri = r - Math.max(0.14, r * 0.1);
+    loft([C(r, y - 0.2), C(r, y + hb), C(ri, y + hb), C(ri, y + hb - 0.2)], 'marble', 'travRoof', y - 0.2, false);
+    flat(
+      'waterR',
+      C(ri, 0).map(q => [q[0], q[2]]),
+      y + hb - 0.15
+    );
+    solid(
+      C(r, 0).map(q => [q[0], q[2]]),
+      y - 0.2,
+      y + hb
+    );
+    // pedestal and bowl, scaled to the basin
+    const s = clamp(r / 1.9, 0.35, 1),
+      yb = y + hb - 0.2 + 1.3 * s,
+      rb = Math.max(0.3, ri * 0.48);
+    loft(
+      [C(0.32 * s + 0.08, y + hb - 0.2), C(0.24 * s + 0.06, yb - 0.25), C(rb, yb), C(rb + 0.06, yb + 0.18)],
+      'marble',
+      'travRoof',
+      y + hb - 0.2,
+      false
+    );
+    flat(
+      'waterR',
+      C(rb - 0.05, 0).map(q => [q[0], q[2]]),
+      yb + 0.1
+    );
+    if (r >= 1.3) {
+      loft([C(0.22, yb + 0.05), C(0.17, yb + 0.75), C(0.3, yb + 0.88)], 'marble', 'travRoof', yb + 0.05, true);
+      statue(f, 0, 0, yb + 0.88, 0.5 * s + 0.1, 'bronzeP');
+    } else {
+      const e = 0.07 + 0.08 * s;
+      box('bronzeP', f, -e, e, -e, e, yb + 0.05, yb + 0.35 + 0.4 * s, 'bronzeR');
+      loft(
+        [C(e * 1.6, yb + 0.35 + 0.4 * s), C(e * 1.9, yb + 0.5 + 0.5 * s), C(0.02, yb + 0.75 + 0.7 * s)],
+        'bronzeP',
+        'bronzeR',
+        yb + 0.35 + 0.4 * s,
+        true
+      ); // a bronze pine cone
+    }
+    return r;
+  };

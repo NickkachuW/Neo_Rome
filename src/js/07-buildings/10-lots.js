@@ -862,8 +862,10 @@
         avoid.push(poly);
         if (o.out) o.out.push(poly);
         c.done = true;
-        if (tip) {
-          avoid.push(tip);
+        if (tip) avoid.push(tip);
+        if (tip && drum.crown)
+          vCornerTip(tip, drum, th, bis); // villa corners: paved, with a fountain (33-villa-corners.js)
+        else if (tip) {
           const yt = Math.max(hAt(tip[1][0], tip[1][1]), hAt(tip[2][0], tip[2][1]), SHORE) + 0.06,
             I = (u, v) => [u, v],
             fd = Math.hypot(tip[1][0] - V[0], tip[1][1] - V[1]) * Math.cos(th / 2) * 0.66,
