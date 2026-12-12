@@ -4,6 +4,10 @@
 - **The zoning plan** (decided item by item with Nicolas on 12 Dec 2026; nothing built yet). The record is
   `docs/ZONING.md`; the full instruction per item is in the sheet it links to; the pictures he saw are in
   `docs/zoning/`. Start with the block cutting fix (item 76) and save version 3 (item 19).
+  - Item 76 (block cutting) done on branch `zoning/block-cutting`, not yet merged or walked: extractBlocks floods
+    cells by shade type, and a block takes the average of its painted heights (`blockZoneByte`, blocks.js). Showcase
+    Temple quarter painted as a 15 to 90 hill: 186 blocks before, 22 after (`tools/test/blockcount.py`). Baselines
+    still to be re-accepted. Open: the editor's block fill (`fillBlock`) still floods by exact zone byte.
 - **Glass reflections, a trial** (11 Dec 2026; Nicolas asked to try screen-space reflection after asking whether real
   reflection of the surroundings was really too heavy). Off by default; the Reflections slider in the walk panel sets
   `GFX.cfg.ssr` (remembered in localStorage `neo-rome-ssr`), High graphics only.
