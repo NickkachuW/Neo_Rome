@@ -26,7 +26,7 @@
    Landing: W3.pads (07-buildings/11-sky-pads.js) lists the platforms of the tiles that stand. Now and then a lander
    leaves its loop for a free platform within 450 m, hovers 10 m above it, settles, waits 10 to 30 s, rises and flies
    back into its own slot in the loop. Counts in W3.craftLog. */
-const CRAFT_CAP = { sky: 600, low: 280 };
+const CRAFT_CAP = { sky: 3000, low: 1400 }; // 5x (Nicolas, 12 Dec): the counts are filled to these caps
 const CRAFT_KIND = ['taxi', 'hauler', 'skiff', 'litter'];
 const CRAFT_SPEED = [22, 13, 32, 11];
 const CRAFT_REST = [0.75, 0, 0.5, 1.2]; // height of the craft's origin over a landing deck
@@ -498,7 +498,7 @@ function buildCraft(city, profiles) {
   // sky: scale to the cap
   let wantSky = 0;
   for (const lp of plan.loops) wantSky += lp.want;
-  const kSky = Math.min(1, CRAFT_CAP.sky / Math.max(1, wantSky));
+  const kSky = CRAFT_CAP.sky / Math.max(1, wantSky);
   let landers = 0;
   for (const lp of plan.loops) {
     const n = Math.floor(lp.want * kSky + hash2(lp.s0 * 0.11 + lp.hA, lp.pi * 0.37));
@@ -519,7 +519,7 @@ function buildCraft(city, profiles) {
   // low: along the low lanes, by density, kinds by quarter, each kind at its own height
   let wantLow = 0;
   for (const L of plan.low.values()) for (const v of L.iv) wantLow += ((v.s1 - v.s0) * v.dens) / 55;
-  const kLow = Math.min(1, CRAFT_CAP.low / Math.max(1, wantLow));
+  const kLow = CRAFT_CAP.low / Math.max(1, wantLow);
   for (const L of plan.low.values())
     for (const v of L.iv) {
       const want = ((v.s1 - v.s0) * v.dens * kLow) / 55,
