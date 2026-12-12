@@ -169,14 +169,18 @@
       split(rB, best.B);
     };
     split(r0, T);
+    let nBack = 0;
+    // the front: the forecourts, their figures and the pools' figures face the main street (Nicolas, 12 Dec 2026);
+    // fax is the axis (0 u, 1 v) that points to it, fs its sign
+    const [mu, mv] = acadMainDir(b, toUV),
+      fax = Math.abs(mv) >= Math.abs(mu) ? 1 : 0,
+      fs = (fax ? mv : mu) > 0 ? 1 : -1;
     // a block with a single tower has nothing to split: one colonnade crosses the court behind the tower, on the side
     // away from the main street (Nicolas, 12 Dec 2026), halfway to the portico and at most 12 m behind
-    let nBack = 0;
     if (T.length === 1 && !lines.length) {
       const t = T[0],
-        [du, dv] = acadMainDir(b, toUV),
-        ax = Math.abs(dv) >= Math.abs(du) ? 1 : 0,
-        sg = (ax ? dv : du) > 0 ? -1 : 1, // the back: away from the street
+        ax = fax,
+        sg = -fs, // the back: away from the street
         c = ax ? t.v : t.u,
         back = c + sg * ext(t)[ax],
         edge = sg > 0 ? r0[ax * 2 + 1] : r0[ax * 2],
@@ -249,13 +253,15 @@
       pointInPoly(q[0], q[1], Iuv) && distToPoly(q[0], q[1], Iuv) > d && segD(q) > w2 + d && !onMark(q, d);
 
     // a long pool on each side of every tower, a bronze figure on a plinth at its front end; a figure in each forecourt
-    const plinthFigure = (u, v, s, wide) => {
+    // a figure stands facing its frame's -v, so it is set in a frame turned to face d (the main street by default)
+    const plinthFigure = (u, v, s, wide, d = fax ? [0, fs] : [fs, 0]) => {
       const p = F(u, v),
         y = hAt(p[0], p[1]),
         hp = wide ? 2.2 : 1.6,
-        e = wide ? 1.3 : 0.65;
+        e = wide ? 1.3 : 0.65,
+        G = (a, c) => F(u - d[1] * a - d[0] * c, v + d[0] * a - d[1] * c);
       solid(box('marble', F, u - e, u + e, v - e, v + e, y - 0.3, y + hp, 'travRoof'), y - 0.3, y + hp);
-      statue(F, u, v, y + hp, s, 'bronzeP', wide ? { wide: true } : null);
+      statue(G, 0, 0, y + hp, s, 'bronzeP', wide ? { wide: true } : null);
       nStat++;
     };
     for (const t of T) {
@@ -269,13 +275,14 @@
           u1 = Math.max(ua, ub),
           v0 = t.v - t.b,
           v1 = t.v + t.b,
+          pf = fax && fs > 0 ? 1 : -1, // the pool's front end: toward the street where it runs along v, else -v
           pts = [
             [u0, v0],
             [u1, v0],
             [u1, v1],
             [u0, v1],
             [(u0 + u1) / 2, (v0 + v1) / 2],
-            [(u0 + u1) / 2, v0 - 2]
+            [(u0 + u1) / 2, pf > 0 ? v1 + 2 : v0 - 2]
           ];
         if (
           pts.some(
@@ -302,10 +309,11 @@
         );
         solid([F(u0, v0), F(u1, v0), F(u1, v1), F(u0, v1)], y - 0.3, y + 0.5);
         nPool++;
-        plinthFigure((u0 + u1) / 2, v0 - 1.4, 0.85, false);
+        plinthFigure((u0 + u1) / 2, pf > 0 ? v1 + 1.4 : v0 - 1.4, 0.85, false, [0, pf]);
       }
-      const fv = t.v - t.b - 10;
-      if (roomy([t.u, fv], 2.5) && !inTower([t.u, fv], 2)) plinthFigure(t.u, fv, 1.1, true);
+      // the forecourt figure, 10 m out from the tower toward the main street (past the pools when that is along u)
+      const fq = fax ? [t.u, t.v + fs * (t.b + 10)] : [t.u + fs * (ext(t)[0] + 5), t.v];
+      if (roomy(fq, 2.5) && !inTower(fq, 2)) plinthFigure(fq[0], fq[1], 1.1, true);
     }
 
     // pine groves in the courts, behind and beside the towers; the forecourts stay open
@@ -316,7 +324,15 @@
           q = [u + (hash2(w[0] * 1.3, w[1] * 1.1) - 0.5) * 3.5, v + (hash2(w[1] * 1.7, w[0] * 0.9) - 0.5) * 3.5];
         if (h > 0.6 || !roomy(q, 3)) continue;
         if (T.some(t => Math.abs(q[0] - t.u) < ext(t)[0] + 2 && Math.abs(q[1] - t.v) < t.b + 3)) continue;
-        if (T.some(t => q[1] < t.v - t.b && Math.abs(q[0] - t.u) < t.a + 8 && t.v - t.b - q[1] < 30)) continue;
+        // the forecourt: up to 30 m in front of the tower, toward the main street
+        if (
+          T.some(t => {
+            const d = fax ? fs * (q[1] - t.v) - t.b : fs * (q[0] - t.u) - t.a,
+              side = fax ? Math.abs(q[0] - t.u) < t.a + 8 : Math.abs(q[1] - t.v) < t.b + 8;
+            return d > 0 && d < 30 && side;
+          })
+        )
+          continue;
         const p = F(q[0], q[1]),
           y = hAt(p[0], p[1]);
         if (solidAt(p[0], p[1], s => s.y1 > y + 0.3)) continue;
