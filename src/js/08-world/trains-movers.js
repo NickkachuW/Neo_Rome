@@ -805,7 +805,7 @@ function levelEnd(sm, pr, k, k2, tot, p, E) {
   };
 }
 
-/* ---------- movers: trams in the processional ways, flying craft in sky lanes over the avenues, airships circling ----------
+/* ---------- movers: trams in the processional ways, flying craft (sky-craft.js), airships circling ----------
    Every mover is a function of dt kept in W3.movers; the frame loop steps them all. */
 function buildMovers(city, profiles) {
   if (!isRome()) return;
@@ -820,30 +820,6 @@ function buildMovers(city, profiles) {
     s = clamp(s, 0, sm.len);
     pathAt(sm, s, _p);
     return [_p.x - _p.ty * off, profileY(pr, s) + (dy || 0), _p.y + _p.tx * off];
-  };
-  // a racetrack along a path: out on one side, back on the other, a narrow turn at each end
-  const loop = (sm, pr, off, turn, hOut, hBack) => {
-    const L = sm.len,
-      T = Math.min(turn, L / 3),
-      P = u => {
-        u = ((u % (2 * L)) + 2 * L) % (2 * L);
-        const back = u >= L,
-          s = back ? 2 * L - u : u,
-          e = Math.min(s, L - s);
-        const w = e < T ? 0.5 + 0.5 * Math.cos(Math.PI * (1 - e / T)) : 1,
-          side = back ? -1 : 1,
-          h = back ? hBack : hOut,
-          hm = (hOut + hBack) / 2;
-        return at(sm, pr, s, side * off * w, lerp(hm, h, w));
-      };
-    return { L, P };
-  };
-  const place = (g, P, u) => {
-    const a = P(u),
-      b = P(u + 1.5);
-    g.position.set(a[0], a[1], a[2]);
-    g.rotation.y = -Math.atan2(b[2] - a[2], b[0] - a[0]);
-    g.rotation.z = Math.atan2(b[1] - a[1], 1.5);
   };
   const ribbon = (pts, w, mat) => {
     const pos = [],
@@ -867,78 +843,17 @@ function buildMovers(city, profiles) {
     m.receiveShadow = true;
     W3.city.add(m); // the guide lines stay with the city, not with the moving things
   };
-  const crafts = [],
-    tramWays = [];
+  const tramWays = [];
   for (const o of profiles) {
     const p = o.p,
-      sm = o.pr.sm,
-      pr = o.pr;
+      sm = o.pr.sm;
     const wide = p.kind === 'avenue' || p.kind === 'triumph';
     // trams on the wide ways at street level (the network is built after this loop)
     if (wide && p.level === 'ground' && sm.len > 60) tramWays.push(o);
-    // flying craft: four sky lanes above every long avenue or street (out and back, at two pairs of heights)
-    if ((wide || p.kind === 'street') && p.level === 'ground' && sm.len > 220 && crafts.length < 184)
-      for (const [hA, hB] of (o.p.id || 0) % 2
-        ? [
-            [48, 66],
-            [82, 104]
-          ]
-        : [
-            [82, 104],
-            [48, 66]
-          ]) {
-        const { L, P } = loop(sm, pr, 9, 40, hA, hB),
-          n = wide ? 8 : 4,
-          speed = (wide ? 26 : 20) * (hA > 60 ? 1.15 : 1);
-        for (let k = 0; k < n && crafts.length < 184; k++)
-          crafts.push({ P, speed, neon: (k + crafts.length) % 2, u: (k * 2 * L) / n + (o.p.id || 0) * 37 + hA * 5 });
-      }
   }
   buildTramNet(city, tramWays, at, ribbon);
-  /* the craft are instanced: one mesh per part (and per neon colour), moved together every frame */
-  if (crafts.length) {
-    const parts = [
-        [6, 1.1, 2.6, 'mBody', 0, 0, 0],
-        [2.8, 0.8, 2.0, 'mDark', 0.6, 0.85, 0],
-        [0.2, 0.5, 2.4, 'NEON', -3.05, 0.1, 0],
-        [6.04, 0.12, 2.64, 'NEON', 0, -0.35, 0],
-        [0.1, 0.25, 0.8, 'amberB', 3.02, 0.15, 0],
-        [2.4, 0.5, 0.9, 'mBody', -0.5, -0.2, -1.7],
-        [2.4, 0.5, 0.9, 'mBody', -0.5, -0.2, 1.7]
-      ],
-      meshes = [];
-    for (const [w, h, d, mk, x, y, z] of parts)
-      for (const nv of mk === 'NEON' ? [0, 1] : [-1]) {
-        const list = nv < 0 ? crafts : crafts.filter(c => c.neon === nv);
-        if (!list.length) continue;
-        const im = new THREE.InstancedMesh(
-          new THREE.BoxGeometry(w, h, d),
-          mk === 'NEON' ? (nv ? M3.cyanB : M3.violetB) : M3[mk],
-          list.length
-        );
-        im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-        im.frustumCulled = false;
-        city.add(im);
-        meshes.push({ im, list, off: new THREE.Matrix4().makeTranslation(x, y, z) });
-      }
-    const g = new THREE.Object3D(),
-      mx = new THREE.Matrix4();
-    g.rotation.order = 'YZX';
-    const step = dt => {
-      for (const c of crafts) {
-        c.u += c.speed * dt;
-        place(g, c.P, c.u);
-        g.updateMatrix();
-        (c.m || (c.m = new THREE.Matrix4())).copy(g.matrix);
-      }
-      for (const { im, list, off } of meshes) {
-        list.forEach((c, i) => im.setMatrixAt(i, mx.multiplyMatrices(c.m, off)));
-        im.instanceMatrix.needsUpdate = true;
-      }
-    };
-    step(0);
-    W3.movers.push(step);
-  }
+  // the flying craft: sky lanes, low lanes, landing platforms (sky-craft.js)
+  buildCraft(city, profiles);
   // airships: long envelopes with neon bands and screens on the flanks, a gondola underneath, circling slowly
   const scr = k => M3.wall['scr' + k] || M3.mDark;
   [
