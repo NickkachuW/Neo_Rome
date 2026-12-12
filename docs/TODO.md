@@ -30,6 +30,13 @@
     the clicked shade type; a change of shade keeps each cell's height (clamped to the new range), the same shade
     takes the slider height. Baselines still to be re-accepted. Next (item 76 part C, waits for the shade-table
     merge): each lot takes its height from the cells under it.
+  - Item 76 part C done on branch `zoning/follow-paint`, not yet walked: lots follow the paint. `floorsAt` /
+    `floorsUnder` (blocks.js, top 10% of the shade's cells under a lot, `LOT_TOP_SHARE`) feed frontLots (`b.fl`), the
+    inner rings and cross wings, Temple and Imperial towers (`tower.fl`) and Academy towers; b.floors stays the
+    fallback (and inside the megastructure). Block fill now scales heights from the old shade's range into the new
+    one's. Megastructure zone cycle back to 11 levels (Stacked where Twin was). `tools/test/lotheights.py` reports lot
+    and tower heights against the paint under them. Open: tower variety factor (0.5 to 0.95 on all but the first
+    tower) still applies on top of the paint; villa high band no longer one cornice line where the paint varies.
 - **Glass reflections, a trial** (11 Dec 2026; Nicolas asked to try screen-space reflection after asking whether real
   reflection of the surroundings was really too heavy). Off by default; the Reflections slider in the walk panel sets
   `GFX.cfg.ssr` (remembered in localStorage `neo-rome-ssr`), High graphics only.
