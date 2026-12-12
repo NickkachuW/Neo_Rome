@@ -299,12 +299,18 @@
       if (!best) return;
       a.used++;
       best.used++;
-      const b = best,
-        lo = Math.max(a.y0, b.y0),
+      skySpan(a, best);
+    });
+  };
+  /* One skybridge pair: arched galleries from anchor a to anchor b ({ c: [x, z], y0, y1, yF }), one to four levels
+     between their common y0 and y1 - 3.4. Also used by the bridged streets (81-drawn-lines.js). Returns how many
+     galleries it built. */
+  function skySpan(a, b) {
+    let built = 0;
+    {
+      const lo = Math.max(a.y0, b.y0),
         hi = Math.min(a.y1, b.y1) - 3.4,
-        hh = hash2(a.c[0], b.c[1]),
-        t = a.t,
-        w = 1.7;
+        hh = hash2(a.c[0], b.c[1]);
       const levels =
         hi - lo > 90 ? [0.12, 0.38, 0.63, 0.88] : hi - lo > 45 ? [0.2, 0.55, 0.85] : hi - lo > 18 ? [0.3, 0.78] : [hh];
       const d0 = Math.hypot(b.c[0] - a.c[0], b.c[1] - a.c[1]),
@@ -374,6 +380,8 @@
         box('marble', bp, 0, d0, -W2 - 0.3, W2 + 0.3, y + 3.6, y + 3.9, 'travRoof');
         neonQuad(hh > 0.5 ? 'neonP' : 'neonT', bp(0.5, -W2 - 0.04), bp(d0 - 0.5, -W2 - 0.04), y - 0.35, y - 0.12);
         solid(C, y, y + 3.6);
+        built++;
       }
-    });
-  };
+    }
+    return built;
+  }

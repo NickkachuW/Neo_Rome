@@ -105,6 +105,8 @@ cv.addEventListener('pointerdown', e => {
     requestDraw();
   } else if (ED.tool === 'road' || ED.tool === 'rail') {
     draftClick(w, e);
+  } else if (ED.tool === 'bound') {
+    boundDown(w, e);
   } else if (ED.tool === 'zone') {
     const hill = hillOn(),
       zb = hill ? zoneByte(ED.zone.type, hillLow()) : zoneByte(ED.zone.type, ED.zone.floors[ED.zone.type] || 0);
@@ -244,6 +246,7 @@ cv.addEventListener('pointermove', e => {
     }
     return;
   }
+  if (boundMove(w, e)) return;
   if (d && d.type === 'zone') {
     const dist = Math.hypot(w.x - d.lx, w.y - d.ly),
       n = Math.max(1, Math.ceil(dist / (ED.zone.size / 4)));
@@ -279,6 +282,7 @@ function endDrag(e) {
   if (!d) return;
   if (d.type === 'pan' && d.button === 2 && d.moved < 5 && ED.draft) finishDraft(false);
   if (d.type === 'pt' && d.moved) commit({ paths: 1 });
+  if (d.type === 'bpt' && d.moved) commit({ paths: 1 });
   if (d.type === 'zone') {
     if (d.hill) {
       hillApply(d.hill, d.zt, hillLow(d.zt), ED.zone.floors[d.zt]);
@@ -335,6 +339,7 @@ cv.addEventListener('dblclick', e => {
     finishZonePoly();
     return;
   }
+  if (ED.tool === 'bound') return boundDblClick(toWorld(e));
   if (ED.tool !== 'select' || !ED.sel) return;
   const w = toWorld(e),
     px = 1 / ED.view.z,
@@ -379,6 +384,7 @@ function deleteSelection() {
 }
 function setTool(t) {
   if (ED.draft) finishDraft(false);
+  if (ED.bdraft) finishBound(false);
   ED.zpoly = null;
   ED.tool = t;
   ED.hover = null;
@@ -409,6 +415,7 @@ function mapKeyDown(e) {
     e.preventDefault();
     return;
   }
+  if (ED.tool === 'bound' && boundKey(k, e)) return;
   if (ED.zpoly && (k === 'escape' || k === 'enter' || k === 'backspace' || k === 'delete')) {
     e.preventDefault();
     if (k === 'enter') finishZonePoly();
@@ -453,7 +460,7 @@ function mapKeyDown(e) {
     } else deleteSelection();
     return;
   }
-  if (k === 'c' && (ED.tool === 'road' || ED.tool === 'rail')) {
+  if (k === 'c' && (ED.tool === 'road' || ED.tool === 'rail' || ED.tool === 'bound')) {
     ED.curved = !ED.curved;
     syncUI();
     requestDraw();
@@ -473,7 +480,8 @@ function mapKeyDown(e) {
     l: 'mark',
     z: 'zone',
     e: 'terrain',
-    p: 'spawn'
+    p: 'spawn',
+    b: 'bound'
   };
   if (tools[k]) setTool(tools[k]);
 }
@@ -507,9 +515,15 @@ bindSeg(
   'g-kind',
   () => {
     const t = propTarget();
-    return t ? t.kind : '';
+    return t ? (t.kind === 'street' && t.bridged ? 'bridged' : t.kind) : '';
   },
-  v => setProp('kind', v)
+  v => {
+    // a bridged street (zoning item 75) is a street with skybridges across it: kind 'street', bridged set
+    const t = propTarget();
+    if (t) t.bridged = v === 'bridged';
+    if (t && t !== ED.sel && ED.draft) ED.draft.bridged = t.bridged;
+    setProp('kind', v === 'bridged' ? 'street' : v);
+  }
 );
 bindSeg(
   'g-line',
@@ -752,10 +766,11 @@ function syncUI() {
   $('panel-spawn').hidden = ED.tool !== 'spawn';
   $('panel-station').hidden = ED.tool !== 'station';
   $('panel-mark').hidden = ED.tool !== 'mark';
+  syncBoundUI();
   $('in-cover').checked = ED.stationCover;
   if (t) {
     $('path-title').textContent = selected
-      ? 'Selected ' + KINDS[t.kind].label.toLowerCase()
+      ? 'Selected ' + (t.bridged && t.kind === 'street' ? 'bridged street' : KINDS[t.kind].label.toLowerCase())
       : ED.tool === 'rail'
         ? 'Draw rail'
         : 'Draw road';

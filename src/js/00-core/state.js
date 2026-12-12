@@ -5,6 +5,7 @@ const S = {
   zone: new Uint8Array(ZN * ZN),
   stations: [],
   marks: [],
+  bounds: [], // boundaries of light (zoning item 57): drawn lines, not streets; see 03-editor/bounds-tool.js
   spawn: { x: 800, y: 800, a: 0 },
   sun: 9
 };

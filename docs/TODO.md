@@ -4,6 +4,13 @@
 - **The zoning plan** (decided item by item with Nicolas on 12 Dec 2026; nothing built yet). The record is
   `docs/ZONING.md`; the full instruction per item is in the sheet it links to; the pictures he saw are in
   `docs/zoning/`. Start with the block cutting fix (item 76) and save version 3 (item 19).
+  - Items 75 and 57 done on branch `zoning/drawn-lines` (12 Dec, not yet walked): Road tool type "Bridged street"
+    (a street with `bridged`, saved as `b: 1`; arched brick skybridges, the Twin insulae's, between facing Roman fronts
+    of 4+ floors, one pair per 16 m) and a Boundary tool (B; `S.bounds`, saved as `meta.bounds`, no version bump): a
+    travertine kerb with a steady red-orange strip and an arched bronze-trimmed gate on every street crossing it at 30
+    degrees or more, calling `eagleAtGate(x, y, ang)`. Code: `03-editor/bounds-tool.js`, `07-buildings/81-drawn-lines.js`,
+    `skySpan` split out of `skybridges` in 70-infra-bridges.js. Open: avenue gates are single 22 m arches; skybridges
+    are missed across tile seams in tiled cities; the kerb runs through buildings where drawn across a block.
   - Done on branch `zoning/followups` (12 Dec, not yet walked): the four answers after wave 2. Academy single-tower
     block: a colonnade across the court behind the tower, away from the main street (`acadMainDir`,
     79-academy-ground.js). Villa corner tips: paved with a fountain clear of the drum, a round basin or a spout
