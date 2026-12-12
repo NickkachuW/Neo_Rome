@@ -252,7 +252,11 @@
       return;
     }
     if (t === ZT.SETBACK || t === ZT.OLD) {
-      const kind = t === ZT.SETBACK ? 'step' : 'stack';
+      // Stepped insulae from 15 floors: the terraced hill (38-stepped-hill.js); where a block cannot hold it, today's
+      // stepped lots, but no taller than 14 floors (they turn into slabs above that)
+      if (t === ZT.SETBACK && b.floors >= 15 && steppedHill(b, yF, y0, pole, rb)) return;
+      const kind = t === ZT.SETBACK ? 'step' : 'stack',
+        fl = kind === 'step' ? Math.min(b.floors, 14) : b.floors;
       const o = {
         depth: lotDepth(kind === 'step' ? 18 : 14),
         well: kind === 'step' && meets(18) ? 3 : 0,
@@ -265,13 +269,14 @@
         gaps: pole.r > 32
       };
       o.avoid = b.holes;
-      if (pole.r >= 8 && frontLots({ outer: b.outer, holes: [], floors: b.floors, seed: b.seed, fl: pAt }, yF, y0, o)) {
-        infill(bf, pole, o);
+      const flAt = kind === 'step' ? (x, z, r) => Math.min(pAt(x, z, r), 14) : pAt; // tall stepped blocks are the hill's job
+      if (pole.r >= 8 && frontLots({ outer: b.outer, holes: [], floors: fl, seed: b.seed, fl: flAt }, yF, y0, o)) {
+        infill(Object.assign({}, bf, { floors: fl, fl: flAt }), pole, o);
         peristyle(b, pole, o);
         return;
       }
       plain(
-        Math.min(b.floors, rb + 4),
+        Math.min(fl, rb + 4),
         kind === 'step' ? 'brickR' : pick(['brickArch', 'ochreArch', 'travArch'], b.seed),
         'garden'
       );
