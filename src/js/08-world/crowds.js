@@ -1028,7 +1028,10 @@ function crowdRebalance(full) {
 }
 function crowdUpload() {
   for (const T of CROWD.types) {
-    for (const m of T.meshes) m.geometry.instanceCount = T.n;
+    for (const m of T.meshes) {
+      m.geometry.instanceCount = T.n;
+      m.visible = T.n > 0; // no empty draw calls
+    }
     let col = false;
     for (let i = 0; i < T.n; i++)
       if (T.slots[i].colDirty) {
