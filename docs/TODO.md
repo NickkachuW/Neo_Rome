@@ -4,6 +4,15 @@
 - **The zoning plan** (decided item by item with Nicolas on 12 Dec 2026; nothing built yet). The record is
   `docs/ZONING.md`; the full instruction per item is in the sheet it links to; the pictures he saw are in
   `docs/zoning/`. Start with the block cutting fix (item 76) and save version 3 (item 19).
+  - Done on branch `zoning/shades-towers` (12 Dec, not yet walked by Nicolas, test baselines not re-accepted):
+    3 Paving rename; 5 Stepped cap 20; 7/14/19 Twin insulae and Forum core removed, save version 3 with
+    `migrateZonesV3` (city-io.js), slots 8 Market quarter and 10 Works as plain brick placeholders (one marked
+    branch in `romeBlock`, 80-blocks.js: replace it with the real builders); 12 Academy plaza rename and its own
+    free-standing towers (`ZT.ACADEMY`); 11 Temple quarter street wall follows the slider; 16 tower height rule
+    (Imperial skyline past 36 floors on any map: broad plots, at most 9x the short side, 420 m; Temple quarter
+    towers at most 250 m; `SKY_MAX`, `SKY_SLENDER`, `TEMPLE_MAX` in 10-lots.js); 50 Guild tower label.
+    Open: map colours of Market quarter and Works are placeholders; whether the Temple quarter cap should follow
+    the city's own skyline instead of a fixed 250 m.
 - **Glass reflections, a trial** (11 Dec 2026; Nicolas asked to try screen-space reflection after asking whether real
   reflection of the surroundings was really too heavy). Off by default; the Reflections slider in the walk panel sets
   `GFX.cfg.ssr` (remembered in localStorage `neo-rome-ssr`), High graphics only.

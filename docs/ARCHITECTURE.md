@@ -43,7 +43,7 @@ A first map of the code. Each section names the files to open for a kind of chan
 | `62-baths` | `bathKit` (shared by both bath houses) and `baths`: the baths, a building you walk into (brief and sketches: `docs/bath-house.md`). Rooms are laid out in the landmark's frame; `run` builds a wall with doorways and a material per face (bands by height), `slab` a floor you can stand on, `tile` a textured level surface, `stoop` steps down to the street. Its floor clears the highest ground under it. Its materials (`bath*`, end of `materials.js`) are the only textured floors and ceilings in the game |
 | `63-pool-hall` | `poolHall`: the second bath house, one vaulted room (brief: `docs/pool-hall.md`). Uses `bathKit` from `62-baths` (floor level, `run`, `slab`, `stoop`); its own helpers: `sheet` (a level polygon with holes, for a floor with pools cut out), `strip` (an upright quad turned to face a point), `basin` (a rimmed pool), `arch`. Layout numbers in `POOLH`. Materials `nym*` glow at all hours |
 | `70-infra-bridges` | pipes and conduits, `clash` tests, skybridges between towers |
-| `80-blocks` | `romeBlock`, and the main loop over all blocks that decides what each block becomes |
+| `80-blocks` | `romeBlock`, and the main loop over all blocks that decides what each block becomes (one branch per shade; Market quarter and Works share a marked placeholder branch) |
 | `90-...` to `99-...` | towers over stations, excavated streets (and the garden avenue, `gardenVia`: three stepped levels of arcades with hanging gardens, footbridges, stairs and a vault under every street that crosses or meets it; `excCross` in constants.js finds those), level roads with retaining walls, processional ways and aqueduct water, street life (fountains, stalls, plaques, holograms), deck shops, station stoas, hand-placed landmarks |
 
 ## Conventions that matter
@@ -82,5 +82,7 @@ leave the grid with it. `W3.tileSync = true` (set by the test tools) builds ever
   with the game's collision (in at the portico, up the stair, round the gallery); `--type poolhall` does the same for
   the pool hall; `W3.baths` holds each one's type and floor.
 
+- `W3.towerLog = []` set before a build collects `[shade, height, plot width, plot depth]` for every tower of the
+  Temple quarter, Academy plaza and Imperial skyline (tallest tower per shade without rendering).
 - `W3.testRegion = { x, z, r }` set before a build keeps only the blocks within r metres (used by `spot.py`).
 - The test tools stop the animation loop and draw frames themselves (`draw_now` in `tools/test/common.py`).
