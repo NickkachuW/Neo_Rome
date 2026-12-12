@@ -7,7 +7,7 @@ from playwright.async_api import async_playwright
 
 
 async def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('city', nargs='?', default='rome'); ap.add_argument('--high', action='store_true')
+    ap = argparse.ArgumentParser(); ap.add_argument('city', nargs='?', default='show'); ap.add_argument('--high', action='store_true')
     ap.add_argument('--run', type=float, default=40, help='seconds the trains run before the shots')
     a = ap.parse_args()
     page = build_page()

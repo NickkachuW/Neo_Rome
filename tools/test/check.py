@@ -1,4 +1,4 @@
-"""Build check (about 20-30 s): builds the page, builds the showcase, example and megastructure cities without drawing them, and
+"""Build check (about 20-30 s): builds the page, builds the showcase city without drawing it (a tiled city: the parts that are not blocks, and the tiles round the spawn point), and
 compares errors, triangles per material, draw calls, collision solids and a geometry hash against tests/baseline/.
 
   python3 tools/test/check.py            compare against the baseline
@@ -32,7 +32,7 @@ async def main():
     async with async_playwright() as pw:
         # name cities to check only those (useful when memory is short): npm run check -- mega --accept
         only = [a for a in sys.argv[1:] if not a.startswith('-')]
-        for city in only or ['show', 'example', 'mega']:
+        for city in only or ['show']:
             b, pg, errs = await open_page(pw, 640, 400)
             await pg.goto('file://' + page); await pg.wait_for_function('() => typeof replaceCity === "function"')
             r = await pg.evaluate(FP, CITIES[city]); await b.close()

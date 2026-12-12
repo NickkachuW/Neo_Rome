@@ -38,8 +38,8 @@ The test tools use `/usr/bin/google-chrome`; set `CHROME=/path/to/chrome` to use
 |---|---|---|
 | `npm run build` | writes `dist/index.html` | 1 s |
 | `npm run format` | formats the source | 2 s |
-| `npm run check` | builds both test cities without drawing them; compares errors, triangles per material, draw calls, collision solids and a geometry hash with `tests/baseline/` | ~20 s |
-| `npm run check -- --accept` | accepts the current numbers as the new baseline, after a change you meant to make | ~20 s |
+| `npm run check` | builds the showcase city without drawing it (the parts that are not blocks, and the tiles round its spawn point); compares errors, triangles per material, draw calls, collision solids and a geometry hash with `tests/baseline/` | ~25 s |
+| `npm run check -- --accept` | accepts the current numbers as the new baseline, after a change you meant to make | ~25 s |
 | `npm run spot -- "x z y yaw pitch time"` | renders one or more views, building only the area around the first one | ~25 s |
 | `npm run views` | renders every view in `tests/viewpoints.txt` into a contact sheet, with views that changed since the last run framed in red | ~5 min |
 | `npm run views -- tram arcade` | only the views whose names contain these words | |

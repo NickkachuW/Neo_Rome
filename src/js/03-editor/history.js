@@ -1,3 +1,9 @@
+('use strict');
+const $ = id => document.getElementById(id);
+const APP = { view: 'map' };
+
+/* ================= history ================= */
+const Hist = { undo: [], redo: [], cur: null };
 function histSnap(what, prev) {
   return {
     paths: !prev || what.paths ? JSON.stringify(packPaths()) : prev.paths,

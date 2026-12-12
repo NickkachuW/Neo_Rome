@@ -4,6 +4,17 @@
 - **The zoning plan** (decided item by item with Nicolas on 12 Dec 2026; nothing built yet). The record is
   `docs/ZONING.md`; the full instruction per item is in the sheet it links to; the pictures he saw are in
   `docs/zoning/`. Start with the block cutting fix (item 76) and save version 3 (item 19).
+  - Wave 4 done on branch `zoning/showcase` (12 Dec, not yet walked): the six built-in cities replaced by one showcase
+    city (`02-cities/showcase-city.js`, 3.2 km, tiled): a river in a gorge between two high hills (Porto), the via
+    triumphalis over it on a high level bridge (a 'flat' avenue on two tiers of arches, deck about 61 m), a low bridge
+    at quay level, a low avenue bridge upstream, the seafront avenue over the river mouth, a rail aqueduct; the old core
+    on the highest hill (large forum, Capitol, emperor of light, census hall, guild towers 35 to 90 floors, giant-order
+    temples 25 to 80, Temple quarter 15 to 90) inside a ring street and a boundary of light (21 gates); Imperial peaks
+    to 120 and 92 floors and the megastructure, low insulae between; Subura and gorge slopes with 10 bridged alleys;
+    every shade over its whole height band; 13 saved viewpoints (tests/viewpoints.txt now lists only those). Baseline
+    re-accepted. Open: no true iron arch bridge exists (the high bridge is arcades with steel spans over the quays);
+    the Market quarter lies on the core hill's west flank (halls with steps down the slope); `tools/city2/` (the old
+    river city's generator and audit, 211 MB) is orphaned: archive or delete.
   - Landmark fixes after wave 3 done on branch `zoning/landmark-fixes` (12 Dec, not yet walked): forum stairs (a
     two-flight stair in each corner of the end colonnades) to a walkable upper storey with solid balustrades, warm
     night glass in the basilica's clerestory and upper front windows (`forumWin`); eagle standards calm (no lamp,

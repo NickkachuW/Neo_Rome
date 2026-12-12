@@ -3,9 +3,6 @@ function syncModeUI() {
   const R = isRome();
   document.querySelectorAll('#mode-switch button').forEach(b => b.classList.toggle('on', b.dataset.mode === MODE.cur));
   document.documentElement.dataset.mode = MODE.cur;
-  $('mi-example').hidden = R;
-  $('mi-hill').hidden = R;
-  $('mi-rome').hidden = !R;
   $('rail-tool-label').textContent = R ? 'Aqueduct' : 'Rail';
   document.querySelectorAll('.rome-only').forEach(b => {
     b.hidden = !R;
@@ -54,8 +51,8 @@ async function switchMode(m) {
   } catch (e) {}
   if (local && applyCity(local)) Save.lastLocal = (local.meta && local.meta.savedAt) || 0;
   else {
-    S.bounds = []; // the built-in cities draw no boundaries
-    (isRome() ? romeCity : exampleCity)();
+    S.bounds = []; // showcaseCity draws its own boundary
+    showcaseCity();
   }
   syncModeUI();
   refreshAfterLoad();
@@ -115,7 +112,7 @@ document.addEventListener('click', e => {
 function replaceCity(make, note) {
   closeMenu();
   setView('map');
-  S.bounds = []; // the built-in cities draw no boundaries (blankCity and applyCity set their own)
+  S.bounds = []; // a city maker that draws none leaves it empty (showcaseCity, blankCity and applyCity set their own)
   make();
   ED.sel = null;
   ED.selPt = -1;
@@ -128,19 +125,11 @@ function replaceCity(make, note) {
   setHint(note + ' Undo brings the previous city back.', 5000);
 }
 $('mi-blank').addEventListener('click', () => replaceCity(blankCity, 'Blank map ready.'));
-$('mi-example').addEventListener('click', () => replaceCity(exampleCity, 'Example city loaded.'));
-$('mi-hill').addEventListener('click', () => replaceCity(hillCity, 'Hill city loaded. Open Walk to climb it.'));
 $('mi-show').addEventListener('click', () =>
-  replaceCity(showcaseCity, 'Showcase city loaded. Open Walk and pick a place from Viewpoints, top left.')
-);
-$('mi-mega').addEventListener('click', () =>
-  replaceCity(megaCity, 'Megastructure city loaded. Open Walk and pick a place from Viewpoints, top left.')
-);
-$('mi-river').addEventListener('click', () =>
-  replaceCity(riverCity, 'River city loaded, 3.2 km a side. Open Walk: the city builds in tiles around you as you go.')
-);
-$('mi-rome').addEventListener('click', () =>
-  replaceCity(romeCity, 'Example city loaded. Open Walk, or Ride train to ride the aqueducts.')
+  replaceCity(
+    showcaseCity,
+    'Showcase city loaded, 3.2 km a side. Open Walk and pick a place from Viewpoints, top left: it builds in tiles around you.'
+  )
 );
 $('mi-copy').addEventListener('click', async () => {
   closeMenu();
@@ -688,7 +677,7 @@ window.addEventListener('blur', () => {
     if (s) local = JSON.parse(s);
   } catch (e) {}
   if (local && applyCity(local)) Save.lastLocal = (local.meta && local.meta.savedAt) || 0;
-  else (isRome() ? romeCity : exampleCity)();
+  else showcaseCity();
   syncModeUI();
   histReset();
   syncUI();

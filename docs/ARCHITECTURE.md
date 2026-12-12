@@ -17,7 +17,7 @@ A first map of the code. Each section names the files to open for a kind of chan
 |---|---|
 | `00-core` | constants (`WORLD`, grid sizes), road kinds `KINDS`, landmark tables `MARKS_R`, zone tables `ZONES_R`; the state `S` |
 | `01-map` | heights `hAt`, path sampling (`samplePath`, `pathAt`), polygon tools (inset, simplify, pole), `extractBlocks()`: the street grid cut into city blocks (one block per shade type in a street block, at the 99th percentile of its painted heights) |
-| `02-cities` | saving and loading the city format; the built-in cities: example, hill, Rome, `showcaseCity()` with its saved viewpoints, `megaCity()` (the megastructure city, `mega-city.js`), `riverCity()` (the 3.2 km river city, `river-city.js`, written by `tools/city2/export.py` from `design.py`) |
+| `02-cities` | saving and loading the city format; the one built-in city, `showcaseCity()` (`showcase-city.js`, zoning wave 4): 3.2 km, tiled, a river in a gorge crossed by a high bridge, the old core on the highest hill, two skyline peaks and the megastructure, the seafront, every shade and landmark, with its saved viewpoints. The older built-in cities (example, hill, Rome, mega, river) were removed on 12 Dec 2026; `tools/city2/` is the old river city's generator and audit, kept as an archive |
 | `03-editor` | undo/redo, map drawing, map mouse and keyboard tools |
 | `04-world` | canvas textures (`canvasTex`, `wallTex`), every material (`makeMaterials`), scene setup `initWorld`, sky, sun, haze |
 | `05-gfx` | the High graphics pipeline: depth AO, bloom, light shafts, colour grade (`gfxBuild`, `renderView`) |
