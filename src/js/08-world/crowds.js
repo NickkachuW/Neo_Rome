@@ -933,10 +933,20 @@ function crowdActive(cx, cy, cz) {
       }
     }
   near.sort((p, q) => p.d - q.d);
-  let sum = 0,
-    rad = 0;
+  // spots (people standing at stalls, in the apse) and the handcarts and litters wanted near (CROWD.reserve) count too
+  const sp = [];
+  for (const S2 of CROWD.spots) {
+    if (S2.dead) continue;
+    const d = Math.hypot(S2.x - cx, S2.y - cy, S2.z - cz);
+    if (d < Math.min(R, S2.rOn || 160)) sp.push([d, S2.n]);
+  }
+  sp.sort((p, q) => p[0] - q[0]);
+  let sum = CROWD.reserve || 0,
+    rad = 0,
+    si = 0;
   const act = [];
   for (const B of near) {
+    while (si < sp.length && sp[si][0] <= B.d) sum += sp[si++][1];
     if (sum >= CROWD.budgetNow && B.d > CROWD.rMin) break;
     sum += B.tp + B.ta;
     rad = B.d;
