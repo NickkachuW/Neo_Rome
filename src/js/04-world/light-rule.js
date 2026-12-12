@@ -28,3 +28,19 @@ function lightLevel(zt, cat) {
 function lightK(cat, zt) {
   return lightLevel(zt === undefined ? LIGHT.z : zt, cat) / 3;
 }
+/* Side walls in the calm shades (Nicolas, 12 Dec 2026, "Answers after wave 3"): in the Temple quarter, the Imperial
+   skyline, the Academy plaza and the Villas the commercial side walls (poster palimpsest, election wall, painted advert,
+   enamel sign wall, billboard: party1 2 3 6 7, wallart.js SIDE) become myth frescoes, the imperial mural (party5) or the
+   edict board (party8), a third each. The ghost of the old neighbour and the Pompeian fresco stay. An explicit set of
+   shades, not the signs level: Works has signs 1 but keeps its posters. */
+const CALM_WALLS = new Set([ZT.TOWERS, ZT.SKY, ZT.ACADEMY, ZT.HOUSES]),
+  AD_WALLS = [1, 2, 3, 6, 7];
+function calmWalls(zt) {
+  return CALM_WALLS.has(zt === undefined ? LIGHT.z : zt);
+}
+// the side wall n of 0..20 (party0..8, then myth0..11) for shade zt; h (0..1) picks the replacement
+function sideWallKey(n, zt, h) {
+  if (n < 9 && AD_WALLS.includes(n) && calmWalls(zt))
+    return h < 1 / 3 ? 'myth' + ((h * 3 * 12) | 0) : h < 2 / 3 ? 'party5' : 'party8';
+  return n < 9 ? 'party' + n : 'myth' + (n - 9);
+}

@@ -103,8 +103,9 @@
         : h4 < 0.4
           ? pick(['cornT', 'cornT', 'razT', 'concR2', 'finT'], hT)
           : pick(['razT', 'concR2', 'brickArch', 'eurT', 'terraR', 'finT', 'cornT', 'razT'], hT),
-      // party walls: the nine side and ad walls (party0..8) or the twelve myth walls (myth0..11)
-      party: (n => (n < 9 ? 'party' + n : 'myth' + (n - 9)))((hash2(h2 * 13, seed) * (9 + WALLART.MYTHS)) | 0),
+      // party walls: the nine side and ad walls (party0..8) or the twelve myth walls (myth0..11); no adverts in the
+      // calm shades (sideWallKey, light-rule.js)
+      party: sideWallKey((hash2(h2 * 13, seed) * (9 + WALLART.MYTHS)) | 0, LIGHT.z, hash2(h2 * 17, seed + 5)),
       top: pick(topList, hash2(h4 * 7, seed)),
       neon: h4 < 0.4 ? pick(['neonP', 'neonT', 'neonG', 'neonT', 'neonC', 'neonV'], h2) : null,
       band: h3 < 0.45 * lightK('neon') ? pick(['neonP', 'neonT', 'neonP', 'neonV'], h4) : null

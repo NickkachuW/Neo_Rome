@@ -113,7 +113,7 @@ function buildBuildings(city, blocks) {
   const fitWall = (k, p, q, yb, yt, yRef, len) => {
     const part = wallPart(p, q, yRef, len),
       grid = wallGrid(part),
-      FIT = WALLART.FIT,
+      FIT = calmWalls() ? WALLART.FIT.filter(i => !AD_WALLS.includes(i)) : WALLART.FIT, // calm shades: no adverts
       top = yt - 0.6,
       base = Math.max(yb, yRef) + 0.6,
       Hv = top - base,
@@ -129,7 +129,7 @@ function buildBuildings(city, blocks) {
       rows = [];
     for (let i = 0; i < nc; i++) cols.push([gap + i * (side + gap), gap + i * (side + gap) + side]);
     for (let j = nr - 1; j >= 0; j--) rows.push([top - side - j * (side + 1.5), top - j * (side + 1.5)]);
-    const i0 = FIT.indexOf(k);
+    const i0 = Math.max(0, FIT.indexOf(k));
     grid('plasterP', 0, len, yb, yt, cols, rows, (i, j) => 'party' + FIT[(i0 + i + 2 * (nr - 1 - j)) % FIT.length]);
   };
   const frescoWall = (k, p, q, yb, yt, yRef, len) => {
