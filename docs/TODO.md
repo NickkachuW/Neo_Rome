@@ -30,6 +30,11 @@
     the clicked shade type; a change of shade keeps each cell's height (clamped to the new range), the same shade
     takes the slider height. Baselines still to be re-accepted. Next (item 76 part C, waits for the shade-table
     merge): each lot takes its height from the cells under it.
+  - Items 17/74 (Stepped insulae 15 to 20, option A "Terraced hill") done on branch `zoning/stepped-tall`, not yet
+    walked: `07-buildings/38-stepped-hill.js` (`steppedHill`), hooked in the SETBACK branch of `romeBlock`. Arcaded
+    base with portico, a tier every 3 floors set back 4.5 to 7.5 m on all sides, garden terraces; 4 to 14 floors
+    unchanged; blocks too narrow for two terraces (inradius under 17 m) or with a hole get today's lots capped at 14.
+    `W3.hillLog = []` logs each block. Open: base up to 8 floors on blocks with room for only 2 or 3 terraces.
 - **Glass reflections, a trial** (11 Dec 2026; Nicolas asked to try screen-space reflection after asking whether real
   reflection of the surroundings was really too heavy). Off by default; the Reflections slider in the walk panel sets
   `GFX.cfg.ssr` (remembered in localStorage `neo-rome-ssr`), High graphics only.
