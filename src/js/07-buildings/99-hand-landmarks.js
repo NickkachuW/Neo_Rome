@@ -5,6 +5,7 @@
       pt = frame(mk.x, mk.y, mk.a);
     if (ROME) {
       if (mk.t === 'shrine' || mk.t === 'stable') streetMark(mk);
+      else if (mk.t === 'mhall' || mk.t === 'mhallS') marketHall(mk.x, mk.y, mk.a, mk.t === 'mhall' ? 'full' : 'short');
       else romeMark(mk, g, pt);
       continue;
     }

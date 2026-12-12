@@ -285,6 +285,16 @@ const MARKS_R = {
     label: 'Automata stable hall',
     r: 18,
     note: 'A low brick hall with seven arches, a resting bronze automaton in each; the front faces the way you drag'
+  },
+  mhall: {
+    label: 'Market hall',
+    r: 34,
+    note: 'The great market hall, 62 by 26 m, to walk into: a vaulted nave crossed by three cross vaults on great piers, shops along every wall, stalls down the middle; doors in front and at both ends. The front faces the way you drag'
+  },
+  mhallS: {
+    label: 'Market hall, short',
+    r: 20,
+    note: 'The great market hall with one cross vault, 34 by 26 m, to walk into; doors in front and at both ends. The front faces the way you drag'
   }
 };
 const STATIONES = [
@@ -409,6 +419,10 @@ function markShape(m) {
       return []; // it stands on the pavement and keeps no land
     case 'stable':
       return rect(-6, 6, -16, 16);
+    case 'mhall':
+      return rect(-34, 34, -18.5, 16); // 65-market-hall.js, with room for the steps at its doors
+    case 'mhallS':
+      return rect(-20, 20, -18.5, 16);
     case 'mega':
       return oval(megaGrowth(m.n).r0 + 3, megaGrowth(m.n).r0 + 3, 72);
     case 'rotunda':
