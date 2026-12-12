@@ -97,6 +97,11 @@
     (mhall, 62 m) and 'Market hall, short' (mhallS, 34 m). Floor clears the highest ground under it, steps at the doors.
     Open: the sketch's upper storey of shops is only painted (arched windows) in the crossings; size as two landmark
     buttons rather than a size setting; awning red and the stall goods colours.
+  - Market hall galleries (answer after wave 3) done on branch `zoning/market-galleries`, not yet walked: aisles raised
+    to 11 m (clerestory 11 to 14.4 m, ridge 22.4 m), a gallery floor at 5.5 m along both long sides with a second row
+    of shops, two-storey arcades with bronze balustrades, the gallery carried across every cross vault and over the
+    entrance; one stair per side (two in each size); outside a row of arched windows over the shop arcade. Open: no
+    gallery across the ends (so the two sides do not meet upstairs); stairs are steep (45 degrees) to fit the 8 m bays.
   - Items 9 and 10 (Works shade) done on branch `zoning/works`, not yet walked: `07-buildings/37-works.js`,
     materials `04-world/works-mats.js`. Warehouses at 1-2 floors (vaulted halls end-on to the street with fan
     windows, loading doors and red-orange hall numbers; granaries), workshops at 3-5 (halls to about 18 m with lit
