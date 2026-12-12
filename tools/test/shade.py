@@ -17,7 +17,7 @@ async def main():
     ap = argparse.ArgumentParser(); ap.add_argument('views', nargs='*'); ap.add_argument('--city', default='show')
     ap.add_argument('--type', default='SETBACK'); ap.add_argument('--floors', type=int, default=0, help='0 keeps the city as it is')
     ap.add_argument('--radius', type=float, default=300); ap.add_argument('--high', action='store_true'); ap.add_argument('--size', default='960x600')
-    ap.add_argument('--name', default='shade'); ap.add_argument('--find', action='store_true'); ap.add_argument('--full', action='store_true'); ap.add_argument('--to', default='', help='repaint the cells of --type as this shade, at the same floors unless --floors is given'); ap.add_argument('--mult', type=int, default=0, help='floors per height step for this shade, to try heights above 31 steps'); ap.add_argument('--eval', default='', help='js evaluated after the city loads; its result is printed')
+    ap.add_argument('--name', default='shade'); ap.add_argument('--find', action='store_true'); ap.add_argument('--full', action='store_true'); ap.add_argument('--smooth', action='store_true', help='with --grad: change height cell by cell instead of block by block'); ap.add_argument('--grad', default='', help='lo,hi: paint the shade as a hill, hi floors at the middle of its painted area falling to lo at the edge'); ap.add_argument('--to', default='', help='repaint the cells of --type as this shade, at the same floors unless --floors is given'); ap.add_argument('--mult', type=int, default=0, help='floors per height step for this shade, to try heights above 31 steps'); ap.add_argument('--eval', default='', help='js evaluated after the city loads; its result is printed')
     a = ap.parse_args(); T = time.time(); views = [parse_pos(v) for v in a.views]; w, h = map(int, a.size.split('x'))
     page = build_page()
     async with async_playwright() as pw:
@@ -27,6 +27,22 @@ async def main():
         if a.find: await pg.evaluate("() => { W3.testRegion = { x: -9999, z: -9999, r: 1 }; }")
         mult = f'ZONES[ZT.{a.type}].mult = {a.mult}; ZONES[ZT.{a.type}].max = Math.max(ZONES[ZT.{a.type}].max, {a.floors});' if a.mult else ''
         if a.to: mult += f"for (let k = 0; k < S.zone.length; k++) if (zoneType(S.zone[k]) === ZT.{a.type}) S.zone[k] = zoneByte(ZT.{a.to}, {a.floors} || zoneFloors(S.zone[k]));"
+        if a.grad:   # a hill: hi floors in the middle of the painted area, lo at its edge; whole blocks at one height unless --smooth
+            lo, hi = map(int, a.grad.split(','))
+            fl = f"{lo} + ({hi} - {lo}) * Math.pow(1 - d, 1.3)"
+            mult += (f"{{ let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const T = ZT.{a.type};"
+                     "for (let j = 0; j < ZN; j++) for (let i = 0; i < ZN; i++) if (zoneType(S.zone[j * ZN + i]) === T) { x0 = Math.min(x0, i); x1 = Math.max(x1, i); z0 = Math.min(z0, j); z1 = Math.max(z1, j); }"
+                     "const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, rx = (x1 - x0) / 2 + 1, rz = (z1 - z0) / 2 + 1;"
+                     "const dist = (i, j) => Math.min(1, Math.max(Math.abs(i - cx) / rx, Math.abs(j - cz) / rz));")
+            if a.smooth:
+                mult += ("for (let j = 0; j < ZN; j++) for (let i = 0; i < ZN; i++) if (zoneType(S.zone[j * ZN + i]) === T) {"
+                         f"const d = dist(i, j); S.zone[j * ZN + i] = zoneByte(T, {fl}); }} }}")
+            else:
+                mult += ("for (const b of extractBlocks()) { if (b.type !== T) continue; let sx = 0, sz = 0, bx0 = 1e9, bx1 = -1e9, bz0 = 1e9, bz1 = -1e9;"
+                         "for (const q of b.outer) { sx += q[0]; sz += q[1]; bx0 = Math.min(bx0, q[0]); bx1 = Math.max(bx1, q[0]); bz0 = Math.min(bz0, q[1]); bz1 = Math.max(bz1, q[1]); }"
+                         f"const d = dist(sx / b.outer.length / ZC, sz / b.outer.length / ZC), zb = zoneByte(T, {fl});"
+                         "for (let j = Math.floor(bz0 / ZC) - 1; j <= Math.ceil(bz1 / ZC) + 1; j++) for (let i = Math.floor(bx0 / ZC) - 1; i <= Math.ceil(bx1 / ZC) + 1; i++)"
+                         "if (i >= 0 && j >= 0 && i < ZN && j < ZN && zoneType(S.zone[j * ZN + i]) === T && pointInPoly((i + 0.5) * ZC, (j + 0.5) * ZC, b.outer)) S.zone[j * ZN + i] = zb; } }")
         over = mult + f"if ({a.floors} && !{'true' if a.to else 'false'}) for (let k = 0; k < S.zone.length; k++) if (zoneType(S.zone[k]) === ZT.{a.type}) S.zone[k] = zoneByte(ZT.{a.type}, {a.floors});"
         await pg.evaluate(f"() => replaceCity(() => {{ {CITIES[a.city]}(); {over} }}, '')")
         if a.find: print(await pg.evaluate(FIND, a.type))
