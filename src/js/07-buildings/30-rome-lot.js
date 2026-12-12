@@ -107,7 +107,7 @@
       party: (n => (n < 9 ? 'party' + n : 'myth' + (n - 9)))((hash2(h2 * 13, seed) * (9 + WALLART.MYTHS)) | 0),
       top: pick(topList, hash2(h4 * 7, seed)),
       neon: h4 < 0.4 ? pick(['neonP', 'neonT', 'neonG', 'neonT', 'neonC', 'neonV'], h2) : null,
-      band: h3 < 0.45 ? pick(['neonP', 'neonT', 'neonP', 'neonV'], h4) : null
+      band: h3 < 0.45 * lightK('neon') ? pick(['neonP', 'neonT', 'neonP', 'neonV'], h4) : null
     };
   };
   // a flat picture on a wall at depth v, facing toward -v (or +v when facing is 1), always reading left to right
@@ -296,6 +296,9 @@
           box('goldR', pt, uc - 0.95, uc + 0.95, -0.5, 0, yBase - 0.32, yBase - 0.2, null);
           continue;
         }
+        // the light rule: trade signs at the Stacked insulae's rate (96 in 100) times the shade's level / 3
+        if (hash2(uc * 2.3 + F0[1], F0[0] * 1.1 + k) >= (0.96 * lightK('signs')) / (dist === 's' ? 0.96 : 0.82))
+          continue;
         const ya = yG + 0.5;
         decal('trades', pt, uc - hw, uc + hw, -0.06, ya, ya + hw, 0, R2SIGNS.cell('trades', ti));
       }
@@ -713,7 +716,7 @@
     }
     if (o.inner) innerCourt(pt, u0, u1, D, yF, yG, yBase, top, at, o, F0);
     // a blade sign standing out from the front, the trade's name in neon letters
-    const signP = dist === 's' ? 0.85 : dist === 'm' ? 0.45 : 0.3;
+    const signP = 0.85 * lightK('signs'); // the light rule (was 0.85 stacked, 0.45 stepped, 0.3 formal)
     if (!o.inner && len > 5 && top - yG > 6 && hash2(u1 * 1.7 + F0[1], F0[0] * 0.3) < signP) {
       const ti = pool[(hash2(F0[0] * 9.1, u0 * 3.3) * pool.length) | 0],
         us = u0 + 0.7,
@@ -747,7 +750,8 @@
         yF,
         yG,
         top,
-        kind: o.rome
+        kind: o.rome,
+        zt: LIGHT.z
       });
     }
   };

@@ -9,7 +9,10 @@
       lights = [],
       pipes = { pipeCu: [], pipeSt: [], pipeRu: [] },
       elbows = { pipeCu: [], pipeSt: [], pipeRu: [] },
-      dens = k => (k === 'stack' ? 1 : k === 'twin' ? 0.9 : 0.42);
+      // the light rule (04-world/light-rule.js): cables and pipes by the shade of the lot's block (the Stacked insulae,
+      // level 3, keep today's density 1); the Market quarter and the stepped hill note only their kind
+      KZ = { stack: ZT.OLD, step: ZT.SETBACK, market: ZT.MARKET },
+      dens = q => lightK('cables', q.zt != null ? q.zt : KZ[q.kind] || null);
     const G = new Map(),
       cell = 44;
     L.forEach((q, i) => {
@@ -58,7 +61,7 @@
       cands.sort((p, q) => p[0] - q[0]);
       for (const [d, b] of cands.slice(0, 2)) {
         const h = hash2(a.c[0] * 3.1 + b.c[0], a.c[1] * 1.7 + b.c[1]),
-          dn = (dens(a.kind) + dens(b.kind)) / 2;
+          dn = (dens(a) + dens(b)) / 2;
         const lo = Math.max(a.yG, b.yG) + 0.8,
           hi = Math.min(a.top, b.top, lo + 26) - 1;
         if (hi - lo < 1.5) continue;
@@ -87,9 +90,9 @@
     L.forEach(a => {
       const h = hash2(a.c[0] * 1.7, a.c[1] * 2.3),
         h2 = hash2(a.c[1] * 0.9, a.c[0] * 4.1),
-        dn = dens(a.kind),
+        dn = dens(a),
         side = h2 > 0.5 ? 1 : -1;
-      if (h < 0.15 + 0.55 * dn)
+      if (dn && h < 0.15 + 0.55 * dn)
         pipe(
           h2 > 0.7 ? 'pipeCu' : 'pipeSt',
           at(a, side * (a.w / 2 - 0.55), 0.25, a.yF),

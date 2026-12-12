@@ -82,6 +82,7 @@
     const age = AGE_OVR !== null ? AGE_OVR : ageAt(pole.x, pole.y),
       rb = 2 + Math.round(3 * age),
       t = b.type;
+    LIGHT.z = t; // the light rule: neon, cables and signs by shade (04-world/light-rule.js)
     if (W3.towerLog) {
       W3.logT = t;
       W3.logB = (W3.logB || 0) + 1; // which block, for W3.towerLog and W3.lotLog
