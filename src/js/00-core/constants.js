@@ -285,6 +285,16 @@ const MARKS_R = {
     label: 'Automata stable hall',
     r: 18,
     note: 'A low brick hall with seven arches, a resting bronze automaton in each; the front faces the way you drag'
+  },
+  emperor: {
+    label: 'Emperor of light',
+    r: 18,
+    note: 'A giant still figure of warm solid light on a travertine and porphyry plinth; it faces the way you drag'
+  },
+  census: {
+    label: 'Census hall',
+    r: 34,
+    note: 'A stern hall on a podium: a colonnade before a registry wall of small lit niches, bronze doors, the state eagle; the front faces the way you drag'
   }
 };
 const STATIONES = [
@@ -409,6 +419,13 @@ function markShape(m) {
       return []; // it stands on the pavement and keeps no land
     case 'stable':
       return rect(-6, 6, -16, 16);
+    case 'emperor': {
+      // the plinth and its steps grow with the height setting (94-state-eyes: emperorDims)
+      const w = emperorDims(m.n).w + 3.4;
+      return rect(-w, w, -w, w, m.a + Math.PI / 2);
+    }
+    case 'census':
+      return rect(-31, 31, -19.5, 14.5, m.a + Math.PI / 2);
     case 'mega':
       return oval(megaGrowth(m.n).r0 + 3, megaGrowth(m.n).r0 + 3, 72);
     case 'rotunda':

@@ -5,6 +5,7 @@
       pt = frame(mk.x, mk.y, mk.a);
     if (ROME) {
       if (mk.t === 'shrine' || mk.t === 'stable') streetMark(mk);
+      else if (mk.t === 'emperor' || mk.t === 'census') stateMark(mk);
       else romeMark(mk, g, pt);
       continue;
     }
@@ -71,6 +72,7 @@
   }
   reliefFlush(city);
   streetFlush();
+  W3.eagleNow = null; // eagleAtGate (94-state-eyes) queues again from here on
   statueFlush(city);
   for (const key in B) {
     const b = B[key];
