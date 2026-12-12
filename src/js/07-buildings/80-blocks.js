@@ -330,6 +330,7 @@
           romeBase: rb,
           gaps: pole.r > 32,
           out,
+          guild: true, // every temple tower here belongs to a guild (item 65, 51-guilds.js)
           tower: nT ? { n: nT, floors: peak, pB } : null
         };
       const bw = { outer: b.outer, holes: [], floors: Fw, seed: b.seed };

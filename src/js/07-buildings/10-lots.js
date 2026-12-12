@@ -516,7 +516,8 @@
           H,
           hsA,
           hsB,
-          T.sky && hsB > 0.35
+          T.sky && hsB > 0.35,
+          o.guild ? guildAt(mid[0], mid[1]) : null
         );
         return;
       }

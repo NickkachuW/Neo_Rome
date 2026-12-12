@@ -985,6 +985,7 @@ function makeMaterials() {
   m.bay.arcR1 = m.bay.arcR2 = m.bay.arcR3 = m.bay.arcR1O = m.bay.arcR2O = m.bay.arcR3O = 3.6;
   facadesR2(m); // round 2 facades, ground floors and their glow (facades-r2.js)
   villaMats(m); // the villa quarter's finishes, fresco, lit glass and verdigris (villa-mats.js)
+  guildMats(m); // the Temple quarter guilds: marks, banners, vows, the guards' bronze (guild-mats.js)
   m.wall.arcDoor = glowing(
     canvasTex(64, 128, g => {
       g.fillStyle = '#e4d7bb';
