@@ -343,8 +343,11 @@ function crowdBuildNet(profiles) {
       K = KINDS[o.p.kind];
     if (K.walk < 0.8) continue;
     const n = sm.closed ? sm.n + 1 : sm.n;
-    for (const sgn of [-1, 1]) {
-      const off = sgn * (C.half + K.walk / 2),
+    // the carriageway too: nothing drives on the ground in Neo Rome (the cars fly), so people walk in the street
+    for (const sgn of [-1, 0, 1]) {
+      const road = sgn === 0;
+      if (road && C.half < 1.5) continue;
+      const off = road ? 0 : sgn * (C.half + K.walk / 2),
         pts = [],
         free = [];
       for (let j = 0; j < n; j++) {
@@ -352,12 +355,16 @@ function crowdBuildNet(profiles) {
           ms = Math.min(sm.ms[i] || 1, 2),
           x = sm.x[i] + sm.nx[i] * off * ms,
           z = sm.y[i] + sm.ny[i] * off * ms;
-        pts.push([x, pr.d[i] + 0.1, z]);
-        free.push(!blocked(x, z, C.wi));
+        pts.push([x, pr.d[i] + (road ? 0.16 : 0.1), z]);
+        free.push(road || !blocked(x, z, C.wi));
       }
       // closed and never cut: one ring, its two ends joined
       if (sm.closed && free.every(Boolean)) {
-        const L = crowdLane('pave', pts, { width: K.walk, side: sgn });
+        const L = crowdLane(
+          road ? 'walk' : 'pave',
+          pts,
+          road ? { width: 2 * C.half - 1 } : { width: K.walk, side: sgn }
+        );
         if (L) {
           crowdLink(L, 0, L, 1, false);
           made.push(L);
@@ -371,7 +378,11 @@ function crowdBuildNet(profiles) {
           continue;
         }
         if (a >= 0 && j - a >= 2) {
-          const L = crowdLane('pave', pts.slice(a, j), { width: K.walk, side: sgn });
+          const L = crowdLane(
+            road ? 'walk' : 'pave',
+            pts.slice(a, j),
+            road ? { width: 2 * C.half - 1 } : { width: K.walk, side: sgn }
+          );
           if (L && L.len >= 3) made.push(L);
           else if (L) L.dead = true;
         }
