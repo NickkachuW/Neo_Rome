@@ -24,7 +24,7 @@
       fin = fam ? pick(VFIN_FAM[vband(pos[0], pos[1], 120, 7, 4)], h2) : pick(VFIN, h2),
       h4 = hash2(h * 313, seed + 17),
       stone = pick(['travR', 'ochreR', 'travR', 'terraR'], h2);
-    // the high band keeps one cornice line: every lot of a block has the block's own number of floors
+    // the high band keeps one cornice line where the paint is even: every lot has the floors painted under it
     const floors =
       band === 0
         ? clamp(F + (h3 > 0.8 ? 1 : 0) - (h3 < 0.2 ? 1 : 0), 1, 2)

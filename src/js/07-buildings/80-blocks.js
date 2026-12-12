@@ -86,6 +86,12 @@
       W3.logT = t;
       W3.logB = (W3.logB || 0) + 1; // which block, for W3.towerLog and W3.lotLog
     }
+    /* Lots follow the paint (floorsAt / floorsUnder, blocks.js): each lot and tower takes the floors painted under it,
+       the block's own floors where there are none (and inside the megastructure, whose blocks are not painted). */
+    const live = GROUND_OVR === null,
+      pAt = (x, z, r) => (live && floorsAt(x, z, t, r)) || b.floors,
+      pUnder = poly => (live && floorsUnder(poly, t)) || b.floors,
+      bf = Object.assign({}, b, { fl: pAt });
     let per = 0;
     for (let i = 0; i < b.outer.length; i++) {
       const q = b.outer[i],
@@ -227,8 +233,11 @@
           gaps: pole.r > 30
         };
       vo.avoid = b.holes;
-      if (pole.r >= 7 && frontLots({ outer: b.outer, holes: [], floors: b.floors, seed: b.seed }, yF, y0, vo)) {
-        infill(b, pole, vo);
+      if (
+        pole.r >= 7 &&
+        frontLots({ outer: b.outer, holes: [], floors: b.floors, seed: b.seed, fl: pAt }, yF, y0, vo)
+      ) {
+        infill(bf, pole, vo);
         peristyle(b, pole, vo);
         return;
       }
@@ -256,8 +265,8 @@
         gaps: pole.r > 32
       };
       o.avoid = b.holes;
-      if (pole.r >= 8 && frontLots({ outer: b.outer, holes: [], floors: b.floors, seed: b.seed }, yF, y0, o)) {
-        infill(b, pole, o);
+      if (pole.r >= 8 && frontLots({ outer: b.outer, holes: [], floors: b.floors, seed: b.seed, fl: pAt }, yF, y0, o)) {
+        infill(bf, pole, o);
         peristyle(b, pole, o);
         return;
       }
@@ -287,7 +296,12 @@
           gaps: pole.r > 32,
           out,
           skyline: true,
-          tower: { n: clamp(Math.round(per / (ST ? 170 : 95)), 1, ST ? 4 : 6), floors: b.floors, supertall: ST }
+          tower: {
+            n: clamp(Math.round(per / (ST ? 170 : 95)), 1, ST ? 4 : 6),
+            floors: b.floors,
+            fl: pUnder,
+            supertall: ST
+          }
         };
       const bw = {
         outer: b.outer,
@@ -316,7 +330,8 @@
     if (t === ZT.TOWERS) {
       // stepped insulae along the street, temple-corporations on the widest plots. The street wall rises with the
       // painted floors: about 8 floors at 15, 12 at 48 and 16 at 90, older ground a floor or two higher (item 11).
-      const Fw = clamp(Math.round(7 + 2 * age + (8 * (b.floors - 15)) / 75), 6, 18),
+      const wallF = f => clamp(Math.round(7 + 2 * age + (8 * (f - 15)) / 75), 6, 18),
+        Fw = wallF(b.floors),
         nT = clamp(Math.round(per / 150), 1, 4),
         peak = b.floors,
         pB = 0.35;
@@ -333,9 +348,9 @@
           romeBase: rb,
           gaps: pole.r > 32,
           out,
-          tower: nT ? { n: nT, floors: peak, pB } : null
+          tower: nT ? { n: nT, floors: peak, fl: pUnder, pB } : null
         };
-      const bw = { outer: b.outer, holes: [], floors: Fw, seed: b.seed };
+      const bw = { outer: b.outer, holes: [], floors: Fw, seed: b.seed, fl: (x, z) => wallF(pAt(x, z)) };
       o.avoid = b.holes.slice();
       if (pole.r >= 8 && frontLots(bw, yF, y0, o)) {
         infill(
@@ -393,7 +408,7 @@
           bb = c.size * 1.15,
           gy = hAt(c.x, c.y),
           hh = hash2(c.x * 1.3 + 5, c.y * 2.9),
-          H = clamp(b.floors * 3.6 * (i ? 0.55 + 0.35 * hh : 1), 45, 2 * Math.min(a, bb) * 7.5);
+          H = clamp(pAt(c.x, c.y, c.size) * 3.6 * (i ? 0.55 + 0.35 * hh : 1), 45, 2 * Math.min(a, bb) * 7.5);
         if (W3.towerLog) W3.towerLog.push([t, Math.round(H), Math.round(2 * a), Math.round(2 * bb), W3.logB]);
         templeTower(
           hh > 0.82 ? 'A' : 'B',

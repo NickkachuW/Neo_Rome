@@ -222,6 +222,54 @@ function blockFloors(type, h, o, count) {
   for (; s > 0; s--) if ((acc += h[o + s]) >= count * BLOCK_TOP_SHARE) break;
   return s * z.mult;
 }
+/* Lots follow the paint: a block is one block whatever heights are painted in it (b.floors leans to its peak, above),
+   but each building takes its height from the cells painted under its own lot, so a hill painted across a big block
+   rises inside it. The height reached by the top LOT_TOP_SHARE of the open cells of the shade under a footprint;
+   0 where none lie under it (the caller falls back to the block's own floors). floorsUnder takes a polygon,
+   floorsAt a square of half-side r metres round a point (a lot's frontage, when its footprint is not known yet). */
+const LOT_TOP_SHARE = 0.1;
+function floorsIn(type, x0, z0, x1, z1, inside) {
+  const z = ZONES[type];
+  if (!z || !z.mult) return 0;
+  const h = floorsIn.h || (floorsIn.h = new Int32Array(32)),
+    i0 = clamp(Math.floor(x0 / ZC), 0, ZN - 1),
+    i1 = clamp(Math.floor(x1 / ZC), 0, ZN - 1),
+    j0 = clamp(Math.floor(z0 / ZC), 0, ZN - 1),
+    j1 = clamp(Math.floor(z1 / ZC), 0, ZN - 1);
+  h.fill(0);
+  let n = 0;
+  for (let j = j0; j <= j1; j++)
+    for (let i = i0; i <= i1; i++) {
+      const k = j * ZN + i,
+        zb = S.zone[k];
+      if (!zb || !M.open[k] || zoneType(zb) !== type || (inside && !inside((i + 0.5) * ZC, (j + 0.5) * ZC))) continue;
+      h[zb & 31]++;
+      n++;
+    }
+  if (!n) return 0;
+  let acc = 0,
+    s = 31;
+  for (; s > 1; s--) if ((acc += h[s]) >= n * LOT_TOP_SHARE) break;
+  return clamp(s * z.mult, z.min, z.max);
+}
+function floorsAt(x, z, type, r = 8) {
+  return floorsIn(type, x - r, z - r, x + r, z + r, null);
+}
+function floorsUnder(poly, type) {
+  let x0 = Infinity,
+    x1 = -Infinity,
+    z0 = Infinity,
+    z1 = -Infinity;
+  for (const q of poly) {
+    if (q[0] < x0) x0 = q[0];
+    if (q[0] > x1) x1 = q[0];
+    if (q[1] < z0) z0 = q[1];
+    if (q[1] > z1) z1 = q[1];
+  }
+  return (
+    floorsIn(type, x0, z0, x1, z1, (x, z) => pointInPoly(x, z, poly)) || floorsAt((x0 + x1) / 2, (z0 + z1) / 2, type)
+  );
+}
 /* The zone byte of a shade at a number of floors: the nearest height step, kept inside the shade's floor range.
    cellByte stands for shades without heights, which have one byte. */
 function zoneByteIn(type, floors, cellByte) {

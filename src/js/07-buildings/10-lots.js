@@ -14,7 +14,7 @@
     const n = src.length;
     if (n < 3) return false;
     const sg = polyArea(src) > 0 ? 1 : -1,
-      F = b.floors,
+      F0 = b.floors,
       seed = (b.seed * 9973) | 0,
       D = o.depth,
       FH = o.FH,
@@ -22,6 +22,8 @@
     const inside = (x, y) => pointInPoly(x, y, src),
       maxT = Math.max(0, Math.floor((D - 5) / o.step));
     const attr = (h, corner, pos) => {
+      // lots follow the paint: b.fl(x, z), where given, is the floors painted at the lot (floorsAt, blocks.js)
+      const F = b.fl && pos ? b.fl(pos[0], pos[1]) : F0;
       const h2 = hash2(h * 7919, seed + 3),
         h3 = hash2(h * 104729, seed + 11);
       if (o.rome) return romeAttr(h, corner, h2, h3, F, seed, o, pos);
@@ -462,7 +464,7 @@
       y0 = Math.min(yF, hb[0], hb[1], hb[2], hb[3]) - 1.5;
       const hsA = hash2(mid[0] * 3.1, mid[1] * 7.7),
         hsB = hash2(mid[1] * 1.7, mid[0] * 5.3),
-        Fl = T.floors * (k === 0 ? 1 : 0.5 + 0.45 * hash2(mid[0] + 1, mid[1] + 3));
+        Fl = (T.fl ? T.fl(c4) : T.floors) * (k === 0 ? 1 : 0.5 + 0.45 * hash2(mid[0] + 1, mid[1] + 3));
       if (o.skyline && hsB > 0.74 && Math.min(p.u1 - p.u0, p.dep) > 18) {
         eraTower(
           pt,
@@ -1047,9 +1049,10 @@
       if (D2 < 6) break;
       const io = Object.assign({}, o, { depth: D2, inner: true, gaps: true, alley }),
         seed = (b.seed + 0.31 * level) % 1,
-        fl = Math.max(o.old || o.houses ? 1 : 2, Math.round(b.floors * 0.85));
+        fl = Math.max(o.old || o.houses ? 1 : 2, Math.round(b.floors * 0.85)),
+        flAt = b.fl && ((x, z) => Math.max(o.old || o.houses ? 1 : 2, Math.round(b.fl(x, z) * 0.85)));
       for (const poly of fieldLoops(F, inset + alley, 150))
-        frontLots({ outer: poly, holes: [], floors: fl, seed }, 0, 0, io);
+        frontLots({ outer: poly, holes: [], floors: fl, seed, fl: flAt }, 0, 0, io);
       inset += alley + D2;
       r = rin - D2;
     }
@@ -1141,7 +1144,7 @@
           if (!clear) continue;
         }
         const g = Math.max(hAt(m[0], m[1]), SHORE),
-          fl = Math.max(o.old ? 1 : 2, Math.round(b.floors * (0.55 + 0.3 * hh))),
+          fl = Math.max(o.old ? 1 : 2, Math.round((b.fl ? b.fl(m[0], m[1]) : b.floors) * (0.55 + 0.3 * hh))),
           yT = g + o.GF + (fl - 1) * o.FH + hh * 0.4;
         const key = o.rome
           ? pick(['brickR', 'ochreR', 'travArch', 'travR', 'terraR', 'brickBR', 'retiR'], hh)
