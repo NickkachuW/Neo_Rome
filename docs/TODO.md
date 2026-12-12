@@ -17,6 +17,13 @@
     pillar where narrow (`vCornerTip`, 33-villa-corners.js). Tower variety 0.75 to 1.0 (`TOWER_VAR0`, constants.js).
     Works sharp corners: yard wall with a square bronze gate, no corner house (`worksCornerYard`, 37-works.js).
     Open: the academy forecourt figure and pines still treat -v as the front, not the main street.
+  - Done on branch `zoning/city-rules` (12 Dec, not yet walked): three answers after wave 3. Calm shades (Temple,
+    Imperial, Academy, Villas) have no commercial side walls: poster palimpsest, election wall, painted advert, enamel
+    signs and billboard become myth frescoes, the imperial mural or the edict board (`sideWallKey`, `calmWalls`,
+    light-rule.js; fitWall cycles only the calm pictures there). Imperial skyline towers never above the painted
+    height (second factor capped at 1.0, towerPlot in 10-lots.js). Academy forecourts, their figures, the pines kept
+    clear and the pool figures face the main street (`acadMainDir`). Open: the 70 m minimum of skyline towers can
+    still lift a tower over a low painted height; lots built outside a block read the last block's shade (LIGHT.z).
   - Done on branch zoning/editor-tools (not yet tried by Nicolas): 15 hill brush (Shade panel, "Height across the
     area: Even / Hill", floors at the edge plus the floors slider for the middle; works with Fill, Polygon and Brush;
     `03-editor/hill-brush.js`), 20 band stops under the floors slider (`03-editor/bands.js`, table keyed by shade id),
