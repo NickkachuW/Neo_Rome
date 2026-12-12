@@ -11,6 +11,11 @@
     degrees or more, calling `eagleAtGate(x, y, ang)`. Code: `03-editor/bounds-tool.js`, `07-buildings/81-drawn-lines.js`,
     `skySpan` split out of `skybridges` in 70-infra-bridges.js. Open: avenue gates are single 22 m arches; skybridges
     are missed across tile seams in tiled cities; the kerb runs through buildings where drawn across a block.
+  - Done on branch `zoning/lines-rules` (12 Dec, not yet walked): the two answers after wave 3 on drawn lines. Boundary
+    of light: buildings keep 3.2 m off its line either side (`keptOff`, 07-buildings/05-bound-keep.js, hooked into
+    frontLots, infill wings and peristyle courts); three test boundaries across the show city: buildings on the kerb
+    356 -> 3 (left: a narrow block built whole, a hand-placed pool hall). Bridged street is now "Bridged alley" (kind
+    `alley` with `bridged`); old saves' bridged streets load as plain streets.
   - Done on branch `zoning/followups` (12 Dec, not yet walked): the four answers after wave 2. Academy single-tower
     block: a colonnade across the court behind the tower, away from the main street (`acadMainDir`,
     79-academy-ground.js). Villa corner tips: paved with a fountain clear of the drum, a round basin or a spout
