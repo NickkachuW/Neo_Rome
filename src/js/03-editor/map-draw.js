@@ -160,6 +160,8 @@ function drawOnePath(p, s, px, pass) {
       strokeSamples(s, tot + 2.6 * px, up ? '#15223a' : '#33457e', up ? 'butt' : 'round', up ? [7 * px, 5 * px] : null);
     if (pass === 1) strokeSamples(s, tot, '#dfe3ec', up ? 'butt' : 'round');
     if (pass === 2) strokeSamples(s, Math.max(K.road, 1.6 * px), up ? '#fff3da' : '#ffffff', up ? 'butt' : 'round');
+    // a bridged street: rungs across it, one every 8 m or so, for its skybridges
+    if (pass === 2 && p.bridged && p.kind === 'street') strokeSamples(s, tot, '#8a6a4a', 'butt', [1.4, 6.6]);
   } else if (pass === 3) {
     if (up) {
       strokeSamples(s, K.road + 2 + 2.6 * px, '#15223a', 'butt', [7 * px, 5 * px]);
@@ -377,6 +379,7 @@ function draw() {
   for (const p of S.paths) drawOnePath(p, samplePath(p), px, 3);
   drawStations(px, true);
   drawMarks(px);
+  drawBounds(px);
   // draft
   if (ED.draft) {
     const dp = ED.draft,
@@ -384,7 +387,7 @@ function draw() {
     if (ED.hover && pts.length) pts.push({ x: ED.hover.x, y: ED.hover.y, c: ED.curved ? 0 : 1 });
     if (pts.length > 1) {
       const s = buildSamples(pts, false, 3),
-        fake = { kind: dp.kind, level: dp.level };
+        fake = { kind: dp.kind, level: dp.level, bridged: dp.bridged };
       strokeSamples(s, Math.max(totalWidth(fake), 3 * px) + 8 * px, 'rgba(212,71,42,.35)', 'round');
       for (let pass = 0; pass < 4; pass++) drawOnePath(fake, s, px, pass);
     }
@@ -572,6 +575,7 @@ function finishDraft(closed) {
       kind: d.kind,
       level: d.level,
       h: d.h,
+      bridged: !!d.bridged && d.kind === 'street',
       closed: !!closed && d.pts.length > 2,
       pts: d.pts
     };
@@ -599,6 +603,7 @@ function draftClick(w, e) {
       level: src.level,
       h: src.h,
       water: !!src.water,
+      bridged: !!src.bridged,
       pts: []
     };
   const pts = ED.draft.pts,

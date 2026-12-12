@@ -12,6 +12,7 @@ function packPaths() {
     h: p.h,
     c: p.closed ? 1 : 0,
     w: p.water ? 1 : 0,
+    ...(p.bridged ? { b: 1 } : {}), // a bridged street (zoning item 75): skybridges across it
     p: p.pts.flatMap(q => [Math.round(q.x * 10) / 10, Math.round(q.y * 10) / 10, q.c ? 1 : 0])
   }));
 }
@@ -29,6 +30,7 @@ function unpackPaths(arr) {
       h: clamp(+a.h || 8, 3, 60),
       closed: !!a.c,
       water: !!a.w,
+      bridged: !!a.b && a.k === 'street',
       pts
     });
   }
@@ -94,6 +96,7 @@ function packMeta() {
       if (q.n) o.push(q.n);
       return o;
     }),
+    bounds: packBounds(),
     spawn: { x: S.spawn.x, y: S.spawn.y, a: S.spawn.a },
     sun: S.sun,
     style: MODE.cur,
@@ -115,6 +118,7 @@ function applyCity(c) {
     return false;
   }
   S.paths = unpackPaths(c.meta.paths);
+  S.bounds = unpackBounds(c.meta.bounds); // saves from before the boundaries of light have none
   S.stations = (Array.isArray(c.meta.stations) ? c.meta.stations : [])
     .filter(q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1]))
     .map(q => ({ x: +q[0], y: +q[1], cover: q[2] ? 1 : 0 }));
@@ -191,6 +195,7 @@ function packCity() {
 function blankCity(W) {
   setWorld(W || 1600);
   S.paths = [];
+  S.bounds = [];
   S.stations = [];
   S.marks = [];
   S.views = [];

@@ -50,6 +50,7 @@
       <button type="button" class="tool on" data-tool="select"><b>Select</b><kbd>V</kbd></button>
       <button type="button" class="tool" data-tool="road"><b>Road</b><kbd>R</kbd></button>
       <button type="button" class="tool" data-tool="rail"><b id="rail-tool-label">Rail</b><kbd>T</kbd></button>
+      <button type="button" class="tool" data-tool="bound" title="A boundary of light: a low wall with a line of light, and a gate where a street crosses it"><b>Boundary</b><kbd>B</kbd></button>
       <button type="button" class="tool" data-tool="station"><b>Station</b><kbd>S</kbd></button>
       <button type="button" class="tool" data-tool="mark"><b>Landmark</b><kbd>L</kbd></button>
       <button type="button" class="tool" data-tool="zone"><b>Shade</b><kbd>Z</kbd></button>
@@ -84,6 +85,7 @@
           <span class="label">Type</span>
           <div class="seg wrap" id="g-kind">
             <button type="button" data-v="street">Street</button>
+            <button type="button" data-v="bridged" class="rome-only" title="A street whose buildings are linked across it by arched skybridges at the upper floors, where both sides stand four floors or more">Bridged street</button>
             <button type="button" data-v="avenue">Avenue</button>
             <button type="button" data-v="alley">Alley</button>
             <button type="button" data-v="foot" title="A path for walking only">Walkway</button>
@@ -221,6 +223,25 @@
           <p class="help" id="mheight-help">Floors of 3.6 m. Sets the next one you place. Click one on the map to select it and change its height.</p>
         </div>
         <p class="help" id="mark-help">Click the map to place it and drag to turn it. Click a landmark to remove it. Buildings around it make room, so you can set one down in the middle of a block of towers.</p>
+      </section>
+
+      <section id="panel-bound" class="panel" hidden>
+        <h2 id="bound-title">Boundary of light</h2>
+        <div class="field">
+          <span class="label">Line <kbd>C</kbd></span>
+          <div class="seg" id="g-bline">
+            <button type="button" data-v="curved">Curved</button>
+            <button type="button" data-v="straight">Straight</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="check"><input type="checkbox" id="in-bsnap"> Snap to a 10 m grid <kbd>G</kbd></label>
+        </div>
+        <div class="actions" id="bound-actions" hidden>
+          <button type="button" id="btn-bound-loop">Close into a loop</button>
+          <button type="button" id="btn-bound-delete" class="danger">Delete this boundary</button>
+        </div>
+        <p class="help">Click to place points; double-click or press Enter to finish, or click the first point to close a loop. A low travertine wall follows the line with a steady strip of warm light, and every street that crosses it passes through an arched gate. It does not cut blocks. Click a boundary to select it, drag its points to reshape it, double-click to add a point or switch a point between curve and corner; Delete removes the point or the boundary.</p>
       </section>
 
       <section id="panel-spawn" class="panel" hidden>

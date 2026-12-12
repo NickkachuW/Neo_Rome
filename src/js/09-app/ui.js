@@ -53,7 +53,10 @@ async function switchMode(m) {
     if (s) local = JSON.parse(s);
   } catch (e) {}
   if (local && applyCity(local)) Save.lastLocal = (local.meta && local.meta.savedAt) || 0;
-  else (isRome() ? romeCity : exampleCity)();
+  else {
+    S.bounds = []; // the built-in cities draw no boundaries
+    (isRome() ? romeCity : exampleCity)();
+  }
   syncModeUI();
   refreshAfterLoad();
   fitView();
@@ -112,6 +115,7 @@ document.addEventListener('click', e => {
 function replaceCity(make, note) {
   closeMenu();
   setView('map');
+  S.bounds = []; // the built-in cities draw no boundaries (blankCity and applyCity set their own)
   make();
   ED.sel = null;
   ED.selPt = -1;

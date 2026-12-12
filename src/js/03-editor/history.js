@@ -6,6 +6,7 @@ function histSnap(what, prev) {
     spawn: JSON.stringify(S.spawn),
     stations: JSON.stringify(S.stations),
     marks: JSON.stringify(S.marks),
+    bounds: JSON.stringify(packBounds()),
     world: WORLD
   };
 }
@@ -31,6 +32,9 @@ function histRestore(s) {
   S.spawn = JSON.parse(s.spawn);
   S.stations = JSON.parse(s.stations || '[]');
   S.marks = JSON.parse(s.marks || '[]');
+  S.bounds = unpackBounds(JSON.parse(s.bounds || '[]'));
+  ED.bsel = null;
+  ED.bdraft = null;
   dirty.heights = dirty.roads = dirty.terrainLayer = dirty.zoneLayer = true;
   cityVersion++;
   ED.sel = null;
@@ -104,6 +108,8 @@ const HINTS = {
   mark: 'Click to place a landmark and drag to turn it. Click a landmark to remove it (a Guild tower or Giant-order temple is selected instead; Delete removes it).',
   zone: '',
   terrain: '',
-  spawn: ''
+  spawn: '',
+  bound:
+    'Click to place points. Double-click or press Enter to finish; click the first point to close a loop. Esc cancels.'
 };
 let hintTimer = 0;

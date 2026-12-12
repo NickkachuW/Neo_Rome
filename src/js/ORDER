@@ -13,6 +13,7 @@
 03-editor/bands.js
 03-editor/hill-brush.js
 03-editor/map-input.js
+03-editor/bounds-tool.js
 04-world/textures.js
 04-world/facades-r2.js
 04-world/villa-mats.js
@@ -54,6 +55,7 @@
 07-buildings/78-paved-squares.js
 07-buildings/79-academy-ground.js
 07-buildings/80-blocks.js
+07-buildings/81-drawn-lines.js
 07-buildings/90-station-towers-trenches.js
 07-buildings/91-level-roads-processional.js
 07-buildings/92-street-life.js
