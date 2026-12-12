@@ -178,6 +178,7 @@ function tileDrop(t) {
   disposeGroup(t.group);
   W3.tileGroup.remove(t.group);
   t.group = null;
+  crowdRemoveTag('tile' + t.id); // the people inside its buildings (crowd-interiors.js)
   for (const key of t.keys) {
     const l = W3.solidGrid.get(key);
     if (l)

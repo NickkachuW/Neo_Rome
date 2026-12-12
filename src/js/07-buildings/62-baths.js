@@ -401,4 +401,5 @@
     face(52.45, -31, 52.45, 5, yF, yL);
     face(52, 5.45, 24.4, 5.45, yF, yL);
     stoop(36, 40, -31, -1);
+    lifeBaths(pt, yF, yG); // the people inside (crowd-interiors.js)
   };

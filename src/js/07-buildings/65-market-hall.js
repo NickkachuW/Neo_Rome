@@ -94,7 +94,9 @@
       L: Lh,
       floor: yF,
       gallery: yF + MHALL.yU,
-      stairs: []
+      stairs: [],
+      stalls: [], // [u, v] of each stall down the nave, and each shop's counter [u, v, inward u, inward v, floor]
+      bays: [] // (the people standing at them: crowd-interiors.js)
     };
     (W3.mhalls || (W3.mhalls = [])).push(rec);
     // a level rectangle textured in the hall's own metres, seen from above (or from below with down)
@@ -663,6 +665,7 @@
           hb = hash2(Xm[0] * 0.71 + (yB > yF + 1 ? 5.3 : 0), Xm[1] * 0.37),
           gk = ['awnR', 'awnY', 'awnG', 'goldR'][((hb * 97) % 4) | 0];
         box('marble', Lf, k0, k1, 0.45, 1.0, yB, yB + 0.95, 'travRoof');
+        rec.bays.push([A[0] + (tu * (k0 + k1)) / 2, A[1] + (tv * (k0 + k1)) / 2, inn[0], inn[1], yB]);
         box(gk, Lf, k0 + 0.25, k1 - 0.25, 0.55, 0.9, yB + 0.95, yB + 1.12, gk);
         if (hb < 0.42) {
           neonQuad(neonK, Lf(k0 + 0.1, 0.47), Lf(k1 - 0.1, 0.47), yC + 0.06, yC + 0.24);
@@ -736,6 +739,7 @@
               box('bronzeP', pt, u + du - 0.04, u + du + 0.04, v + dv - 0.04, v + dv + 0.04, yF, yF + 2.45, null);
           box('awnR', pt, u - 1.6, u + 1.6, v - 1.0, v + 1.0, yF + 2.45, yF + 2.55, 'awnR');
           sol(u - 1.3, u + 1.3, v - 0.5, v + 0.5, y0, yF + 1.3);
+          rec.stalls.push([u, v]);
           mkLog('hallStalls');
         }
     }
@@ -768,6 +772,23 @@
     for (const [g0, g1] of gaps) ringLamp((g0 + g1) / 2, 0, yS + MHALL.rN, yF + 8.5);
     mkLog('halls');
     mkLog(short ? 'hallsShort' : 'hallsFull');
+    // people walking in, up to the galleries, and standing at the stalls and shops (crowd-interiors.js)
+    lifeMarketHall({
+      pt,
+      yF,
+      yU,
+      H,
+      hw,
+      nv,
+      aw,
+      arms,
+      gaps,
+      vf,
+      short,
+      stairs: rec.stairs,
+      stalls: rec.stalls,
+      bays: rec.bays
+    });
     return {
       pt,
       yF,

@@ -830,4 +830,6 @@
       solid(box('marble', pt, uS - 1.6, uS + 1.6, vc - 1.6, vc + 1.6, yD, yS, 'travRoof'), yD, yS);
       statue(Sp, 0, 0, yS, big ? 2.2 : 1.7, 'holoC', { kind: 'augustus' });
     }
+    // people in the basilica, the colonnades and on their upper floor (crowd-interiors.js)
+    lifeForum({ pt, big, U, V, T, pw, Vb, sq, vT, gw, yF, yL, yA, Rn, vc, uA, cs, ui0, SR, Lw, bw, nF, rz });
   };

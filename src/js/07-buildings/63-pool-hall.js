@@ -404,4 +404,5 @@
         }
       }
     }
+    lifePoolHall(pt, yF, yD, POOLH); // the people inside (crowd-interiors.js)
   };

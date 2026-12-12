@@ -27,6 +27,8 @@ function buildWorld() {
   W3.baths = []; // where each baths stands and its floor height (62-baths.js), for the test tools
   W3.mhalls = []; // each market hall: middle, direction, size, floor height (65-market-hall.js)
   W3.openGrid = new Map();
+  crowdPrepare(); // the buildings queue their interiors' lanes for the new crowd (crowds.js)
+  lifeReset(); // crowd-interiors.js
   buildTerrain(city);
   const profiles = (W3.profiles = S.paths.map(p => ({ p, pr: pathProfile(p) })).filter(o => o.pr.n >= 2));
   buildPaths(city, profiles);

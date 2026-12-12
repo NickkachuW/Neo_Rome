@@ -41,6 +41,9 @@
        opts: n (figures; default 6, 'stall' 4, 'stand' 2), r (ring radius, default 3), face ([x, z] they look at;
              default the spot), dir (for 'stall': the heading the stall faces, radians), shade, tag.
      crowdRemoveTag(tag)
+     crowdLater(fn, tag): run fn once the crowd exists (lanes that need linking by hand, crowd-interiors.js).
+   Interiors (the market hall, the forum's basilica and colonnades, the baths, the pool hall): crowd-interiors.js.
+   Handcarts in the Market quarter and litters in the rich quarters walk the same lanes: crowd-carts.js.
    Test hooks: W3.crowdLog (the counts, computed when read by crowdStats()),
    crowdBench(n) (times n steps of the crowd, ms per step). W3.crowdOff = true stops and hides the crowd. */
 const CROWD = {
@@ -53,9 +56,19 @@ const CROWD = {
   spots: [],
   walkers: [],
   types: [],
-  queue: { lanes: [], spots: [] },
+  queue: { lanes: [], spots: [], fns: [] },
   ready: false
 };
+// at the start of every build: lanes added from now on wait for the new crowd (crowdLater runs fns once it exists)
+function crowdPrepare() {
+  CROWD.ready = false;
+  CROWD.queue = { lanes: [], spots: [], fns: [] };
+}
+// run fn once the crowd exists (at once if it does); tag: crowdRemoveTag(tag) forgets it while it waits
+function crowdLater(fn, tag) {
+  if (CROWD.ready) fn();
+  else CROWD.queue.fns.push([tag, fn]);
+}
 // people / automata per 100 m of pavement, by shade (docs/life/PLAN.md); unpainted, gardens and pine groves: quiet
 const CROWD_DENSITY = {
   [ZT.OLD]: [40, 6],
@@ -551,13 +564,15 @@ function buildCrowds(group, profiles) {
   if (!isRome()) return;
   const net = crowdBuildNet(profiles);
   crowdMeshes(group);
+  crowdCartMeshes(group); // handcarts and litters (crowd-carts.js)
   CROWD.group = group;
   CROWD.ready = true;
   // lanes and spots other builders queued before the crowd existed
   const Q = CROWD.queue;
-  CROWD.queue = { lanes: [], spots: [] };
+  CROWD.queue = { lanes: [], spots: [], fns: [] };
   for (const a of Q.lanes) crowdAddLane(...a);
   for (const a of Q.spots) crowdAddSpot(...a);
+  for (const a of Q.fns || []) a[1]();
   CROWD.net = net;
   CROWD.buildMs = Math.round(performance.now() - t0);
   W3.movers.push(crowdStep); // the first step lays the crowd out round the camera
@@ -689,7 +704,8 @@ function crowdNext(w) {
   if (w.k === last) {
     const e = w.dir > 0 ? 1 : 0;
     if (L.sink[e]) return false; // in at the door
-    const links = L.links[e];
+    // a handcart or litter keeps to the lanes it may take (no stairs, its own quarters)
+    const links = w.ok ? L.links[e].filter(l => w.ok(l.lane)) : L.links[e];
     // weighted by how busy each lane should be; turning back has a small weight (all of it at a dead end)
     let tot = 0;
     const wt = l => {
@@ -714,7 +730,7 @@ function crowdNext(w) {
       w.end = pick.end;
       w.mode = 'link';
       // a new distance from the kerb on the other side
-      w.lat = (crowdH(w) * 2 - 1) * pick.lane.w;
+      w.lat = (crowdH(w) * 2 - 1) * pick.lane.w * (w.latK == null ? 1 : w.latK);
       const kk = pick.end ? pick.lane.n - 1 : 0,
         X = pick.lane.xyz,
         N = pick.lane.nrm;
@@ -742,7 +758,7 @@ function crowdNext(w) {
 }
 
 /* spawn a figure in bin b (automaton or not), at s metres along its lane (or a spot's place) */
-function crowdSpawn(b, auto, s, spot, si, dirForce) {
+function crowdSpawn(b, auto, s, spot, si, dirForce, force) {
   const ser = ++CROWD.serial,
     L = b ? b.lane : null,
     zt = b ? b.shade : spot.shade,
@@ -774,6 +790,8 @@ function crowdSpawn(b, auto, s, spot, si, dirForce) {
     const s0 = pick(P.skin, 6);
     sk = [s0.r, s0.g, s0.b, h(9)];
   }
+  // a handcart or a litter (crowd-carts.js): its own body, colours and gait
+  if (force) [type, c1, c2, sk] = [force.type, force.c1 || c1, force.c2 || c2, force.sk || sk];
   const T = CROWD.typeOf[type];
   if (!T || T.n >= T.cap) return null;
   const man = !auto && (type.endsWith('M') || (type === 'coatH' && h(2) < 0.5));
@@ -809,6 +827,10 @@ function crowdSpawn(b, auto, s, spot, si, dirForce) {
     vz: 0,
     tEnd: 0
   };
+  if (force && force.w) {
+    Object.assign(w, force.w);
+    if (w.latK != null) w.lat *= w.latK;
+  }
   // a full walk cycle (two steps) is about 0.8 of the figure's height
   w.stride = (auto ? 1.95 : 1.75 * w.scale) * 0.8;
   T.slots[w.slot] = w;
@@ -941,7 +963,7 @@ function crowdRebalance(full) {
     T = CROWD.T;
   for (const B of CROWD.active) B.np = B.na = 0;
   for (const S2 of CROWD.spots)
-    S2.on = !S2.dead && Math.hypot(S2.x - cam.x, S2.y - cam.y, S2.z - cam.z) < Math.min(Rr, 160);
+    S2.on = !S2.dead && Math.hypot(S2.x - cam.x, S2.y - cam.y, S2.z - cam.z) < Math.min(Rr, S2.rOn || 160);
   // count, and remove those beyond the radius or on a dead lane
   for (const w of CROWD.walkers) {
     if (!w) continue;
@@ -962,12 +984,13 @@ function crowdRebalance(full) {
       if (full || crowdHidden(p.x, p.y, p.z, cam)) crowdDespawn(w);
       continue;
     }
+    if (w.extra) continue; // handcarts and litters are kept by crowdCartsBalance
     if (w.auto) b.na++;
     else b.np++;
   }
   // too many in a bin: take away some that are out of sight
   for (const w of CROWD.walkers) {
-    if (!w || w.spot) continue;
+    if (!w || w.spot || w.extra) continue;
     const b = w.bin,
       over = w.auto ? b.na - Math.ceil(b.ta * 1.4 + 1) : b.np - Math.ceil(b.tp * 1.4 + 1);
     if (over > 0) {
@@ -983,7 +1006,7 @@ function crowdRebalance(full) {
   let budget = full ? 1e9 : 90,
     total = 0;
   const budgetNow = CROWD.budgetNow;
-  for (const w of CROWD.walkers) if (w) total++;
+  for (const w of CROWD.walkers) if (w) total += w.cost || 1; // a litter counts its four bearers
   for (const B of CROWD.active) {
     if (budget <= 0 || total >= budgetNow) break;
     for (const auto of [false, true]) {
@@ -1104,6 +1127,7 @@ function crowdStep(dt) {
       CROWD.lastAct = [cam.x, cam.y, cam.z];
     }
     crowdRebalance(jump);
+    crowdCartsBalance(jump); // handcarts and litters (crowd-carts.js)
     CROWD.lastBal = T;
   }
   crowdUpload();
@@ -1344,6 +1368,7 @@ function crowdAddSpot(kind, x, y, z, opts) {
       arc: stall ? 1.8 : Math.PI * 2,
       shade: opts.shade != null ? opts.shade : zoneTypeAt(x, z),
       tag: opts.tag,
+      rOn: opts.rOn, // filled within this distance of the camera (default 160 m, never beyond the crowd's radius)
       have: 0,
       dead: false
     };
@@ -1367,6 +1392,7 @@ function crowdAddSpot(kind, x, y, z, opts) {
 function crowdRemoveTag(tag) {
   CROWD.queue.lanes = CROWD.queue.lanes.filter(a => !a[2] || a[2].tag !== tag);
   CROWD.queue.spots = CROWD.queue.spots.filter(a => !a[4] || a[4].tag !== tag);
+  CROWD.queue.fns = CROWD.queue.fns.filter(a => a[0] !== tag);
   for (const L of CROWD.lanes)
     if (L.tag === tag && !L.dead) {
       L.dead = true;
