@@ -327,7 +327,7 @@
      local and pt, the same in the block's frame, u along the street, v into the block; yF its floor; hash, a number in
      0..1 for this block; block, the block). Build the stable hall there and return true, and the bazaar leaves that
      piece to it; return false to leave it to the bazaar. Until the stable hall is written nothing is built here. */
-  const marketStableHall = cand => false;
+  let marketStableHall = cand => false; // set by 77-stable-wiring.js
 
   const marketBlock = (b, yF, y0, pole) => {
     const F = clamp(b.floors, 2, 4),

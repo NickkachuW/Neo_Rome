@@ -582,7 +582,7 @@
         hs = hash2(cx * 0.37, cy * 0.91);
       // the automata stable hall (item 35), if its builder is loaded: offered one rectangle in about one yard in three
       if (worksHooks.stableHall && hs < 0.34 && area > 900) {
-        const r = claim(18, 26, 1.5);
+        const r = claim(33, 13, 1.5); // the hall is about 31 by 11 m
         if (r && !worksHooks.stableHall(G, r[0], r[1], r[2], r[3], gy(G((r[0] + r[1]) / 2, (r[2] + r[3]) / 2)), band))
           taken.pop();
       }
