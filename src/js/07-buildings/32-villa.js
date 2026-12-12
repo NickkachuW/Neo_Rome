@@ -45,7 +45,7 @@
       tier: stone,
       top: stone,
       neon: null,
-      band: h3 < 0.5 ? 'neonP' : null,
+      band: h3 < 0.5 ? (lightK('neon') ? 'neonP' : 'megaLamp') : null, // the light rule: no neon in the Villas
       v: { band, fin }
     };
   };
@@ -225,7 +225,8 @@
       W3.cornerLog.push(['v:' + kind, Math.round(F0[0]), Math.round(F0[1]), Math.round(yF), pt(um, 0), nOut, len]); // for the test tools
     // a slab cornice round a rectangle, standing d out
     const slab = (a0, a1, v0, v1, y, d, hh) => box('marble', pt, a0 - d, a1 + d, v0 - d, v1 + d, y - hh, y, 'travRoof');
-    const light = (a0, a1, v, y) => neonQuad('neonP', pt(a0, v), pt(a1, v), y, y + 0.12);
+    // the light rule gives Villas no neon (04-world/light-rule.js): the line is a warm lamp line instead
+    const light = (a0, a1, v, y) => neonQuad(lightK('neon') ? 'neonP' : 'megaLamp', pt(a0, v), pt(a1, v), y, y + 0.12);
     // a plain block of rooms: gk and uk give the wall of each side (front, right, back, left), below and above
     const block = (a0, a1, v0, v1, GFl, fl, gk, uk) => {
       const yG = yF + GFl,
