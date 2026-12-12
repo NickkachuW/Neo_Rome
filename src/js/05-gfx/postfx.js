@@ -13,6 +13,36 @@ function glassMaskHook(sh) {
     }`
   );
 }
+/* The same for a curtain wall, whose glass may be any colour (bronze, amber, teal): its own two pane colours are known,
+   so a texel counts as glass when its hue lies between them and it is not as dark as the frame and the floor bands. */
+function glassMaskFor(glassHex, topHex) {
+  const chroma = hex => {
+      const c = new THREE.Color(hex).convertSRGBToLinear(),
+        t = Math.max(c.r + c.g + c.b, 0.003);
+      return [
+        `vec3(${(c.r / t).toFixed(4)}, ${(c.g / t).toFixed(4)}, ${(c.b / t).toFixed(4)})`,
+        0.3 * c.r + 0.6 * c.g + 0.1 * c.b
+      ];
+    },
+    [A, la] = chroma(glassHex),
+    [B, lb] = chroma(topHex),
+    L = Math.min(la, lb).toFixed(4);
+  return sh => {
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <dithering_fragment>',
+      `#include <dithering_fragment>
+      {
+        vec3 gA = ${A}, gB = ${B}, gAB = gB - gA;
+        vec3 gN = diffuseColor.rgb / max(diffuseColor.r + diffuseColor.g + diffuseColor.b, 0.003);
+        float gT = clamp(dot(gN - gA, gAB) / max(dot(gAB, gAB), 0.0001), 0.0, 1.0);
+        float gHue = 1.0 - smoothstep(0.05, 0.11, distance(gN, gA + gAB * gT));
+        float gLum = smoothstep(${L} * 0.3, ${L} * 0.6, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)));
+        float gLit = clamp(dot(totalEmissiveRadiance, vec3(0.5)), 0.0, 1.0);
+        gl_FragColor.a = 1.0 - 0.92 * gHue * gLum * (1.0 - 0.75 * gLit);
+      }`
+    );
+  };
+}
 function gfxScenePass(scene, camera, o) {
   // the class is made here, not at load, so a missing three.js cannot break the page
   class GfxScenePass extends THREE.Pass {
@@ -268,6 +298,9 @@ function gfxScenePass(scene, camera, o) {
               vec3 rel = camRot * P;
               float clear = 1.0 - fogVolFactor(rel, camY, smoothstep(fogNear, fogFar, dist));
               vec4 r = reflection(P, dist);
+              // tinted glass keeps its colour: bronze glass shows a bronze sky, as coated glass does
+              float gMax = max(c.r, max(c.g, c.b));
+              r.rgb *= mix(vec3(1.0), c.rgb / max(gMax, 0.02), 0.6 * smoothstep(0.01, 0.05, gMax));
               c.rgb = mix(c.rgb, r.rgb, clamp(glass * r.a * ssr * far * clear, 0.0, 1.0));
               if (ssr > 9.5) c.rgb = ssr > 11.5 ? r.rgb : ssr > 10.5 ? vec3(r.a) : vec3(glass);   // debugging: GFX.cfg.ssr = 10 glass, 11 fresnel, 12 the reflection alone
             }

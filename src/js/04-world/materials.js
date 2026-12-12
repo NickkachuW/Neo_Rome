@@ -355,6 +355,8 @@ function makeMaterials() {
       emissiveIntensity: 0
     });
     m.wall[k].userData.lit = 0.9;
+    if (walls[k].style === 'curtain')
+      m.wall[k].userData.glassOf = [walls[k].glass, walls[k].glassTop || walls[k].glass]; // for the reflections
     m.bay[k] = walls[k].bay;
     m.fh[k] = walls[k].fh;
   }
@@ -2243,7 +2245,10 @@ function makeMaterials() {
       !mt.transparent &&
       mt.onBeforeCompile === THREE.Material.prototype.onBeforeCompile
     )
-      mt.onBeforeCompile = glassMaskHook;
+      if (mt.userData.glassOf) {
+        mt.onBeforeCompile = glassMaskFor(mt.userData.glassOf[0], mt.userData.glassOf[1]);
+        mt.customProgramCacheKey = () => 'glassOf:' + k;
+      } else mt.onBeforeCompile = glassMaskHook;
   }
   return m;
 }

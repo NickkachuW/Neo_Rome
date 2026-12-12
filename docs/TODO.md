@@ -5,7 +5,9 @@
   reflection of the surroundings was really too heavy). Off by default; the Reflections slider in the walk panel sets
   `GFX.cfg.ssr` (remembered in localStorage `neo-rome-ssr`), High graphics only.
   - How: window walls mark their glass in the alpha of the scene picture (`glassMaskHook`, postfx.js; glass is found
-    by its paint, dark and blue-grey; arcade grounds `arcR*` are left out). The last scene step (`reflection()` in the
+    by its paint, dark and blue-grey; arcade grounds `arcR*` are left out). Curtain walls use `glassMaskFor` instead,
+    which knows their own two pane colours, so bronze, amber and gold glass counts too (it was skipped at first).
+    The reflection is tinted by the glass's own colour so tinted towers keep it. The last scene step (`reflection()` in the
     composite shader) follows the mirrored line of sight through the depth picture, 26 steps over `ssrDist` 150 m, and
     falls back to the sky's own colours with a sun glint (`skyRefl`) where the line leaves the screen.
   - Honest state: in most views the glass shows sky, because a pane facing you mirrors what is behind you. Real
