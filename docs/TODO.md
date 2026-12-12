@@ -82,6 +82,11 @@
     polished bronze guards at the door (Temple quarter towers, Guild tower, Giant-order temple; not the Academy plaza).
     Open: guild list awaits Nicolas's approval (Mercury and Vulcan have no statue body); eraTower in the Temple quarter
     has no guild yet.
+  - Items 28 and 29 (island villa, canal garden) done on branch `zoning/landmarks-water`, not yet walked: landmarks
+    placed by hand (MARKS_R 'island', 'canal'), `07-buildings/96-water-landmarks.js`. Island villa 57 m across,
+    canal garden 45 by 90 m, front toward the drag; podium at the highest ground plus 0.4 m, front stair. Open: fixed
+    size (no size setting), the canal's long axis follows the drag, statue count (20 in the garden, about 6,000
+    triangles each).
 - **Glass reflections, a trial** (11 Dec 2026; Nicolas asked to try screen-space reflection after asking whether real
   reflection of the surroundings was really too heavy). Off by default; the Reflections slider in the walk panel sets
   `GFX.cfg.ssr` (remembered in localStorage `neo-rome-ssr`), High graphics only.
