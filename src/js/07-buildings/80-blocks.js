@@ -7,6 +7,7 @@
       bad = q =>
         !M.open[clamp((q[1] / ZC) | 0, 0, ZN - 1) * ZN + clamp((q[0] / ZC) | 0, 0, ZN - 1)] ||
         b.holes.some(h => pointInPoly(q[0], q[1], h)) ||
+        keptOff(q[0], q[1]) ||
         (o.avoid || []).some(r => pointInPoly(q[0], q[1], r));
     for (const raw of fieldLoops(F, o.depth + 1.3, 40)) {
       const loop = simplifyClosed(raw, 0.9),
