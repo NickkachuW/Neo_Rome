@@ -208,6 +208,10 @@
       }
       return;
     }
+    if (t === ZT.WORKS) {
+      worksBlock(b, yF, y0, pole, lotDepth); // the Works shade (37-works.js): warehouses at 1-2 floors, workshops at 3-5
+      return;
+    }
     if (t === ZT.HOUSES) {
       /* the villa quarter (32-villa.js): walled estates at 1-2 floors, portico villas and small palazzi at 3-4,
          garden-house palazzi at 5-7 */

@@ -300,6 +300,10 @@
         villaLot(pt, u0, u1, at, trim0, trim1, open0, open1, Dl, yF, y0, o);
         return;
       }
+      if (o.rome === 'works') {
+        worksLot(pt, u0, u1, at, trim0, trim1, open0, open1, Dl, yF, y0, o); // 37-works.js
+        return;
+      }
       if (o.rome) {
         romeLot(pt, u0, u1, at, trim0, trim1, open0, open1, Dl, yF, y0, o, Math.max(0, Math.floor((Dl - 5) / o.step)));
         return;
@@ -649,6 +653,11 @@
          at the bend.
        The lots then start square against these, instead of leaving the corner open. */
     const cornerHouse = (poly, nFront, at, drum, big) => {
+      if (o.rome === 'works') {
+        worksCorner(poly, nFront, at, drum, big, sg); // 37-works.js
+        built++;
+        return;
+      }
       let cx = 0,
         cy = 0,
         lo = Infinity;
@@ -968,7 +977,7 @@
       if (!sp || !sn || !c.convex || c.done) continue;
       const gp = sp.L - sp.e,
         gn = sn.a;
-      if (o.rome === 'villa') continue; // the villa quarter walls its leftover corners in as gardens (below)
+      if (o.rome === 'villa' || o.rome === 'works') continue; // the villa quarter and the works wall their leftover corners in (below)
       if (gp < 2 || gn < 2 || (o.rome && (gp > 12 || gn > 12))) continue; // big leftover corners stay open in Rome: they read as crude wedges
       const V = src[i],
         A1 = [V[0] - sp.t[0] * gp, V[1] - sp.t[1] * gp],
@@ -995,11 +1004,11 @@
     /* The villa quarter leaves no bare frontage: wherever no lot or corner house stands on the street line (a corner
        too thin to build, a passage, a stretch where the block is too shallow), a garden wall follows the street to
        the corner, with cypresses behind it. The ground behind is garden already (terrain) and gets the quarter's trees. */
-    if (built > 0 && o.rome === 'villa' && !o.inner && GROUND_OVR === null)
+    if (built > 0 && (o.rome === 'villa' || o.rome === 'works') && !o.inner && GROUND_OVR === null)
       for (let i = 0; i < n; i++) {
         const ed = E[i];
         if (!ed) continue;
-        const fin = corners[i].at.v.fin,
+        const fin = corners[i].at.v ? corners[i].at.v.fin : null,
           I = (u, v) => [u, v],
           free = (s, v) => {
             const p = ed.P(s, v);
@@ -1013,7 +1022,9 @@
           if (!ok && s0 >= 0) {
             const a = s0 < 4.6 && !corners[i].done ? 0 : s0 - 0.5,
               b = s > ed.L - 4.6 && !corners[(i + 1) % n].done ? ed.L : s - 0.5;
-            if (b - a >= 2) {
+            if (b - a >= 2 && o.rome === 'works')
+              worksStreetWall(ed.P(a, 0), ed.P(b, 0), ed.nIn, a > 0 && b < ed.L); // 37-works.js
+            else if (b - a >= 2) {
               vStreetWall(ed.P(a, 0), ed.P(b, 0), ed.nIn, fin);
               for (let c = a + 2.2; c < b - 1.5; c += 5.5)
                 if (free(c, 1.9) && free(c, 3.2)) {

@@ -218,6 +218,8 @@ function buildTrees(city, profiles) {
       } else if (zt === ZT.PARK) ok = r < 0.2;
       else if (zt === ZT.HOUSES) ok = r < (isRome() ? 0.17 : 0.09) && !solidAt(x, z, () => true);
       else if (zt === ZT.SETBACK) ok = r < 0.09 && !solidAt(x, z, () => true);
+      else if (zt === ZT.WORKS)
+        ok = r < 0.012 && !solidAt(x, z, () => true); // works yards: a stray tree, no more
       else if (zt === ZT.MARKET || zt === ZT.WORKS) ok = r < 0.04 && !solidAt(x, z, () => true);
       else if (zt === ZT.PLAZA) ok = r < 0.025;
       else if (zt === ZT.ACADEMY || zt === ZT.SKY) ok = r < 0.03 && !solidAt(x, z, () => true);
