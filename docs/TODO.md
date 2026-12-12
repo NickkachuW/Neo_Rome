@@ -1,6 +1,9 @@
 # Open work
 
 ## Next up
+- **The zoning plan** (decided item by item with Nicolas on 12 Dec 2026; nothing built yet). The record is
+  `docs/ZONING.md`; the full instruction per item is in the sheet it links to; the pictures he saw are in
+  `docs/zoning/`. Start with the block cutting fix (item 76) and save version 3 (item 19).
 - **Glass reflections, a trial** (11 Dec 2026; Nicolas asked to try screen-space reflection after asking whether real
   reflection of the surroundings was really too heavy). Off by default; the Reflections slider in the walk panel sets
   `GFX.cfg.ssr` (remembered in localStorage `neo-rome-ssr`), High graphics only.
