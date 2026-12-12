@@ -7,6 +7,7 @@
       if (mk.t === 'shrine' || mk.t === 'stable') streetMark(mk);
       else if (mk.t === 'emperor' || mk.t === 'census') stateMark(mk);
       else if (mk.t === 'island' || mk.t === 'canal') waterMark(mk, pt);
+      else if (mk.t === 'mhall' || mk.t === 'mhallS') marketHall(mk.x, mk.y, mk.a, mk.t === 'mhall' ? 'full' : 'short');
       else romeMark(mk, g, pt);
       continue;
     }

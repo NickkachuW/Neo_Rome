@@ -77,6 +77,14 @@
     `marketBlock` (07-buildings/64-market.js) and `marketHall(x, y, ang, size, length)` (65-market-hall.js). Open:
     the stable hall hook `marketStableHall` (item 35) is a stub; the hall's interior (item 37) and its landmark
     placement are to come; a hall now stands on every block deep enough (Nicolas to judge how often).
+  - Item 37 (market hall walkable inside, two sizes, placeable) done on branch `zoning/market-interior`, not yet walked:
+    65-market-hall.js. Open bronze doors in the entrance arch and an arched portal in each end; the nave vault pierced
+    by the cross vaults as true groins (each crossing a tall bay on four great piers), brick arcades on piers between
+    them under the clerestory, coffered aisle ceilings, shops on every outer wall (counters, neon over about 4 in 10,
+    blade signs, one conduit), two rows of awning stalls down the nave, bronze ring lamps. Landmarks 'Market hall'
+    (mhall, 62 m) and 'Market hall, short' (mhallS, 34 m). Floor clears the highest ground under it, steps at the doors.
+    Open: the sketch's upper storey of shops is only painted (arched windows) in the crossings; size as two landmark
+    buttons rather than a size setting; awning red and the stall goods colours.
   - Items 9 and 10 (Works shade) done on branch `zoning/works`, not yet walked: `07-buildings/37-works.js`,
     materials `04-world/works-mats.js`. Warehouses at 1-2 floors (vaulted halls end-on to the street with fan
     windows, loading doors and red-orange hall numbers; granaries), workshops at 3-5 (halls to about 18 m with lit

@@ -310,6 +310,16 @@ const MARKS_R = {
     label: 'Canal garden',
     r: 50,
     note: 'A long pool between colonnades of arches and beams with statues, a half-domed grotto at the far end; the open end faces the way you drag'
+  },
+  mhall: {
+    label: 'Market hall',
+    r: 34,
+    note: 'The great market hall, 62 by 26 m, to walk into: a vaulted nave crossed by three cross vaults on great piers, shops along every wall, stalls down the middle; doors in front and at both ends. The front faces the way you drag'
+  },
+  mhallS: {
+    label: 'Market hall, short',
+    r: 20,
+    note: 'The great market hall with one cross vault, 34 by 26 m, to walk into; doors in front and at both ends. The front faces the way you drag'
   }
 };
 // the forum (66-forum.js) in its two sizes, small (m.n = 1) and large: half its length (u) and half its depth (v)
@@ -470,6 +480,10 @@ function markShape(m) {
         [-7, -46]
       ].map(q => p(q[0], q[1]));
     }
+    case 'mhall':
+      return rect(-34, 34, -18.5, 16); // 65-market-hall.js, with room for the steps at its doors
+    case 'mhallS':
+      return rect(-20, 20, -18.5, 16);
     case 'mega':
       return oval(megaGrowth(m.n).r0 + 3, megaGrowth(m.n).r0 + 3, 72);
     case 'rotunda':

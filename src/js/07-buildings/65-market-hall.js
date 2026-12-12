@@ -2,7 +2,13 @@
      One long vaulted nave with a glass ridge, crossed by vaults with great three-part windows in their ends, a tall
      entrance arch in a travertine frame on the front, a low aisle of shops with small domes along both long sides and
      one line of red-orange neon over its arcade. See docs/zoning/items-33-37-the-great-market-hall.jpg.
-     For now it is closed (outside only): the glass of the vaults and windows is lit, so the nave seems to glow.
+     Walkable inside (item 37): open bronze doors in the entrance arch and an arched portal in each end of the nave lead
+     into a covered market in the manner of the old Roman markets of Constantinople: the nave vault is pierced by the
+     cross vaults as true groins, so every crossing is a tall square bay on four great piers; between the crossings
+     brick arcades on piers carry the clerestory, with a coffered ceiling over the aisles. Shops line every outer wall
+     (painted lit arches, counters, a red-orange neon sign over some, blade signs over others, one conduit), stalls with
+     red awnings stand in two rows down the nave with the central aisle free, and bronze ring lamps hang from the vaults.
+     Light rule (item 63, Market 2/1/2): neon over about 4 in 10 shops, one conduit per wall, blade signs on some shops.
 
      marketHall(x, y, ang, size, length)
        x, y    the middle of the footprint on the map
@@ -11,8 +17,22 @@
        length  optional nave length in metres, overriding the size's own (the cross vaults keep their spacing)
      returns { pt, yF, L, poly, door }: its frame pt(u, v), floor level, length, footprint (with the entrance
      frontispiece, 1.5 m in front of the aisle), and the middle of the entrance doors. Used by the Market quarter
-     (64-market.js); later to be walkable inside and placeable as a landmark in both sizes. */
-  const MHALL = { W: 26, nave: 8, aisle: 5, rN: 8, rA: 6, armW: 6, yS: 13, yA: 6.4, full: 62, short: 34 };
+     (64-market.js) and placed by hand as the landmarks 'mhall' and 'mhallS' (99-hand-landmarks.js). Its floor clears the
+     highest ground under it; steps run down from every door as far as the slope needs. W3.mhalls lists each hall. */
+  const MHALL = {
+    W: 26,
+    nave: 8,
+    aisle: 5,
+    rN: 8,
+    rA: 6,
+    armW: 6,
+    yS: 13,
+    yA: 6.4,
+    full: 62,
+    short: 34,
+    T: 0.3,
+    dw: 2.6
+  };
   const marketHall = (x, y, ang, size, length) => {
     const short = size === 'short',
       Lh = length || (short ? MHALL.short : MHALL.full),
@@ -20,12 +40,24 @@
       hw = MHALL.W / 2,
       nv = MHALL.nave,
       aw = MHALL.armW,
+      T = MHALL.T,
+      dw = MHALL.dw,
+      fw = aw + 0.5,
+      vf = -hw - 1.5,
       pt = frame(x, y, ang),
       arms = short ? [0] : [-20, 0, 20].map(u => (u * Lh) / MHALL.full);
-    let lo = Infinity;
-    for (const q of [pt(-H, -hw - 1.5), pt(H, -hw - 1.5), pt(H, hw), pt(-H, hw)]) lo = Math.min(lo, hAt(q[0], q[1]));
-    const yF = Math.max(SHORE, hAt(x, y)),
-      y0 = Math.min(yF, lo) - 1.5,
+    // the floor clears the highest ground under the hall
+    let gHi = -Infinity,
+      gLo = Infinity;
+    for (let i = 0; i <= 8; i++)
+      for (let j = 0; j <= 5; j++) {
+        const q = pt(-H + (2 * H * i) / 8, vf + ((hw - vf) * j) / 5),
+          h = Math.max(hAt(q[0], q[1]), SHORE);
+        gHi = Math.max(gHi, h);
+        gLo = Math.min(gLo, h);
+      }
+    const yF = gHi + 0.15,
+      y0 = gLo - 1.5,
       yG = yF + MKT.gf,
       yA = yF + MHALL.yA,
       yS = yF + MHALL.yS,
@@ -39,7 +71,22 @@
           e = pt(su, 0);
         return [e[0] - o[0], e[1] - o[1]];
       },
+      R4 = (u0, u1, v0, v1) => [pt(u0, v0), pt(u1, v0), pt(u1, v1), pt(u0, v1)],
+      sol = (u0, u1, v0, v1, yb, yt) =>
+        solid(R4(Math.min(u0, u1), Math.max(u0, u1), Math.min(v0, v1), Math.max(v0, v1)), yb, yt),
       neonK = hash2(x * 0.13, y * 0.17) < 0.5 ? 'neonP' : 'neonT';
+    (W3.mhalls || (W3.mhalls = [])).push({ x, z: y, a: ang, size: short ? 'short' : 'full', L: Lh, floor: yF });
+    // a level rectangle textured in the hall's own metres, seen from above (or from below with down)
+    const tile = (key, u0, u1, v0, v1, yy, down) => {
+      const c = [
+        [u0, v0],
+        [u1, v0],
+        [u1, v1],
+        [u0, v1]
+      ];
+      if (!down) c.reverse(); // this order faces down
+      quad('R:' + key, ...c.map(q => P3(pt(q[0], q[1]), yy)), ...c);
+    };
     // a front on the street side of the aisle: plinth, arcade, neon, brick to the top, a stone coping
     const shopFront = (P, Q, out, yTop) => {
       const len = Math.hypot(Q[0] - P[0], Q[1] - P[1]);
@@ -62,6 +109,105 @@
         C1 = [Q[0] + out[0] * 0.18, Q[1] + out[1] * 0.18];
       mkWall('marble', C0, C1, yTop - 0.45, yTop + 0.05, yTop, out);
       flat('travRoof', [P, Q, C1, C0], yTop + 0.05);
+    };
+    /* two bronze leaves standing open: F(s, d) is the point s across the opening (a0 to a1) and d inward from d0 */
+    const leaves = (F, a0, a1, d0, h) => {
+      const wl = (a1 - a0) / 2;
+      for (const [s0, s1] of [
+        [a0 + 0.02, a0 + 0.13],
+        [a1 - 0.13, a1 - 0.02]
+      ]) {
+        box('bronzeP', F, s0, s1, d0, d0 + wl, yF, yF + h, 'bronzeR');
+        for (const yy of [yF + h * 0.3, yF + h * 0.7])
+          box('goldR', F, s0 - 0.02, s1 + 0.02, d0 + 0.2, d0 + wl - 0.2, yy, yy + 0.07);
+        solid([F(s0, d0), F(s1, d0), F(s1, d0 + wl), F(s0, d0 + wl)], yF, yF + h);
+      }
+    };
+    /* steps down from a door to the ground, as many as the slope needs: across c0..c1 at s, going dir along the axis
+       (ax 'v': s is a v, the steps run along v; ax 'u': along u) */
+    const stoop = (c0, c1, s, dir, ax) => {
+      const at = (c, d) => (ax === 'v' ? pt(c, d) : pt(d, c));
+      for (let k = 0; k < 14; k++) {
+        const a = s + dir * k * 0.6,
+          b = s + dir * (k + 1) * 0.6,
+          yy = yF - 0.37 * (k + 1),
+          q = at((c0 + c1) / 2, b),
+          F = (c, d) => at(c, d);
+        solid(box('marble', F, c0, c1, Math.min(a, b), Math.max(a, b), y0, yy, 'travRoof'), y0, yy);
+        if (yy <= Math.max(hAt(q[0], q[1]), SHORE) + 0.3) break;
+      }
+    };
+    /* A barrel vault cut where another vault runs into it (a groin): F(s, x) is the ground point s along its axis and x
+       across it; segment k of N takes keyOf(k); cuts(a) lists the stretches of s, sorted, left open at the angle a up
+       from the springing (each stretch keeps its place in the list at every angle). */
+    const cutBarrel = (F, s0, s1, r, ys, N, keyOf, cuts) => {
+      for (let k = 0; k < N; k++) {
+        const a0 = (Math.PI * k) / N,
+          a1 = (Math.PI * (k + 1)) / N,
+          x0 = -r * Math.cos(a0),
+          x1 = -r * Math.cos(a1),
+          h0 = ys + r * Math.sin(a0),
+          h1 = ys + r * Math.sin(a1),
+          c0 = cuts(a0),
+          c1 = cuts(a1);
+        let p0 = s0,
+          p1 = s0;
+        for (let i = 0; i <= c0.length; i++) {
+          const e0 = i < c0.length ? c0[i][0] : s1,
+            e1 = i < c1.length ? c1[i][0] : s1;
+          if (e0 - p0 > 0.01 || e1 - p1 > 0.01) {
+            const A = F(p0, x0),
+              B2 = F(e0, x0),
+              C = F(e1, x1),
+              D = F(p1, x1);
+            quad(
+              'R:' + keyOf(k),
+              [A[0], h0, A[1]],
+              [B2[0], h0, B2[1]],
+              [C[0], h1, C[1]],
+              [D[0], h1, D[1]],
+              [p0, r * a0],
+              [e0, r * a0],
+              [e1, r * a1],
+              [p1, r * a1]
+            );
+          }
+          if (i < c0.length) {
+            p0 = c0[i][1];
+            p1 = c1[i][1];
+          }
+        }
+      }
+    };
+    // bronze ribs over a cut barrel, one every `every` metres, left out where they would cross an opening
+    const cutRibs = (F, s0, s1, r, ys, N, every, w, cuts) => {
+      const n = Math.max(1, Math.round((s1 - s0) / every));
+      for (let i = 0; i <= n; i++) {
+        const s = clamp(s0 + ((s1 - s0) * i) / n, s0 + w / 2, s1 - w / 2),
+          free = a => cuts(a).every(([c0, c1]) => s + w / 2 < c0 || s - w / 2 > c1);
+        for (let k = 0; k < N; k++) {
+          const a0 = (Math.PI * k) / N,
+            a1 = (Math.PI * (k + 1)) / N;
+          if (!free(a0) || !free(a1)) continue;
+          const R = r + 0.09,
+            yy = ys - 0.05,
+            P0 = F(s - w / 2, -R * Math.cos(a0)),
+            P1 = F(s + w / 2, -R * Math.cos(a0)),
+            P2 = F(s + w / 2, -R * Math.cos(a1)),
+            P4 = F(s - w / 2, -R * Math.cos(a1));
+          quad(
+            'R:bronzeR',
+            [P0[0], yy + R * Math.sin(a0), P0[1]],
+            [P1[0], yy + R * Math.sin(a0), P1[1]],
+            [P2[0], yy + R * Math.sin(a1), P2[1]],
+            [P4[0], yy + R * Math.sin(a1), P4[1]],
+            Z2,
+            Z2,
+            Z2,
+            Z2
+          );
+        }
+      }
     };
     // the aisles: between the cross vaults along both long sides
     const gaps = [];
@@ -87,21 +233,63 @@
         const n = Math.max(1, Math.round((g1 - g0) / 6.2));
         for (let k = 0; k < n; k++)
           mkDome(pt(g0 + ((g1 - g0) * (k + 0.5)) / n, (hw - 2.4) * sv), yA, 1.55, 'megaB1', 10, 0.8);
+        // the outer wall, the aisle's roof and the clerestory
+        sol(g0, g1, sv * (hw - 0.4), sv * hw, y0, yA + 0.05);
+        sol(g0, g1, sv * nv, sv * hw, yA - 0.15, yA);
       }
     }
-    // the ends of the nave: shops along the whole width, brick above, a great lunette window under the vault
+    // the ends of the nave: shops on either side of an arched portal, brick above, a great lunette window under the vault
     for (const su of [-1, 1]) {
       const out = dirU(su),
-        P = pt(H * su, -hw),
-        Q = pt(H * su, hw);
-      shopFront(P, Q, out, yA);
-      mkWall('megaB1', pt(H * su, -nv), pt(H * su, nv), yA, yS, yA, out);
-      for (const sv of [-1, 1]) coping(pt(H * su, nv * sv), pt(H * su, hw * sv), out, yA);
+        inn = dirU(-su),
+        E = (v, d) => pt(su * (H - (d || 0)), v);
+      for (const [v0, v1] of [
+        [-hw, -dw - 0.9],
+        [dw + 0.9, hw]
+      ]) {
+        const P = E(v0),
+          Q = E(v1);
+        shopFront(P, Q, out, yA);
+        for (const [a, b] of [
+          [v0, Math.sign(v0 + v1) * nv],
+          [Math.sign(v0 + v1) * nv, v1]
+        ]) {
+          const tall = Math.abs(a + b) / 2 < nv;
+          sol(su * H, su * (H - 0.4), a, b, y0, tall ? yS : yA + 0.05);
+        }
+      }
+      for (const sv of [-1, 1]) coping(E(nv * sv), E(hw * sv), out, yA);
+      // the portal: a travertine arch through the wall, its bronze doors standing open inside
+      const PP = E(-dw - 0.9),
+        PQ = E(dw + 0.9),
+        ysP = yF + 3.6;
+      mkWall('plinth', PP, PQ, y0, yF, yF, out);
+      mkArchWall('marble', PP, PQ, yF, yA, 2 * dw, ysP, null, inn, 0.8, true);
+      for (const s2 of [-1, 1]) {
+        box(
+          'marble',
+          (s, d) => E(s, d),
+          s2 * (dw + 0.9) - 0.45,
+          s2 * (dw + 0.9) + 0.45,
+          -0.35,
+          0,
+          yF,
+          yA + 0.4,
+          'travRoof'
+        );
+        sol(su * H, su * (H - 0.8), s2 * dw, s2 * (dw + 0.9), y0, yS);
+      }
+      box('marble', (s, d) => E(s, d), -dw - 1.5, dw + 1.5, -0.55, 0, yA + 0.4, yA + 0.75, 'travRoof');
+      sol(su * H, su * (H - 0.8), -dw, dw, ysP, yS);
+      leaves((s, d) => E(s, d), -dw, dw, 0.8, 3.5);
+      stoop(-dw, dw, su * H, su, 'u');
+      mkWall('megaB1', E(-nv), E(nv), yA, yS, yA, out);
       box('marble', pt, H * su - 0.3, H * su + 0.3, -nv - 0.3, nv + 0.3, yS - 0.35, yS + 0.05, 'travRoof');
       mkLunette((s, xx) => pt(s, xx), H * su, -su, MHALL.rN, yS, 14, 'vGlassW', 'marble', true);
     }
     // the cross vaults: side walls over the aisles, an end on each side with the great window, the entrance in front
     let door = null;
+    const vN = b => Math.sqrt(Math.max(0, MHALL.rN * MHALL.rN - Math.pow(MHALL.rA * Math.sin(b), 2)));
     for (const uc of arms) {
       for (const sv of [-1, 1]) {
         for (const su of [-1, 1]) {
@@ -113,39 +301,310 @@
           Q = pt(uc + aw, hw * sv),
           entrance = sv === -1 && Math.abs(uc) < 0.01;
         if (entrance) {
-          // the frontispiece: a travertine block standing 1.5 m forward, a tall arch with lit glass and bronze doors
-          const fw = aw + 0.5,
-            vf = -hw - 1.5,
-            Pf = pt(-fw, vf),
-            Qf = pt(fw, vf);
+          // the frontispiece: a travertine block standing 1.5 m forward, a tall arch with lit glass over open bronze doors
+          const Pf = pt(-fw, vf),
+            Qf = pt(fw, vf),
+            yT = yF + 5.8, // the top of the door's cornice, where the glass starts
+            ysF = yF + 8.5,
+            rF = 3.5,
+            vg = vf + 0.6;
           mkWall('plinth', Pf, Qf, y0, yF, yF, out);
-          mkArchWall('marble', Pf, Qf, yF, yS, 7, yF + 8.5, 'vGlassW', dirV(1), 0.6, false);
-          for (const s2 of [-1, 1]) mkWall('marble', pt(fw * s2, vf), pt(fw * s2, -hw), y0, yS, yF, dirU(s2));
+          mkArchWall('marble', Pf, Qf, yF, yS, 2 * rF, ysF, null, dirV(1), 0.6, false);
+          for (const s2 of [-1, 1]) {
+            mkWall('marble', pt(fw * s2, vf), pt(fw * s2, -hw), y0, yS, yF, dirU(s2));
+            mkWall('megaB1', pt((fw - 0.4) * s2, vf + 0.6), pt((fw - 0.4) * s2, -hw), yF, yS, yF, dirU(-s2));
+            sol(s2 * fw, s2 * (fw - 0.4), vf, -hw, y0, yS);
+            sol(s2 * fw, s2 * 2.2, vf, vg, y0, yS);
+            // the panels beside the door frame, inside the arch
+            box('marble', pt, s2 > 0 ? 2.8 : -rF, s2 > 0 ? rF : -2.8, vg - 0.25, vg, yF, yT, null);
+          }
+          mkArchWall('megaB1', pt(fw - 0.4, vg), pt(-fw + 0.4, vg), yF, yS, 2 * rF, ysF, null, dirV(1), 0, false);
           flatUV('travRoof', [Pf, Qf, pt(fw, -hw), pt(-fw, -hw)], yS);
           box('marble', pt, -fw - 0.45, fw + 0.45, vf - 0.45, -hw, yS - 0.5, yS, 'travRoof');
           for (const s2 of [-1, 1])
             box('marble', pt, s2 * fw - 0.5, s2 * fw + 0.5, vf - 0.35, vf, yF, yS - 0.5, 'travRoof');
-          bronzeDoor(pt, -2.2, 2.2, vf + 0.6, yF, 4.6, -1);
-          solid([pt(-fw, vf), pt(fw, vf), pt(fw, -hw), pt(-fw, -hw)], y0, yS);
+          // the glass over the doors, at the back of the reveals
+          {
+            const kf = bk('W:vGlassW'),
+              G = (u, yy) => P3(pt(u, vg), yy),
+              n = 12;
+            quad(
+              'W:vGlassW',
+              G(-rF, yT),
+              G(rF, yT),
+              G(rF, ysF),
+              G(-rF, ysF),
+              [-rF, 0],
+              [rF, 0],
+              [rF, ysF - yT],
+              [-rF, ysF - yT]
+            );
+            for (let k = 0; k < n; k++) {
+              const a0 = (Math.PI * k) / n,
+                a1 = (Math.PI * (k + 1)) / n;
+              tri3(
+                kf,
+                G(0, ysF),
+                G(rF * Math.cos(a0), ysF + rF * Math.sin(a0)),
+                G(rF * Math.cos(a1), ysF + rF * Math.sin(a1)),
+                [0, 0],
+                [rF * Math.cos(a0), rF * Math.sin(a0)],
+                [rF * Math.cos(a1), rF * Math.sin(a1)]
+              );
+            }
+            box('bronzeP', pt, -rF, rF, vg - 0.16, vg, yT - 0.1, yT + 0.1, null);
+            for (const u of [-rF / 3, rF / 3])
+              box('bronzeP', pt, u - 0.08, u + 0.08, vg - 0.16, vg, yT, ysF + Math.sqrt(rF * rF - u * u) - 0.05, null);
+          }
+          // the door frame (as bronzeDoor in 40-classical-parts), its leaves swung in
+          {
+            const h = 4.6,
+              u0 = -2.2,
+              u1 = 2.2,
+              B = (key, a, b, va, vb, ya, yb2, rk) => box(key, pt, a, b, vg - vb, vg - va, ya, yb2, rk || null);
+            B('marble', u0 - 0.6, u0, 0, 0.25, yF, yF + h + 0.6, 'travRoof');
+            B('marble', u1, u1 + 0.6, 0, 0.25, yF, yF + h + 0.6, 'travRoof');
+            B('marble', u0 - 0.6, u1 + 0.6, 0, 0.25, yF + h, yF + h + 0.6, 'travRoof');
+            B('marble', u0 - 1.0, u1 + 1.0, 0, 0.55, yF + h + 0.9, yF + h + 1.2, 'travRoof');
+            for (const e of [u0 - 0.75, u1 + 0.75])
+              B('marble', e - 0.15, e + 0.15, 0, 0.45, yF + h + 0.1, yF + h + 0.9, 'travRoof');
+            B('marble', u0 - 0.6, u1 + 0.6, -0.9, 0.6, yF, yF + 0.04, 'travRoof'); // the threshold
+            leaves((s, d) => pt(s, vg + d), u0, u1, 0, h);
+            sol(u0, u1, vf, vg, yF + h, yS);
+          }
+          // the vestibule: its floor, the roof over it
+          sol(-fw, fw, vf, -hw, y0, yF);
+          tile('bathFloor', -fw + 0.4, fw - 0.4, vg, -hw + T, yF);
+          sol(-fw, fw, vf, -hw, yS - 0.5, yS);
+          stoop(-2.8, 2.8, vf, -1, 'v');
           door = pt(0, vf);
         } else {
           shopFront(P, Q, out, yS);
+          sol(uc - aw, uc + aw, sv * (hw - 0.4), sv * hw, y0, yS);
         }
         box('marble', pt, uc - aw - 0.3, uc + aw + 0.3, hw * sv - 0.3, hw * sv + 0.3, yS - 0.35, yS + 0.05, 'travRoof');
         mkLunette((s, xx) => pt(uc + xx, s), hw * sv, -sv, MHALL.rA, yS, 12, 'vGlassW', 'marble', true);
       }
-      const Fa = (s, xx) => pt(uc + xx, s);
-      mkBarrel(Fa, -hw, hw, MHALL.rA, yS, 12, k => (k === 5 || k === 6 ? 'vGlassRoof' : 'vVerd'));
-      mkRibs(Fa, -hw, hw, MHALL.rA, yS, 12, 4.4, 0.3);
-      solid([pt(uc - aw, -hw), pt(uc + aw, -hw), pt(uc + aw, hw), pt(uc - aw, hw)], y0, yS + MHALL.rA);
+      // the cross vault, cut where the higher nave vault passes through it
+      const Fa = (s, xx) => pt(uc + xx, s),
+        cutA = b => [[-vN(b), vN(b)]];
+      cutBarrel(Fa, -hw, hw, MHALL.rA, yS, 12, k => (k === 5 || k === 6 ? 'vGlassRoof' : 'vVerd'), cutA);
+      cutRibs(Fa, -hw, hw, MHALL.rA, yS, 12, 4.4, 0.3, cutA);
+      sol(uc - aw, uc + aw, -hw, hw, yS, yS + MHALL.rA);
     }
-    // the nave's vault: verdigris, a glass ridge, bronze ribs
-    const Fn = (s, xx) => pt(s, xx);
-    mkBarrel(Fn, -H, H, MHALL.rN, yS, 16, k => (k >= 6 && k <= 9 ? 'vGlassRoof' : 'vVerd'));
-    mkRibs(Fn, -H, H, MHALL.rN, yS, 16, 5.2, 0.35);
+    // the nave's vault: verdigris, a glass ridge, bronze ribs; open where the cross vaults run into it
+    const Fn = (s, xx) => pt(s, xx),
+      cutN = a => {
+        const w = Math.sqrt(Math.max(0, MHALL.rA * MHALL.rA - Math.pow(MHALL.rN * Math.sin(a), 2)));
+        return arms.map(uc => [uc - w, uc + w]);
+      };
+    cutBarrel(Fn, -H, H, MHALL.rN, yS, 16, k => (k >= 6 && k <= 9 ? 'vGlassRoof' : 'vVerd'), cutN);
+    cutRibs(Fn, -H, H, MHALL.rN, yS, 16, 5.2, 0.35, cutN);
     for (const sv of [-1, 1]) box('marble', pt, -H, H, nv * sv - 0.3, nv * sv + 0.3, yS - 0.35, yS + 0.05, null);
-    solid([pt(-H, -nv), pt(H, -nv), pt(H, nv), pt(-H, nv)], y0, yS + MHALL.rN);
-    for (const sv of [-1, 1]) solid([pt(-H, nv * sv), pt(H, nv * sv), pt(H, hw * sv), pt(-H, hw * sv)], y0, yA);
+    sol(-H, H, -nv, nv, yS, yS + MHALL.rN);
+
+    /* ---------------- inside ---------------- */
+    sol(-H, H, -hw, hw, y0, yF);
+    tile('bathFloor', -H + T, H - T, -hw + T, hw - T, yF);
+    // the great piers at the corners of every crossing, up to the cornice under the vaults
+    for (const uc of arms)
+      for (const su of [-1, 1])
+        for (const sv of [-1, 1]) {
+          const u = uc + su * aw,
+            v = sv * nv;
+          box('marble', pt, u - 1.0, u + 1.0, v - 1.0, v + 1.0, yF, yF + 0.45, 'travRoof');
+          box('megaB1', pt, u - 0.8, u + 0.8, v - 0.8, v + 0.8, yF + 0.45, yS - 1.0, null);
+          box('marble', pt, u - 1.0, u + 1.0, v - 1.0, v + 1.0, yS - 1.0, yS - 0.35, 'travRoof');
+          sol(u - 0.8, u + 0.8, v - 0.8, v + 0.8, y0, yS);
+        }
+    // brick arcades on piers between the crossings, under the clerestory, with a coffered ceiling over the aisle
+    for (const sv of [-1, 1]) {
+      for (const [g0, g1] of gaps) {
+        const n = Math.max(1, Math.round((g1 - g0) / 4.5)),
+          sp = (g1 - g0) / n,
+          ow = sp - 0.9,
+          ys = yA - ow / 2 - 0.6;
+        for (let i = 0; i < n; i++) {
+          const a = g0 + i * sp,
+            b = a + sp;
+          mkArchWall(
+            'megaB1',
+            pt(a, sv * (nv - 0.4)),
+            pt(b, sv * (nv - 0.4)),
+            yF,
+            yA,
+            ow,
+            ys,
+            null,
+            dirV(sv),
+            0.8,
+            true
+          );
+        }
+        for (let i = 0; i <= n; i++) {
+          const p = g0 + i * sp;
+          if (i > 0 && i < n) {
+            box('marble', pt, p - 0.6, p + 0.6, sv * (nv - 0.6), sv * (nv + 0.6), yF, yF + 0.35, 'travRoof');
+            box('marble', pt, p - 0.6, p + 0.6, sv * (nv - 0.6), sv * (nv + 0.6), ys - 0.3, ys, 'travRoof');
+          }
+          sol(p - 0.45, p + 0.45, sv * (nv - 0.4), sv * (nv + 0.4), y0, yA);
+        }
+        sol(g0, g1, sv * (nv - 0.4), sv * (nv + 0.4), ys, yS);
+        box('marble', pt, g0, g1, sv * (nv - 0.55), sv * (nv + 0.55), yA - 0.3, yA - 0.05, null);
+        tile('bathCeil', g0, g1, sv * (nv + 0.4), sv * (hw - T), yA - 0.15, true);
+      }
+      // an arch from each crossing pier to the outer wall, under the cross vault's side walls
+      for (const uc of arms)
+        for (const su of [-1, 1]) {
+          const u = uc + su * aw,
+            a = sv * (nv + 0.8),
+            b = sv * (hw - T),
+            len = Math.abs(b - a),
+            ow = len - 1.0,
+            ys = yA - ow / 2 - 0.6;
+          mkArchWall('megaB1', pt(u - 0.4, a), pt(u - 0.4, b), yF, yA, ow, ys, null, dirU(1), 0.8, true);
+          sol(u - 0.4, u + 0.4, b, b - sv * 0.5, y0, yA);
+          sol(u - 0.4, u + 0.4, a, a + sv * 0.5, y0, yA);
+          sol(u - 0.4, u + 0.4, a, b, ys, yS);
+          box('marble', pt, u - 0.55, u + 0.55, Math.min(a, b), Math.max(a, b), yA - 0.3, yA - 0.05, null);
+        }
+    }
+    /* The shops along an outer wall: A to B on the inner face of the wall (in u, v), inn the way into the hall (u, v).
+       Painted lit arches with their stone frames, brick above to yTop (arched windows where the wall is tall), a cornice;
+       in each bay a counter with goods on it, a neon sign over some, a blade sign over others, one conduit. Counters only
+       between c0 and c1 metres along the wall. */
+    let nBays = 0;
+    const shopRun = (A, B, inn, yTop, c0, c1) => {
+      const len = Math.hypot(B[0] - A[0], B[1] - A[1]);
+      if (len < 1) return;
+      const tu = (B[0] - A[0]) / len,
+        tv = (B[1] - A[1]) / len,
+        Lf = (s, d) => pt(A[0] + tu * s + inn[0] * d, A[1] + tv * s + inn[1] * d),
+        out = (() => {
+          const o = pt(0, 0),
+            e = pt(inn[0], inn[1]);
+          return [e[0] - o[0], e[1] - o[1]];
+        })(),
+        P = Lf(0, 0),
+        Q = Lf(len, 0),
+        n = Math.max(1, Math.round(len / 3.6)),
+        bw = len / n,
+        yC = yF + MKT.gf;
+      mkWall('arcR3', P, Q, yF, yC, yF, out);
+      mkWall(yTop - yC > 6 ? 'brickArch' : 'megaB1', P, Q, yC, yTop, yC, out);
+      box('marble', Lf, 0, len, 0, 0.45, yC, yC + 0.3, 'travRoof');
+      if (yTop - yC > 1.2) box('bronzeP', Lf, 0, len, 0.02, 0.1, yC + 0.75, yC + 0.83, null); // the conduit
+      for (let i = 0; i < n; i++) {
+        const s0 = i * bw,
+          s1 = s0 + bw,
+          k0 = Math.max(s0 + 0.35, c0),
+          k1 = Math.min(s1 - 0.35, len - c1);
+        if (k1 - k0 < 1.4) continue;
+        const Xm = Lf((s0 + s1) / 2, 0),
+          hb = hash2(Xm[0] * 0.71, Xm[1] * 0.37);
+        box('marble', Lf, k0, k1, 0.45, 1.0, yF, yF + 0.95, 'travRoof');
+        box(
+          ['awnR', 'awnY', 'awnG', 'goldR'][((hb * 97) % 4) | 0],
+          Lf,
+          k0 + 0.25,
+          k1 - 0.25,
+          0.55,
+          0.9,
+          yF + 0.95,
+          yF + 1.12,
+          ['awnR', 'awnY', 'awnG', 'goldR'][((hb * 97) % 4) | 0]
+        );
+        if (hb < 0.42) {
+          neonQuad(neonK, Lf(k0 + 0.1, 0.47), Lf(k1 - 0.1, 0.47), yC + 0.06, yC + 0.24);
+          mkLog('hallNeon');
+        } else if (hb < 0.62) mkBlade(P, Q, out, (s0 + s1) / 2, yF, yC);
+        nBays++;
+      }
+      solid([Lf(0, 0), Lf(len, 0), Lf(len, 1.0), Lf(0, 1.0)], y0, yF + 1.3);
+    };
+    // along the long walls: between the cross vaults' arches, tall in the crossings; none in the entrance vestibule
+    for (const sv of [-1, 1]) {
+      const vI = sv * (hw - T),
+        inn = [0, -sv],
+        brk = [-H];
+      for (const uc of arms) brk.push(uc - aw, uc + aw);
+      brk.push(H);
+      for (let i = 0; i + 1 < brk.length; i++) {
+        const a = brk[i],
+          b = brk[i + 1],
+          inArm = i % 2 === 1,
+          uc = (a + b) / 2;
+        if (inArm && sv === -1 && Math.abs(uc) < 0.01) continue;
+        const a2 = i === 0 ? -H + T : a,
+          b2 = i + 2 === brk.length ? H - T : b;
+        shopRun([a2, vI], [b2, vI], inn, inArm ? yS : yA - 0.15, i === 0 ? 1.1 : 0.5, i + 2 === brk.length ? 1.1 : 0.5);
+      }
+    }
+    // along the ends: beside the portal, in the aisle and under the nave's end wall
+    for (const su of [-1, 1]) {
+      const uI = su * (H - T),
+        inn = [-su, 0];
+      for (const [a, b] of [
+        [-hw + T, -nv],
+        [-nv, -dw - 0.9],
+        [dw + 0.9, nv],
+        [nv, hw - T]
+      ]) {
+        const tall = Math.abs(a + b) / 2 < nv,
+          c0 = Math.abs(a) > nv - 0.01 && Math.abs(a) < nv + 0.01 ? 0.5 : 0,
+          c1 = Math.abs(b) > nv - 0.01 && Math.abs(b) < nv + 0.01 ? 0.5 : 0;
+        shopRun([uI, a], [uI, b], inn, tall ? yS : yA - 0.15, c0, c1);
+      }
+    }
+    mkLog('hallBays', nBays);
+    // two rows of stalls down the nave under red awnings, the central aisle free
+    {
+      const n = Math.max(1, Math.floor((2 * H - 10) / 6.2) + 1),
+        st = (2 * H - 10) / Math.max(1, n - 1);
+      for (const sv of [-1, 1])
+        for (let i = 0; i < n; i++) {
+          const u = n === 1 ? 0 : -H + 5 + i * st,
+            v = sv * 5.6;
+          if (Math.abs(u) < 3.5) continue; // the way in from the front door stays free
+          const hb = hash2(pt(u, v)[0] * 0.53, pt(u, v)[1] * 0.29),
+            gk = ['awnR', 'awnY', 'awnG', 'goldR'][((hb * 89) % 4) | 0];
+          box('timber', pt, u - 1.3, u + 1.3, v - 0.5, v + 0.5, yF, yF + 0.9, 'travRoof');
+          box(gk, pt, u - 1.1, u + 1.1, v - 0.35, v + 0.35, yF + 0.9, yF + 1.1, gk);
+          for (const du of [-1.4, 1.4])
+            for (const dv of [-0.8, 0.8])
+              box('bronzeP', pt, u + du - 0.04, u + du + 0.04, v + dv - 0.04, v + dv + 0.04, yF, yF + 2.45, null);
+          box('awnR', pt, u - 1.6, u + 1.6, v - 1.0, v + 1.0, yF + 2.45, yF + 2.55, 'awnR');
+          sol(u - 1.3, u + 1.3, v - 0.5, v + 0.5, y0, yF + 1.3);
+          mkLog('hallStalls');
+        }
+    }
+    // bronze ring lamps hung from the vaults: over the middle of every crossing and bay of the nave, and in the arms
+    const ringLamp = (u, v, yTop, yL) => {
+      const X = pt(u, v),
+        I = (a, b) => [X[0] + a, X[1] + b];
+      box('bronzeP', I, -0.04, 0.04, -0.04, 0.04, yL, yTop, null);
+      for (const [a0, a1, b0, b1] of [
+        [-0.9, 0.9, -0.9, -0.82],
+        [-0.9, 0.9, 0.82, 0.9],
+        [-0.9, -0.82, -0.9, 0.9],
+        [0.82, 0.9, -0.9, 0.9]
+      ])
+        box('bronzeP', I, a0, a1, b0, b1, yL - 0.06, yL, null);
+      for (const [a, b] of [
+        [-0.86, -0.86],
+        [0.86, -0.86],
+        [-0.86, 0.86],
+        [0.86, 0.86],
+        [0, 0]
+      ])
+        box('megaLamp', I, a - 0.17, a + 0.17, b - 0.17, b + 0.17, yL - 0.45, yL - 0.06, 'megaLamp');
+      mkLog('hallLamps');
+    };
+    for (const uc of arms) {
+      ringLamp(uc, 0, yS + MHALL.rN, yF + 7.5);
+      for (const sv of [-1, 1]) ringLamp(uc, sv * 10.5, yS + MHALL.rA, yF + 7.5);
+    }
+    for (const [g0, g1] of gaps) ringLamp((g0 + g1) / 2, 0, yS + MHALL.rN, yF + 7.5);
     mkLog('halls');
     mkLog(short ? 'hallsShort' : 'hallsFull');
     return {

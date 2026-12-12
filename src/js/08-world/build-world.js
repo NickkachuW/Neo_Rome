@@ -25,6 +25,7 @@ function buildWorld() {
   STAT_LIST.length = 0;
   W3.rcols = [];
   W3.baths = []; // where each baths stands and its floor height (62-baths.js), for the test tools
+  W3.mhalls = []; // each market hall: middle, direction, size, floor height (65-market-hall.js)
   W3.openGrid = new Map();
   buildTerrain(city);
   const profiles = (W3.profiles = S.paths.map(p => ({ p, pr: pathProfile(p) })).filter(o => o.pr.n >= 2));

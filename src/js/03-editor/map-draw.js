@@ -324,6 +324,12 @@ function drawMarks(px) {
       ctx.rect(-8, -38, 16, 65);
       ctx.moveTo(9.2, 31.5);
       ctx.arc(0, 31.5, 9.2, 0, Math.PI);
+    } else if (m.t === 'mhall' || m.t === 'mhallS') {
+      // 65-market-hall.js: the hall, its entrance frontispiece and the crossings of its cross vaults
+      const H = m.t === 'mhall' ? 31 : 17;
+      ctx.rect(-H, -13, 2 * H, 26);
+      ctx.rect(-6.5, -14.5, 13, 1.5);
+      for (const u of m.t === 'mhall' ? [-20, 0, 20] : [0]) ctx.rect(u - 6, -8, 12, 16);
     } else if (m.t === 'temple') ctx.rect(-13 * k, -7 * k, 26 * k, 14 * k);
     else if (m.t === 'gate') ctx.rect(-8 * k, -1.6 * k, 16 * k, 3.2 * k);
     else if (m.t === 'strand') {
