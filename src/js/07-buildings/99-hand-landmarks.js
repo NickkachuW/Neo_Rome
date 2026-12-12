@@ -5,6 +5,7 @@
       pt = frame(mk.x, mk.y, mk.a);
     if (ROME) {
       if (mk.t === 'shrine' || mk.t === 'stable') streetMark(mk);
+      else if (mk.t === 'island' || mk.t === 'canal') waterMark(mk, pt);
       else romeMark(mk, g, pt);
       continue;
     }
