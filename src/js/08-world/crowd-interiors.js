@@ -120,6 +120,7 @@ function lifeOut(G, d) {
     du = d.du / l,
     dv = d.dv / l;
   let y = G.nodes[d.n][2];
+  const pts = [];
   for (let k = 0; k <= 30; k++) {
     const s = k * 0.6,
       q = G.pt(d.u + du * s, d.v + dv * s),
@@ -127,9 +128,11 @@ function lifeOut(G, d) {
       g = Math.max(hAt(q[0], q[1]), WATER - 0.7);
     if (f < y - 0.6) return null; // a drop, not a step
     y = f;
+    pts.push([q[0], f, q[1]]);
     if (s >= 1.2 && f - g < 0.12) {
       const r = G.pt(d.u + du * (s + 1), d.v + dv * (s + 1));
-      return [r[0], surfaceAt(r[0], r[1], y + 0.2), r[1]];
+      pts.push([r[0], surfaceAt(r[0], r[1], y + 0.2), r[1]]);
+      return pts;
     }
   }
   return null;
@@ -424,11 +427,15 @@ function lifeRun(G) {
   rec.doorsOk = 0;
   rec.doorsLinked = 0;
   for (const d of G.doors) {
+    // to the threshold on the floor, then down the steps outside, a point on each
     const out = lifeOut(G, d);
-    const r = out ? lifeCheck(P[d.n], out, d.width, 0.5) : { ok: false };
+    let r = out ? lifeCheck(P[d.n], out[0], d.width, 0.45) : { ok: false }; // a sill or the first step at the door
+    if (r.ok)
+      for (let i = 0; i + 1 < out.length && r.ok; i++)
+        if (!lifeGround(out[i], out[i + 1])) r = { ok: false, why: ['steps', i] };
     d.ok = r.ok;
-    d.P = out;
-    d.off = r.off || 0;
+    d.way = out;
+    d.P = out && out[out.length - 1];
     if (d.ok) rec.doorsOk++;
     else rec.dropped.push(['door', r1(d.u), r1(d.v), out ? r.why : 'no way down']);
   }
@@ -494,8 +501,21 @@ function lifeRun(G) {
   }
   for (const d of G.doors) {
     if (!d.ok) continue;
-    const L = lane('door', P[d.n], d.P, d.width, d.off, D.door || D.interior);
+    const L = crowdAddLane(
+      'door',
+      [P[d.n], ...d.way].map(q => [q[0], q[1] + 0.01, q[2]]),
+      {
+        width: d.width,
+        shade: G.shade,
+        people: (D.door || D.interior)[0],
+        automata: (D.door || D.interior)[1],
+        connect: false,
+        tag: G.tag
+      }
+    );
     if (!L) continue;
+    L.life = G.kind;
+    L.lifeId = G.id;
     ends[d.n].push([L, 0]);
     // and on to the street, or a doorway where no lane is near
     const o = lifeLinkOut(d.P);
