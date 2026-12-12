@@ -850,6 +850,8 @@
       baths(mk, g, pt); // 62-baths.js
     } else if (mk.t === 'poolhall') {
       poolHall(mk, g, pt); // 63-pool-hall.js
+    } else if (mk.t === 'forum') {
+      forum(mk, g, pt); // 66-forum.js
     } else if (mk.t === 'obelisk') {
       for (let s = 0; s < 3; s++)
         box('marble', pt, -4 + s, 4 - s, -4 + s, 4 - s, g - 1 + s * 0.8, g - 0.2 + s * 0.8, 'travRoof');

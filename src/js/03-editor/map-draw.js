@@ -283,6 +283,18 @@ function drawMarks(px) {
     } else if (m.t === 'rotunda') {
       ctx.globalAlpha = 0.8;
       ctx.arc(0, 0, 26, 0, 7);
+    } else if (m.t === 'forum') {
+      // 66-forum.js: the colonnades and the basilica round the square (left open), the temple on it
+      const d = forumDims(m),
+        pw = d.U > 50 ? 6 : 5,
+        vb = d.V - (d.U > 50 ? 30 : 22),
+        tu = d.U > 50 ? [-59, -14] : [-39, -6],
+        tv = d.U > 50 ? 13 : 9,
+        vt = (-d.V + pw + vb) / 2;
+      ctx.globalAlpha = 0.8;
+      ctx.rect(-d.U, -d.V, 2 * d.U, 2 * d.V);
+      ctx.rect(-d.U + pw, -d.V + pw, 2 * (d.U - pw), vb + d.V - pw);
+      ctx.rect(tu[0], vt - tv, tu[1] - tu[0], 2 * tv);
     } else if (m.t === 'stable') ctx.rect(-5.5, -15.5, 11, 31);
     else if (m.t === 'emperor') {
       // 94-state-eyes: the plinth (it grows with the height) and the figure's circle on it
@@ -319,7 +331,8 @@ function drawMarks(px) {
   const sm = ED.tool === 'mark' && ED.selMark && S.marks.includes(ED.selMark) ? ED.selMark : null;
   if (sm) {
     ctx.beginPath();
-    ctx.arc(sm.x, sm.y, Math.max(MARKS[sm.t].r + 4, 14 * px), 0, 7);
+    const rr = sm.t === 'forum' ? Math.hypot(forumDims(sm).U, forumDims(sm).V) : MARKS[sm.t].r;
+    ctx.arc(sm.x, sm.y, Math.max(rr + 4, 14 * px), 0, 7);
     ctx.strokeStyle = '#d4472a';
     ctx.lineWidth = 2.2 * px;
     ctx.setLineDash([6 * px, 4 * px]);

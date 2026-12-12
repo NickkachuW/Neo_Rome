@@ -93,6 +93,7 @@ const ED = {
   markType: 'pagoda',
   megaLevels: 8,
   markFloors: { pagoda: MARK_FLOORS.pagoda.def, temple: MARK_FLOORS.temple.def, emperor: MARK_FLOORS.emperor.def }, // next temple tower / temple
+  markSize: { forum: MARK_SIZES.forum.def }, // the size of the next forum
   selMark: null, // the temple tower or temple the height slider changes: the last placed or clicked
   terr: { mode: 'raise', size: 80, strength: 8, target: 0 }
 };

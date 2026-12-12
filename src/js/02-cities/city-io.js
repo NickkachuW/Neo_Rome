@@ -5,6 +5,16 @@ const MARK_FLOORS = {
   temple: { min: 20, max: 90, def: 45 },
   emperor: { min: 6, max: 18, def: 10 } // the whole monument, plinth and figure (94-state-eyes)
 };
+/* Landmarks with a size choice instead: m.n is the size (1 small, 2 large); saved without m.n they are large */
+const MARK_SIZES = {
+  forum: {
+    def: 2,
+    opts: [
+      [1, 'Small'],
+      [2, 'Large']
+    ]
+  }
+};
 function packPaths() {
   return S.paths.map(p => ({
     id: p.id,
@@ -125,7 +135,11 @@ function applyCity(c) {
       const m = { x: +q[0], y: +q[1], t: q[2], a: +q[3] || 0 };
       const mf = MARK_FLOORS[m.t];
       if (isFinite(q[4]) && +q[4] > 0)
-        m.n = mf ? clamp(Math.round(+q[4]), mf.min, mf.max) : clamp(Math.round(+q[4]), 1, 12);
+        m.n = mf
+          ? clamp(Math.round(+q[4]), mf.min, mf.max)
+          : MARK_SIZES[m.t]
+            ? clamp(Math.round(+q[4]), 1, MARK_SIZES[m.t].opts.length)
+            : clamp(Math.round(+q[4]), 1, 12);
       return m;
     });
   S.views = (Array.isArray(c.meta.views) ? c.meta.views : [])
