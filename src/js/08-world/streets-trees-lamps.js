@@ -260,6 +260,8 @@ function buildTrees(city, profiles) {
       }
     }
   }
+  // the academy courts' pine groves (79-academy-ground.js), planted by the build that laid them out
+  if (W3.groveTrees) trees.push(...W3.groveTrees.splice(0));
   if (trees.length > 26000) trees.length = 26000;
   if (!trees.length) return;
   if (isRome()) {
@@ -308,6 +310,7 @@ function buildTrees(city, profiles) {
 }
 function romeTrees(city, trees) {
   for (const t of trees) {
+    if (t.sp) continue; // given by whoever planted it
     const h = hash2(t.x * 1.3, t.z * 0.7),
       zt = t.zt;
     t.sp =

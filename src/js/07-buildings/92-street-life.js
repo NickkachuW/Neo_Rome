@@ -156,7 +156,7 @@
     for (let jy = 3; jy < ZN - 3; jy += 4)
       for (let ix = 3; ix < ZN - 3; ix += 4) {
         const zi = jy * ZN + ix;
-        if (zoneType(S.zone[zi]) !== ZT.PLAZA || hash2(ix * 1.7, jy * 3.1) > 0.16) continue;
+        if (pavedSquares || zoneType(S.zone[zi]) !== ZT.PLAZA || hash2(ix * 1.7, jy * 3.1) > 0.16) continue;
         let ok = true;
         for (let d = -3; d <= 3; d += 3)
           for (let e = -3; e <= 3; e += 3) if (zoneType(S.zone[(jy + d) * ZN + ix + e]) !== ZT.PLAZA) ok = false;
