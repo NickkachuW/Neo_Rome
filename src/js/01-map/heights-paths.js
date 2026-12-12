@@ -325,9 +325,10 @@ function ensureMasks() {
 }
 
 /* Fill the block under (x,y) with a zone byte: every open cell of the same shade type as the one clicked, whatever
-   heights are painted on them (a block is cut by shade type, see extractBlocks). Changing the shade keeps each cell's
-   own height, kept inside the new shade's range (cells that had no height take zb's); keeping the shade sets every
-   cell to zb's height, as the floors slider asks. Returns the number of cells changed (-1 on a road or water). */
+   heights are painted on them (a block is cut by shade type, see extractBlocks). Changing the shade scales each cell's
+   own height from the old shade's floor range into the new one's (the old minimum becomes the new minimum, the old
+   maximum the new maximum), so a painted hill keeps its shape; cells that had no height take zb's. Keeping the shade
+   sets every cell to zb's height, as the floors slider asks. Returns the number of cells changed (-1 on a road or water). */
 function fillBlock(x, y, zb) {
   ensureMasks();
   const cx = clamp(Math.floor(x / ZC), 0, ZN - 1),
@@ -336,7 +337,10 @@ function fillBlock(x, y, zb) {
   if (!M.open[start]) return -1;
   const from = S.zone[start] ? zoneType(S.zone[start]) : 0,
     to = zb ? zoneType(zb) : 0,
-    keepHeights = from !== to,
+    zf = ZONES[from],
+    zt = ZONES[to],
+    keepHeights = from !== to && zf && zf.mult && zt && zt.mult,
+    scale = fl => (zf.max > zf.min ? zt.min + ((fl - zf.min) * (zt.max - zt.min)) / (zf.max - zf.min) : zt.def),
     typeOf = c => (S.zone[c] ? zoneType(S.zone[c]) : 0),
     seen = new Uint8Array(ZN * ZN),
     stack = new Int32Array(ZN * ZN);
@@ -349,7 +353,7 @@ function fillBlock(x, y, zb) {
       i = c % ZN,
       old = S.zone[c],
       fl = keepHeights ? zoneFloors(old) : 0,
-      nb = fl ? zoneByteIn(to, fl, zb) : zb;
+      nb = fl ? zoneByteIn(to, scale(fl), zb) : zb;
     if (nb !== old) {
       S.zone[c] = nb;
       count++;
