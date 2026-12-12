@@ -182,7 +182,7 @@ const MARKS_M = {
 };
 const MARKS_R = {
   pagoda: {
-    label: 'Temple tower',
+    label: 'Guild tower',
     r: 25,
     note: 'A temple porch at the front, the tower rising from the cella behind it'
   },
@@ -453,9 +453,9 @@ const ZT = {
   SETBACK: 5,
   TOWERS: 6,
   OLD: 7,
-  PARIS: 8,
-  DECK: 9,
-  PDOWN: 10,
+  MARKET: 8,
+  ACADEMY: 9,
+  WORKS: 10,
   SKY: 11
 };
 const ZONES_M = [
@@ -590,7 +590,7 @@ const ZONES_R = [
   },
   {
     id: 3,
-    label: 'Forum paving',
+    label: 'Paving',
     note: 'Open travertine squares',
     light: [232, 220, 192],
     dark: [232, 220, 192]
@@ -611,7 +611,7 @@ const ZONES_R = [
     label: 'Stepped insulae',
     note: 'The common Roman block: arcaded base, then terraces with gardens stepping back',
     min: 4,
-    max: 31,
+    max: 20,
     def: 12,
     mult: 1,
     light: [248, 204, 176],
@@ -641,19 +641,19 @@ const ZONES_R = [
   },
   {
     id: 8,
-    label: 'Twin insulae',
-    note: 'Slim towers on narrow lots, joined by skybridges across the street',
-    min: 6,
-    max: 31,
-    def: 18,
+    label: 'Market quarter',
+    note: 'Domed bazaar: brick domes over the shops, vaulted lanes, a great hall on deep blocks',
+    min: 2,
+    max: 4,
+    def: 3,
     mult: 1,
-    light: [194, 228, 216],
-    dark: [16, 108, 94]
+    light: [252, 206, 132],
+    dark: [222, 122, 18]
   },
   {
     id: 9,
-    label: 'Giant-order plaza',
-    note: 'Temple towers with full-height columns, standing free on paving',
+    label: 'Academy plaza',
+    note: 'Academies, libraries and law courts: towers with full-height columns, standing free on paving',
     min: 15,
     max: 60,
     def: 39,
@@ -663,14 +663,14 @@ const ZONES_R = [
   },
   {
     id: 10,
-    label: 'Forum core',
-    note: 'Stepped insulae rising toward the middle, temple towers at the core',
-    min: 12,
-    max: 45,
-    def: 36,
-    mult: 3,
-    light: [226, 186, 146],
-    dark: [104, 54, 20]
+    label: 'Works',
+    note: 'Warehouses at 1-2 floors, workshops and foundries at 3-5',
+    min: 1,
+    max: 5,
+    def: 2,
+    mult: 1,
+    light: [222, 196, 170],
+    dark: [124, 74, 40]
   },
   {
     id: 11,

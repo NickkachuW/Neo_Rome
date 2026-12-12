@@ -155,8 +155,28 @@ function migrateCity(c) {
   const v = +(c.meta.v || 1);
   if (v > SAVE_VERSION) return null;
   // v1 -> v2: cities from the Walkable City Designer's Rome mode; nothing in them changes
+  // v2 -> v3: Twin insulae and Forum core are no longer shades, and Stepped insulae stop at 20 floors (zoning plan,
+  // items 7, 14, 5). Their slots now hold Market quarter and Works, so old cells are repainted here.
+  if (v < 3 && c.zones && typeof c.zones.rle === 'string') c.zones.rle = migrateZonesV3(c.zones.rle);
   c.meta.v = SAVE_VERSION;
   return c;
+}
+/* The v2 -> v3 zone conversion, on the raw bytes (type in the top three bits, height step in the low five; types
+   8 to 11 use the spare values 0 to 3 with a nonzero step):
+   - Twin insulae (type 8, step x1) -> Stacked insulae (7, x1) at the same floors;
+   - Forum core (type 10, step x3) -> Temple quarter (6, x3) at the same floors, raised to 15 where lower;
+   - Stepped insulae (5, x1) above 20 floors -> 20. */
+function migrateZonesV3(rle) {
+  const u = bytesFromB64(rle);
+  for (let i = 0; i + 3 < u.length; i += 4) {
+    const b = u[i],
+      hi = b >> 5,
+      st = b & 31;
+    if (hi === 0 && st) u[i] = (7 << 5) | st;
+    else if (hi === 2 && st) u[i] = (6 << 5) | Math.max(st, 5);
+    else if (hi === 5 && st > 20) u[i] = (5 << 5) | 20;
+  }
+  return b64FromBytes(u);
 }
 function packCity() {
   return {

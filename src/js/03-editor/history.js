@@ -87,7 +87,7 @@ const ED = {
     low: {}
   },
   floorsByMode: {
-    rome: { 4: 2, 5: 12, 6: 48, 7: 16, 8: 18, 9: 39, 10: 36, 11: 64 }
+    rome: { 4: 2, 5: 12, 6: 48, 7: 16, 8: 3, 9: 39, 10: 2, 11: 64 }
   },
   stationCover: false,
   markType: 'pagoda',

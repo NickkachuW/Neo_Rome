@@ -82,6 +82,7 @@
     const age = AGE_OVR !== null ? AGE_OVR : ageAt(pole.x, pole.y),
       rb = 2 + Math.round(3 * age),
       t = b.type;
+    if (W3.towerLog) W3.logT = t;
     let per = 0;
     for (let i = 0; i < b.outer.length; i++) {
       const q = b.outer[i],
@@ -231,18 +232,25 @@
       addSolid(b.outer, b.holes, y0, yF + b.floors * 3.3 + 0.6, 'vOchU', 'cotto', yF);
       return;
     }
-    if (t === ZT.SETBACK || t === ZT.OLD || t === ZT.PARIS) {
-      const kind = t === ZT.SETBACK ? 'step' : t === ZT.OLD ? 'stack' : 'twin';
+    /* ---- PLACEHOLDERS: Market quarter and Works ----
+       Low plain brick blocks of the painted height until their real builders arrive (zoning plan, items 8 and 10).
+       Replace this one branch to build them properly. */
+    if (t === ZT.MARKET || t === ZT.WORKS) {
+      plain(b.floors, 'brickR', t === ZT.MARKET ? 'tile' : 'grey');
+      return;
+    }
+    if (t === ZT.SETBACK || t === ZT.OLD) {
+      const kind = t === ZT.SETBACK ? 'step' : 'stack';
       const o = {
-        depth: lotDepth(kind === 'step' ? 18 : kind === 'stack' ? 14 : 12),
+        depth: lotDepth(kind === 'step' ? 18 : 14),
         well: kind === 'step' && meets(18) ? 3 : 0,
-        lotW: kind === 'step' ? 13 + 6 * b.seed : kind === 'stack' ? 11 : 8.5,
+        lotW: kind === 'step' ? 13 + 6 * b.seed : 11,
         FH: 3.3,
         GF: 4.8,
         step: 3.5,
         rome: kind,
         romeBase: rb,
-        gaps: kind === 'twin' ? pole.r > 22 : pole.r > 32
+        gaps: pole.r > 32
       };
       o.avoid = b.holes;
       if (pole.r >= 8 && frontLots({ outer: b.outer, holes: [], floors: b.floors, seed: b.seed }, yF, y0, o)) {
@@ -258,10 +266,10 @@
       return;
     }
     if (t === ZT.SKY) {
-      // stepped insulae along the streets; on every wide frontage a skyline tower. In a large city (the river city's
-      // peaks rise steadily to 120 floors) blocks past 36 floors give their towers deep wide plots, so they can stand
-      // up to twelve times their width. The smaller cities keep their skylines as they were.
-      const ST = HEIGHT_CAP === null && WORLD > 1600 && b.floors > 36,
+      // stepped insulae along the streets; on every wide frontage a skyline tower. Past 36 floors (on any size of map,
+      // item 16) the towers take broad deep plots, fewer to a block, and may stand up to nine times their plot's short
+      // side, up to about 420 m: the tallest only on the largest plots, so no needles.
+      const ST = HEIGHT_CAP === null && b.floors > 36,
         out = [],
         o = {
           depth: ST ? Math.min(34, pole.r - 2) : lotDepth(18),
@@ -276,7 +284,7 @@
           gaps: pole.r > 32,
           out,
           skyline: true,
-          tower: { n: clamp(Math.round(per / (ST ? 140 : 95)), 1, 6), floors: b.floors, supertall: ST }
+          tower: { n: clamp(Math.round(per / (ST ? 170 : 95)), 1, ST ? 4 : 6), floors: b.floors, supertall: ST }
         };
       const bw = {
         outer: b.outer,
@@ -302,21 +310,13 @@
       plain(12, 'travArch', 'garden');
       return;
     }
-    if (t === ZT.TOWERS || t === ZT.PDOWN || t === ZT.DECK) {
-      // stepped insulae along the street, temple-corporations on the widest plots
-      let Fw = 10 + Math.round(4 * age),
+    if (t === ZT.TOWERS) {
+      // stepped insulae along the street, temple-corporations on the widest plots. The street wall rises with the
+      // painted floors: about 8 floors at 15, 12 at 48 and 16 at 90, older ground a floor or two higher (item 11).
+      const Fw = clamp(Math.round(7 + 2 * age + (8 * (b.floors - 15)) / 75), 6, 18),
         nT = clamp(Math.round(per / 150), 1, 4),
         peak = b.floors,
-        pB = t === ZT.DECK ? 0.85 : 0.35;
-      if (t === ZT.PDOWN) {
-        const tt = (W3.pdDepth || (W3.pdDepth = zoneDepth(ZT.PDOWN)))(pole.x, pole.y),
-          core = clamp((tt - 0.3) / 0.7, 0, 1),
-          hb2 = hash2(b.seed * 57, 3);
-        Fw = Math.round(8 + 6 * smooth01(tt / 0.55));
-        nT = hb2 < core * 1.3 ? (core > 0.65 && per > 260 ? 2 : 1) : 0;
-        peak = b.floors * (0.35 + 0.65 * Math.pow(core, 1.3)) * (0.85 + 0.3 * hash2(b.seed * 13, 5));
-        pB = core > 0.6 ? 0.55 : 0.12;
-      }
+        pB = 0.35;
       const out = [],
         o = {
           depth: lotDepth(18),
@@ -330,7 +330,7 @@
           romeBase: rb,
           gaps: pole.r > 32,
           out,
-          tower: nT ? { n: nT, floors: peak, pB, sky: t === ZT.PDOWN && peak > 40 } : null
+          tower: nT ? { n: nT, floors: peak, pB } : null
         };
       const bw = { outer: b.outer, holes: [], floors: Fw, seed: b.seed };
       o.avoid = b.holes.slice();
@@ -350,8 +350,8 @@
       plain(Math.min(Fw, rb + 4), 'brickR', 'garden');
       return;
     }
-    if (t === ZT.DECK) {
-      // giant-order temples standing free on travertine paving
+    if (t === ZT.ACADEMY) {
+      // the academy plaza (academies, libraries, law courts): giant-order towers standing free on travertine paving
       let x0 = Infinity,
         x1 = -Infinity,
         z0 = Infinity,
@@ -391,6 +391,7 @@
           gy = hAt(c.x, c.y),
           hh = hash2(c.x * 1.3 + 5, c.y * 2.9),
           H = clamp(b.floors * 3.6 * (i ? 0.55 + 0.35 * hh : 1), 45, 2 * Math.min(a, bb) * 7.5);
+        if (W3.towerLog) W3.towerLog.push([t, Math.round(H), Math.round(2 * a), Math.round(2 * bb)]);
         templeTower(
           hh > 0.82 ? 'A' : 'B',
           frame(c.x, c.y, ang),
@@ -439,59 +440,6 @@
         continue;
       }
       addSolid(b.outer, b.holes, y0, yF + b.floors * 3.2 + 0.6, 'timber', 'glazed', yF);
-      continue;
-    }
-    if (b.type === ZT.PDOWN) {
-      // the street wall grows from six floors at the edge of the district to ten in its middle; only the core carries towers, and not every block
-      const tt = (W3.pdDepth || (W3.pdDepth = zoneDepth(ZT.PDOWN)))(pole.x, pole.y),
-        Fw = Math.round(6 + 4 * smooth01(tt / 0.55)),
-        hb2 = hash2(b.seed * 57, 3);
-      let per = 0;
-      for (let i = 0; i < b.outer.length; i++) {
-        const q = b.outer[i],
-          r2 = b.outer[(i + 1) % b.outer.length];
-        per += Math.hypot(r2[0] - q[0], r2[1] - q[1]);
-      }
-      const core = clamp((tt - 0.35) / 0.65, 0, 1),
-        nT = hb2 < core * 1.25 ? (core > 0.7 && per > 260 ? 2 : 1) : 0,
-        peak = b.floors * (0.3 + 0.7 * Math.pow(core, 1.4)) * (0.85 + 0.3 * hash2(b.seed * 13, 5)),
-        out = [];
-      const po = {
-        depth: Math.min(13, pole.r - 2),
-        lotW: 15.6,
-        FH: 3.3,
-        GF: 4.2,
-        step: 3.2,
-        paris: true,
-        gaps: pole.r > 29,
-        out,
-        tower: nT ? { n: nT, floors: peak } : null
-      };
-      const bw = { outer: b.outer, holes: [], floors: Fw, seed: b.seed };
-      if (!b.holes.length && pole.r >= 8 && frontLots(bw, yF, y0, po)) {
-        infill(bw, pole, Object.assign({}, po, { tower: null, out: null, avoid: out }));
-        continue;
-      }
-      addSolid(b.outer, b.holes, y0, yF + 4.2 + (Fw - 1) * 3.3, 'lutece', 'zincTop', yF);
-      edgeDoors(b.outer, yF, 8, 2.3, 3.5, 'porteBlue', 0);
-      continue;
-    }
-    if (b.type === ZT.PARIS) {
-      const po = {
-        depth: Math.min(13, pole.r - 2),
-        lotW: 15.6,
-        FH: 3.3,
-        GF: 4.2,
-        step: 3.2,
-        paris: true,
-        gaps: pole.r > 29
-      };
-      if (!b.holes.length && pole.r >= 8 && frontLots(b, yF, y0, po)) {
-        infill(b, pole, po);
-        continue;
-      }
-      addSolid(b.outer, b.holes, y0, yF + 4.2 + (b.floors - 1) * 3.3, 'lutece', 'zincTop', yF);
-      edgeDoors(b.outer, yF, 8, 2.3, 3.5, 'porteBlue', 0);
       continue;
     }
     if (b.type === ZT.HOUSES) {
@@ -566,7 +514,7 @@
       // Skyscrapers: shops along the street where the block is deep enough, towers on the ground behind them.
       // Plaza towers: no street buildings at all; fewer, broader towers standing free on open paving.
       const FH = 3.8,
-        deck = b.type === ZT.DECK,
+        deck = b.type === ZT.ACADEMY,
         slender = deck ? 4.6 : 7.5;
       const glass = deck
         ? ['glassA', 'glassB', 'slab', 'glassA', 'ribs', 'stoneGrid', 'glassC', 'bronze', 'slab', 'glassB']

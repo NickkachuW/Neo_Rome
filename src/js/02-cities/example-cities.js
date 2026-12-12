@@ -126,7 +126,7 @@ function exampleCity() {
         else if (d1 < 165) z = zoneByte(ZT.TOWERS, 42);
         else if (d2 < 95) z = zoneByte(ZT.TOWERS, 33);
         else if (d1 < 330) z = zoneByte(ZT.SETBACK, 7);
-        else if (d2 < 250) z = zoneByte(ZT.PARIS, 7);
+        else if (d2 < 250) z = zoneByte(ZT.OLD, 7);
         else if (y > 440 && y < 1210 && x > 270 && x < 1330) z = zoneByte(ZT.SETBACK, 5);
         else z = zoneByte(ZT.HOUSES, 2);
         if (dh < 150) z = zoneByte(ZT.FOREST);
@@ -503,11 +503,10 @@ function romeCity() {
       else if (dP < 230) z = zoneByte(ZT.PARK);
       else if (inForum(x, y)) z = zoneByte(ZT.PLAZA);
       else if (Math.hypot(x - 640, y - 890) < 58) z = zoneByte(ZT.PARK);
-      else if (dF < 265 && r > 0) z = zoneByte(ZT.PDOWN, 36);
+      else if (dF < 265 && r > 0) z = zoneByte(ZT.TOWERS, 36);
       else if (dS < 235)
-        z =
-          (((x / 115) | 0) + ((y / 115) | 0)) % 3 === 0 ? zoneByte(ZT.PARIS, 18) : zoneByte(ZT.OLD, dS < 120 ? 20 : 15);
-      else if (dC < 215 && r > 0) z = dC < 110 ? zoneByte(ZT.DECK, 39) : zoneByte(ZT.TOWERS, 54);
+        z = (((x / 115) | 0) + ((y / 115) | 0)) % 3 === 0 ? zoneByte(ZT.OLD, 18) : zoneByte(ZT.OLD, dS < 120 ? 20 : 15);
+      else if (dC < 215 && r > 0) z = dC < 110 ? zoneByte(ZT.ACADEMY, 39) : zoneByte(ZT.TOWERS, 54);
       else if (r < 0) z = zoneByte(ZT.SETBACK, y > 1000 ? 6 : 9);
       else if (x < 640 && y > 1040) z = zoneByte(ZT.SETBACK, 6);
       else z = zoneByte(ZT.SETBACK, clamp(Math.round(15 - dF / 110), 8, 14));
@@ -815,10 +814,10 @@ function showcaseCity() {
       else if (dA < 270 || (x > 1080 && x < 1300 && y > 900 && y < 1300)) z = zoneByte(ZT.SKY, 58);
       else if (x > 860 && y < 650) z = zoneByte(ZT.TOWERS, 48);
       else if (x > 860) z = zoneByte(ZT.OLD, 18);
-      else if (y < 470) z = zoneByte(ZT.PARIS, 18);
+      else if (y < 470) z = zoneByte(ZT.OLD, 18);
       else if (Math.hypot(x - 410, y - 1370) < 62) z = zoneByte(ZT.PLAZA);
       else if (y > 1340 && x < 700) z = zoneByte(ZT.SETBACK, 6);
-      else if (y > 1340) z = zoneByte(ZT.PDOWN, 30);
+      else if (y > 1340) z = zoneByte(ZT.TOWERS, 30);
       else z = zoneByte(ZT.SETBACK, 9);
       S.zone[j * ZN + i] = z;
     }

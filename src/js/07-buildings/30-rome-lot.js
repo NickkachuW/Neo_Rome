@@ -1,5 +1,5 @@
   /* ================= Rome: the city that never fell ================= */
-  // how old a spot is: the forum is the oldest ground, so Roman bases are thickest there
+  // how old a spot is: the paved forum is the oldest ground, so Roman bases are thickest there
   const AGE = (() => {
     if (!ROME) return { x: WORLD / 2, y: WORLD / 2 };
     let sx = 0,
@@ -8,7 +8,7 @@
     for (let j = 0; j < ZN; j += 4)
       for (let i = 0; i < ZN; i += 4) {
         const t = zoneType(S.zone[j * ZN + i]);
-        if (t === ZT.PDOWN || t === ZT.PLAZA) {
+        if (t === ZT.PLAZA) {
           sx += i;
           sy += j;
           n++;

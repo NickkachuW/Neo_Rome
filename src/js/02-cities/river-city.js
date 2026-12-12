@@ -1459,9 +1459,9 @@ function riverCity() {
     SETBACK: 5,
     TOWERS: 6,
     OLD: 7,
-    PARIS: 8,
+    PARIS: 7, // Twin insulae and Forum core are gone: their districts build as Stacked insulae and Temple quarter
     DECK: 9,
-    PDOWN: 10,
+    PDOWN: 6,
     SKY: 11
   };
   // every zone cell whose middle lies inside a polygon
@@ -1544,8 +1544,8 @@ function riverCity() {
         z = 11;
         f = expo(dB, 400, 24, 70);
       } else if (dF < 330) {
-        z = 10;
-        f = expo(dF, 330, 12, 45);
+        z = 6; // was Forum core, now Temple quarter
+        f = Math.max(15, expo(dF, 330, 12, 45));
       } else if (dA < 320) {
         z = 11;
         f = expo(dA, 520, 24, 120);
