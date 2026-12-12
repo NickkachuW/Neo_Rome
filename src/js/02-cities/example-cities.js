@@ -892,7 +892,10 @@ function showcaseCity() {
       yaw: -0.35,
       pitch: -0.05,
       t: 16.5
-    }
+    },
+    { n: 'Baths: in the cold hall', x: 450, z: 849, y: 10.2, yaw: 1.57, pitch: 0.26, t: 12 },
+    { n: 'Pool hall: from the quay', x: 721.4, z: 1336.9, y: 6.7, yaw: 0.38, pitch: 0.22, t: 12 },
+    { n: 'Pool hall: inside', x: 742.7, z: 1350.9, y: 7.8, yaw: -0.35, pitch: -0.02, t: 12 }
   ];
   S.spawn = { x: 905, y: 800, a: 0 };
   S.sun = 17.6;
