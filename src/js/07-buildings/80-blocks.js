@@ -252,6 +252,7 @@
       return;
     }
     if (t === ZT.SETBACK || t === ZT.OLD) {
+      autoShrine(b); // item 40, 75-street-details.js
       // Stepped insulae from 15 floors: the terraced hill (38-stepped-hill.js); where a block cannot hold it, today's
       // stepped lots, but no taller than 14 floors (they turn into slabs above that)
       if (t === ZT.SETBACK && b.floors >= 15 && steppedHill(b, yF, y0, pole, rb)) return;

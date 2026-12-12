@@ -106,7 +106,8 @@ function holoStyleMat(style, color, pass) {
         }
         if (HSTYLE == 2) {
           // cells of light 9 cm across with dark seams; some drop out, more toward the head, the edges, and in a glitch
-          float cs = 0.14 * clamp(vScale / 2.0, 0.8, 2.0);
+          // (figures under scale 1, the tiny ones in shrines and door niches, keep their cells in proportion)
+          float cs = 0.14 * (vScale < 1.0 ? max(vScale, 0.05) * 0.8 : clamp(vScale / 2.0, 0.8, 2.0));
           vec3 c = vHW / cs, f = fract(c) - 0.5, id = floor(c);
           float seam = 0.55 + 0.45 * smoothstep(0.5, 0.4, max(max(abs(f.x), abs(f.y)), abs(f.z)));
           float drop = 0.02 + 0.3 * clamp(vLy - 0.55, 0.0, 1.0) + 0.12 * fres + 0.45 * vGl;

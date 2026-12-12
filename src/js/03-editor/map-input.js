@@ -190,6 +190,7 @@ cv.addEventListener('pointerdown', e => {
     } else if (w.x >= 0 && w.y >= 0 && w.x <= WORLD && w.y <= WORLD) {
       const m = { x: w.x, y: w.y, t: ED.markType, a: 0 };
       if (m.t === 'mega') m.n = ED.megaLevels;
+      if (m.t === 'shrine') shrineSnap(m);
       if (MARK_FLOORS[m.t]) {
         m.n = ED.markFloors[m.t];
         ED.selMark = m;

@@ -42,6 +42,13 @@
     base with portico, a tier every 3 floors set back 4.5 to 7.5 m on all sides, garden terraces; 4 to 14 floors
     unchanged; blocks too narrow for two terraces (inradius under 17 m) or with a hole get today's lots capped at 14.
     `W3.hillLog = []` logs each block. Open: base up to 8 floors on blocks with room for only 2 or 3 terraces.
+  - Items 35, 40, 62, 67 done on branch `zoning/street-details` (not yet walked by Nicolas): crossroads shrine (auto in
+    Stepped/Stacked insulae, about one block in seven, and the landmark `shrine` that snaps to the nearest street
+    corner, `streetCorner` in 01-map/street-corner.js), household niche beside insula doors (one in four) and in villa
+    gate piers (one in two), both in 07-buildings/75-street-details.js; automata stable hall `automataHall(x, y, ang,
+    g, opts)` (76-automata-hall.js, landmark `stable`; Market/Works builders call it); automaton materials
+    `automatonMaterial(zoneType)` -> 'autoPol' / 'autoWorn' (04-world/street-mats.js). Open: the tiny light figures
+    are the coarse 'lo' bodies without robes; no shade builder places bronze statues yet, so only the hall uses item 62.
 - **Glass reflections, a trial** (11 Dec 2026; Nicolas asked to try screen-space reflection after asking whether real
   reflection of the surroundings was really too heavy). Off by default; the Reflections slider in the walk panel sets
   `GFX.cfg.ssr` (remembered in localStorage `neo-rome-ssr`), High graphics only.

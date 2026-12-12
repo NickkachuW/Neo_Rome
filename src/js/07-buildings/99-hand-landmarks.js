@@ -4,7 +4,8 @@
     const g = Math.max(hAt(mk.x, mk.y), SHORE),
       pt = frame(mk.x, mk.y, mk.a);
     if (ROME) {
-      romeMark(mk, g, pt);
+      if (mk.t === 'shrine' || mk.t === 'stable') streetMark(mk);
+      else romeMark(mk, g, pt);
       continue;
     }
     if (mk.t === 'temple') {
@@ -69,6 +70,7 @@
     }
   }
   reliefFlush(city);
+  streetFlush();
   statueFlush(city);
   for (const key in B) {
     const b = B[key];

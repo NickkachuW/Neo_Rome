@@ -32,8 +32,10 @@ const PEL_Y = 0.97,
   // and the most triangles the body and the heads and hands may keep once flat places are simplified
   STAT_T = { body: 3800, fine: 1300 };
 const STAT_LIST = [];
-function statueGeo(kind) {
-  if (STAT_GEO[kind]) return STAT_GEO[kind];
+// lo: a coarse version (a few hundred triangles) for the tiny figures in shrines and door niches (75-street-details)
+function statueGeo(kind, lo) {
+  const ck = lo ? kind + '~' : kind;
+  if (STAT_GEO[ck]) return STAT_GEO[ck];
   const items = [],
     // the body's field, and a second one for the heads and hands, polygonised finer
     F = sdfField(),
@@ -1456,7 +1458,14 @@ function statueGeo(kind) {
     }
   };
   K[kind]();
-  for (const g of [F.mesh(STAT_H[kind] || STAT_H.def, STAT_T.body), FF.mesh(STAT_HF, STAT_T.fine)])
+  // the coarse version keeps only the cast body (robes, wings and what the figure holds would cost several times more)
+  if (lo) {
+    for (const it of items) if (it[0].dispose) it[0].dispose();
+    items.length = 0;
+  }
+  for (const g of lo
+    ? [F.mesh(0.08, 160), FF.mesh(0.05, 40)]
+    : [F.mesh(STAT_H[kind] || STAT_H.def, STAT_T.body), FF.mesh(STAT_HF, STAT_T.fine)])
     if (g) items.push([g, new THREE.Matrix4()]);
   // the scale that puts the top of the figure where the old statue's head was (3.75 over its base)
   const g = geoJoin(items);
@@ -1467,7 +1476,7 @@ function statueGeo(kind) {
   g.scale(k, k, k);
   g.computeBoundingSphere();
   for (const it of items) if (it[0].dispose) it[0].dispose();
-  STAT_GEO[kind] = g;
+  STAT_GEO[ck] = g;
   g.userData.box = bb;
   return g;
 }
@@ -1504,7 +1513,15 @@ function statueAdd(pt, u, v, y, s, key, opts) {
     // where there is room, one in three is a seated, mounted or animal figure
     pick = wide && h2 < 0.36 ? STATUE_KINDS.filter(k => k[1]) : list,
     kind = opts && opts.kind ? opts.kind : pick[Math.min(pick.length - 1, Math.floor(h * pick.length))][0];
-  STAT_LIST.push({ x: a[0], z: a[1], y, s, key: key || 'bronzeP', kind, yaw: Math.atan2(b[0] - a[0], b[1] - a[1]) });
+  STAT_LIST.push({
+    x: a[0],
+    z: a[1],
+    y,
+    s,
+    key: key || 'bronzeP',
+    kind: opts && opts.lo ? kind + '~' : kind,
+    yaw: Math.atan2(b[0] - a[0], b[1] - a[1])
+  });
 }
 function statueFlush(city) {
   if (!STAT_LIST.length) return;
@@ -1519,16 +1536,25 @@ function statueFlush(city) {
   for (const e of STAT_LIST) (groups[e.kind + '|' + e.key] = groups[e.kind + '|' + e.key] || []).push(e);
   const emit = [];
   for (const gk in groups) {
-    const [kind, key] = gk.split('|'),
+    const [kind0, key] = gk.split('|'),
+      lo = kind0.endsWith('~'),
+      kind = lo ? kind0.slice(0, -1) : kind0,
       list = groups[gk],
-      geo = statueGeo(kind),
+      geo = statueGeo(kind, lo),
       holo = key.startsWith('holo'),
       set = (im, i, e) => {
         q.setFromAxisAngle(up, e.yaw);
         mx.compose(new THREE.Vector3(e.x, e.y, e.z), q, new THREE.Vector3(e.s, e.s, e.s));
         im.setMatrixAt(i, mx);
       };
-    if (holo) {
+    if (key.startsWith('auto')) automatonMats(M3);
+    if (holo && lo) {
+      // the tiny figures: the front pass alone, no emitter (too small for either to show)
+      const im = new THREE.InstancedMesh(geo, holoMats(key).front, list.length);
+      list.forEach((e, i) => set(im, i, e));
+      im.renderOrder = 7;
+      city.add(im);
+    } else if (holo) {
       const S = holoMats(key),
         back = new THREE.InstancedMesh(geo, S.back, list.length),
         d = new THREE.InstancedMesh(geo, M3.holoDepth, list.length),
