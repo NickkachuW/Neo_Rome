@@ -5,6 +5,8 @@ function buildWorld() {
     W3.scene.remove(W3.city);
   }
   const city = (W3.city = new THREE.Group());
+  crowdReset(); // lanes and spots from this build wait for its crowd
+  placesReset(); // and so do the places the builders record (crowd-places.js)
   W3.scene.add(city);
   ensureMasks();
   W3.solids = [];
@@ -70,6 +72,8 @@ function buildWorld() {
   if (W3.megaCores.length || (W3.tiles && S.marks.some(m => m.t === 'mega'))) W3.movers.push(megaCoreFlicker);
   buildMovers(moving, profiles);
   buildCrowds(moving, profiles); // people and automata on the pavements near the player (crowds.js)
+  placesWorld(profiles); // stairways, escalators, rings at monuments; then the squares, markets and doors recorded (crowd-places.js)
+  placesFlush();
   // three r128 culls instanced meshes by the bounds of one copy at the origin; keep them all drawn
   city.traverse(o => {
     if (o.isInstancedMesh) o.frustumCulled = false;

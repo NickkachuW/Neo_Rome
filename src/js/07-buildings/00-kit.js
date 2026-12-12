@@ -257,6 +257,7 @@ function buildBuildings(city, blocks) {
       my = (p[1] + q[1]) / 2 + n[1] * 0.07;
     const a = [mx - (tx * w) / 2, my - (ty * w) / 2],
       b = [mx + (tx * w) / 2, my + (ty * w) / 2];
+    placesDoor(mx, my, yF, n[0], n[1], w); // a doorway for the crowd (crowd-places.js)
     quad(
       'W:' + key,
       [a[0], yF, a[1]],

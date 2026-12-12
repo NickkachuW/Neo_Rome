@@ -288,6 +288,7 @@
   const mkFront = (kind, P, Q, out, y0b, yb, yTop, upKey, neonK) => {
     const len = Math.hypot(Q[0] - P[0], Q[1] - P[1]);
     if (len < 0.05) return;
+    placesFront(kind, P, Q, out, yb); // people at the shops (crowd-places.js)
     const yA = yb + MKT.gf;
     if (yb > y0b) mkWall('plinth', P, Q, y0b, yb, yb, out);
     if (len >= 3.0 && yTop >= yA) {
@@ -632,6 +633,7 @@
         }
       }
     if (hallPiece) pave(hallPiece, gy(pt(...cen(hallPiece))) + 0.04);
+    placesMarket({ segs, w, pt }); // the crowd's lanes down the vaulted lanes (crowd-places.js)
     /* the great market hall */
     if (hall) {
       const C = pt((hall.h0 + hall.h1) / 2, 1.5 + MHALL.W / 2);

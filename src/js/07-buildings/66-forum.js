@@ -542,6 +542,8 @@
       box('marble', pt, uR - 3.2, uR + 3.2, vT - 2, vT + 2, yS - 0.35, yS, 'travRoof');
       const Rp = (s, t) => pt(uR + s, vT + t); // faces -t: the street front
       statue(Rp, 0, 0, yS, S5, 'holoC', { kind: 'equestrian', wide: true });
+      const rc = pt(uR, vT);
+      placesGather(rc[0], rc[1], yF, 3.3); // crowd-places.js
     }
 
     /* --- the basilica --- */
@@ -830,4 +832,5 @@
       solid(box('marble', pt, uS - 1.6, uS + 1.6, vc - 1.6, vc + 1.6, yD, yS, 'travRoof'), yD, yS);
       statue(Sp, 0, 0, yS, big ? 2.2 : 1.7, 'holoC', { kind: 'augustus' });
     }
+    placesForum({ pt, sq, U, V, yF }); // the crowd's lanes across the square and out to the street (crowd-places.js)
   };
