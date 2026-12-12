@@ -345,6 +345,9 @@ const GFX = {
     aoFadeFar: 520,
     aoStrength: 0.85,
     aoNight: 0.6,
+    // screen-space reflection in glass (postfx.js): strength (0 turns it off) and how far the mirrored line is followed, m
+    ssr: 0, // a trial: the Reflections slider in the walk panel sets it
+    ssrDist: 150,
     bloomDay: 0.15,
     bloomNight: 0.7,
     thrDay: 2.2,

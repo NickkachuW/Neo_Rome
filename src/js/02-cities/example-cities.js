@@ -731,7 +731,12 @@ function showcaseCity() {
     { x: 960, y: 630, t: 'obelisk', a: 0 },
     { x: 1330, y: 1460, t: 'obelisk', a: 0 }
   ];
-  const avoid = (x, y) => marks.some(m => Math.hypot(x - m.x, y - m.y) < (MARKS[m.t] || MARKS.gate).r + 10);
+  // The streets stop 60 m from the baths' centre, as they did round the smaller baths: the side streets then end at
+  // its flank walls. Stopping them short of the larger footprint left stubs that the block tracer could not close,
+  // and the land round the baths stayed bare.
+  const CLEAR = { thermae: 60 };
+  const avoid = (x, y) =>
+    marks.some(m => Math.hypot(x - m.x, y - m.y) < (CLEAR[m.t] || (MARKS[m.t] || MARKS.gate).r + 10));
   const ok = (x, y) =>
     Math.abs(x - rcx(y)) > 52 &&
     x > 60 &&

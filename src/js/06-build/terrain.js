@@ -75,7 +75,7 @@ function groundTexture() {
           [104, 160, 86],
           [66, 100, 60],
           [218, 206, 180],
-          [150, 150, 104],
+          [116, 150, 90], // the villa quarter: what is not built is garden
           [178, 166, 148],
           [190, 180, 162],
           [150, 140, 128],

@@ -296,6 +296,10 @@
         backG = (hb[2] + hb[3]) / 2;
       yF = Math.max(hAt(mid[0], mid[1]), SHORE);
       y0 = Math.min(yF, hb[0], hb[1], hb[2], hb[3]) - 1.5; // each lot sits on its own street level
+      if (o.rome === 'villa') {
+        villaLot(pt, u0, u1, at, trim0, trim1, open0, open1, Dl, yF, y0, o);
+        return;
+      }
       if (o.rome) {
         romeLot(pt, u0, u1, at, trim0, trim1, open0, open1, Dl, yF, y0, o, Math.max(0, Math.floor((Dl - 5) / o.step)));
         return;
@@ -640,7 +644,7 @@
       }
       const yf = Math.max(hAt(cx, cy), SHORE),
         yb0 = Math.min(yf, lo) - 1.5,
-        fl = clamp(at.base + 2, 4, Math.max(4, at.floors)),
+        fl = at.v ? Math.max(2, at.floors) : clamp(at.base + 2, 4, Math.max(4, at.floors)),
         yG = yf + GF,
         yT = yG + (fl - 1) * FH,
         m = poly.length;
@@ -706,7 +710,7 @@
       const dm = [];
       for (const a of [0, 0.5, 0.95, 1.3, 1.52])
         dm.push(C(Math.max(0.08, (R + 0.1) * Math.cos(a)), yD + 0.6 + R * 0.85 * Math.sin(a)));
-      loft(dm, 'goldR', 'glazedGold', yD + 0.6);
+      loft(dm, at.v ? 'vVerd' : 'goldR', at.v ? 'vVerd' : 'glazedGold', yD + 0.6);
       box(
         'goldR',
         I,
@@ -949,6 +953,7 @@
       if (!sp || !sn || !c.convex || c.done) continue;
       const gp = sp.L - sp.e,
         gn = sn.a;
+      if (o.rome === 'villa') continue; // the villa quarter walls its leftover corners in as gardens (below)
       if (gp < 2 || gn < 2 || (o.rome && (gp > 12 || gn > 12))) continue; // big leftover corners stay open in Rome: they read as crude wedges
       const V = src[i],
         A1 = [V[0] - sp.t[0] * gp, V[1] - sp.t[1] * gp],
@@ -972,12 +977,46 @@
         cornice(V, A2, [-sn.nIn[0], -sn.nIn[1]], yT);
       }
     }
+    /* The villa quarter leaves no bare frontage: wherever no lot or corner house stands on the street line (a corner
+       too thin to build, a passage, a stretch where the block is too shallow), a garden wall follows the street to
+       the corner, with cypresses behind it. The ground behind is garden already (terrain) and gets the quarter's trees. */
+    if (built > 0 && o.rome === 'villa' && !o.inner && GROUND_OVR === null)
+      for (let i = 0; i < n; i++) {
+        const ed = E[i];
+        if (!ed) continue;
+        const fin = corners[i].at.v.fin,
+          I = (u, v) => [u, v],
+          free = (s, v) => {
+            const p = ed.P(s, v);
+            return inside(p[0], p[1]) && !avoid.some(r => pointInPoly(p[0], p[1], r));
+          };
+        let s0 = -1;
+        for (let s = 0.5; ; s += 1) {
+          const end = s > ed.L - 0.5,
+            ok = !end && free(s, 1);
+          if (ok && s0 < 0) s0 = s;
+          if (!ok && s0 >= 0) {
+            const a = s0 < 4.6 && !corners[i].done ? 0 : s0 - 0.5,
+              b = s > ed.L - 4.6 && !corners[(i + 1) % n].done ? ed.L : s - 0.5;
+            if (b - a >= 2) {
+              vStreetWall(ed.P(a, 0), ed.P(b, 0), ed.nIn, fin);
+              for (let c = a + 2.2; c < b - 1.5; c += 5.5)
+                if (free(c, 1.9) && free(c, 3.2)) {
+                  const q = ed.P(c, 1.9);
+                  vCypress(I, q[0], q[1], Math.max(hAt(q[0], q[1]), SHORE), 0.85 + 0.3 * hash2(q[0], q[1]));
+                }
+            }
+            s0 = -1;
+          }
+          if (end) break;
+        }
+      }
     return built > 0;
   };
 
   /* deep blocks: further rings of buildings behind the street front, with alleys between, and cross wings that cut the middle into small courts */
   const infill = (b, pole, o) => {
-    const alley = o.houses ? 8 : o.old ? 4 : 5.5,
+    const alley = o.houses ? 8 : o.rome === 'villa' ? 7 : o.old ? 4 : 5.5,
       Dm = o.houses ? 9 : o.old ? 9 : 13,
       keep = o.houses ? 5 : o.old ? 6 : 8;
     if (pole.r - o.depth <= alley + keep + 2.5) return;
@@ -996,7 +1035,7 @@
       inset += alley + D2;
       r = rin - D2;
     }
-    if (o.houses || r < 10) return;
+    if (o.houses || o.rome === 'villa' || r < 10) return;
     fieldLoops(F, inset, 300).forEach((court, ci) => {
       let cx = 0,
         cy = 0,

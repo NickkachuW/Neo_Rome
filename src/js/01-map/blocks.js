@@ -175,7 +175,14 @@ function extractBlocks() {
       }
     }
     // an outline much bigger than the land it traces has gone round something else: leave the block out rather than build across streets
-    if (oa > count * ZC * ZC * 1.35 + 200) continue;
+    // (the land inside the outline is its area less the holes in it: a landmark's ground, a ring road's inside. Judged by
+    // the outline alone, a block round a large landmark looked as if it had gone round something else and was left bare.)
+    const holeA = areas.reduce(
+      (t, a, i) =>
+        t + (i !== oi && Math.abs(a) > 6 && pointInPoly(loops[i][0][0], loops[i][0][1], loops[oi]) ? Math.abs(a) : 0),
+      0
+    );
+    if (oa - holeA > count * ZC * ZC * 1.35 + 200) continue;
     if (oa < 60) continue;
     const holes = loops.filter(
       (l, i) =>

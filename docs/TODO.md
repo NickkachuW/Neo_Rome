@@ -1,6 +1,28 @@
 # Open work
 
 ## Next up
+- **Glass reflections, a trial** (11 Dec 2026; Nicolas asked to try screen-space reflection after asking whether real
+  reflection of the surroundings was really too heavy). Off by default; the Reflections slider in the walk panel sets
+  `GFX.cfg.ssr` (remembered in localStorage `neo-rome-ssr`), High graphics only.
+  - How: window walls mark their glass in the alpha of the scene picture (`glassMaskHook`, postfx.js; glass is found
+    by its paint, dark and blue-grey; arcade grounds `arcR*` are left out). Curtain walls use `glassMaskFor` instead,
+    which knows their own two pane colours, so bronze, amber and gold glass counts too (it was skipped at first).
+    The reflection is tinted by the glass's own colour so tinted towers keep it. The last scene step (`reflection()` in the
+    composite shader) follows the mirrored line of sight through the depth picture, 26 steps over `ssrDist` 150 m, and
+    falls back to the sky's own colours with a sun glint (`skyRefl`) where the line leaves the screen.
+  - Honest state: in most views the glass shows sky, because a pane facing you mirrors what is behind you. Real
+    buildings show up only at grazing angles and in the lower floors. Small window panes turn sky-blue by day, which
+    reads well at street level; big curtain walls get paler and lose some colour; at night the glass goes a little
+    milky and neon is rarely caught. Dotted edges where hit and miss alternate (the jitter). Not measured on a real
+    GPU: the test machine renders in software.
+  - If it stays: tune strength per day and night, hide the jitter (a blur or more steps), and consider a moving probe
+    (cube map near the walker, drawn from the far model) for what is off screen. `GFX.cfg.ssr` = 10, 11, 12 show the
+    glass mask, the fresnel and the reflection alone.
+- **Villa quarter** (built 12 Dec 2026; docs/VILLAS.md has the design and the open items): the Villas shade now runs
+  1 to 7 floors in three bands with their own buildings, new finishes, walled gardens on every unbuilt frontage.
+  Open: the island villa and canal garden showpieces (spawned or hand-placed: Nicolas to decide), solid-light garden
+  statues, relief on the villa finishes, band stops on the slider. Nicolas is not yet sure about low/medium/high
+  bands for the other shades; do not add them unasked.
 - **Building variety, round 3** (started 10 Dec 2026; Nicolas chose from concept sketches in chat). Built so far:
   - Streets that agree: `vnoise`/`vband` (constants.js) give each place a wall, tier and top family, so a street is
     mostly brick or mostly travertine; one lot in five still picks freely (`romeAttr`, WALL_FAM/TIER_FAM/TOP_FAM).
@@ -20,8 +42,8 @@
     pad were Claude's picks, not yet confirmed); glass treatments (glazed arcade as a common facade, giant order in
     bronze, glass tower through an old brick shell: his favourite); rare lots (corner rotunda, small temple, bath
     house lot, glass-roofed arcade).
-- **The baths, rebuilt to walk into** (design decided 10 Dec 2026, brief and sketches in `docs/bath-house.md`; branch
-  `bath-house`, not on main or the published page yet):
+- **The baths, rebuilt to walk into** (design decided 10 Dec 2026, brief and sketches in `docs/bath-house.md`; merged to
+  main and published 12 Dec 2026):
   - Phase 1, the shell, is built (`07-buildings/62-baths.js`): plan B at 104 x 70 m, portico, entrance hall and changing
     rooms, the cold hall with its open roof, atrium pool, gallery, two stairs and a two-storey colonnade round the void,
     warm room, sauna, furnace, the domed hot room, the exercise court with its colonnade, the bar with the library
@@ -40,8 +62,8 @@
     which reads as even lamplight with no source. Phase 3 should add the sources: sealed lamps with cones like the
     street lamps', neon cornices, the heat column.
   - Open, shell: no stair to the roof terrace or inside the bar block (the library is reached from the gallery); no rail
-    along the stairs; the full `npm run views` sheet has not been looked at for this branch yet; cities saved
-    before this change keep their streets, which may now run into the larger footprint.
+    along the stairs; cities saved before this change keep their streets, which may now run into the larger
+    footprint.
   - Next: phase 2 (rooms, from the sketches), 3 (water, steam, light), 4 (night pass, performance).
 - **The pool hall, a second bath house** (12 Dec 2026, same branch; brief and sketches in `docs/pool-hall.md`): built as
   landmark `poolhall` in `07-buildings/63-pool-hall.js` and placed in the showcase city. One vaulted room of tiled
@@ -50,8 +72,24 @@
   and walks in, up onto a deck, down and to the shop.
   - It stands on the river quay at (774, 1337). On the via triumphalis it changed the buildings of a 600 m block and 14
     saved viewpoints, because a landmark makes its whole block divide into lots afresh (see `docs/pool-hall.md`).
-    Worth knowing for any landmark added to a built-in city; the baths' larger footprint (10 Dec) was never checked
-    for this against main.
+    Worth knowing for any landmark added to a built-in city.
+  - Found when merging (12 Dec), by comparing with main: the larger baths had left the land round them bare, about
+    300 x 200 m in the showcase city and their whole block in the river city. Two causes, both fixed:
+    - `extractBlocks` (01-map/blocks.js) drops a block whose outline is much bigger than its land, and did not take
+      the holes off first, so a block round a large landmark was dropped. It now subtracts the loops that lie inside
+      the outline. Showcase, example and megastructure cities build identically with this change; the river city's
+      baths block is built again.
+    - Showcase city: the street grid stopped 78 m from the baths' centre and its stubs ended just short of the
+      baths' ground, which the tracer closed wrongly. The streets stop 60 m out as on main and meet the baths' flanks
+      (`CLEAR` in `showcaseCity`).
+    `markShape` also gives the baths a forecourt 60 m wide that reaches the street: without it a row of houses is
+    built in front of the portico.
+    How it was seen: a map of `M.open` against the block outlines round the landmark (land outside every outline is
+    land nobody builds on), and the saved views rendered on main next to the branch.
+  - Still so: in the river city the baths stand in a court inside their block, ringed by houses, as the old baths
+    did; the forecourt does not reach a street there. The Rome city was only checked on the land map, not rendered.
+    In the showcase city the blocks round the baths divide into different houses than on main (insula-roofscape and
+    empty-blocks show other buildings, fully built).
   - Open: a proper street front; a shop you can enter; moving water; furniture and more plants; light pools that sit
     at the column bases; a place in the other built-in cities; Nicolas has only seen sketches, not the build.
 - **Holograms, solid light, and smooth statues** (built and published 10 Dec 2026; Nicolas chose "C. solid light /

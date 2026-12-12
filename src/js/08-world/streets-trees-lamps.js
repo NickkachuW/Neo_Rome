@@ -216,7 +216,8 @@ function buildTrees(city, profiles) {
         ok = r < 0.8;
         conifer = hash2(i, j * 7) < 0.55;
       } else if (zt === ZT.PARK) ok = r < 0.2;
-      else if (zt === ZT.HOUSES || zt === ZT.SETBACK) ok = r < 0.09 && !solidAt(x, z, () => true);
+      else if (zt === ZT.HOUSES) ok = r < (isRome() ? 0.17 : 0.09) && !solidAt(x, z, () => true);
+      else if (zt === ZT.SETBACK) ok = r < 0.09 && !solidAt(x, z, () => true);
       else if (zt === ZT.PARIS || zt === ZT.PDOWN) ok = r < 0.04 && !solidAt(x, z, () => true);
       else if (zt === ZT.PLAZA) ok = r < 0.025;
       else if (zt === ZT.DECK || zt === ZT.SKY) ok = r < 0.03 && !solidAt(x, z, () => true);

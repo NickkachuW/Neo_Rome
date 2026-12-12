@@ -356,8 +356,21 @@ function markShape(m) {
   switch (m.t) {
     case 'amph':
       return oval(83, 69, 36);
-    case 'thermae':
-      return rect(-53, 53, -42.5, 37);
+    case 'thermae': {
+      // the building, and a forecourt before the portico that reaches the street in front: without it a row of
+      // houses is built between the street and the entrance
+      const p = P(m.x, m.y, m.a);
+      return [
+        [-53, -42.5],
+        [-30, -42.5],
+        [-30, -62],
+        [30, -62],
+        [30, -42.5],
+        [53, -42.5],
+        [53, 37],
+        [-53, 37]
+      ].map(q => p(q[0], q[1]));
+    }
     case 'poolhall':
       return rect(-56, 56, -40, 40); // room behind and beside it for the neighbours' porticoes and awnings
     case 'nymph':
@@ -585,9 +598,9 @@ const ZONES_R = [
   {
     id: 4,
     label: 'Villas',
-    note: 'Low ochre houses around gardens, for hillsides like the Palatine',
+    note: 'Walled estates at 1-2 floors, portico villas at 3-4, garden palazzi with roof gardens at 5-7',
     min: 1,
-    max: 4,
+    max: 7,
     def: 2,
     mult: 1,
     light: [238, 220, 160],

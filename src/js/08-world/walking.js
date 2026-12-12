@@ -598,6 +598,23 @@ function leaveWorld() {
       localStorage.setItem(GFX_KEY, GFX.level);
     } catch (err) {}
   });
+  {
+    // glass reflections, a trial: off until the slider is moved; the choice is remembered
+    const show = () => ($('out-ssr').textContent = GFX.cfg.ssr > 0 ? Math.round(GFX.cfg.ssr * 100) + '%' : 'Off');
+    try {
+      const v = parseFloat(localStorage.getItem('neo-rome-ssr'));
+      if (v >= 0 && v <= 1.5) GFX.cfg.ssr = v;
+    } catch (err) {}
+    $('in-ssr').value = Math.round(GFX.cfg.ssr * 100);
+    show();
+    $('in-ssr').addEventListener('input', e => {
+      GFX.cfg.ssr = +e.target.value / 100;
+      show();
+      try {
+        localStorage.setItem('neo-rome-ssr', String(GFX.cfg.ssr));
+      } catch (err) {}
+    });
+  }
   $('in-sun').addEventListener('change', () => onCityChanged({}));
   $('in-speed').addEventListener('input', e => {
     W3.ride.kmh = +e.target.value;

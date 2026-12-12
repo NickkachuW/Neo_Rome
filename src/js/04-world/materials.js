@@ -355,6 +355,8 @@ function makeMaterials() {
       emissiveIntensity: 0
     });
     m.wall[k].userData.lit = 0.9;
+    if (walls[k].style === 'curtain')
+      m.wall[k].userData.glassOf = [walls[k].glass, walls[k].glassTop || walls[k].glass]; // for the reflections
     m.bay[k] = walls[k].bay;
     m.fh[k] = walls[k].fh;
   }
@@ -982,6 +984,7 @@ function makeMaterials() {
   m.wall.arcR3O = glowing(arcR(null, 3), arcGlow(null), 1.0);
   m.bay.arcR1 = m.bay.arcR2 = m.bay.arcR3 = m.bay.arcR1O = m.bay.arcR2O = m.bay.arcR3O = 3.6;
   facadesR2(m); // round 2 facades, ground floors and their glow (facades-r2.js)
+  villaMats(m); // the villa quarter's finishes, fresco, lit glass and verdigris (villa-mats.js)
   m.wall.arcDoor = glowing(
     canvasTex(64, 128, g => {
       g.fillStyle = '#e4d7bb';
@@ -2230,6 +2233,24 @@ function makeMaterials() {
       }
     })
   });
+  // window walls mark their glass for the reflections (glassMaskHook, postfx.js)
+  for (const k in m.wall) {
+    const mt = m.wall[k];
+    if (
+      mt &&
+      mt.isMeshLambertMaterial &&
+      !/^arcR/.test(k) && // the dark of an arcade is a way in, not a pane
+      mt.map &&
+      mt.emissiveMap &&
+      !mt.transparent &&
+      mt.onBeforeCompile === THREE.Material.prototype.onBeforeCompile
+    )
+      if (mt.userData.glassOf) {
+        mt.onBeforeCompile = glassMaskFor(mt.userData.glassOf[0], mt.userData.glassOf[1]);
+        mt.customProgramCacheKey = () => 'glassOf:' + k;
+      } else mt.onBeforeCompile = glassMaskHook;
+  }
+  // The interiors below are made after that loop on purpose: they carry a glow picture too, but have no glass.
   /* ----- the baths' interiors (07-buildings/62-baths.js). u is metres along the wall, v metres above the floor; the
      wall textures repeat every 7 m of height, which is one storey there. All carry a little of their own light at
      night, because nothing in the world lights an enclosed room. ----- */

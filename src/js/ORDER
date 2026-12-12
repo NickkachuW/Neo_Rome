@@ -12,6 +12,7 @@
 03-editor/map-input.js
 04-world/textures.js
 04-world/facades-r2.js
+04-world/villa-mats.js
 04-world/signs-r2.js
 04-world/wallart.js
 04-world/materials.js
@@ -25,6 +26,7 @@
 07-buildings/10-lots.js
 07-buildings/20-towers.js
 07-buildings/30-rome-lot.js
+07-buildings/32-villa.js
 07-buildings/35-facade-relief.js
 07-buildings/36-roofs.js
 07-buildings/40-classical-parts.js
