@@ -30,6 +30,13 @@
     the clicked shade type; a change of shade keeps each cell's height (clamped to the new range), the same shade
     takes the slider height. Baselines still to be re-accepted. Next (item 76 part C, waits for the shade-table
     merge): each lot takes its height from the cells under it.
+  - Items 35, 40, 62, 67 done on branch `zoning/street-details` (not yet walked by Nicolas): crossroads shrine (auto in
+    Stepped/Stacked insulae, about one block in seven, and the landmark `shrine` that snaps to the nearest street
+    corner, `streetCorner` in 01-map/street-corner.js), household niche beside insula doors (one in four) and in villa
+    gate piers (one in two), both in 07-buildings/75-street-details.js; automata stable hall `automataHall(x, y, ang,
+    g, opts)` (76-automata-hall.js, landmark `stable`; Market/Works builders call it); automaton materials
+    `automatonMaterial(zoneType)` -> 'autoPol' / 'autoWorn' (04-world/street-mats.js). Open: the tiny light figures
+    are the coarse 'lo' bodies without robes; no shade builder places bronze statues yet, so only the hall uses item 62.
 - **Glass reflections, a trial** (11 Dec 2026; Nicolas asked to try screen-space reflection after asking whether real
   reflection of the surroundings was really too heavy). Off by default; the Reflections slider in the walk panel sets
   `GFX.cfg.ssr` (remembered in localStorage `neo-rome-ssr`), High graphics only.

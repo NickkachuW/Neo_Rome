@@ -275,6 +275,16 @@ const MARKS_R = {
     label: 'Rotunda interchange',
     r: 30,
     note: 'A domed drum the lines pass through. Put it where two rail lines cross'
+  },
+  shrine: {
+    label: 'Crossroads shrine',
+    r: 3,
+    note: 'A small lit shrine with figures of light and an altar; it goes to the nearest street corner'
+  },
+  stable: {
+    label: 'Automata stable hall',
+    r: 18,
+    note: 'A low brick hall with seven arches, a resting bronze automaton in each; the front faces the way you drag'
   }
 };
 const STATIONES = [
@@ -395,6 +405,10 @@ function markShape(m) {
       return rect(-23, 23, -9.5, 8);
     case 'obelisk':
       return rect(-4.5, 4.5, -4.5, 4.5);
+    case 'shrine':
+      return []; // it stands on the pavement and keeps no land
+    case 'stable':
+      return rect(-6, 6, -16, 16);
     case 'mega':
       return oval(megaGrowth(m.n).r0 + 3, megaGrowth(m.n).r0 + 3, 72);
     case 'rotunda':

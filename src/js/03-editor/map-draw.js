@@ -283,7 +283,8 @@ function drawMarks(px) {
     } else if (m.t === 'rotunda') {
       ctx.globalAlpha = 0.8;
       ctx.arc(0, 0, 26, 0, 7);
-    } else if (m.t === 'temple') ctx.rect(-13 * k, -7 * k, 26 * k, 14 * k);
+    } else if (m.t === 'stable') ctx.rect(-5.5, -15.5, 11, 31);
+    else if (m.t === 'temple') ctx.rect(-13 * k, -7 * k, 26 * k, 14 * k);
     else if (m.t === 'gate') ctx.rect(-8 * k, -1.6 * k, 16 * k, 3.2 * k);
     else if (m.t === 'strand') {
       for (let i = 0; i < 3; i++) {

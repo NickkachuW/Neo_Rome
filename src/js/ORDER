@@ -3,6 +3,7 @@
 01-map/heights-paths.js
 01-map/polygons.js
 01-map/blocks.js
+01-map/street-corner.js
 02-cities/city-io.js
 02-cities/example-cities.js
 02-cities/mega-city.js
@@ -18,6 +19,7 @@
 04-world/signs-r2.js
 04-world/wallart.js
 04-world/materials.js
+04-world/street-mats.js
 04-world/world-sky-haze.js
 05-gfx/postfx.js
 06-build/terrain.js
@@ -38,6 +40,8 @@
 07-buildings/62-baths.js
 07-buildings/63-pool-hall.js
 07-buildings/70-infra-bridges.js
+07-buildings/75-street-details.js
+07-buildings/76-automata-hall.js
 07-buildings/80-blocks.js
 07-buildings/90-station-towers-trenches.js
 07-buildings/91-level-roads-processional.js
