@@ -300,6 +300,16 @@ const MARKS_R = {
     label: 'Forum',
     r: 80,
     note: 'A paved square in a two-storey colonnade, a temple on a high podium at one end, a basilica you can walk into along the back; small or large, the street front faces the way you drag'
+  },
+  island: {
+    label: 'Island villa',
+    r: 30,
+    note: 'A round portico wall round a ring of water, a small round villa on the island reached by two bridges; the gate faces the way you drag'
+  },
+  canal: {
+    label: 'Canal garden',
+    r: 50,
+    note: 'A long pool between colonnades of arches and beams with statues, a half-domed grotto at the far end; the open end faces the way you drag'
   }
 };
 // the forum (66-forum.js) in its two sizes, small (m.n = 1) and large: half its length (u) and half its depth (v)
@@ -441,6 +451,25 @@ function markShape(m) {
     }
     case 'census':
       return rect(-31, 31, -19.5, 14.5, m.a + Math.PI / 2);
+    case 'island': {
+      // the round podium, and the stair before the gate (96-water-landmarks.js)
+      const o = oval(29, 29, 32),
+        p = P(m.x, m.y, m.a);
+      return [p(3.5, -37), p(3.5, -28.8), ...o.slice(25), ...o.slice(0, 24), p(-3.5, -28.8), p(-3.5, -37)];
+    }
+    case 'canal': {
+      const p = P(m.x, m.y, m.a);
+      return [
+        [-7, -54],
+        [7, -54],
+        [7, -46],
+        [23.5, -46],
+        [23.5, 46],
+        [-23.5, 46],
+        [-23.5, -46],
+        [-7, -46]
+      ].map(q => p(q[0], q[1]));
+    }
     case 'mega':
       return oval(megaGrowth(m.n).r0 + 3, megaGrowth(m.n).r0 + 3, 72);
     case 'rotunda':

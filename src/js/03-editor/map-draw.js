@@ -308,6 +308,22 @@ function drawMarks(px) {
       // 94-state-eyes: the hall on its podium, the steps in front (toward the drag)
       ctx.rect(-14, -30, 26, 60);
       ctx.rect(12, -20, 6, 40);
+    } else if (m.t === 'island') {
+      // 96-water-landmarks.js: the round wall, the ring of water, the island, the gate
+      ctx.globalAlpha = 0.7;
+      ctx.arc(0, 0, 27.5, 0, 7);
+      ctx.moveTo(22.6, 0);
+      ctx.arc(0, 0, 22.6, 0, 7);
+      ctx.moveTo(13.6, 0);
+      ctx.arc(0, 0, 13.6, 0, 7);
+      ctx.rect(-2.5, -29, 5, 2);
+    } else if (m.t === 'canal') {
+      // the terrace, the pool, the exedra at the far end
+      ctx.globalAlpha = 0.7;
+      ctx.rect(-22.5, -45, 45, 90);
+      ctx.rect(-8, -38, 16, 65);
+      ctx.moveTo(9.2, 31.5);
+      ctx.arc(0, 31.5, 9.2, 0, Math.PI);
     } else if (m.t === 'temple') ctx.rect(-13 * k, -7 * k, 26 * k, 14 * k);
     else if (m.t === 'gate') ctx.rect(-8 * k, -1.6 * k, 16 * k, 3.2 * k);
     else if (m.t === 'strand') {
