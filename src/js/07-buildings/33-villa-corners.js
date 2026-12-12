@@ -35,7 +35,7 @@
         poly = [on(ep, -1, s1), C1, C2, on(en, 1, s1), [V[0] + bis[0] * hb, V[1] + bis[1] * hb]];
       if (!ok(poly, 1.5)) continue;
       // slim towers are too narrow for a terrace: a dome or a glazed lantern
-      const crown = slim ? (hc < 0.55 ? 'dome' : 'rotunda') : hc < 0.4 ? 'dome' : hc < 0.7 ? 'terrace' : 'rotunda';
+      const crown = slim ? (hc < 0.55 ? 'dome' : 'rotunda') : hc < 0.6 ? 'dome' : hc < 0.8 ? 'terrace' : 'rotunda';
       return {
         poly,
         nFront: 3,
