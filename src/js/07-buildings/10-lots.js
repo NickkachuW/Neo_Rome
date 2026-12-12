@@ -729,36 +729,77 @@
       // the drum: arches all the way up, a marble cornice, a gilded dome
       const I = (u, v) => [u, v],
         R = drum.r,
-        yD = yT + (big ? 1.6 : 1) * FH,
+        yD = yT + (drum.slim ? 2.2 : big ? 1.6 : 1) * FH,
         C = (r, y, k) => ring(I, drum.x, drum.y, r, k || 20, y);
       loft([C(R, yb0), C(R, yf)], 'plinth', 'travRoof', yb0);
       loft([C(R, yf), C(R, yD)], 'travArch', 'travRoof', yf);
       loft([C(R + 0.4, yD), C(R + 0.4, yD + 0.6)], 'marble', 'travRoof', yD, true);
       for (const y of [yG, yT])
         loft([C(R + 0.3, y - 0.25), C(R + 0.3, y + 0.25)], 'marble', 'travRoof', y - 0.25, true);
-      const dm = [];
-      for (const a of [0, 0.5, 0.95, 1.3, 1.52])
-        dm.push(C(Math.max(0.08, (R + 0.1) * Math.cos(a)), yD + 0.6 + R * 0.85 * Math.sin(a)));
-      loft(dm, at.v ? 'vVerd' : 'goldR', at.v ? 'vVerd' : 'glazedGold', yD + 0.6);
-      box(
-        'goldR',
-        I,
-        drum.x - 0.15,
-        drum.x + 0.15,
-        drum.y - 0.15,
-        drum.y + 0.15,
-        yD + 0.5 + R * 0.85,
-        yD + 1.7 + R * 0.85,
-        'glazedGold'
-      );
-      solid(
-        C(R, 0, 10).map(q => [q[0], q[2]]),
-        yb0,
-        yD + 0.6 + R * 0.85
-      );
+      if (drum.crown) {
+        // villa corners at 3 to 7 floors: the crown varies (33-villa-corners.js)
+        vCornerCrown(drum, yD + 0.6);
+        solid(
+          C(R, 0, 10).map(q => [q[0], q[2]]),
+          yb0,
+          yD + 0.6
+        );
+      } else {
+        const dm = [];
+        for (const a of [0, 0.5, 0.95, 1.3, 1.52])
+          dm.push(C(Math.max(0.08, (R + 0.1) * Math.cos(a)), yD + 0.6 + R * 0.85 * Math.sin(a)));
+        loft(dm, at.v ? 'vVerd' : 'goldR', at.v ? 'vVerd' : 'glazedGold', yD + 0.6);
+        box(
+          'goldR',
+          I,
+          drum.x - 0.15,
+          drum.x + 0.15,
+          drum.y - 0.15,
+          drum.y + 0.15,
+          yD + 0.5 + R * 0.85,
+          yD + 1.7 + R * 0.85,
+          'glazedGold'
+        );
+        solid(
+          C(R, 0, 10).map(q => [q[0], q[2]]),
+          yb0,
+          yD + 0.6 + R * 0.85
+        );
+      }
       if (W3.cornerLog)
-        W3.cornerLog.push([big ? 'prow' : 'hinge', Math.round(drum.x), Math.round(drum.y), Math.round(yT)]); // for the test tools
+        W3.cornerLog.push([
+          big ? 'prow' : 'hinge',
+          Math.round(drum.x),
+          Math.round(drum.y),
+          Math.round(yT),
+          drum.crown,
+          drum.slim
+        ]); // for the test tools
       built++;
+    };
+    // the whole footprint must be free ground inside the block, and level enough
+    // (pull: probes at least this many metres in from the outline, past the 2 m steps of the road mask on a slant)
+    const footOk = (poly, pull) => {
+      let cx = 0,
+        cy = 0;
+      for (const q of poly) {
+        cx += q[0] / poly.length;
+        cy += q[1] / poly.length;
+      }
+      const probes = [[cx, cy]],
+        inw = (x, y) => {
+          const f = pull ? Math.min(0.5, Math.max(0.15, pull / (Math.hypot(cx - x, cy - y) || 1))) : 0.15;
+          return [x + (cx - x) * f, y + (cy - y) * f];
+        };
+      for (let j = 0; j < poly.length; j++) {
+        const q = poly[j],
+          r2 = poly[(j + 1) % poly.length];
+        probes.push(inw(q[0], q[1]));
+        probes.push(inw((q[0] + r2[0]) / 2, (q[1] + r2[1]) / 2));
+      }
+      if (probes.some(q => !inside(q[0], q[1]) || hit(q[0], q[1]))) return false;
+      const hs = poly.map(q => hAt(q[0], q[1]));
+      return !(Math.max(...hs) - Math.min(...hs) > 3 || Math.min(...hs) < SHORE - 0.2);
     };
     if (adapt)
       for (let i = 0; i < n; i++) {
@@ -777,7 +818,15 @@
           nFront = 0,
           drum = null,
           tip = null;
-        if (th > 0.38 && th < 1.22) {
+        if (c.at.v && c.at.v.band && th < 1.22) {
+          // the villa quarter at 3 to 7 floors: a round corner house at every sharp corner that can take one (33-villa-corners.js)
+          const pl = vSharpCorner(V, th, bis, ep, en, on, Dmin, footOk);
+          if (!pl) {
+            if (W3.cornerLog) W3.cornerLog.push(['vgarden', Math.round(V[0]), Math.round(V[1]), th]); // for the test tools
+            continue;
+          }
+          ({ poly, nFront, drum, tip } = pl);
+        } else if (th > 0.38 && th < 1.22) {
           const cc = Math.min(4.5 / Math.sin(th / 2), 14),
             s1 = Dmin / Math.tan(th / 2);
           if (s1 - cc < 4 || ep.L < s1 + 5 || en.L < s1 + 5) continue;
@@ -806,28 +855,7 @@
           nFront = 2;
           drum = { x: V[0] + bis[0] * 1.5, y: V[1] + bis[1] * 1.5, r: 2.5 };
         } else continue;
-        // the whole footprint must be free ground inside the block
-        let cx = 0,
-          cy = 0;
-        for (const q of poly) {
-          cx += q[0] / poly.length;
-          cy += q[1] / poly.length;
-        }
-        const probes = [[cx, cy]];
-        for (let j = 0; j < poly.length; j++) {
-          const q = poly[j],
-            r2 = poly[(j + 1) % poly.length];
-          probes.push([q[0] + (cx - q[0]) * 0.15, q[1] + (cy - q[1]) * 0.15]);
-          probes.push([
-            (q[0] + r2[0]) / 2 + (cx - (q[0] + r2[0]) / 2) * 0.15,
-            (q[1] + r2[1]) / 2 + (cy - (q[1] + r2[1]) / 2) * 0.15
-          ]);
-        }
-        if (probes.some(q => !inside(q[0], q[1]) || hit(q[0], q[1]))) continue;
-        {
-          const hs = poly.map(q => hAt(q[0], q[1]));
-          if (Math.max(...hs) - Math.min(...hs) > 3 || Math.min(...hs) < SHORE - 0.2) continue;
-        }
+        if (!drum.crown && !footOk(poly)) continue; // (villa corners were checked already)
         cornerHouse(poly, nFront, c.at, drum, !!tip);
         avoid.push(poly);
         if (o.out) o.out.push(poly);

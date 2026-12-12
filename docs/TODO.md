@@ -23,6 +23,11 @@
     towers at most 250 m; `SKY_MAX`, `SKY_SLENDER`, `TEMPLE_MAX` in 10-lots.js); 50 Guild tower label.
     Open: map colours of Market quarter and Works are placeholders; whether the Temple quarter cap should follow
     the city's own skyline instead of a fixed 250 m.
+  - Item 30 (round corner houses on tall villa blocks) done on branch `zoning/villa-corners`, not yet walked: at 3 to
+    7 floors every sharp corner (under ~70 degrees) tries the prow house, then shallower ones, then a slim round
+    tower (`vSharpCorner`, 07-buildings/33-villa-corners.js); the walled garden point stays only where none fits.
+    Crowns by position: verdigris dome (about 60%), round terrace with a pergola, glazed rotunda (`vCornerCrown`). derp_city
+    at 6 floors: 4 of 8 sharp corners round before, 7 of 8 after (the eighth sits next to a 4 m edge).
   - Item 76 (block cutting) done on branch `zoning/block-cutting`, not yet merged or walked: extractBlocks floods
     cells by shade type, and a block takes the 99th percentile of its painted heights, so a peak stays a peak
     (`blockFloors`, `BLOCK_TOP_SHARE`, blocks.js). Showcase Temple quarter painted as a 15 to 90 hill: 186 blocks
