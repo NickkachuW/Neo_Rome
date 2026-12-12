@@ -85,7 +85,8 @@
   /* a gable roof whose ridge runs from the front (vf) to the back (vb), with a pediment at each end: a cornice of
      bed moulding, dentils and corona along the eaves and up both rakes, the tympanum set back behind them, and on the
      front a gilded group (a standing figure in the middle, seated ones, attendants, reclining ones in the corners).
-     opts.group = false leaves the group out; opts.groupKey changes its material. */
+     opts.group = false leaves the group out; opts.groupKey changes its material; opts.centre = false leaves out its
+     middle figure (a guild's mark goes there, 51-guilds.js). */
   const pediment = (pt, ua, ub, vf, vb, y, hp, roofKey, opts) => {
     opts = opts || {};
     const um = (ua + ub) / 2,
@@ -174,7 +175,7 @@
           vg = vt + sv * 0.38 * s,
           W = um - ue[0],
           fit = (u, h) => Math.max(0, (yr(u) - y - 0.25 * s) / h);
-        statue(pt, um, vg, y, Math.min(fit(um + 0.8 * s, 4.3), fit(um - 0.8 * s, 4.3)), key);
+        if (opts.centre !== false) statue(pt, um, vg, y, Math.min(fit(um + 0.8 * s, 4.3), fit(um - 0.8 * s, 4.3)), key);
         for (const d of [-1, 1]) {
           const u1 = um + d * W * 0.27,
             u2 = um + d * W * 0.5,

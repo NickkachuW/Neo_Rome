@@ -259,10 +259,11 @@
         }
       }
       last = [a0 + i, a1 - i, b0 + i, b1 - i];
+      if (f1 === 1 && opt.mark) opt.mark(pt, ...last, ya, yz); // a guild's mark high on the top tier (51-guilds.js)
       if (f0 === 0) {
         // a neon strip up the front, broken where a loggia band opens the face
         const uc = (a0 + a1) / 2,
-          nk = hs > 0.75 ? 'neonC' : hs > 0.5 ? 'neonV' : hs > 0.25 ? 'neonP' : 'neonT';
+          nk = opt.neon || (hs > 0.75 ? 'neonC' : hs > 0.5 ? 'neonV' : hs > 0.25 ? 'neonP' : 'neonT');
         let y = ya + 3;
         for (const [l0, l1] of bands.concat([[yz - 3, yz]])) {
           if (l0 - y > 2) neonQuad(nk, pt(uc - 0.6, b0 - 0.06), pt(uc + 0.6, b0 - 0.06), y, l0);
@@ -885,8 +886,9 @@
   };
   /* Temple-corporations. pt(u, v) has its front at v0, facing toward smaller v.
      A: a temple porch at the front, the tower rising out of the cella behind it.
-     B: giant order: columns run the full height of a glass body, and the pediment crowns it. */
-  const templeTower = (kind, pt, u0, u1, v0, v1, yF, y0, H, hs, hs2, sky) => {
+     B: giant order: columns run the full height of a glass body, and the pediment crowns it.
+     gd: the guild it belongs to (item 65, 51-guilds.js), or none (the Academy plaza). */
+  const templeTower = (kind, pt, u0, u1, v0, v1, yF, y0, H, hs, hs2, sky, gd) => {
     const W = (u1 - u0) / 2,
       uc = (u0 + u1) / 2,
       D = v1 - v0,
@@ -918,31 +920,34 @@
       box('marble', pt, u0 + 0.4, u1 - 0.4, vp0, vp1, yE, yE + 2, 'travRoof');
       wall('loggiaDark', pt(u0 + 0.8, vp1 - 0.04), pt(u1 - 0.8, vp1 - 0.04), yP, yE, yP);
       flat('loggiaDark', [pt(u0 + 0.4, vp0), pt(u1 - 0.4, vp0), pt(u1 - 0.4, vp1), pt(u0 + 0.4, vp1)], yE - 0.02);
-      pediment(pt, u0 + 0.4, u1 - 0.4, vp0, vp1, yE + 2.9, hp, 'tile');
+      pediment(pt, u0 + 0.4, u1 - 0.4, vp0, vp1, yE + 2.9, hp, 'tile', gd ? { centre: false } : null);
+      if (gd) guildPediment(gd, pt, u0 + 0.4, u1 - 0.4, vp0, yE + 2.9, hp);
       for (const u of [u0 + 0.8, uc, u1 - 0.8]) {
         const y = yE + 2.9 + (u === uc ? hp : 0);
         box('bronzeP', pt, u - 0.35, u + 0.35, vp0 + 0.2, vp0 + 0.9, y, y + 2.2, 'bronzeR');
       }
-      decal('in' + (((hs * 97) | 0) % INSCR.length), pt, u0 + 0.9, u1 - 0.9, vp0 - 0.06, yE + 0.3, yE + 1.7);
+      if (gd) guildVow(gd, pt, u0 + 0.9, u1 - 0.9, vp0 - 0.06, yE + 0.3, yE + 1.7);
+      else decal('in' + (((hs * 97) | 0) % INSCR.length), pt, u0 + 0.9, u1 - 0.9, vp0 - 0.06, yE + 0.3, yE + 1.7);
       const yC = yE + 2 + hp;
       solid(box('travR', pt, u0 + 0.8, u1 - 0.8, vp1, v1, yP, yC, 'travRoof'), yP, yC);
       door(pt(u0 + 0.8, vp1), pt(u1 - 0.8, vp1), nOut, yP, 3.4, 6.5, 'arcDoor', 0);
-      for (const uu of [u0 + 3.2, u1 - 3.2])
-        bannerDecal(
-          hash2(uu * 0.7 + hs, hs2 * 9.1),
-          pt,
-          uu - 1.1,
-          uu + 1.1,
-          vp1 - 0.1,
-          yE - 0.5 - Math.min(9, Hc - 2),
-          yE - 0.5
-        );
+      if (gd) {
+        guildGuards(pt, uc, 2.8, vp1 - 1.3, yP);
+        guildGod(gd, pt, uc, vp1 + 1, yC, clamp(W * 0.17, 1.4, 3.2));
+      }
+      for (const uu of [u0 + 3.2, u1 - 3.2]) {
+        const yb0 = yE - 0.5 - Math.min(9, Hc - 2);
+        if (gd) guildBanner(gd, pt, uu - 1.1, uu + 1.1, vp1 - 0.1, yb0, yE - 0.5);
+        else bannerDecal(hash2(uu * 0.7 + hs, hs2 * 9.1), pt, uu - 1.1, uu + 1.1, vp1 - 0.1, yb0, yE - 0.5);
+      }
       shaft(pt, u0 + 2.5, u1 - 2.5, vp1 + 2, v1 - 2, yC, Math.max(yC + 30, yF + H), key, hs, {
         dome: hs2 > 0.45 && hs2 < 0.78,
         tholos: hs2 >= 0.78,
         goldTholos: hs > 0.7,
         eagles: hs > 0.55,
-        sky: sky && H > 150
+        sky: sky && H > 150,
+        neon: gd && gd.neon,
+        mark: gd && guildShaft(gd)
       });
     } else {
       // B: a whole temple at real scale, columns all round; the tower rises from the back of its roof, behind the pediment
@@ -978,13 +983,17 @@
         0
       );
       for (const uu of [uc - W * 0.36, uc + W * 0.36])
-        bannerDecal(hash2(uu * 0.7 + hs, hs2 * 9.1), pt, uu - 1.3, uu + 1.3, b0 + ins - 0.12, yP + 2, yE - 1.5);
+        if (gd) guildBanner(gd, pt, uu - 1.3, uu + 1.3, b0 + ins - 0.12, yP + 2, yE - 1.5);
+        else bannerDecal(hash2(uu * 0.7 + hs, hs2 * 9.1), pt, uu - 1.3, uu + 1.3, b0 + ins - 0.12, yP + 2, yE - 1.5);
+      if (gd) guildGuards(pt, uc, 3.1, b0 + ci + rc + (ins - ci - rc) / 2, yP);
       box('marble', pt, u0 + 0.3, u1 - 0.3, b0 + 0.3, v1 - 0.3, yE, yE + 2.2, 'travRoof');
       neonQuad('neonV', pt(u0 + 0.5, b0 + 0.26), pt(u1 - 0.5, b0 + 0.26), yE + 0.1, yE + 0.35);
-      decal('in' + (((hs2 * 97) | 0) % INSCR.length), pt, u0 + 1, u1 - 1, b0 + 0.24, yE + 0.45, yE + 2.0);
+      if (gd) guildVow(gd, pt, u0 + 1, u1 - 1, b0 + 0.24, yE + 0.45, yE + 2.0);
+      else decal('in' + (((hs2 * 97) | 0) % INSCR.length), pt, u0 + 1, u1 - 1, b0 + 0.24, yE + 0.45, yE + 2.0);
       const vm = b0 + clamp(D2 * 0.42, 10, 22),
         hp = Math.min(W * 0.3, 9);
-      pediment(pt, u0 + 0.3, u1 - 0.3, b0 + 0.3, vm, yE + 3.1, hp, 'tile');
+      pediment(pt, u0 + 0.3, u1 - 0.3, b0 + 0.3, vm, yE + 3.1, hp, 'tile', gd ? { centre: false } : null);
+      if (gd) guildPediment(gd, pt, u0 + 0.3, u1 - 0.3, b0 + 0.3, yE + 3.1, hp);
       for (const u of [u0 + 0.8, uc, u1 - 0.8]) {
         const y = yE + 3.1 + (u === uc ? hp : 0);
         box('bronzeP', pt, u - 0.35, u + 0.35, b0 + 0.6, b0 + 1.3, y, y + 2.4, 'bronzeR');
@@ -1018,6 +1027,7 @@
         [u1 - 1.6, v1 - 1.6]
       ])
         brazier(pt, u, v, yR);
+      if (gd) guildGod(gd, pt, uc, Math.max(vm + 1.2, Math.min(vm + 1.8, tb0 - 1.4)), yR, clamp(W * 0.15, 1.6, 3.2));
       shaft(
         pt,
         a0,
@@ -1033,7 +1043,9 @@
           tholos: hs2 >= 0.45,
           goldTholos: hs > 0.5,
           eagles: true,
-          sky: sky && H > 150
+          sky: sky && H > 150,
+          neon: gd && gd.neon,
+          mark: gd && guildShaft(gd)
         }
       );
     }

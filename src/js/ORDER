@@ -17,6 +17,7 @@
 04-world/facades-r2.js
 04-world/villa-mats.js
 04-world/works-mats.js
+04-world/guild-mats.js
 04-world/signs-r2.js
 04-world/wallart.js
 04-world/materials.js
@@ -39,6 +40,7 @@
 07-buildings/38-stepped-hill.js
 07-buildings/40-classical-parts.js
 07-buildings/50-skyline.js
+07-buildings/51-guilds.js
 07-buildings/60-landmarks.js
 07-buildings/61-megastructure.js
 07-buildings/62-baths.js

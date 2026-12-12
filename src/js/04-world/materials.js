@@ -986,6 +986,7 @@ function makeMaterials() {
   facadesR2(m); // round 2 facades, ground floors and their glow (facades-r2.js)
   villaMats(m); // the villa quarter's finishes, fresco, lit glass and verdigris (villa-mats.js)
   worksMats(m); // the Works shade's brick, vaults, glass, fan windows, hall numbers, fire, automata (works-mats.js)
+  guildMats(m); // the Temple quarter guilds: marks, banners, vows, the guards' bronze (guild-mats.js)
   m.wall.arcDoor = glowing(
     canvasTex(64, 128, g => {
       g.fillStyle = '#e4d7bb';
