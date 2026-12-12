@@ -53,7 +53,8 @@
     const PITCH = 58,
       JIT = 15,
       SW = 6,
-      ZLEV = [ZT.OLD, ZT.SETBACK, ZT.TOWERS, ZT.OLD, ZT.SETBACK, ZT.TOWERS, ZT.OLD, ZT.SETBACK];
+      // the eleven-level cycle from before the zoning plan, Stacked insulae standing where Twin insulae was
+      ZLEV = [ZT.OLD, ZT.OLD, ZT.SETBACK, ZT.TOWERS, ZT.OLD, ZT.OLD, ZT.SETBACK, ZT.OLD, ZT.TOWERS, ZT.OLD, ZT.SETBACK];
     const legsAt = [0, 1, 2, 3].map(j => P2(a0 + Math.PI / 4 + (j * Math.PI) / 2, 84));
     // keep the side of a convex polygon where A*x + B*y + C >= 0
     const halfPlane = (poly, A, B, C) => {
