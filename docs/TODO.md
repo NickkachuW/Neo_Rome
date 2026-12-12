@@ -4,6 +4,13 @@
 - **The zoning plan** (decided item by item with Nicolas on 12 Dec 2026; nothing built yet). The record is
   `docs/ZONING.md`; the full instruction per item is in the sheet it links to; the pictures he saw are in
   `docs/zoning/`. Start with the block cutting fix (item 76) and save version 3 (item 19).
+  - Flying craft (life plan) on branch `life/flying` (12 Dec, not yet walked; baselines not accepted): about 860 craft
+    in four kinds (taxi, cargo hauler with a hung container, open two-seat skiff, porphyry luxury litter), instanced, one
+    CPU step a frame (about 0.45 ms headless); sky lanes 40 to 142 m over most streets, denser over Stacked, Market,
+    Imperial and Temple, sparse over villas; low lanes 20 to 30 m turning at junctions; landing platforms on some
+    Imperial and Temple towers (11-sky-pads.js) where landers settle, wait and rejoin their lane; skybridges keep clear
+    of the lanes. `08-world/sky-craft.js`, counts with `python3 tools/test/craft.py`, sketch docs/flying/craft-kinds.png.
+    Open: low lanes start at 20 m (pipes across Stacked streets reach 19 m), riders in skiffs, rooftop pads.
   - Stepped hill going uphill done on branch `zoning/hill-uphill` (12 Dec, not yet walked; baselines not accepted):
     `steppedHill` cuts a block on a slope (outline drop over 1.5 m) into bands square to the fall of the ground, a cut
     each time the street front has risen 3 m (bands at least 9 m wide); each band's whole stepped mass stands on the
