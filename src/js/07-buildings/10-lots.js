@@ -838,6 +838,16 @@
             rr = Math.hypot(C2[0] - C1[0], C2[1] - C1[1]) * 0.5,
             dc = cc * Math.cos(th / 2) + rr * 0.45;
           poly = [on(ep, -1, s1), C1, C2, on(en, 1, s1), [V[0] + bis[0] * hb, V[1] + bis[1] * hb]];
+          if (o.rome === 'works') {
+            // Works: a yard wall with a gate at a sharp corner, no corner house (37-works.js)
+            if (!footOk(poly)) continue;
+            worksCornerYard(V, C1, C2, poly[0], poly[3], ep, en, bis, poly);
+            avoid.push(poly, [V, C1, C2]);
+            if (o.out) o.out.push(poly);
+            c.done = true;
+            built++;
+            continue;
+          }
           nFront = 3;
           drum = { x: V[0] + bis[0] * dc, y: V[1] + bis[1] * dc, r: rr * 0.98 };
           tip = [V, C1, C2];

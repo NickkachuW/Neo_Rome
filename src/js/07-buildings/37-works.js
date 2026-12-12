@@ -497,6 +497,86 @@
     }
     wkLog(gate ? 'gates' : 'yardWalls');
   };
+  /* A sharp street corner of a Works block (Nicolas, 12 Dec 2026): no corner house but a yard wall with a gate. The
+     wall follows both streets from the corner out to P1 and P2 (where the prow house would have ended) and closes the
+     nose with a short cut-off wall C1 to C2; the gate stands in the cut-off where it is long enough, else in the longer
+     street wall. A square gate: two brick piers with stone caps, a brick lintel with a stone keystone, two bronze leaves
+     with iron straps. The point outside is paved, the little yard inside paved where level. Dark (light rule 1/3/1). */
+  const wkGate = (A, B, nIn, w) => {
+    const L = Math.hypot(B[0] - A[0], B[1] - A[1]),
+      tx = (B[0] - A[0]) / L,
+      ty = (B[1] - A[1]) / L,
+      m = (L - w) / 2,
+      G0 = [A[0] + tx * m, A[1] + ty * m],
+      G1 = [B[0] - tx * m, B[1] - ty * m];
+    if (m > 0.8) {
+      worksStreetWall(A, [G0[0] - tx * 0.45, G0[1] - ty * 0.45], nIn, false);
+      worksStreetWall([G1[0] + tx * 0.45, G1[1] + ty * 0.45], B, nIn, false);
+    }
+    const c = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2],
+      g = (u, v) => [c[0] + tx * u + nIn[0] * v, c[1] + ty * u + nIn[1] * v],
+      y = Math.max(hAt(G0[0], G0[1]), hAt(G1[0], G1[1]), SHORE),
+      h = 3.4,
+      hw = w / 2;
+    for (const e of [-1, 1]) {
+      const u0 = e * hw,
+        u1 = e * (hw + 0.9);
+      box('wkBrick', g, Math.min(u0, u1), Math.max(u0, u1), -0.25, 0.65, y - 1.2, y + h + 1.3, null);
+      box(
+        'marble',
+        g,
+        Math.min(u0, u1) - 0.08,
+        Math.max(u0, u1) + 0.08,
+        -0.33,
+        0.73,
+        y + h + 1.3,
+        y + h + 1.55,
+        'travRoof'
+      );
+      solid([g(u0, -0.25), g(u1, -0.25), g(u1, 0.65), g(u0, 0.65)], y - 1.2, y + h + 1.55);
+    }
+    // the lintel: brick over the opening, a stone keystone in the middle
+    box('wkBrick', g, -hw, hw, -0.15, 0.55, y + h, y + h + 0.95, null);
+    box('marble', g, -0.3, 0.3, -0.2, 0.6, y + h - 0.05, y + h + 0.95, 'travRoof');
+    box('marble', g, -hw - 0.05, hw + 0.05, -0.22, 0.62, y + h + 0.95, y + h + 1.1, 'travRoof');
+    solid([g(-hw, -0.15), g(hw, -0.15), g(hw, 0.55), g(-hw, 0.55)], y + h, y + h + 1.1);
+    // the bronze leaves, shut, with iron straps and a dark seam
+    box('bronzeP', g, -hw, hw, 0.12, 0.22, y, y + h, 'bronzeR');
+    box('loggiaDark', g, -0.03, 0.03, 0.08, 0.12, y, y + h);
+    for (const yy of [y + 0.5, y + h * 0.5, y + h - 0.5])
+      box('wkIron', g, -hw + 0.1, hw - 0.1, 0.06, 0.12, yy - 0.07, yy + 0.07);
+    for (const d of [-0.3, 0.3]) box('wkIron', g, d - 0.08, d + 0.08, 0.04, 0.12, y + 1.45, y + 1.65);
+    solid([g(-hw, 0.12), g(hw, 0.12), g(hw, 0.22), g(-hw, 0.22)], y, y + h);
+    wkLog('cornerGates');
+  };
+  const worksCornerYard = (V, C1, C2, P1, P2, ep, en, bis, poly) => {
+    const chord = Math.hypot(C2[0] - C1[0], C2[1] - C1[1]),
+      la = Math.hypot(C1[0] - P1[0], C1[1] - P1[1]),
+      lb = Math.hypot(P2[0] - C2[0], P2[1] - C2[1]),
+      gw = clamp(chord - 2.6, 2.6, 3.6);
+    if (chord >= 2.6 + 2.6) {
+      worksStreetWall(P1, C1, ep.nIn, false);
+      worksStreetWall(C2, P2, en.nIn, false);
+      wkGate(C1, C2, bis, gw);
+    } else {
+      worksStreetWall(C1, C2, bis, false);
+      if (la >= lb) {
+        wkGate(P1, C1, ep.nIn, Math.min(3.6, la - 2.6));
+        worksStreetWall(C2, P2, en.nIn, false);
+      } else {
+        worksStreetWall(P1, C1, ep.nIn, false);
+        wkGate(C2, P2, en.nIn, Math.min(3.6, lb - 2.6));
+      }
+    }
+    // the point outside the gate, paved; the little yard inside, paved where it is level
+    const tip = [V, C1, C2],
+      yt = Math.max(hAt(C1[0], C1[1]), hAt(C2[0], C2[1]), SHORE) + 0.06;
+    flat('travRoof', tip, yt);
+    const hs = poly.map(q => hAt(q[0], q[1]));
+    if (GROUND_OVR === null && Math.max(...hs) - Math.min(...hs) < 0.8)
+      flatUV('wkYard', poly, Math.max(...hs, SHORE) + 0.06);
+    wkLog('cornerYards');
+  };
   /* The yard: the court left behind the street lots. Paved where it is level; then, in a frame along its longest
      side, one thing after another is fitted into free rectangles: the stable-hall hook's offer, a row of vaulted
      halls (big yards), chimneys, kilns in rows, the pipe bridge, rows of automata (workshops); stacks of crates
