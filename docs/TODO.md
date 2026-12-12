@@ -4,6 +4,13 @@
 - **The zoning plan** (decided item by item with Nicolas on 12 Dec 2026; nothing built yet). The record is
   `docs/ZONING.md`; the full instruction per item is in the sheet it links to; the pictures he saw are in
   `docs/zoning/`. Start with the block cutting fix (item 76) and save version 3 (item 19).
+  - Stepped hill going uphill done on branch `zoning/hill-uphill` (12 Dec, not yet walked; baselines not accepted):
+    `steppedHill` cuts a block on a slope (outline drop over 1.5 m) into bands square to the fall of the ground, a cut
+    each time the street front has risen 3 m (bands at least 9 m wide); each band's whole stepped mass stands on the
+    middle of its own street front, the exposed side between two bands is a wall of the same family with its
+    cornice, the higher terrace gets balustrade, hedge and vines along the step. Flat blocks unchanged (checked
+    identical). Long curved blocks (show2 near 1852 1948, 1456 1855) still keep 3 to 6 m of plinth in places:
+    straight cuts in one direction cannot follow a bending slope.
   - Street plan v5 built on branch `zoning/showcase2` (12 Dec, not yet walked): a second built-in city, "Showcase city,
     new streets" (`showcaseCity2`, test city `show2`), the approved plan on the first city's ground and landmarks. Where
     the plan ran through a landmark the landmark won: six avenues bent (coast road, north and south decumani, east cardo,
