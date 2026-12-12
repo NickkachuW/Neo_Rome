@@ -198,10 +198,32 @@ function guildMark(g, mark, cx, cy, r, col) {
       g.stroke();
     }
   } else {
-    // the thunderbolt: one zigzag
-    P([10, -50, -22, 2, -2, 2, -14, 50, 24, -8, 4, -8, 22, -50]);
-    g.closePath();
-    g.fill();
+    // the Roman thunderbolt (fulmen): a spindle pointed at both ends, bound in the middle, two wings spread from the
+    // binding, and zigzag bolts fanning out up and down from it
+    for (const s of [-1, 1]) {
+      // a wing: a fan of three feathers
+      for (let k = 0; k < 3; k++) {
+        g.beginPath();
+        g.moveTo(s * 8, -2 + k * 3);
+        g.quadraticCurveTo(s * 30, -20 + k * 12, s * (50 - k * 7), -14 + k * 13);
+        g.quadraticCurveTo(s * 28, -4 + k * 8, s * 8, 6 + k * 2);
+        g.closePath();
+        g.fill();
+      }
+      // the spindle's half, from the binding to its point
+      P([-6, s * 6, 0, s * 50, 6, s * 6]);
+      g.closePath();
+      g.fill();
+      // two zigzag bolts to each side of it
+      g.lineWidth = 3.5;
+      for (const d of [-1, 1]) {
+        P([d * 4, s * 8, d * 12, s * 20, d * 6, s * 26, d * 18, s * 44]);
+        g.stroke();
+      }
+    }
+    g.fillRect(-9, -6, 18, 12);
+    g.fillStyle = 'rgba(0,0,0,.35)';
+    g.fillRect(-9, -2, 18, 2);
   }
   g.restore();
 }
