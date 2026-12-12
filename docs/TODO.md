@@ -4,6 +4,12 @@
 - **The zoning plan** (decided item by item with Nicolas on 12 Dec 2026; nothing built yet). The record is
   `docs/ZONING.md`; the full instruction per item is in the sheet it links to; the pictures he saw are in
   `docs/zoning/`. Start with the block cutting fix (item 76) and save version 3 (item 19).
+  - Done on branch `zoning/followups` (12 Dec, not yet walked): the four answers after wave 2. Academy single-tower
+    block: a colonnade across the court behind the tower, away from the main street (`acadMainDir`,
+    79-academy-ground.js). Villa corner tips: paved with a fountain clear of the drum, a round basin or a spout
+    pillar where narrow (`vCornerTip`, 33-villa-corners.js). Tower variety 0.75 to 1.0 (`TOWER_VAR0`, constants.js).
+    Works sharp corners: yard wall with a square bronze gate, no corner house (`worksCornerYard`, 37-works.js).
+    Open: the academy forecourt figure and pines still treat -v as the front, not the main street.
   - Done on branch zoning/editor-tools (not yet tried by Nicolas): 15 hill brush (Shade panel, "Height across the
     area: Even / Hill", floors at the edge plus the floors slider for the middle; works with Fill, Polygon and Brush;
     `03-editor/hill-brush.js`), 20 band stops under the floors slider (`03-editor/bands.js`, table keyed by shade id),
