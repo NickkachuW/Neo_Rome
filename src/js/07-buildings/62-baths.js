@@ -1,9 +1,7 @@
-  /* ----- the baths (docs/bath-house.md): a building you walk into -----
-     pt(u, v): u across the front, v from the street (negative) to the back (positive). On one axis: portico, entrance
-     hall between the changing rooms, the cold hall (open roof over the atrium pool, a gallery around the void, two
-     stairs), the warm room between sauna and furnace, the domed hot room. The exercise court lies to the left, the bar
-     with the library above it to the right. This is the bare shell: walls, doorways, floors, pools, stairs, roofs. */
-  const baths = (mk, g, pt) => {
+  /* ----- what the bath buildings share (62-baths.js, 63-pool-hall.js): a level floor that clears the ground, textured
+     floors and ceilings, walls with doorways and a material per face, steps down to the street -----
+     M: the default materials { floor, ceil, wall }. */
+  const bathKit = (mk, g, pt, M) => {
     // the floor clears the highest ground under the building; steps at every outer door run down to the lowest
     let gHi = g,
       gLo = g;
@@ -18,7 +16,7 @@
       yG = yF + 7, // gallery, lounge and library
       yB = gLo - 3, // the footing
       T = 0.8; // wall thickness
-    (W3.baths || (W3.baths = [])).push({ x: mk.x, z: mk.y, a: mk.a, floor: yF });
+    (W3.baths || (W3.baths = [])).push({ t: mk.t, x: mk.x, z: mk.y, a: mk.a, floor: yF });
     const R4 = (u0, u1, v0, v1) => [pt(u0, v0), pt(u1, v0), pt(u1, v1), pt(u0, v1)];
     // a level rectangle with its texture laid out in the building's own metres; down: seen from below
     const tile = (key, u0, u1, v0, v1, y, down, sc) => {
@@ -33,16 +31,16 @@
       if (!down) c.reverse(); // this order faces down
       quad('R:' + key, ...c.map(q => P3(q[0], q[1])), ...c.map(q => [q[0] * k, q[1] * k]));
     };
-    const ceil = (u0, u1, v0, v1, y) => tile('bathCeil', u0, u1, v0, v1, y, true);
+    const ceil = (u0, u1, v0, v1, y) => tile(M.ceil, u0, u1, v0, v1, y, true);
     // a floor on its footing (a pool sunk into it is left out by the caller)
     const floor = (u0, u1, v0, v1, key) => {
       solid(box('marble', pt, u0, u1, v0, v1, yB, yF), yB, yF);
-      tile(key || 'bathFloor', u0, u1, v0, v1, yF);
+      tile(key || M.floor, u0, u1, v0, v1, yF);
     };
     // a slab you can stand on: an upper floor (marble on top) or a roof (key: its covering), coffered underneath
     const slab = (u0, u1, v0, v1, y, th, key) => {
       solid(box('marble', pt, u0, u1, v0, v1, y - th, y, key), y - th, y);
-      if (!key) tile('bathFloor', u0, u1, v0, v1, y);
+      if (!key) tile(M.floor, u0, u1, v0, v1, y);
       ceil(u0, u1, v0, v1, y - th);
     };
     // what a wall face is made of: one material, or bands [[up to this height, material], ...]
@@ -56,7 +54,8 @@
       }
     };
     // a straight wall along u (ax 0, at v = c) or along v (ax 1, at u = c), from a0 to a1. kA is the face toward
-    // lower v (or lower u), kB the other one. doors: [from, to, height]; their jambs and the wall's top are marble.
+    // lower v (or lower u), kB the other one. doors: [from, to, height]; their jambs are marble (or M.jamb, with
+    // M.head over the door).
     const run = (ax, a0, a1, c, yb, yt, doors, kA, kB) => {
       const Q = (s, d) => (ax ? pt(c + d, s) : pt(s, c + d)),
         h = T / 2;
@@ -65,13 +64,13 @@
         // a wall drawn from p to q faces the left of that direction (in u, v)
         const fa = ax ? [Q(s0, -h), Q(s1, -h)] : [Q(s1, -h), Q(s0, -h)],
           fb = ax ? [Q(s1, h), Q(s0, h)] : [Q(s0, h), Q(s1, h)];
-        bands(kA || 'bathWall', y0, y1, (k, lo, hi) => wall(k, fa[0], fa[1], lo, hi, yF));
-        bands(kB || 'bathWall', y0, y1, (k, lo, hi) => wall(k, fb[0], fb[1], lo, hi, yF));
-        wall('marble', fa[1], fb[0], y0, y1, yF);
-        wall('marble', fb[1], fa[0], y0, y1, yF);
+        bands(kA || M.wall, y0, y1, (k, lo, hi) => wall(k, fa[0], fa[1], lo, hi, yF));
+        bands(kB || M.wall, y0, y1, (k, lo, hi) => wall(k, fb[0], fb[1], lo, hi, yF));
+        wall(M.jamb || 'marble', fa[1], fb[0], y0, y1, yF);
+        wall(M.jamb || 'marble', fb[1], fa[0], y0, y1, yF);
         const r = ax ? [c - h, c + h, s0, s1] : [s0, s1, c - h, c + h];
         flat('travRoof', R4(r[0], r[1], r[2], r[3]), y1);
-        if (y0 > yb) flat('travRoof', R4(r[0], r[1], r[2], r[3]).reverse(), y0);
+        if (y0 > yb) flat(M.head || 'travRoof', R4(r[0], r[1], r[2], r[3]).reverse(), y0);
         solid(R4(r[0], r[1], r[2], r[3]), y0, y1);
       };
       let s = a0;
@@ -112,6 +111,20 @@
       pool(p[0], p[1], p[2], p[3]);
     };
 
+    return { yF, yG, yB, T, R4, tile, ceil, floor, slab, bands, run, face, stoop, pool, floorPool };
+  };
+
+  /* ----- the baths (docs/bath-house.md): a building you walk into -----
+     pt(u, v): u across the front, v from the street (negative) to the back (positive). On one axis: portico, entrance
+     hall between the changing rooms, the cold hall (open roof over the atrium pool, a gallery around the void, two
+     stairs), the warm room between sauna and furnace, the domed hot room. The exercise court lies to the left, the bar
+     with the library above it to the right. This is the bare shell: walls, doorways, floors, pools, stairs, roofs. */
+  const baths = (mk, g, pt) => {
+    const { yF, yG, yB, R4, tile, ceil, floor, slab, run, face, stoop, floorPool } = bathKit(mk, g, pt, {
+      floor: 'bathFloor',
+      ceil: 'bathCeil',
+      wall: 'bathWall'
+    });
     /* --- the front block: entrance hall, changing rooms (frescoed), the lounge above, a terrace on the roof --- */
     const yT = yF + 12,
       OUT = 'bathBrick',

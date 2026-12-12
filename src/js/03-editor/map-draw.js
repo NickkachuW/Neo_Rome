@@ -231,6 +231,18 @@ function drawMarks(px) {
       ctx.ellipse(0, 0, 80, 66, 0, 0, 7);
       ctx.moveTo(56, 0);
       ctx.ellipse(0, 0, 56, 42, 0, 0, 7);
+    } else if (m.t === 'poolhall') {
+      // 63-pool-hall.js: the hall, with a few of its pools
+      ctx.rect(-52, -35, 104, 70);
+      for (const [u, v, a, b] of [
+        [-33, -14.5, 11, 7],
+        [24, -13, 12.5, 7.6],
+        [-14, 8, 10, 7],
+        [16, 17, 9, 5.5]
+      ]) {
+        ctx.moveTo(u + a, v);
+        ctx.ellipse(u, v, a, b, 0, 0, 7);
+      }
     } else if (m.t === 'thermae') {
       // 62-baths.js: court, front block, cold hall, bar; the warm rooms and the round hot room behind
       ctx.rect(-52, -31, 28, 36);

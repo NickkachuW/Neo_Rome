@@ -43,6 +43,17 @@
     along the stairs; the full `npm run views` sheet has not been looked at for this branch yet; cities saved
     before this change keep their streets, which may now run into the larger footprint.
   - Next: phase 2 (rooms, from the sketches), 3 (water, steam, light), 4 (night pass, performance).
+- **The pool hall, a second bath house** (12 Dec 2026, same branch; brief and sketches in `docs/pool-hall.md`): built as
+  landmark `poolhall` in `07-buildings/63-pool-hall.js` and placed in the showcase city. One vaulted room of tiled
+  columns, free-form pools, hot tubs, four upper decks with small pools and falling water, lockers, a shop front.
+  Lamplit at all hours by self-glowing materials (`nym*`). `python3 tools/test/baths.py --type poolhall` renders it
+  and walks in, up onto a deck, down and to the shop.
+  - It stands on the river quay at (774, 1337). On the via triumphalis it changed the buildings of a 600 m block and 14
+    saved viewpoints, because a landmark makes its whole block divide into lots afresh (see `docs/pool-hall.md`).
+    Worth knowing for any landmark added to a built-in city; the baths' larger footprint (10 Dec) was never checked
+    for this against main.
+  - Open: a proper street front; a shop you can enter; moving water; furniture and more plants; light pools that sit
+    at the column bases; a place in the other built-in cities; Nicolas has only seen sketches, not the build.
 - **Holograms, solid light, and smooth statues** (built and published 10 Dec 2026; Nicolas chose "C. solid light /
   voxel" from a sheet of three looks; research and critique in tools/holo/):
   - Figures (`08-world/statue-sdf.js`, a subagent's work): each body is one signed-distance field (rounded cones and

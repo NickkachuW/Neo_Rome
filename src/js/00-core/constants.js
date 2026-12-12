@@ -221,6 +221,11 @@ const MARKS_R = {
     r: 68,
     note: 'Baths you can walk into: an open-roofed cold hall with a gallery, warm and hot rooms, a court, a bar and library'
   },
+  poolhall: {
+    label: 'Pool hall',
+    r: 68,
+    note: 'A second bath house, one great vaulted room: thick tiled columns, winding pools, upper decks with pools of their own, a shop'
+  },
   obelisk: {
     label: 'Obelisk',
     r: 7,
@@ -353,6 +358,8 @@ function markShape(m) {
       return oval(83, 69, 36);
     case 'thermae':
       return rect(-53, 53, -42.5, 37);
+    case 'poolhall':
+      return rect(-56, 56, -40, 40); // room behind and beside it for the neighbours' porticoes and awnings
     case 'nymph':
       return rect(-26, 26, -32, 8);
     case 'sanct':

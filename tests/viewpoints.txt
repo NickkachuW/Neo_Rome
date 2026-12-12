@@ -78,3 +78,9 @@ baths-front-night   | show | 450.0 795.0 13.2 1.57 0.12 21.5
 baths-air           | show | 380.0 775.0 65.2 0.91 -0.41 12
 baths-cold-hall     | show | 450.0 849.0 10.2 1.57 0.26 12
 baths-gallery       | show | 431.0 850.0 17.2 0.62 -0.05 12
+pool-hall-front     | show | 721.4 1336.9 6.7 0.38 0.22 12
+pool-hall-inside    | show | 742.7 1350.9 7.8 -0.35 -0.02 12
+pool-hall-night     | show | 742.7 1350.9 7.8 -0.35 -0.02 22
+pool-hall-waterfall | show | 746.7 1316.9 5.2 0.30 0.25 12
+pool-hall-deck      | show | 770.7 1325.4 10.2 1.07 -0.08 12
+pool-hall-shop      | show | 778.6 1334.3 5.2 -0.06 0.16 12

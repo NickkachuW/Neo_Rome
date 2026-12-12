@@ -566,6 +566,7 @@ function showcaseCity() {
       S.hm[j * HV + i] = r < 23 ? -4 : r < 31 ? lerp(-4, L, smooth01((r - 23) / 8)) : L;
     }
   levelSite(450, 870, 72, 110); // a terrace for the baths
+  levelSite(774, 1337, 72, 110); // and one for the pool hall
   S.paths = [];
   S.stations = [];
   S.marks = [];
@@ -718,6 +719,7 @@ function showcaseCity() {
     { x: CAP[0], y: CAP[1], t: 'capitol', a: Math.PI / 2 },
     { x: 490, y: 640, t: 'hcol', a: 0 },
     { x: 450, y: 870, t: 'thermae', a: 0 },
+    { x: 774, y: 1337, t: 'poolhall', a: -1.722 }, // on the river quay, facing it; chosen so that no other block changes
     { x: 410, y: 1300, t: 'cavea', a: Math.PI },
     { x: 560, y: 1060, t: 'sanct', a: Math.PI / 2 },
     { x: AMPH[0], y: AMPH[1], t: 'amph', a: 0 },
