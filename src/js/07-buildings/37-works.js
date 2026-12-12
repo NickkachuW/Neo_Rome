@@ -717,9 +717,11 @@
         }
       }
       // rows of automata, standing still facing the yard's front, worn bronze with seams of light
-      for (let g = 0; g < (area > 2000 ? 2 : 1); g++) {
+      // (each figure is about 6,400 triangles, instanced: one group of eight in about half the yards, a second in the
+      // largest)
+      for (let g = 0; g < (hs > 0.5 ? 0 : area > 4000 ? 2 : 1); g++) {
         let done = false;
-        for (const nu of [6, 4]) {
+        for (const nu of [4, 3]) {
           const nv = 2,
             r = claim(nu * 1.6 + 0.6, nv * 2.4 + 0.6, 1);
           if (!r) continue;
