@@ -6,6 +6,50 @@
      in the courts behind and beside the towers. Light rule 0/0/0: nothing lit but the lamps. Pines are planted by
      buildTrees from W3.groveTrees (romeTrees keeps their species). ----- */
   W3.groveTrees = [];
+  // the way to the block's main street in the block's (u, v), a unit vector: the outward side of the block edge along
+  // the widest street (pavements included) that runs within a few metres of it; the longer edge among equals
+  const acadMainDir = (b, toUV) => {
+    const s = simplifyClosed(b.outer, 2),
+      n = s.length,
+      paths = S.paths.filter(p => KINDS[p.kind] && p.kind !== 'rail' && (p.level || 'ground') === 'ground'),
+      sms = paths.map(p => samplePath(p)),
+      ccw = polyArea(s) > 0;
+    let best = -1,
+      dir = [0, -1];
+    for (let i = 0; i < n; i++) {
+      const A = s[i],
+        B = s[(i + 1) % n],
+        len = Math.hypot(B[0] - A[0], B[1] - A[1]);
+      if (len < 4) continue;
+      const m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+      let w = 0;
+      paths.forEach((p, k) => {
+        const sm = sms[k],
+          hw = totalWidth(p) / 2 + 4;
+        for (let j = 0; j < sm.n; j++)
+          if (
+            Math.abs(sm.x[j] - m[0]) < hw + 2 &&
+            Math.abs(sm.y[j] - m[1]) < hw + 2 &&
+            Math.hypot(sm.x[j] - m[0], sm.y[j] - m[1]) < hw
+          ) {
+            w = Math.max(w, totalWidth(p));
+            break;
+          }
+      });
+      const score = w * 1000 + len;
+      if (score > best) {
+        best = score;
+        const tx = (B[0] - A[0]) / len,
+          ty = (B[1] - A[1]) / len,
+          f = ccw ? 1 : -1,
+          o = pointInPoly(m[0] + ty * f * 0.5, m[1] - tx * f * 0.5, s) ? [-ty * f, tx * f] : [ty * f, -tx * f], // outward normal
+          p0 = toUV(m),
+          p1 = toUV([m[0] + o[0], m[1] + o[1]]);
+        dir = [p1[0] - p0[0], p1[1] - p0[1]];
+      }
+    }
+    return dir;
+  };
   const ACAD = { porch: 5, colW: 3.4, colH: 4.2, sp: 3.4, poolGap: 2, poolW: 3.2 };
   const academyGround = (b, pole, chosen, ang) => {
     if (!chosen.length) return;
@@ -125,6 +169,28 @@
       split(rB, best.B);
     };
     split(r0, T);
+    // a block with a single tower has nothing to split: one colonnade crosses the court behind the tower, on the side
+    // away from the main street (Nicolas, 12 Dec 2026), halfway to the portico and at most 12 m behind
+    let nBack = 0;
+    if (T.length === 1 && !lines.length) {
+      const t = T[0],
+        [du, dv] = acadMainDir(b, toUV),
+        ax = Math.abs(dv) >= Math.abs(du) ? 1 : 0,
+        sg = (ax ? dv : du) > 0 ? -1 : 1, // the back: away from the street
+        c = ax ? t.v : t.u,
+        back = c + sg * ext(t)[ax],
+        edge = sg > 0 ? r0[ax * 2 + 1] : r0[ax * 2],
+        room = (edge - back) * sg;
+      if (room >= ACAD.colW + 2) {
+        lines.push({
+          ax,
+          at: back + sg * Math.min(room / 2, 12),
+          lo: ax ? r0[0] : r0[2],
+          hi: ax ? r0[1] : r0[3]
+        });
+        nBack = 1;
+      }
+    }
     // the colonnades along the split lines, where they run inside the portico and clear of the towers
     const segs = [],
       w2 = ACAD.colW / 2;
@@ -273,6 +339,7 @@
         !!(O && I),
         segs.length,
         nCol,
+        nBack,
         nPool,
         nStat,
         nPine
