@@ -16,6 +16,7 @@
 04-world/textures.js
 04-world/facades-r2.js
 04-world/villa-mats.js
+04-world/works-mats.js
 04-world/signs-r2.js
 04-world/wallart.js
 04-world/materials.js
@@ -33,6 +34,7 @@
 07-buildings/32-villa.js
 07-buildings/35-facade-relief.js
 07-buildings/36-roofs.js
+07-buildings/37-works.js
 07-buildings/38-stepped-hill.js
 07-buildings/40-classical-parts.js
 07-buildings/50-skyline.js

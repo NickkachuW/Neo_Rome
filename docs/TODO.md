@@ -53,6 +53,12 @@
     `marketBlock` (07-buildings/64-market.js) and `marketHall(x, y, ang, size, length)` (65-market-hall.js). Open:
     the stable hall hook `marketStableHall` (item 35) is a stub; the hall's interior (item 37) and its landmark
     placement are to come; a hall now stands on every block deep enough (Nicolas to judge how often).
+  - Items 9 and 10 (Works shade) done on branch `zoning/works`, not yet walked: `07-buildings/37-works.js`,
+    materials `04-world/works-mats.js`. Warehouses at 1-2 floors (vaulted halls end-on to the street with fan
+    windows, loading doors and red-orange hall numbers; granaries), workshops at 3-5 (halls to about 18 m with lit
+    glass ridges, one casting hall per block, kiln yards, chimneys about 35 m, a pipe bridge, rows of worn bronze
+    automata in about half the yards). Yard walls and iron gates fill the street line. Hook for the automata stable
+    hall (item 35): `worksHooks.stableHall`. Open: automata are the full statue bodies (about 6,400 triangles each).
 - **Glass reflections, a trial** (11 Dec 2026; Nicolas asked to try screen-space reflection after asking whether real
   reflection of the surroundings was really too heavy). Off by default; the Reflections slider in the walk panel sets
   `GFX.cfg.ssr` (remembered in localStorage `neo-rome-ssr`), High graphics only.

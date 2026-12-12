@@ -35,6 +35,7 @@ A first map of the code. Each section names the files to open for a kind of chan
 | `20-towers` | modern towers: `loft`, `strandTower`, `tower` |
 | `30-rome-lot` | `romeLot`: one Roman lot, arcaded ground floor, then the later ages stacked on top |
 | `32-villa` | the villa quarter (the Villas shade): `villaAttr`, `villaLot` and its garden kit, `vStreetWall`; see docs/VILLAS.md |
+| `37-works` | the Works shade: `worksBlock` (called from `romeBlock`), `worksLot`, `worksCorner`, `worksStreetWall` (through frontLots, `o.rome === 'works'`), `worksYard` (kilns, chimneys, pipe bridge, automata); `worksHooks.stableHall` is the hook for the automata stable hall. Materials in `04-world/works-mats.js` |
 | `35-facade-relief` | real depth on the Roman street fronts, instanced: window surrounds, sills, lintels, shutters, flower boxes, string courses and cornice on the base; pilasters, archivolts, entablatures on the arched tiers; archivolts, imposts, jambs on the arcade. Called from `romeLot`, drawn by `reliefFlush` at the end of `buildBuildings` |
 | `40-classical-parts` | `column`, `pediment`, `tholos`, `eagle`, `statue`, `brazier`, `eraTower` |
 | `50-skyline` | `shaft`, `skyTower` (the imperial skyline towers), `templeTower` |
