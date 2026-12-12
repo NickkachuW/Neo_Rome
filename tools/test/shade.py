@@ -17,7 +17,7 @@ async def main():
     ap = argparse.ArgumentParser(); ap.add_argument('views', nargs='*'); ap.add_argument('--city', default='show')
     ap.add_argument('--type', default='SETBACK'); ap.add_argument('--floors', type=int, default=0, help='0 keeps the city as it is')
     ap.add_argument('--radius', type=float, default=300); ap.add_argument('--high', action='store_true'); ap.add_argument('--size', default='960x600')
-    ap.add_argument('--name', default='shade'); ap.add_argument('--find', action='store_true'); ap.add_argument('--full', action='store_true'); ap.add_argument('--smooth', action='store_true', help='with --grad: change height cell by cell instead of block by block'); ap.add_argument('--grad', default='', help='lo,hi: paint the shade as a hill, hi floors at the middle of its painted area falling to lo at the edge'); ap.add_argument('--to', default='', help='repaint the cells of --type as this shade, at the same floors unless --floors is given'); ap.add_argument('--mult', type=int, default=0, help='floors per height step for this shade, to try heights above 31 steps'); ap.add_argument('--eval', default='', help='js evaluated after the city loads; its result is printed')
+    ap.add_argument('--name', default='shade'); ap.add_argument('--find', action='store_true'); ap.add_argument('--full', action='store_true'); ap.add_argument('--js', default='', help='js run while the city is being set up, after its shades are painted (e.g. to swap a landmark)'); ap.add_argument('--smooth', action='store_true', help='with --grad: change height cell by cell instead of block by block'); ap.add_argument('--grad', default='', help='lo,hi: paint the shade as a hill, hi floors at the middle of its painted area falling to lo at the edge'); ap.add_argument('--to', default='', help='repaint the cells of --type as this shade, at the same floors unless --floors is given'); ap.add_argument('--mult', type=int, default=0, help='floors per height step for this shade, to try heights above 31 steps'); ap.add_argument('--eval', default='', help='js evaluated after the city loads; its result is printed')
     a = ap.parse_args(); T = time.time(); views = [parse_pos(v) for v in a.views]; w, h = map(int, a.size.split('x'))
     page = build_page()
     async with async_playwright() as pw:
@@ -27,6 +27,7 @@ async def main():
         if a.find: await pg.evaluate("() => { W3.testRegion = { x: -9999, z: -9999, r: 1 }; }")
         mult = f'ZONES[ZT.{a.type}].mult = {a.mult}; ZONES[ZT.{a.type}].max = Math.max(ZONES[ZT.{a.type}].max, {a.floors});' if a.mult else ''
         if a.to: mult += f"for (let k = 0; k < S.zone.length; k++) if (zoneType(S.zone[k]) === ZT.{a.type}) S.zone[k] = zoneByte(ZT.{a.to}, {a.floors} || zoneFloors(S.zone[k]));"
+        if a.js: mult += a.js + ';'
         if a.grad:   # a hill: hi floors in the middle of the painted area, lo at its edge; whole blocks at one height unless --smooth
             lo, hi = map(int, a.grad.split(','))
             fl = f"{lo} + ({hi} - {lo}) * Math.pow(1 - d, 1.3)"
