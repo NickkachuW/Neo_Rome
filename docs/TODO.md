@@ -49,6 +49,10 @@
     g, opts)` (76-automata-hall.js, landmark `stable`; Market/Works builders call it); automaton materials
     `automatonMaterial(zoneType)` -> 'autoPol' / 'autoWorn' (04-world/street-mats.js). Open: the tiny light figures
     are the coarse 'lo' bodies without robes; no shade builder places bronze statues yet, so only the hall uses item 62.
+  - Items 8 and 33 (Market quarter, closed great hall) built on branch `zoning/market`, not yet walked:
+    `marketBlock` (07-buildings/64-market.js) and `marketHall(x, y, ang, size, length)` (65-market-hall.js). Open:
+    the stable hall hook `marketStableHall` (item 35) is a stub; the hall's interior (item 37) and its landmark
+    placement are to come; a hall now stands on every block deep enough (Nicolas to judge how often).
 - **Glass reflections, a trial** (11 Dec 2026; Nicolas asked to try screen-space reflection after asking whether real
   reflection of the surroundings was really too heavy). Off by default; the Reflections slider in the walk panel sets
   `GFX.cfg.ssr` (remembered in localStorage `neo-rome-ssr`), High graphics only.
