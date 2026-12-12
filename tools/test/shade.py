@@ -17,7 +17,7 @@ async def main():
     ap = argparse.ArgumentParser(); ap.add_argument('views', nargs='*'); ap.add_argument('--city', default='show')
     ap.add_argument('--type', default='SETBACK'); ap.add_argument('--floors', type=int, default=0, help='0 keeps the city as it is')
     ap.add_argument('--radius', type=float, default=300); ap.add_argument('--high', action='store_true'); ap.add_argument('--size', default='960x600')
-    ap.add_argument('--name', default='shade'); ap.add_argument('--find', action='store_true'); ap.add_argument('--full', action='store_true'); ap.add_argument('--eval', default='', help='js evaluated after the city loads; its result is printed')
+    ap.add_argument('--name', default='shade'); ap.add_argument('--find', action='store_true'); ap.add_argument('--full', action='store_true'); ap.add_argument('--mult', type=int, default=0, help='floors per height step for this shade, to try heights above 31 steps'); ap.add_argument('--eval', default='', help='js evaluated after the city loads; its result is printed')
     a = ap.parse_args(); T = time.time(); views = [parse_pos(v) for v in a.views]; w, h = map(int, a.size.split('x'))
     page = build_page()
     async with async_playwright() as pw:
@@ -25,7 +25,8 @@ async def main():
         await pg.goto('file://' + page); await pg.wait_for_function('() => typeof replaceCity === "function"')
         if views and not a.full: await pg.evaluate(f"() => {{ W3.testRegion = {json.dumps({'x': views[0][0], 'z': views[0][1], 'r': a.radius})}; }}")
         if a.find: await pg.evaluate("() => { W3.testRegion = { x: -9999, z: -9999, r: 1 }; }")
-        over = f"if ({a.floors}) for (let k = 0; k < S.zone.length; k++) if (zoneType(S.zone[k]) === ZT.{a.type}) S.zone[k] = zoneByte(ZT.{a.type}, {a.floors});"
+        mult = f'ZONES[ZT.{a.type}].mult = {a.mult}; ZONES[ZT.{a.type}].max = Math.max(ZONES[ZT.{a.type}].max, {a.floors});' if a.mult else ''
+        over = mult + f"if ({a.floors}) for (let k = 0; k < S.zone.length; k++) if (zoneType(S.zone[k]) === ZT.{a.type}) S.zone[k] = zoneByte(ZT.{a.type}, {a.floors});"
         await pg.evaluate(f"() => replaceCity(() => {{ {CITIES[a.city]}(); {over} }}, '')")
         if a.find: print(await pg.evaluate(FIND, a.type))
         if a.eval: print(await pg.evaluate(a.eval))
