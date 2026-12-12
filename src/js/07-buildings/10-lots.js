@@ -438,6 +438,16 @@
       box('metal', pt, cu - 0.2, cu + 0.2, cv - 0.2, cv + 0.2, yt, yt + Math.min(9, H * 0.08), 'dark');
     };
     const capH = H => (HEIGHT_CAP === null ? H : Math.min(H, HEIGHT_CAP));
+    /* Height rules (item 16). Imperial skyline past 36 floors: up to nine times the plot's short side, at most SKY_MAX.
+       Temple quarter towers stop at TEMPLE_MAX, well under the tallest state towers. */
+    const SKY_MAX = 420,
+      SKY_SLENDER = 9,
+      TEMPLE_MAX = 250;
+    // test hook: W3.towerLog = [] before a build collects [shade, height, plot width, plot depth] for every tower
+    const logT = (H, p) => {
+      if (W3.towerLog) W3.towerLog.push([W3.logT, Math.round(H), Math.round(p.u1 - p.u0), Math.round(p.dep)]);
+      return H;
+    };
     const towerPlot = (e, p, k) => {
       const pt = e.P,
         mid = pt((p.u0 + p.u1) / 2, 0),
@@ -459,9 +469,12 @@
           p.dep - 0.3,
           yF,
           y0,
-          T.supertall
-            ? clamp(Fl * 3.4, 70, Math.min(420, Math.min(p.u1 - p.u0, p.dep) * 12))
-            : clamp(Fl * 3.6, 70, Math.min(200, Math.min(p.u1 - p.u0, p.dep) * 5)),
+          logT(
+            T.supertall
+              ? clamp(Fl * 3.4, 70, Math.min(SKY_MAX - 20, Math.min(p.u1 - p.u0, p.dep) * SKY_SLENDER))
+              : clamp(Fl * 3.6, 70, Math.min(200, Math.min(p.u1 - p.u0, p.dep) * 5)),
+            p
+          ),
           hsA,
           hsB
         );
@@ -469,9 +482,9 @@
       }
       if (o.skyline) {
         const H = T.supertall
-          ? clamp(Fl * 3.4 * (0.85 + 0.3 * hsB), 70, Math.min(440, Math.min(p.u1 - p.u0, p.dep) * 12))
+          ? clamp(Fl * 3.4 * (0.85 + 0.3 * hsB), 70, Math.min(SKY_MAX, Math.min(p.u1 - p.u0, p.dep) * SKY_SLENDER))
           : clamp(Fl * 3.6 * (0.75 + 0.5 * hsB), 70, Math.min(220, Math.min(p.u1 - p.u0, p.dep) * 5));
-        skyTower(((hsA * 4 + k) % 4) | 0, pt, p.u0 + 0.3, p.u1 - 0.3, 0.3, p.dep - 0.3, yF, y0, H, hsA, hsB);
+        skyTower(((hsA * 4 + k) % 4) | 0, pt, p.u0 + 0.3, p.u1 - 0.3, 0.3, p.dep - 0.3, yF, y0, logT(H, p), hsA, hsB);
         return;
       }
       if (o.rome && hsB < 0.42 && Math.min(p.u1 - p.u0, p.dep) > 16) {
@@ -483,14 +496,14 @@
           p.dep - 0.3,
           yF,
           y0,
-          capH(clamp(Fl * 3.6, 60, 2 * Math.min(p.u1 - p.u0, p.dep) * 5)),
+          logT(capH(clamp(Fl * 3.6, 60, Math.min(TEMPLE_MAX, 2 * Math.min(p.u1 - p.u0, p.dep) * 5))), p),
           hsA,
           hsB
         );
         return;
       }
       if (o.rome) {
-        const H = capH(clamp(Fl * 3.6, 45, 2 * Math.min(p.u1 - p.u0, p.dep) * 8));
+        const H = logT(capH(clamp(Fl * 3.6, 45, Math.min(TEMPLE_MAX, 2 * Math.min(p.u1 - p.u0, p.dep) * 8))), p);
         templeTower(
           hsA < (T.pB || 0) ? 'B' : 'A',
           pt,
@@ -594,8 +607,10 @@
         .sort((p, q) => E[q].L - E[p].L + (hash2(p, seed) - hash2(q, seed)) * 30);
       for (const i of order) {
         if (plots.length >= o.tower.n) break;
-        const e = E[i],
-          W = Math.min(e.L - 0.6, 34 + 14 * hash2(i * 7.3, seed + 2)),
+        // supertall skyline towers want broad bases: wider plots, and deeper ones where the block allows
+        const big = !!o.tower.supertall,
+          e = E[i],
+          W = Math.min(e.L - 0.6, (big ? 44 : 34) + (big ? 12 : 14) * hash2(i * 7.3, seed + 2)),
           c0 = corners[i].convex,
           c1 = corners[(i + 1) % n].convex,
           flip = hash2(i * 3.1, seed + 9) > 0.5,
@@ -607,7 +622,7 @@
         let done = false;
         for (const tr of tries) {
           if (done) break;
-          for (const dep of [36, 31, 26]) {
+          for (const dep of big ? [50, 44, 38, 32, 26] : [36, 31, 26]) {
             const u0 = tr[0],
               u1 = u0 + W;
             let ok = e.fits(u1 - 0.5, dep);

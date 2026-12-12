@@ -266,10 +266,10 @@
       return;
     }
     if (t === ZT.SKY) {
-      // stepped insulae along the streets; on every wide frontage a skyline tower. In a large city (the river city's
-      // peaks rise steadily to 120 floors) blocks past 36 floors give their towers deep wide plots, so they can stand
-      // up to twelve times their width. The smaller cities keep their skylines as they were.
-      const ST = HEIGHT_CAP === null && WORLD > 1600 && b.floors > 36,
+      // stepped insulae along the streets; on every wide frontage a skyline tower. Past 36 floors (on any size of map,
+      // item 16) the towers take broad deep plots, fewer to a block, and may stand up to nine times their plot's short
+      // side, up to about 420 m: the tallest only on the largest plots, so no needles.
+      const ST = HEIGHT_CAP === null && b.floors > 36,
         out = [],
         o = {
           depth: ST ? Math.min(34, pole.r - 2) : lotDepth(18),
@@ -284,7 +284,7 @@
           gaps: pole.r > 32,
           out,
           skyline: true,
-          tower: { n: clamp(Math.round(per / (ST ? 140 : 95)), 1, 6), floors: b.floors, supertall: ST }
+          tower: { n: clamp(Math.round(per / (ST ? 170 : 95)), 1, ST ? 4 : 6), floors: b.floors, supertall: ST }
         };
       const bw = {
         outer: b.outer,
