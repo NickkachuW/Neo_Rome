@@ -4,6 +4,13 @@
 - **The zoning plan** (decided item by item with Nicolas on 12 Dec 2026; nothing built yet). The record is
   `docs/ZONING.md`; the full instruction per item is in the sheet it links to; the pictures he saw are in
   `docs/zoning/`. Start with the block cutting fix (item 76) and save version 3 (item 19).
+  - Life, the crowd engine, done on branch `life/crowds` (12 Dec, not yet walked; baselines not accepted): about
+    2,000 people and automata on the pavements round the camera (`08-world/crowds.js`, bodies and the GPU walk in
+    `08-world/crowd-figures.js`), dressed by quarter and as dense as docs/life/PLAN.md says, crossing at junctions;
+    API `crowdAddLane` / `crowdAddSpot` / `crowdRemoveTag` for squares, doorways, stalls, stairs and interiors (none
+    wired yet), counts in `W3.crowdLog`, `python3 tools/test/crowds.py`. Open: stairs, squares and piazzas, doorways,
+    walk-in buildings, market crowds at stalls, handcarts and litters; figures cast no shadows; tile-built lanes
+    must call `crowdRemoveTag(tile id)` when their tile goes.
   - Stepped hill going uphill done on branch `zoning/hill-uphill` (12 Dec, not yet walked; baselines not accepted):
     `steppedHill` cuts a block on a slope (outline drop over 1.5 m) into bands square to the fall of the ground, a cut
     each time the street front has risen 3 m (bands at least 9 m wide); each band's whole stepped mass stands on the

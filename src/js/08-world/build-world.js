@@ -68,6 +68,7 @@ function buildWorld() {
   W3.movers = [R2SIGNS.step];
   if (W3.megaCores.length || (W3.tiles && S.marks.some(m => m.t === 'mega'))) W3.movers.push(megaCoreFlicker);
   buildMovers(moving, profiles);
+  buildCrowds(moving, profiles); // people and automata on the pavements near the player (crowds.js)
   // three r128 culls instanced meshes by the bounds of one copy at the origin; keep them all drawn
   city.traverse(o => {
     if (o.isInstancedMesh) o.frustumCulled = false;

@@ -73,6 +73,8 @@
 08-world/statue-sdf.js
 08-world/statues.js
 08-world/trains-movers.js
+08-world/crowd-figures.js
+08-world/crowds.js
 08-world/tiles.js
 08-world/build-world.js
 08-world/walking.js
