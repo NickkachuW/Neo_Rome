@@ -357,6 +357,7 @@
       box('marble', pt, um - 2.2, um + 2.2, -0.25, 0.65, yF + 4.1, yF + 4.4, 'travRoof');
       solid(vRect(pt, um - 1.9, um + 1.9, -0.1, 0.5), yF - 0.5, yF + 4.4);
       bronzeDoor(pt, um - 1.0, um + 1.0, -0.1, yF, 2.9, -1);
+      gateNiche(pt, um, yF); // item 67, 75-street-details.js
       light(um - 1.7, um + 1.7, -0.13, yF + 3.75);
       // side walls with the garden fresco facing the court
       for (const [a, b] of [

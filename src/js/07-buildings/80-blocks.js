@@ -241,6 +241,7 @@
     }
     if (t === ZT.SETBACK || t === ZT.OLD) {
       const kind = t === ZT.SETBACK ? 'step' : 'stack';
+      autoShrine(b); // item 40, 75-street-details.js
       const o = {
         depth: lotDepth(kind === 'step' ? 18 : 14),
         well: kind === 'step' && meets(18) ? 3 : 0,

@@ -242,6 +242,7 @@
     if (len > 5) {
       const nA = Math.max(1, Math.round(len / 3.6));
       door(nA % 2 ? F0 : pt(u0 + len / nA, 0), F1, nOut, yS, 2.2, 3.3, 'arcDoor', 0);
+      if (o.rome === 'step' || o.rome === 'stack') lotNiche(pt, u0, len, nA, yS); // item 67, 75-street-details.js
     }
     const cor = (y, d) => {
       const C0 = pt(u0, -d),
