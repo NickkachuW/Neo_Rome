@@ -93,7 +93,7 @@ const ED = {
   markType: 'pagoda',
   megaLevels: 8,
   markFloors: { pagoda: MARK_FLOORS.pagoda.def, temple: MARK_FLOORS.temple.def }, // next temple tower / temple
-  lastMark: null,
+  selMark: null, // the temple tower or temple the height slider changes: the last placed or clicked
   terr: { mode: 'raise', size: 80, strength: 8, target: 0 }
 };
 const HINTS = {
@@ -101,7 +101,7 @@ const HINTS = {
   road: 'Click to place points. Double-click or press Enter to finish. Esc cancels.',
   rail: 'Click to place points. Double-click or press Enter to finish. Esc cancels.',
   station: 'Click on a rail line to place a station. Click a station to remove it.',
-  mark: 'Click to place a landmark and drag to turn it. Click a landmark to remove it.',
+  mark: 'Click to place a landmark and drag to turn it. Click a landmark to remove it (a Guild tower or Giant-order temple is selected instead; Delete removes it).',
   zone: '',
   terrain: '',
   spawn: ''

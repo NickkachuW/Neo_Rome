@@ -115,8 +115,8 @@ h2 { font: 600 17px/1.1 var(--font-display); letter-spacing: .05em; text-transfo
 .band-bar { position: absolute; top: 0; height: 5px; border-radius: 3px; background: #b9b2a6; }
 .band-bar.b1 { background: #857e72; }
 .band-bar.b2 { background: #5a544b; }
-.band-name { position: absolute; top: 8px; transform: translateX(-50%); font-size: 11px; line-height: 1.2; white-space: nowrap; color: var(--ink-soft); }
-.band-name.on { color: var(--ink); }
+.band-name { position: absolute; top: 8px; transform: translateX(-50%); font-size: 11px; line-height: 1.2; white-space: nowrap; color: var(--ink); }
+.band-name[hidden] { display: none; }
 .legend ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
 .legend li { display: flex; align-items: center; gap: 10px; }
 .legend i { width: 34px; height: 10px; flex: none; border-radius: 2px; }

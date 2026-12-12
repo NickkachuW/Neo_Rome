@@ -304,6 +304,17 @@ function drawMarks(px) {
     ctx.stroke();
     ctx.restore();
   }
+  // the temple tower or temple the height slider changes
+  const sm = ED.tool === 'mark' && ED.selMark && S.marks.includes(ED.selMark) ? ED.selMark : null;
+  if (sm) {
+    ctx.beginPath();
+    ctx.arc(sm.x, sm.y, Math.max(MARKS[sm.t].r + 4, 14 * px), 0, 7);
+    ctx.strokeStyle = '#d4472a';
+    ctx.lineWidth = 2.2 * px;
+    ctx.setLineDash([6 * px, 4 * px]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
 }
 function drawHandles(p, px, active) {
   p.pts.forEach((q, i) => {

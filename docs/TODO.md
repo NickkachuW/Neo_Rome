@@ -10,6 +10,10 @@
     50 height setting for the Temple tower (`pagoda`) and Giant-order temple (`temple`): 20 to 90 floors of 3.6 m,
     stored as the mark's `n` (`MARK_FLOORS` in `02-cities/city-io.js`); marks saved without it keep their old varied
     height. The hill only reads well once block cutting (76) averages each block.
+    Nicolas's answers applied: clicking a Guild tower or Giant-order temple selects it (dashed red ring) and the
+    height slider changes it; Delete or Backspace removes it, Esc lets go (other landmarks still go with a click).
+    Band bars show for every band, the name only under the band the slider is in. Hill stays a smooth dome, in all
+    three modes.
 - **Glass reflections, a trial** (11 Dec 2026; Nicolas asked to try screen-space reflection after asking whether real
   reflection of the surroundings was really too heavy). Off by default; the Reflections slider in the walk panel sets
   `GFX.cfg.ssr` (remembered in localStorage `neo-rome-ssr`), High graphics only.

@@ -24,7 +24,7 @@ function syncModeUI() {
     if (!MARKS[ED.markType]) ED.markType = 'pagoda';
   }
   $('mark-help').textContent = R
-    ? 'Click the map to place a monument and drag to turn it. Click one to remove it. Blocks around it make room. A triumphal arch works best turned so a road runs through its middle opening.'
+    ? 'Click the map to place a monument and drag to turn it. Click one to remove it; a Guild tower or Giant-order temple is selected instead, so you can change its height, and Delete or Backspace removes it. Blocks around it make room. A triumphal arch works best turned so a road runs through its middle opening.'
     : 'Click the map to place it and drag to turn it. Click a landmark to remove it. Buildings around it make room, so you can set one down in the middle of a block of towers.';
   ED.railO.h = R ? 22 : 9;
   buildZoneList();

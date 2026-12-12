@@ -176,7 +176,13 @@ cv.addEventListener('pointerdown', e => {
     requestDraw();
   } else if (ED.tool === 'mark') {
     const at = S.marks.findIndex(m => Math.hypot(m.x - w.x, m.y - w.y) < Math.max(12 * px, 9));
-    if (at >= 0) {
+    if (at >= 0 && MARK_FLOORS[S.marks[at].t]) {
+      // a temple tower or temple: select it, so the height slider changes it; Delete or Backspace removes it
+      ED.selMark = S.marks[at];
+      ED.markType = ED.selMark.t;
+      setHint('Selected. The height slider now changes this one; Delete or Backspace removes it, Esc lets go.', 4000);
+      syncUI();
+    } else if (at >= 0) {
       S.marks.splice(at, 1);
       setHint('Landmark removed.', 2500);
       dirty.roads = true;
@@ -186,8 +192,8 @@ cv.addEventListener('pointerdown', e => {
       if (m.t === 'mega') m.n = ED.megaLevels;
       if (MARK_FLOORS[m.t]) {
         m.n = ED.markFloors[m.t];
-        ED.lastMark = m;
-      }
+        ED.selMark = m;
+      } else ED.selMark = null;
       S.marks.push(m);
       dirty.roads = true;
       ED.drag = { type: 'mark', m };
@@ -401,6 +407,17 @@ function mapKeyDown(e) {
     requestDraw();
     return;
   }
+  if (ED.tool === 'mark' && selMark() && (k === 'backspace' || k === 'delete')) {
+    e.preventDefault();
+    deleteSelMark();
+    return;
+  }
+  if (ED.tool === 'mark' && selMark() && k === 'escape') {
+    ED.selMark = null;
+    syncUI();
+    requestDraw();
+    return;
+  }
   if (k === 'escape') {
     if (ED.draft) {
       ED.draft = null;
@@ -531,6 +548,7 @@ bindSeg(
   () => ED.markType,
   v => {
     ED.markType = v;
+    if (ED.selMark && ED.selMark.t !== v) ED.selMark = null;
   }
 );
 $('in-cover').addEventListener('change', e => {
@@ -577,23 +595,42 @@ $('in-zlow').addEventListener('input', e => {
   ED.zone.low[ED.zone.type] = +e.target.value;
   syncUI();
 });
+// the selected temple tower or temple, if it is still on the map (undo replaces the marks, which lets go of it)
+const selMark = () => (ED.selMark && S.marks.includes(ED.selMark) ? ED.selMark : null);
+// its height in floors; a mark from an older save without one shows the height it is built at
+function markFloors(m) {
+  const mf = MARK_FLOORS[m.t];
+  if (m.n) return m.n;
+  const hs = hash2(m.x * 1.3, m.y * 2.1);
+  return clamp(Math.round((m.t === 'pagoda' ? 150 + 70 * hs : 130 + 60 * hs) / 3.6), mf.min, mf.max);
+}
+let markHeightMoved = false;
 $('in-mheight').addEventListener('input', e => {
   const t = ED.markType,
-    lm = ED.lastMark;
+    sm = selMark();
   ED.markFloors[t] = +e.target.value;
-  if (lm && lm.t === t && S.marks.includes(lm)) {
-    lm.n = ED.markFloors[t];
-    lm.changed = true;
+  if (sm && sm.t === t) {
+    sm.n = ED.markFloors[t];
+    markHeightMoved = true;
   }
   syncUI();
 });
 $('in-mheight').addEventListener('change', () => {
-  const lm = ED.lastMark;
-  if (lm && lm.changed && S.marks.includes(lm)) {
-    delete lm.changed;
-    commit({ paths: 1 });
-  }
+  if (markHeightMoved && selMark()) commit({ paths: 1 });
+  markHeightMoved = false;
 });
+function deleteSelMark() {
+  const sm = selMark();
+  ED.selMark = null;
+  if (!sm) return false;
+  S.marks.splice(S.marks.indexOf(sm), 1);
+  setHint('Landmark removed.', 2500);
+  dirty.roads = true;
+  commit({ paths: 1 });
+  syncUI();
+  requestDraw();
+  return true;
+}
 $('in-floors').addEventListener('input', e => {
   ED.zone.floors[ED.zone.type] = +e.target.value;
   syncUI();
@@ -762,8 +799,13 @@ function syncUI() {
     const f = $('in-mheight');
     f.min = mf.min;
     f.max = mf.max;
-    f.value = ED.markFloors[ED.markType];
-    $('out-mheight').textContent = ED.markFloors[ED.markType] + ' floors';
+    const sm = selMark(),
+      v = sm && sm.t === ED.markType ? markFloors(sm) : ED.markFloors[ED.markType];
+    f.value = v;
+    $('out-mheight').textContent = v + ' floors';
+    $('mheight-help').textContent = sm
+      ? 'Floors of 3.6 m. Changes the selected one (ringed on the map) and the next one you place. Delete or Backspace removes it, Esc lets go.'
+      : 'Floors of 3.6 m. Sets the next one you place. Click one on the map to select it and change its height.';
   }
   $('row-mega').hidden = ED.markType !== 'mega';
   $('in-mega').value = ED.megaLevels;

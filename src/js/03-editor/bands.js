@@ -1,7 +1,7 @@
 /* ================= band stops under the floors slider (zoning item 20) =================
    Some shades build different kinds of building at different heights. Each band is [name, lowest, highest floor],
    keyed by shade id. The slider's range comes from ZONES at runtime, so a band outside it is left out and one
-   partly outside is cut to it. Names stay one short word: the panel is about 250 px wide. */
+   partly outside is cut to it. Only the name of the band the slider is in is shown, so names never crowd. */
 const BANDS = {
   4: [
     ['Estates', 1, 2],
@@ -51,8 +51,8 @@ function renderBands(zt, floors) {
       box.append(bar, nm);
     });
   }
-  // the band the slider is in reads a little darker
-  box
-    .querySelectorAll('.band-name')
-    .forEach(n => n.classList.toggle('on', floors >= +n.dataset.a && floors <= +n.dataset.b));
+  // only the band the slider is in shows its name
+  box.querySelectorAll('.band-name').forEach(n => {
+    n.hidden = !(floors >= +n.dataset.a && floors <= +n.dataset.b);
+  });
 }
