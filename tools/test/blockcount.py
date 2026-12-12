@@ -37,4 +37,4 @@ async def main():
         await b.close()
     print('errors:', '\n'.join(errs[:10]) if errs else 'none')
 
-asyncio.run(main())
+if __name__ == "__main__": asyncio.run(main())

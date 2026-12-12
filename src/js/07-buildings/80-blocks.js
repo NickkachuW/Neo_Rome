@@ -82,7 +82,10 @@
     const age = AGE_OVR !== null ? AGE_OVR : ageAt(pole.x, pole.y),
       rb = 2 + Math.round(3 * age),
       t = b.type;
-    if (W3.towerLog) W3.logT = t;
+    if (W3.towerLog) {
+      W3.logT = t;
+      W3.logB = (W3.logB || 0) + 1; // which block, for W3.towerLog and W3.lotLog
+    }
     let per = 0;
     for (let i = 0; i < b.outer.length; i++) {
       const q = b.outer[i],
@@ -391,7 +394,7 @@
           gy = hAt(c.x, c.y),
           hh = hash2(c.x * 1.3 + 5, c.y * 2.9),
           H = clamp(b.floors * 3.6 * (i ? 0.55 + 0.35 * hh : 1), 45, 2 * Math.min(a, bb) * 7.5);
-        if (W3.towerLog) W3.towerLog.push([t, Math.round(H), Math.round(2 * a), Math.round(2 * bb)]);
+        if (W3.towerLog) W3.towerLog.push([t, Math.round(H), Math.round(2 * a), Math.round(2 * bb), W3.logB]);
         templeTower(
           hh > 0.82 ? 'A' : 'B',
           frame(c.x, c.y, ang),

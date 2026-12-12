@@ -296,6 +296,8 @@
         backG = (hb[2] + hb[3]) / 2;
       yF = Math.max(hAt(mid[0], mid[1]), SHORE);
       y0 = Math.min(yF, hb[0], hb[1], hb[2], hb[3]) - 1.5; // each lot sits on its own street level
+      // test hook: W3.lotLog = [] (with W3.towerLog) collects [shade, block, floors, inner ring, footprint] for every lot
+      if (W3.lotLog) W3.lotLog.push([W3.logT, W3.logB, at.floors, o.inner ? 1 : 0, base]);
       if (o.rome === 'villa') {
         villaLot(pt, u0, u1, at, trim0, trim1, open0, open1, Dl, yF, y0, o);
         return;
@@ -443,9 +445,10 @@
     const SKY_MAX = 420,
       SKY_SLENDER = 9,
       TEMPLE_MAX = 250;
-    // test hook: W3.towerLog = [] before a build collects [shade, height, plot width, plot depth] for every tower
+    // test hook: W3.towerLog = [] before a build collects [shade, height, plot width, plot depth, block, plot] for every tower
     const logT = (H, p) => {
-      if (W3.towerLog) W3.towerLog.push([W3.logT, Math.round(H), Math.round(p.u1 - p.u0), Math.round(p.dep)]);
+      if (W3.towerLog)
+        W3.towerLog.push([W3.logT, Math.round(H), Math.round(p.u1 - p.u0), Math.round(p.dep), W3.logB, p.poly]);
       return H;
     };
     const towerPlot = (e, p, k) => {
