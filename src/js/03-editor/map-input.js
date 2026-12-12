@@ -515,14 +515,14 @@ bindSeg(
   'g-kind',
   () => {
     const t = propTarget();
-    return t ? (t.kind === 'street' && t.bridged ? 'bridged' : t.kind) : '';
+    return t ? (t.kind === 'alley' && t.bridged ? 'bridged' : t.kind) : '';
   },
   v => {
-    // a bridged street (zoning item 75) is a street with skybridges across it: kind 'street', bridged set
+    // a bridged alley (zoning item 75; Nicolas picked Alley) is an alley with skybridges across it: kind 'alley', bridged set
     const t = propTarget();
     if (t) t.bridged = v === 'bridged';
     if (t && t !== ED.sel && ED.draft) ED.draft.bridged = t.bridged;
-    setProp('kind', v === 'bridged' ? 'street' : v);
+    setProp('kind', v === 'bridged' ? 'alley' : v);
   }
 );
 bindSeg(
@@ -770,7 +770,7 @@ function syncUI() {
   $('in-cover').checked = ED.stationCover;
   if (t) {
     $('path-title').textContent = selected
-      ? 'Selected ' + (t.bridged && t.kind === 'street' ? 'bridged street' : KINDS[t.kind].label.toLowerCase())
+      ? 'Selected ' + (t.bridged && t.kind === 'alley' ? 'bridged alley' : KINDS[t.kind].label.toLowerCase())
       : ED.tool === 'rail'
         ? 'Draw rail'
         : 'Draw road';

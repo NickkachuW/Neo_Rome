@@ -1,6 +1,6 @@
   /* ===== Two things the player draws (zoning items 75 and 57) =====
-     75 Bridged street: a street drawn with bridged set (the Road tool's "Bridged street"). The Roman street fronts
-        along it (W3.ranch: insulae, stepped fronts, market ranges) are paired across the street, and each pair where
+     75 Bridged alley: an alley drawn with bridged set (the Road tool's "Bridged alley"; Nicolas picked Alley alone, not
+        Street or Avenue, after wave 3). The Roman street fronts along it (W3.ranch: insulae, stepped fronts, market ranges) are paired across the street, and each pair where
         both sides rise four floors or more gets the arched brick skybridges the Twin insulae had (skySpan,
         70-infra-bridges.js), one pair every 16 m or so.
      57 Boundary of light: S.bounds (03-editor/bounds-tool.js). A low travertine kerb follows the line with a thin
@@ -10,16 +10,18 @@
         and ang = the direction of the street through it (radians, map x/y).
      Counts in W3.drawnLog. */
   const drawnLog = (W3.drawnLog = W3.drawnLog && PART === 'blocks' ? W3.drawnLog : {});
-  drawnLog.bridgedStreets = drawnLog.bridgedStreets || 0;
+  drawnLog.bridgedAlleys = drawnLog.bridgedAlleys || 0;
   if (ROME && PART !== 'rest') {
     const SPACING = 16, // metres along the street between skybridge pairs
       MINF = 3.6 * 4; // both fronts at least this tall above the street (four floors)
     let fronts = 0,
       pairs = 0,
-      galleries = 0;
+      galleries = 0,
+      spanLo = Infinity, // the shortest and longest skybridge, front to front (an alley is 6 m across)
+      spanHi = 0;
     for (const p of S.paths) {
-      if (!p.bridged || p.kind !== 'street' || (p.level || 'ground') !== 'ground') continue;
-      drawnLog.bridgedStreets++;
+      if (!p.bridged || p.kind !== 'alley' || (p.level || 'ground') !== 'ground') continue;
+      drawnLog.bridgedAlleys++;
       const sm = samplePath(p),
         half = totalWidth(p) / 2;
       if (sm.n < 2) continue;
@@ -88,6 +90,9 @@
           y1 = Math.min(c.a.f.top, c.b.f.top) - 0.6;
         const n = skySpan({ c: A, y0, y1, yF: c.a.f.yF + 2 }, { c: B, y0, y1, yF: c.b.f.yF + 2 });
         if (!n) continue;
+        const span = Math.hypot(B[0] - A[0], B[1] - A[1]);
+        spanLo = Math.min(spanLo, span);
+        spanHi = Math.max(spanHi, span);
         used.add(c.a);
         used.add(c.b);
         last = c.s;
@@ -98,6 +103,10 @@
     drawnLog.fronts = (drawnLog.fronts || 0) + fronts;
     drawnLog.bridgePairs = (drawnLog.bridgePairs || 0) + pairs;
     drawnLog.skybridges = (drawnLog.skybridges || 0) + galleries;
+    if (pairs) {
+      drawnLog.spanLo = Math.min(drawnLog.spanLo || Infinity, Math.round(spanLo * 10) / 10);
+      drawnLog.spanHi = Math.max(drawnLog.spanHi || 0, Math.round(spanHi * 10) / 10);
+    }
   }
   if (REST && S.bounds && S.bounds.length) {
     const KERB = 0.95, // height of the kerb above the ground

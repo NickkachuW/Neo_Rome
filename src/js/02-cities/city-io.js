@@ -23,7 +23,7 @@ function packPaths() {
     h: p.h,
     c: p.closed ? 1 : 0,
     w: p.water ? 1 : 0,
-    ...(p.bridged ? { b: 1 } : {}), // a bridged street (zoning item 75): skybridges across it
+    ...(p.bridged ? { b: 1 } : {}), // a bridged alley (zoning item 75): skybridges across it
     p: p.pts.flatMap(q => [Math.round(q.x * 10) / 10, Math.round(q.y * 10) / 10, q.c ? 1 : 0])
   }));
 }
@@ -41,7 +41,7 @@ function unpackPaths(arr) {
       h: clamp(+a.h || 8, 3, 60),
       closed: !!a.c,
       water: !!a.w,
-      bridged: !!a.b && a.k === 'street',
+      bridged: !!a.b && a.k === 'alley', // saves from before 12 Dec 2026 had bridged streets: those load as plain streets
       pts
     });
   }
