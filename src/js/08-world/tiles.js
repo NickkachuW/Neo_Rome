@@ -90,11 +90,11 @@ function buildMassing(city, tiles) {
     const pos = [],
       col = [];
     for (const b of t.blocks) {
+      // the block's own (averaged) height, not the cell under its middle: a block can be painted with several heights
       const P = polePoint(b.outer, b.holes || []),
-        k = clamp((P.y / ZC) | 0, 0, ZN - 1) * ZN + clamp((P.x / ZC) | 0, 0, ZN - 1),
-        z = S.zone[k],
-        zt = zoneType(z),
-        fl = zoneFloors(z);
+        z = b.zb,
+        zt = b.type,
+        fl = b.floors;
       if (!fl) continue;
       const out = insetOrShrink(b.outer, P, zt === ZT.SKY || zt === ZT.TOWERS ? 9 : 4);
       if (!out || out.length < 3 || Math.abs(polyArea(out)) < 60) continue;

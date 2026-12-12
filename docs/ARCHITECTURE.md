@@ -16,7 +16,7 @@ A first map of the code. Each section names the files to open for a kind of chan
 | Folder | What is in it |
 |---|---|
 | `00-core` | constants (`WORLD`, grid sizes), road kinds `KINDS`, landmark tables `MARKS_R`, zone tables `ZONES_R`; the state `S` |
-| `01-map` | heights `hAt`, path sampling (`samplePath`, `pathAt`), polygon tools (inset, simplify, pole), `extractBlocks()`: the street grid cut into city blocks |
+| `01-map` | heights `hAt`, path sampling (`samplePath`, `pathAt`), polygon tools (inset, simplify, pole), `extractBlocks()`: the street grid cut into city blocks (one block per shade type in a street block, at the 99th percentile of its painted heights) |
 | `02-cities` | saving and loading the city format; the built-in cities: example, hill, Rome, `showcaseCity()` with its saved viewpoints, `megaCity()` (the megastructure city, `mega-city.js`), `riverCity()` (the 3.2 km river city, `river-city.js`, written by `tools/city2/export.py` from `design.py`) |
 | `03-editor` | undo/redo, map drawing, map mouse and keyboard tools |
 | `04-world` | canvas textures (`canvasTex`, `wallTex`), every material (`makeMaterials`), scene setup `initWorld`, sky, sun, haze |

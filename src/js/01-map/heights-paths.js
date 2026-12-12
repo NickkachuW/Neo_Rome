@@ -324,40 +324,46 @@ function ensureMasks() {
   dirty.heights = dirty.roads = false;
 }
 
-/* flood-fill the block under (x,y) with a zone byte. Returns number of cells changed. */
+/* Fill the block under (x,y) with a zone byte: every open cell of the same shade type as the one clicked, whatever
+   heights are painted on them (a block is cut by shade type, see extractBlocks). Changing the shade keeps each cell's
+   own height, kept inside the new shade's range (cells that had no height take zb's); keeping the shade sets every
+   cell to zb's height, as the floors slider asks. Returns the number of cells changed (-1 on a road or water). */
 function fillBlock(x, y, zb) {
   ensureMasks();
   const cx = clamp(Math.floor(x / ZC), 0, ZN - 1),
     cy = clamp(Math.floor(y / ZC), 0, ZN - 1),
     start = cy * ZN + cx;
   if (!M.open[start]) return -1;
-  const from = S.zone[start];
-  if (from === zb) return 0;
-  const stack = new Int32Array(ZN * ZN);
+  const from = S.zone[start] ? zoneType(S.zone[start]) : 0,
+    to = zb ? zoneType(zb) : 0,
+    keepHeights = from !== to,
+    typeOf = c => (S.zone[c] ? zoneType(S.zone[c]) : 0),
+    seen = new Uint8Array(ZN * ZN),
+    stack = new Int32Array(ZN * ZN);
   let sp = 0,
     count = 0;
   stack[sp++] = start;
-  S.zone[start] = zb;
+  seen[start] = 1;
   while (sp) {
     const c = stack[--sp],
-      i = c % ZN;
-    count++;
-    if (i > 0 && M.open[c - 1] && S.zone[c - 1] === from) {
-      S.zone[c - 1] = zb;
-      stack[sp++] = c - 1;
+      i = c % ZN,
+      old = S.zone[c],
+      fl = keepHeights ? zoneFloors(old) : 0,
+      nb = fl ? zoneByteIn(to, fl, zb) : zb;
+    if (nb !== old) {
+      S.zone[c] = nb;
+      count++;
     }
-    if (i < ZN - 1 && M.open[c + 1] && S.zone[c + 1] === from) {
-      S.zone[c + 1] = zb;
-      stack[sp++] = c + 1;
-    }
-    if (c >= ZN && M.open[c - ZN] && S.zone[c - ZN] === from) {
-      S.zone[c - ZN] = zb;
-      stack[sp++] = c - ZN;
-    }
-    if (c < ZN * (ZN - 1) && M.open[c + ZN] && S.zone[c + ZN] === from) {
-      S.zone[c + ZN] = zb;
-      stack[sp++] = c + ZN;
-    }
+    for (const n of [
+      i > 0 ? c - 1 : -1,
+      i < ZN - 1 ? c + 1 : -1,
+      c >= ZN ? c - ZN : -1,
+      c < ZN * (ZN - 1) ? c + ZN : -1
+    ])
+      if (n >= 0 && !seen[n] && M.open[n] && typeOf(n) === from) {
+        seen[n] = 1;
+        stack[sp++] = n;
+      }
   }
   return count;
 }

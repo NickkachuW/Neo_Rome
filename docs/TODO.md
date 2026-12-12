@@ -23,6 +23,13 @@
     towers at most 250 m; `SKY_MAX`, `SKY_SLENDER`, `TEMPLE_MAX` in 10-lots.js); 50 Guild tower label.
     Open: map colours of Market quarter and Works are placeholders; whether the Temple quarter cap should follow
     the city's own skyline instead of a fixed 250 m.
+  - Item 76 (block cutting) done on branch `zoning/block-cutting`, not yet merged or walked: extractBlocks floods
+    cells by shade type, and a block takes the 99th percentile of its painted heights, so a peak stays a peak
+    (`blockFloors`, `BLOCK_TOP_SHARE`, blocks.js). Showcase Temple quarter painted as a 15 to 90 hill: 186 blocks
+    before, 22 after, top block 87 floors (`tools/test/blockcount.py`). Block fill (`fillBlock`) fills every cell of
+    the clicked shade type; a change of shade keeps each cell's height (clamped to the new range), the same shade
+    takes the slider height. Baselines still to be re-accepted. Next (item 76 part C, waits for the shade-table
+    merge): each lot takes its height from the cells under it.
 - **Glass reflections, a trial** (11 Dec 2026; Nicolas asked to try screen-space reflection after asking whether real
   reflection of the surroundings was really too heavy). Off by default; the Reflections slider in the walk panel sets
   `GFX.cfg.ssr` (remembered in localStorage `neo-rome-ssr`), High graphics only.
