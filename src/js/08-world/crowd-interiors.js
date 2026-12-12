@@ -10,7 +10,7 @@
    walk that fails is left out (W3.lifeLog lists them), and only walks a door reaches are kept, so nobody is shut in.
    The doors' walks run down the steps outside to the ground and on to the nearest pavement or square lane (split
    there); where none is in reach the door is a doorway in the crowd's sense (figures step out of it and go in).
-   Every lane and spot is tagged with the tile that built it, and leaves with it (tileDrop).
+   Every lane and spot is tagged with the tile that built it ('tile:' + id), and leaves with it (placesDrop).
 
    Densities, people / automata per 100 m of walk (the plan gives none for interiors; the market hall is the Market
    quarter's busiest place): market hall floor 60/6, its galleries 35/3, the forum's basilica 30/4, its colonnades
@@ -28,7 +28,7 @@ function lifePlan(kind, pt, shade, at) {
     kind,
     pt,
     shade,
-    tag: W3.tileId ? 'tile' + W3.tileId : 'rest',
+    tag: W3.tileId ? 'tile:' + W3.tileId : 'rest',
     nodes: [],
     keys: new Map(),
     edges: [],
@@ -267,8 +267,8 @@ function lifeLinkOut(P) {
   }
   if (!cand.length) return 'none near';
   cand.sort((a, b) => a.d - b.d);
-  for (const c of cand.slice(0, 3)) if (lifeGround(P, c.Q)) return { pts: [P, c.Q], M: c.M, s: c.s };
-  for (const c of cand.slice(0, 2)) {
+  for (const c of cand.slice(0, 4)) if (lifeGround(P, c.Q)) return { pts: [P, c.Q], M: c.M, s: c.s };
+  for (const c of cand.slice(0, 3)) {
     const pts = lifeGroundRoute(P, c.Q, 6);
     if (pts) return { pts, M: c.M, s: c.s, routed: true };
   }
@@ -519,7 +519,8 @@ function lifeRun(G) {
     ends[d.n].push([L, 0]);
     // and on to the street, or a doorway where no lane is near
     const o = lifeLinkOut(d.P);
-    if (typeof o === 'string') (rec.doorWhy = rec.doorWhy || []).push(o);
+    if (typeof o === 'string')
+      ((rec.doorWhy = rec.doorWhy || []).push(o), (rec.doorAt = rec.doorAt || []).push(d.P.map(r1)));
     if (o && typeof o !== 'string') {
       const M = crowdAddLane(
         'door',
@@ -640,12 +641,12 @@ function lifeMarketHall(o) {
       [
         [uf, sv * vA],
         [uf, s.v],
-        [s.uB, s.v]
+        [s.uB - d * 0.1, s.v] // just short of the first step
       ],
       yF,
       { width: 1.0, tol: 0.4 }
     );
-    G.edge(G.node(s.uB, s.v, yF), G.node(s.uT, s.v, yU), { type: 'stair', width: 1.2 });
+    G.edge(G.node(s.uB - d * 0.1, s.v, yF), G.node(s.uT, s.v, yU), { type: 'stair', width: 1.2 });
     G.line(
       [
         [s.uT, s.v],
@@ -827,12 +828,12 @@ function lifeForum(o) {
     G.line(
       [
         [D(e2), S(tTop + 0.9)],
-        [D(e2), S(tTop)]
+        [D(e2), S(tTop + 0.1)]
       ],
       yF,
       { width: 1.2, dens: col, tol: 0.4 }
     );
-    G.edge(G.node(D(e2), S(tTop), yF), G.node(D(e2), S(Lw + 0.15), yLand - rz), { type: 'stair', width: 1.2 });
+    G.edge(G.node(D(e2), S(tTop + 0.1), yF), G.node(D(e2), S(Lw + 0.15), yLand - rz), { type: 'stair', width: 1.2 });
     G.line(
       [
         [D(e2), S(Lw + 0.15)],
@@ -1034,12 +1035,12 @@ function lifeBaths(pt, yF, yG) {
       [
         [s * 2.2, 0.75],
         [s * 2.2, 3.55],
-        [s * 3, 3.55]
+        [s * 2.9, 3.55]
       ],
       yF,
       { width: 1.2, tol: 0.4 }
     );
-    G.edge(G.node(s * 3, 3.55, yF), G.node(s * 13, 3.55, yG), { type: 'stair', width: 1.4 });
+    G.edge(G.node(s * 2.9, 3.55, yF), G.node(s * 13, 3.55, yG), { type: 'stair', width: 1.4 });
     L(
       [
         [s * 13, 3.55],
@@ -1134,7 +1135,7 @@ function lifePoolHall(pt, yF, yD, POOLH) {
       cm = (c0 + c1) / 2,
       at = (a, cc) => (sx ? [cc, a] : [a, cc]),
       foot = at(sa - sd * 0.9, cm),
-      low = at(sa, cm),
+      low = at(sa - sd * 0.1, cm),
       top = at(sa + sd * 6.6, cm),
       [ge, g0, g1] = D.gap,
       g = (g0 + g1) / 2,

@@ -379,6 +379,7 @@
   };
   // a row of n market stalls along u in frame f (counters face -v), on ground y: counter, awning on bronze posts
   const paveStalls = (f, n, y) => {
+    placesStalls(f, n, y); // customers at the counters (crowd-places.js)
     const awn = ['awnR', 'awnB', 'awnG', 'awnY', 'awnW'];
     for (let k = 0; k < n; k++) {
       const u = (k - (n - 1) / 2) * 3.4,
@@ -685,6 +686,8 @@
       paveStalls(f, n, c.y);
       stallRows++;
     }
+    // the crowd's lanes down the bands, rings at the fountains (crowd-places.js)
+    placesSquare({ F, toUV, cu, cv, nU, nV, cellAt, outer: b.outer, placed, rise: PAVE.rise, tread: PAVE.tread });
     if (W3.paveLog)
       W3.paveLog.push([Math.round(area), cells.length, nU, nV, placed.length, stallRows, +(hi - lo).toFixed(2)]);
   };

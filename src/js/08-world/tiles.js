@@ -172,13 +172,15 @@ function tileBuild(t) {
   t.group = g;
   t.ms = Math.round(performance.now() - t0);
   if (t.mass) t.mass.visible = false;
+  placesFlush(); // the tile's squares, markets and doors for the crowd (crowd-places.js), tagged with its id
+  crowdLaterFlush(); // then the people inside its buildings (crowd-interiors.js)
 }
 
 function tileDrop(t) {
+  placesDrop(t.id); // its crowd lanes and spots go with it (the places' and the interiors', tag 'tile:' + id)
   disposeGroup(t.group);
   W3.tileGroup.remove(t.group);
   t.group = null;
-  crowdRemoveTag('tile' + t.id); // the people inside its buildings (crowd-interiors.js)
   for (const key of t.keys) {
     const l = W3.solidGrid.get(key);
     if (l)

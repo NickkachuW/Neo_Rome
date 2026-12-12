@@ -11,6 +11,14 @@
     wired yet), counts in `W3.crowdLog`, `python3 tools/test/crowds.py`. Open: stairs, squares and piazzas, doorways,
     walk-in buildings, market crowds at stalls, handcarts and litters; figures cast no shadows; tile-built lanes
     must call `crowdRemoveTag(tile id)` when their tile goes.
+  - Life, the crowd's places, on branch `life/places` (12 Dec, not yet walked; baselines not accepted):
+    `08-world/crowd-places.js` wires squares and piazzas (lanes down the porphyry bands, rings at fountains, out over
+    the steps), the forum and academy grounds, market lanes and people at shop fronts and stalls, doorways (a short
+    door lane from every ground-level door to the pavement in front; about one person a minute out of each door and
+    as many in), grand stairs and escalators (stair lanes on the treads, slower) and temple stairs, rings at
+    monuments; tile lanes and spots are tagged and leave with their tile. Counts: `python3 tools/test/places.py`.
+    Open: walk-in interiors (market hall, basilica, baths), handcarts and litters, the junction fountain roundabouts
+    (in the carriageway, left empty), dead ends where square lanes meet a landmark (figures turn back there).
   - Life inside, handcarts and litters, done on branch `life/interiors` (12 Dec, not yet walked; baselines not
     accepted): lanes inside the market hall (nave, aisles, stairs, galleries; people standing at the stalls and about
     half the shops), the forum (basilica, a few gathered in the apse, the colonnades, their stairs and upper floor),
@@ -19,8 +27,8 @@
     their steps to the nearest lane (or act as doorways where none is near). Handcarts (push or pull; crates, amphorae,
     cloth) on Market lanes and the hall's nave, litters carried by four bronze automata in the rich quarters
     (`08-world/crowd-carts.js`). `W3.lifeLog`, `W3.cartLog`, `python3 tools/test/life.py`. Open: the small forum's
-    -u side lane is blocked by the temple (no way round at 1.2 m), doors with no lane near (forum street fronts) are
-    doorways; a hall placed over another building (show2 hand-placed halls) has nobody walking inside.
+    -u side lane is blocked by the temple (no way round at 1.2 m), doors still unlinked (8 of 42 working doors in the
+    show city, walls or no lane within 35 m) are doorways; a hall placed over another building (show2 hand-placed halls) has nobody walking inside.
   - Flying craft (life plan) on branch `life/flying` (12 Dec, not yet walked; baselines not accepted): about 860 craft
     in four kinds (taxi, cargo hauler with a hung container, open two-seat skiff, porphyry luxury litter), instanced, one
     CPU step a frame (about 0.45 ms headless); sky lanes 40 to 142 m over most streets, denser over Stacked, Market,

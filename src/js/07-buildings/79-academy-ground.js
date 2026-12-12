@@ -262,6 +262,7 @@
         G = (a, c) => F(u - d[1] * a - d[0] * c, v + d[0] * a - d[1] * c);
       solid(box('marble', F, u - e, u + e, v - e, v + e, y - 0.3, y + hp, 'travRoof'), y - 0.3, y + hp);
       statue(G, 0, 0, y + hp, s, 'bronzeP', wide ? { wide: true } : null);
+      placesGather(p[0], p[1], y, e); // a ring of people round it (crowd-places.js)
       nStat++;
     };
     for (const t of T) {
@@ -348,6 +349,7 @@
         });
         nPine++;
       }
+    placesAcademy({ O, I, sp: ACAD.sp }); // the crowd's lanes under the portico and in (crowd-places.js)
     if (W3.acadLog)
       W3.acadLog.push([
         Math.round(Math.abs(polyArea(b.outer))),

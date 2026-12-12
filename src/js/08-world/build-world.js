@@ -5,6 +5,8 @@ function buildWorld() {
     W3.scene.remove(W3.city);
   }
   const city = (W3.city = new THREE.Group());
+  crowdReset(); // lanes and spots from this build wait for its crowd
+  placesReset(); // and so do the places the builders record (crowd-places.js)
   W3.scene.add(city);
   ensureMasks();
   W3.solids = [];
@@ -27,7 +29,6 @@ function buildWorld() {
   W3.baths = []; // where each baths stands and its floor height (62-baths.js), for the test tools
   W3.mhalls = []; // each market hall: middle, direction, size, floor height (65-market-hall.js)
   W3.openGrid = new Map();
-  crowdPrepare(); // the buildings queue their interiors' lanes for the new crowd (crowds.js)
   lifeReset(); // crowd-interiors.js
   buildTerrain(city);
   const profiles = (W3.profiles = S.paths.map(p => ({ p, pr: pathProfile(p) })).filter(o => o.pr.n >= 2));
@@ -72,6 +73,9 @@ function buildWorld() {
   if (W3.megaCores.length || (W3.tiles && S.marks.some(m => m.t === 'mega'))) W3.movers.push(megaCoreFlicker);
   buildMovers(moving, profiles);
   buildCrowds(moving, profiles); // people and automata on the pavements near the player (crowds.js)
+  placesWorld(profiles); // stairways, escalators, rings at monuments; then the squares, markets and doors recorded (crowd-places.js)
+  placesFlush();
+  crowdLaterFlush(); // the people inside the walk-in buildings (crowd-interiors.js)
   // three r128 culls instanced meshes by the bounds of one copy at the origin; keep them all drawn
   city.traverse(o => {
     if (o.isInstancedMesh) o.frustumCulled = false;

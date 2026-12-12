@@ -193,6 +193,11 @@
     const um = (u0 + u1) / 2,
       V = (a, b) => [Math.min(v + sv * a, v + sv * b), Math.max(v + sv * a, v + sv * b)],
       B = (key, a, b, va, vb, ya, yb, rk) => box(key, pt, a, b, ...V(va, vb), ya, yb, rk || null);
+    {
+      const p0 = pt(um, v),
+        p1 = pt(um, v + sv);
+      placesDoor(p0[0], p0[1], yF, p1[0] - p0[0], p1[1] - p0[1], u1 - u0, true); // crowd-places.js
+    }
     B('marble', u0 - 0.6, u0, 0, 0.25, yF, yF + h + 0.6, 'travRoof');
     B('marble', u1, u1 + 0.6, 0, 0.25, yF, yF + h + 0.6, 'travRoof');
     B('marble', u0 - 0.6, u1 + 0.6, 0, 0.25, yF + h, yF + h + 0.6, 'travRoof');

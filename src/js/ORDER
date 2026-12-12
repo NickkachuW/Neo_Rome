@@ -76,6 +76,7 @@
 08-world/trains-movers.js
 08-world/crowd-figures.js
 08-world/crowds.js
+08-world/crowd-places.js
 08-world/crowd-interiors.js
 08-world/crowd-carts.js
 08-world/sky-craft.js
