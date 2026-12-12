@@ -53,19 +53,7 @@
     const PITCH = 58,
       JIT = 15,
       SW = 6,
-      ZLEV = [
-        ZT.OLD,
-        ZT.PARIS,
-        ZT.SETBACK,
-        ZT.TOWERS,
-        ZT.OLD,
-        ZT.PARIS,
-        ZT.SETBACK,
-        ZT.PARIS,
-        ZT.TOWERS,
-        ZT.OLD,
-        ZT.SETBACK
-      ];
+      ZLEV = [ZT.OLD, ZT.SETBACK, ZT.TOWERS, ZT.OLD, ZT.SETBACK, ZT.TOWERS, ZT.OLD, ZT.SETBACK];
     const legsAt = [0, 1, 2, 3].map(j => P2(a0 + Math.PI / 4 + (j * Math.PI) / 2, 84));
     // keep the side of a convex polygon where A*x + B*y + C >= 0
     const halfPlane = (poly, A, B, C) => {
@@ -582,7 +570,7 @@
           else {
             floors = Math.round(8 + 11 * d);
             // the heart of a dense quarter carries towers whatever the level's zone
-            if (d > 0.5 && (t === ZT.OLD || t === ZT.PARIS || t === ZT.SETBACK)) t = ZT.TOWERS;
+            if (d > 0.5 && (t === ZT.OLD || t === ZT.SETBACK)) t = ZT.TOWERS;
             if (t === ZT.TOWERS) floors = Math.round(10 + 10 * d);
           }
           // in the heart of a quarter some blocks build right up into the deck, their towers taken as extra props for it;

@@ -61,7 +61,7 @@ function riverCity() {
 
   // zones: each district's kind, heights drifting with a slow noise, villas then pines up the hills, and the three
   // cores where heights climb exponentially (a gentle rise far out, then steeper and steeper toward the middle)
-  const ZID = { PARK: 1, FOREST: 2, PLAZA: 3, HOUSES: 4, SETBACK: 5, TOWERS: 6, OLD: 7, PARIS: 8, DECK: 9, PDOWN: 10, SKY: 11 };
+  const ZID = { PARK: 1, FOREST: 2, PLAZA: 3, HOUSES: 4, SETBACK: 5, TOWERS: 6, OLD: 7, PARIS: 7, DECK: 9, PDOWN: 6, SKY: 11 };
   // every zone cell whose middle lies inside a polygon
   const fillPoly = (poly, fn) => {
     let y0 = Infinity,
@@ -141,8 +141,8 @@ function riverCity() {
         z = 11;
         f = expo(dB, 400, 24, 70);
       } else if (dF < 330) {
-        z = 10;
-        f = expo(dF, 330, 12, 45);
+        z = 6; // was Forum core, now Temple quarter
+        f = Math.max(15, expo(dF, 330, 12, 45));
       } else if (dA < 320) {
         z = 11;
         f = expo(dA, 520, 24, 120);

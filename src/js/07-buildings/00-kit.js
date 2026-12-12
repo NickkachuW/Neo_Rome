@@ -6,7 +6,6 @@ function buildBuildings(city, blocks) {
     markOk = W3.markOk || (() => true);
   const markShapes = new Map();
   for (const m of S.marks) markShapes.set(m, markShape(m));
-  W3.pdDepth = null;
   W3.rbr = [];
   W3.ranch = [];
   const ROME = isRome();

@@ -142,10 +142,10 @@ function megaCity() {
       else if (dHill < 110) z = zoneByte(ZT.PARK);
       else if (dHill < 230) z = zoneByte(ZT.HOUSES, 3);
       else if (dSky < 210) z = zoneByte(ZT.SKY, 84);
-      else if (Math.abs(x - 800) < 70 && y > 1100) z = zoneByte(ZT.DECK, 33);
-      else if (d < 545) z = zoneByte(ZT.PDOWN, d < 440 ? 33 : 24);
+      else if (Math.abs(x - 800) < 70 && y > 1100) z = zoneByte(ZT.ACADEMY, 33);
+      else if (d < 545) z = zoneByte(ZT.TOWERS, d < 440 ? 33 : 24);
       else if (Math.hypot(x - 1300, y - 760) < 200) z = zoneByte(ZT.OLD, 18);
-      else if (x < 800 && y < 800) z = zoneByte(ZT.PARIS, 18);
+      else if (x < 800 && y < 800) z = zoneByte(ZT.OLD, 18);
       else if (y > 1100 && x > 900) z = zoneByte(ZT.TOWERS, 48);
       else z = zoneByte(ZT.SETBACK, clamp(Math.round(14 - (d - 545) / 90), 6, 12));
       S.zone[j * ZN + i] = z;

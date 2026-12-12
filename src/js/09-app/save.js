@@ -3,7 +3,7 @@
 const lsKey = () => 'neo-rome-city',
   dbPre = () => 'neorome/',
   MODE_KEY = 'neo-rome-mode',
-  SAVE_VERSION = 2;
+  SAVE_VERSION = 3;
 const Save = {
   db: null,
   dl: null,
