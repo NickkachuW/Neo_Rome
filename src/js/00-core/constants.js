@@ -285,8 +285,19 @@ const MARKS_R = {
     label: 'Automata stable hall',
     r: 18,
     note: 'A low brick hall with seven arches, a resting bronze automaton in each; the front faces the way you drag'
+  },
+  forum: {
+    label: 'Forum',
+    r: 80,
+    note: 'A paved square in a two-storey colonnade, a temple on a high podium at one end, a basilica you can walk into along the back; small or large, the street front faces the way you drag'
   }
 };
+// the forum (66-forum.js) in its two sizes, small (m.n = 1) and large: half its length (u) and half its depth (v)
+const FORUM_DIMS = [
+  { U: 45, V: 28 },
+  { U: 66, V: 40 }
+];
+const forumDims = m => FORUM_DIMS[m.n === 1 ? 0 : 1];
 const STATIONES = [
   'SVBVRA',
   'FORVM',
@@ -380,6 +391,10 @@ function markShape(m) {
         [53, 37],
         [-53, 37]
       ].map(q => p(q[0], q[1]));
+    }
+    case 'forum': {
+      const d = forumDims(m); // steps at the street front (-v) and at the gate (+u)
+      return rect(-d.U - 1, d.U + 6, -d.V - 6, d.V + 1);
     }
     case 'poolhall':
       return rect(-56, 56, -40, 40); // room behind and beside it for the neighbours' porticoes and awnings

@@ -54,6 +54,12 @@
     g, opts)` (76-automata-hall.js, landmark `stable`; Market/Works builders call it); automaton materials
     `automatonMaterial(zoneType)` -> 'autoPol' / 'autoWorn' (04-world/street-mats.js). Open: the tiny light figures
     are the coarse 'lo' bodies without robes; no shade builder places bronze statues yet, so only the hall uses item 62.
+  - Item 52 (forum complex, two sizes, walk-in basilica) built on branch `zoning/forum`, not yet walked: landmark
+    `forum` (Landmark panel, Size: Small 90 x 56 m / Large 132 x 80 m, `m.n` 1 or 2, `MARK_SIZES` in city-io.js,
+    `FORUM_DIMS` in constants.js), builder `forum` in 07-buildings/66-forum.js. Paved square, two-storey colonnade,
+    temple on a podium, speakers' platform, three-arched gate, rider of solid light; basilica with open arches from
+    the square, nave with clerestory, coffered ceiling under timber beams, apse with a figure of solid light. Light:
+    lamp posts, nave lamps, one neon inscription band. Open: see the item 52 questions in the branch's report.
   - Items 8 and 33 (Market quarter, closed great hall) built on branch `zoning/market`, not yet walked:
     `marketBlock` (07-buildings/64-market.js) and `marketHall(x, y, ang, size, length)` (65-market-hall.js). Open:
     the stable hall hook `marketStableHall` (item 35) is a stub; the hall's interior (item 37) and its landmark

@@ -176,11 +176,17 @@ cv.addEventListener('pointerdown', e => {
     requestDraw();
   } else if (ED.tool === 'mark') {
     const at = S.marks.findIndex(m => Math.hypot(m.x - w.x, m.y - w.y) < Math.max(12 * px, 9));
-    if (at >= 0 && MARK_FLOORS[S.marks[at].t]) {
-      // a temple tower or temple: select it, so the height slider changes it; Delete or Backspace removes it
+    if (at >= 0 && (MARK_FLOORS[S.marks[at].t] || MARK_SIZES[S.marks[at].t])) {
+      // a temple tower or temple (or a forum): select it, so the height slider (size buttons) change it; Delete or
+      // Backspace removes it
       ED.selMark = S.marks[at];
       ED.markType = ED.selMark.t;
-      setHint('Selected. The height slider now changes this one; Delete or Backspace removes it, Esc lets go.', 4000);
+      setHint(
+        MARK_SIZES[ED.selMark.t]
+          ? 'Selected. The size buttons now change this one; Delete or Backspace removes it, Esc lets go.'
+          : 'Selected. The height slider now changes this one; Delete or Backspace removes it, Esc lets go.',
+        4000
+      );
       syncUI();
     } else if (at >= 0) {
       S.marks.splice(at, 1);
@@ -193,6 +199,9 @@ cv.addEventListener('pointerdown', e => {
       if (m.t === 'shrine') shrineSnap(m);
       if (MARK_FLOORS[m.t]) {
         m.n = ED.markFloors[m.t];
+        ED.selMark = m;
+      } else if (MARK_SIZES[m.t]) {
+        m.n = ED.markSize[m.t] || MARK_SIZES[m.t].def;
         ED.selMark = m;
       } else ED.selMark = null;
       S.marks.push(m);
@@ -552,6 +561,20 @@ bindSeg(
     if (ED.selMark && ED.selMark.t !== v) ED.selMark = null;
   }
 );
+// the size of a landmark that comes in sizes (the forum): the next one placed, and the selected one
+bindSeg(
+  'g-msize',
+  () => String((selMark() && selMark().t === ED.markType ? selMark().n : ED.markSize[ED.markType]) || ''),
+  v => {
+    const sm = selMark();
+    ED.markSize[ED.markType] = +v;
+    if (sm && sm.t === ED.markType && sm.n !== +v) {
+      sm.n = +v;
+      dirty.roads = true;
+      commit({ paths: 1 });
+    }
+  }
+);
 $('in-cover').addEventListener('change', e => {
   ED.stationCover = e.target.checked;
 });
@@ -807,6 +830,27 @@ function syncUI() {
     $('mheight-help').textContent = sm
       ? 'Floors of 3.6 m. Changes the selected one (ringed on the map) and the next one you place. Delete or Backspace removes it, Esc lets go.'
       : 'Floors of 3.6 m. Sets the next one you place. Click one on the map to select it and change its height.';
+  }
+  const ms = MARK_SIZES[ED.markType];
+  $('row-msize').hidden = !ms;
+  if (ms) {
+    const gs = $('g-msize');
+    if (gs.dataset.t !== ED.markType) {
+      gs.dataset.t = ED.markType;
+      gs.textContent = '';
+      for (const [v, label] of ms.opts) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.v = String(v);
+        b.textContent = label;
+        gs.append(b);
+      }
+    }
+    const cur = String((selMark() && selMark().t === ED.markType ? selMark().n : ED.markSize[ED.markType]) || '');
+    gs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === cur));
+    $('msize-help').textContent = selMark()
+      ? 'Changes the selected one (ringed on the map) and the next one you place. Delete or Backspace removes it, Esc lets go.'
+      : 'Sets the next one you place. Click one on the map to select it and change its size.';
   }
   $('row-mega').hidden = ED.markType !== 'mega';
   $('in-mega').value = ED.megaLevels;
