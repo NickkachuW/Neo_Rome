@@ -263,6 +263,8 @@
     return r;
   };
   const clash = (A, B, ylo, yhi) => clashI(A, B, ylo, yhi).hit;
+  // the skybridges also keep out of the craft's lanes and the landing platforms (08-world/sky-craft.js)
+  const clashS = (A, B, ylo, yhi) => skyPlanClash(A, B, ylo, yhi, clashI(A, B, ylo, yhi));
   // skybridges between twin insulae that face each other across a street
   const skybridges = () => {
     const L = W3.rbr;
@@ -325,16 +327,16 @@
       for (const f of levels) {
         // a stone arch carries the deck; above it a brick gallery with a row of arched openings each side
         let y = lo + (hi - lo) * f;
-        const ci = clashI(a.c, b.c, y - rise, y + 4);
+        const ci = clashS(a.c, b.c, y - rise, y + 4);
         if (ci.hit) {
           // hop over the line, or slip under its deck where it spans the street; otherwise leave the bridge out
           const yo = ci.maxY + 7 + rise,
             yu = ci.minY - 2.8 - 4.2;
-          if (yo + 4 < hi + 3.4 && !clash(a.c, b.c, yo - rise, yo + 4)) y = yo;
+          if (yo + 4 < hi + 3.4 && !clashS(a.c, b.c, yo - rise, yo + 4).hit) y = yo;
           else if (
             ci.open &&
             yu - rise > Math.max(a.yF || 0, b.yF || 0, lo - 12) &&
-            !clash(a.c, b.c, yu - rise, yu + 4)
+            !clashS(a.c, b.c, yu - rise, yu + 4).hit
           )
             y = yu;
           else continue;

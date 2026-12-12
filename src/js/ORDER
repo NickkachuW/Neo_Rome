@@ -34,6 +34,7 @@
 07-buildings/00-kit.js
 07-buildings/05-bound-keep.js
 07-buildings/10-lots.js
+07-buildings/11-sky-pads.js
 07-buildings/20-towers.js
 07-buildings/30-rome-lot.js
 07-buildings/32-villa.js
@@ -75,6 +76,7 @@
 08-world/trains-movers.js
 08-world/crowd-figures.js
 08-world/crowds.js
+08-world/sky-craft.js
 08-world/tiles.js
 08-world/build-world.js
 08-world/walking.js

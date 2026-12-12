@@ -31,6 +31,7 @@ function buildWorld() {
   const profiles = (W3.profiles = S.paths.map(p => ({ p, pr: pathProfile(p) })).filter(o => o.pr.n >= 2));
   buildPaths(city, profiles);
   buildStations(city, profiles);
+  W3.skyPlan = skyPlan(profiles); // the flying craft's lanes, before the buildings, which keep clear of them (sky-craft.js)
   // tests only: W3.testRegion = { x, z, r } builds just the blocks near one spot, for quick looks (tools/test/spot.py)
   const R = W3.testRegion,
     near = b => !R || b.outer.some(q => Math.hypot(q[0] - R.x, q[1] - R.z) < R.r);

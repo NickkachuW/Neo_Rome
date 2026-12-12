@@ -455,6 +455,7 @@
     const logT = (H, p) => {
       if (W3.towerLog)
         W3.towerLog.push([W3.logT, Math.round(H), Math.round(p.u1 - p.u0), Math.round(p.dep), W3.logB, p.poly]);
+      skyPad(H, p.poly, yF); // a landing platform on some tall towers (11-sky-pads.js)
       return H;
     };
     const towerPlot = (e, p, k) => {
