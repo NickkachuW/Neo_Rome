@@ -190,6 +190,13 @@
         [14.75, 18]
       ])
         solid([pt(a, -5), pt(b, -5), pt(b, 5), pt(a, 5)], yb, yb + 30);
+      // a pair of eagle standards before the front, in front of the piers either side of the middle opening, facing
+      // each other across the road
+      for (const s2 of [-1, 1]) {
+        const q = pt(s2 * 8.1, -10.2),
+          o = pt(-s2 * 8.1, -10.2);
+        eagleAtGate(q[0], q[1], Math.atan2(o[1] - q[1], o[0] - q[0]), undefined, 'arch');
+      }
       box('marble', pt, -19, 19, -5.8, 5.8, yb + 29.4, yb + 30.4, 'travRoof');
       solid(box('travR', pt, -18.2, 18.2, -5.2, 5.2, yb + 30.4, yb + 38, 'travRoof'), yb + 30.4, yb + 38);
       for (const v of [-5.26, 5.26]) {

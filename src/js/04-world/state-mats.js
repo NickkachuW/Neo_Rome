@@ -14,14 +14,15 @@ function emperorDims(n) {
   return { n, H, hp, s, w: 1.2 * s + 0.6 };
 }
 
-/* eagleAtGate(x, y, ang[, yG]): an eagle standard at a gate, its banner and eagle facing the map direction ang
-   (radians), standing on the ground at (x, y) or at height yG. Call it before or while the buildings are built (for
+/* eagleAtGate(x, y, ang[, yG, kind]): an eagle standard at a gate, its banner and eagle facing the map direction ang
+   (radians), standing on the ground at (x, y) or at height yG; kind 'arch' counts it as one of the pair flanking a
+   triumphal arch. In a Villa or Academy shade it has no lamp and its banner does not glow. Call it before or while the buildings are built (for
    instance from the code that builds a gate): during buildBuildings it is built at once, otherwise it waits in a queue
    for the next build, which uses it up. */
 const GATE_EAGLES = [];
-function eagleAtGate(x, y, ang, yG) {
-  if (W3.eagleNow) W3.eagleNow(x, y, ang, yG);
-  else GATE_EAGLES.push([x, y, ang, yG]);
+function eagleAtGate(x, y, ang, yG, kind) {
+  if (W3.eagleNow) W3.eagleNow(x, y, ang, yG, kind);
+  else GATE_EAGLES.push([x, y, ang, yG, kind]);
 }
 
 function stateMats(M3) {
@@ -71,6 +72,8 @@ function stateMats(M3) {
     emissiveIntensity: 0.55
   });
   M3.wall.stCensus = nm;
+  // the SPQR banner without its glow, for the standards in the Villa and Academy shades (light rule 0/0/0)
+  M3.wall.bannerD = new THREE.MeshLambertMaterial({ map: M3.wall.banner.map });
   // the frieze: carved and gilded, lit from below at night
   const frieze = txt => [
     1024,

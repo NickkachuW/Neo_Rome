@@ -13,7 +13,7 @@
      All the pieces go into the shared material buckets, so they add triangles but almost no draw calls. */
   stateMats(W3.mats);
   // the counts: a large city's tiles (blocks only) keep the ones the rest of the city built
-  const STE = REST || !W3.eagleLog ? { street: 0, gate: 0, emperor: 0, census: 0 } : W3.eagleLog;
+  const STE = REST || !W3.eagleLog ? { street: 0, gate: 0, arch: 0, calm: 0, emperor: 0, census: 0 } : W3.eagleLog;
   W3.eagleLog = STE;
   const EAGLE_SPACING = 75; // m along an avenue between pairs (five avenue trees); the via triumphalis: 78 (six bays)
   const PI2 = Math.PI / 2;
@@ -72,8 +72,31 @@
     sdGlow(pt, u, v, y + h + 0.4, 1.5);
   };
 
-  /* ----- the eagle standard: about 8.2 m to the eagle's wingtips ----- */
-  const eagleStandard = (x, y, ang, yG) => {
+  /* the calm shades (Villas, Academy: no light clutter, light rule 0/0/0): their standards have no lamp and a banner
+     that does not glow. calmAt looks at the painted shade round (x, y), a few metres out (a standard stands on the
+     pavement, where nothing is painted), and is true when most of what is painted there is calm. */
+  const CALM = [ZT.HOUSES, ZT.ACADEMY];
+  const calmAt = (x, y) => {
+    let c = 0,
+      o = 0;
+    for (const r of [0, 5, 10])
+      for (let k = 0; k < (r ? 8 : 1); k++) {
+        const a = (k / 8) * 2 * Math.PI,
+          px = x + Math.cos(a) * r,
+          py = y + Math.sin(a) * r;
+        if (px < 0 || py < 0 || px >= WORLD || py >= WORLD) continue;
+        const z = S.zone[Math.min(ZN - 1, (py / ZC) | 0) * ZN + Math.min(ZN - 1, (px / ZC) | 0)];
+        if (!z) continue;
+        if (CALM.includes(zoneType(z))) c++;
+        else o++;
+      }
+    return c > 0 && c >= o;
+  };
+
+  /* ----- the eagle standard: about 8.2 m to the eagle's wingtips; calm: no lamp, a banner without glow (by default
+     from the shade round it) ----- */
+  const eagleStandard = (x, y, ang, yG, calm) => {
+    if (calm === undefined || calm === null) calm = calmAt(x, y);
     const f = frame(x, y, ang + PI2),
       g = yG !== undefined && yG !== null ? yG : Math.max(hAt(x, y), SHORE);
     box('marble', f, -0.55, 0.55, -0.55, 0.55, g - 0.3, g + 0.12, 'travRoof');
@@ -84,11 +107,16 @@
     // the crossbar with gilded finials, and the vexillum hanging from it in front of the pole, seen from both sides
     box('bronzeP', f, -0.72, 0.72, -0.15, -0.07, g + 6.05, g + 6.15, null);
     for (const u of [-0.76, 0.76]) box('goldR', f, u - 0.05, u + 0.05, -0.16, -0.06, g + 6.0, g + 6.2, null);
-    decal('banner', f, -0.6, 0.6, -0.17, g + 2.45, g + 6.05);
-    decal('banner', f, -0.6, 0.6, -0.16, g + 2.45, g + 6.05, 1);
+    const bn = calm ? 'bannerD' : 'banner';
+    decal(bn, f, -0.6, 0.6, -0.17, g + 2.45, g + 6.05);
+    decal(bn, f, -0.6, 0.6, -0.16, g + 2.45, g + 6.05, 1);
     // the eagle on a small gilded block
     box('goldR', f, -0.14, 0.14, -0.14, 0.14, g + 7.0, g + 7.12, 'glazedGold');
     aquila(f, 0, 0, g + 7.12, 0.8);
+    if (calm) {
+      STE.calm++;
+      return;
+    }
     // the lamp: a bracket out to one side under the banner, a small lantern with a warm flame
     box('bronzeP', f, 0.07, 0.62, -0.03, 0.03, g + 2.28, g + 2.34, null);
     box('bronzeP', f, 0.5, 0.7, -0.1, 0.1, g + 1.82, g + 1.88, null);
@@ -238,9 +266,10 @@
   };
 
   // gates: what was queued before this build, and from here on at once (99-hand-landmarks stops it after the flush)
-  W3.eagleNow = (x, y, ang, yG) => {
+  W3.eagleNow = (x, y, ang, yG, kind) => {
     eagleStandard(x, y, ang, yG);
-    STE.gate++;
+    if (kind === 'arch') STE.arch++;
+    else STE.gate++;
   };
   if (REST) for (const e of GATE_EAGLES.splice(0)) W3.eagleNow(...e);
 
@@ -277,13 +306,16 @@
         // along the road: the tangent is (ny, -nx) (as in 91-level-roads-processional)
         const x = sm.x[i] + (s - sm.s[i]) * sm.ny[i],
           z = sm.y[i] - (s - sm.s[i]) * sm.nx[i];
+        // a pair matches: calm (no lamp, no glow) when either side of the road is a calm shade
+        const side = sg => [x + sm.nx[i] * sg * (K.road / 2 + 1.2), z + sm.ny[i] * sg * (K.road / 2 + 1.2)],
+          calm = calmAt(...side(-1)) || calmAt(...side(1));
         for (const sg of [-1, 1]) {
           const off = sg * (K.road / 2 + 1.2), // on the pavement, clear of the carriageway's 2 m cells
             q = [x + sm.nx[i] * off, z + sm.ny[i] * off];
           if (q[0] < 0 || q[1] < 0 || q[0] > WORLD || q[1] > WORLD) continue;
           if (car(q) || nearMark(q) || nearStation(q)) continue;
           // facing the road: toward the other side
-          eagleStandard(q[0], q[1], Math.atan2(-sm.ny[i] * sg, -sm.nx[i] * sg), pr.d[i] + 0.1);
+          eagleStandard(q[0], q[1], Math.atan2(-sm.ny[i] * sg, -sm.nx[i] * sg), pr.d[i] + 0.1, calm);
           STE.street++;
         }
       }
