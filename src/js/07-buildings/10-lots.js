@@ -583,7 +583,7 @@
         for (const r of avoid) if (pointInPoly(x, y, r)) return true;
         return false;
       }
-      if (!openG(x, y)) return true;
+      if (!openG(x, y) || keptOff(x, y)) return true; // keptOff: the boundary of light's strip (05-bound-keep.js)
       for (const m of S.marks)
         if (Math.hypot(x - m.x, y - m.y) < (MARKS[m.t] || MARKS.gate).r + 12 && pointInPoly(x, y, markShapes.get(m)))
           return true;
@@ -611,6 +611,7 @@
             a = P(s - 1.5, v),
             c = P(s + 1.5, v);
           if (GROUND_OVR === null && !openG(q[0], q[1]) && !openG(a[0], a[1]) && !openG(c[0], c[1])) return false;
+          if (keptOff(q[0], q[1])) return false;
         }
         return true;
       };
@@ -1168,10 +1169,9 @@
         }
         if (!best || best[1] - best[0] < 12) continue;
         if (
-          o.avoid &&
           [best[0], (best[0] + best[1]) / 2, best[1]].some(v => {
             const q = pt(t, v);
-            return o.avoid.some(r => pointInPoly(q[0], q[1], r));
+            return keptOff(q[0], q[1]) || (o.avoid && o.avoid.some(r => pointInPoly(q[0], q[1], r)));
           })
         )
           continue;
@@ -1193,6 +1193,7 @@
                 (GROUND_OVR === null &&
                   !M.open[clamp((q[1] / ZC) | 0, 0, ZN - 1) * ZN + clamp((q[0] / ZC) | 0, 0, ZN - 1)]) ||
                 b.holes.some(h => pointInPoly(q[0], q[1], h)) ||
+                keptOff(q[0], q[1]) ||
                 (o.avoid && o.avoid.some(r => pointInPoly(q[0], q[1], r)))
               ) {
                 clear = false;

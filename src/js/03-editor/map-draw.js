@@ -160,8 +160,8 @@ function drawOnePath(p, s, px, pass) {
       strokeSamples(s, tot + 2.6 * px, up ? '#15223a' : '#33457e', up ? 'butt' : 'round', up ? [7 * px, 5 * px] : null);
     if (pass === 1) strokeSamples(s, tot, '#dfe3ec', up ? 'butt' : 'round');
     if (pass === 2) strokeSamples(s, Math.max(K.road, 1.6 * px), up ? '#fff3da' : '#ffffff', up ? 'butt' : 'round');
-    // a bridged street: rungs across it, one every 8 m or so, for its skybridges
-    if (pass === 2 && p.bridged && p.kind === 'street') strokeSamples(s, tot, '#8a6a4a', 'butt', [1.4, 6.6]);
+    // a bridged alley: rungs across it, one every 8 m or so, for its skybridges
+    if (pass === 2 && p.bridged && p.kind === 'alley') strokeSamples(s, tot, '#8a6a4a', 'butt', [1.4, 6.6]);
   } else if (pass === 3) {
     if (up) {
       strokeSamples(s, K.road + 2 + 2.6 * px, '#15223a', 'butt', [7 * px, 5 * px]);
@@ -620,7 +620,7 @@ function finishDraft(closed) {
       kind: d.kind,
       level: d.level,
       h: d.h,
-      bridged: !!d.bridged && d.kind === 'street',
+      bridged: !!d.bridged && d.kind === 'alley',
       closed: !!closed && d.pts.length > 2,
       pts: d.pts
     };

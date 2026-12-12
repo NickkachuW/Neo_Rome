@@ -306,7 +306,7 @@
     });
   };
   /* One skybridge pair: arched galleries from anchor a to anchor b ({ c: [x, z], y0, y1, yF }), one to four levels
-     between their common y0 and y1 - 3.4. Also used by the bridged streets (81-drawn-lines.js). Returns how many
+     between their common y0 and y1 - 3.4. Also used by the bridged alleys (81-drawn-lines.js). Returns how many
      galleries it built. */
   function skySpan(a, b) {
     let built = 0;

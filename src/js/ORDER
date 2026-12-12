@@ -32,6 +32,7 @@
 06-build/stations.js
 06-build/building-helpers.js
 07-buildings/00-kit.js
+07-buildings/05-bound-keep.js
 07-buildings/10-lots.js
 07-buildings/20-towers.js
 07-buildings/30-rome-lot.js
