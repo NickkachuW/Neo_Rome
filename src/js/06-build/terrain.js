@@ -108,7 +108,7 @@ function groundTexture() {
         r = col[0],
         gg = col[1],
         b = col[2];
-      if (rome && (zt === 3 || zt === 9)) {
+      if (rome && zt === 3) {
         // travertine slabs with porphyry and green marble roundels
         const gx = (((x % 24) + 24) % 24) - 12,
           gz = (((y % 24) + 24) % 24) - 12,

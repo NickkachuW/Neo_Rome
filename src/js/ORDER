@@ -47,6 +47,8 @@
 07-buildings/70-infra-bridges.js
 07-buildings/75-street-details.js
 07-buildings/76-automata-hall.js
+07-buildings/78-paved-squares.js
+07-buildings/79-academy-ground.js
 07-buildings/80-blocks.js
 07-buildings/90-station-towers-trenches.js
 07-buildings/91-level-roads-processional.js

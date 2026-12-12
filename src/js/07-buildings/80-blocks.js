@@ -109,6 +109,7 @@
       edgeDoors(b.outer, yF, 8, 2.2, 3.3, 'arcDoor', 0);
       if (roof === 'garden') roofKitPoly(b.outer, yTop, b.seed);
     };
+    if (t === ZT.PLAZA) return pavedSquare(b, pole); // 78-paved-squares.js
     if (t === ZT.PARK) {
       /* a formal garden: gravel walks on a grid, box-hedged parterres, cypresses where the walks cross, a fountain or a tholos in the middle.
          Gardens on a river bank, very small or very large ones stay as they are. */
@@ -435,6 +436,7 @@
           hash2(c.y * 1.7, c.x * 5.3)
         );
       });
+      academyGround(b, pole, chosen, ang); // 79-academy-ground.js
     }
   };
 

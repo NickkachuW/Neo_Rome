@@ -59,6 +59,11 @@
     glass ridges, one casting hall per block, kiln yards, chimneys about 35 m, a pipe bridge, rows of worn bronze
     automata in about half the yards). Yard walls and iron gates fill the street line. Hook for the automata stable
     hall (item 35): `worksHooks.stableHall`. Open: automata are the full statue bodies (about 6,400 triangles each).
+  - Items 12 and 73 (grounds) done on branch `zoning/grounds`, not yet walked: Paving squares are blocks now (Rome);
+    `78-paved-squares.js` lays porphyry bands into plots of six textured patterns (hash2 per plot), drains, three
+    steps from the street, fountains at band crossings, stall rows on edge plots; `79-academy-ground.js` gives the
+    Academy plaza a portico round the block, colonnades between towers, pools, bronze figures and pine groves
+    (`W3.groveTrees`). Open: most Academy blocks hold one tower, so no colonnade splits them (see report).
 - **Glass reflections, a trial** (11 Dec 2026; Nicolas asked to try screen-space reflection after asking whether real
   reflection of the surroundings was really too heavy). Off by default; the Reflections slider in the walk panel sets
   `GFX.cfg.ssr` (remembered in localStorage `neo-rome-ssr`), High graphics only.

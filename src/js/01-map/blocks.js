@@ -136,7 +136,7 @@ function extractBlocks() {
       y1 = by1[L];
     const type = ty[first[L]],
       zb = zoneByteIn(type, blockFloors(type, steps, L * 32, count), S.zone[first[L]]);
-    if (type < ZT.HOUSES && !(isRome() && type === ZT.PARK)) continue; // only built zones need outlines (and Rome's formal gardens)
+    if (type < ZT.HOUSES && !(isRome() && (type === ZT.PARK || type === ZT.PLAZA))) continue; // only built zones need outlines (and Rome's formal gardens and paved squares)
     if (count * ZC * ZC < 60) continue;
     const loops = contourLoops(label, L, x0, y0, x1, y1)
       .map(l => simplifyClosed(l, 0.45))
