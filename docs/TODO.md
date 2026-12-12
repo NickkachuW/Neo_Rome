@@ -4,6 +4,11 @@
 - **The zoning plan** (decided item by item with Nicolas on 12 Dec 2026; nothing built yet). The record is
   `docs/ZONING.md`; the full instruction per item is in the sheet it links to; the pictures he saw are in
   `docs/zoning/`. Start with the block cutting fix (item 76) and save version 3 (item 19).
+  - Street plan v5 built on branch `zoning/showcase2` (12 Dec, not yet walked): a second built-in city, "Showcase city,
+    new streets" (`showcaseCity2`, test city `show2`), the approved plan on the first city's ground and landmarks. Where
+    the plan ran through a landmark the landmark won: six avenues bent (coast road, north and south decumani, east cardo,
+    Market rua, south edge road), five plot streets widened, side streets cut and loose ends removed; the lanes inside
+    the ring stop at the core's landmarks. To walk: the bends, the piazzas (paved discs), the kept gorge stairs.
   - Wave 4 done on branch `zoning/showcase` (12 Dec, not yet walked): the six built-in cities replaced by one showcase
     city (`02-cities/showcase-city.js`, 3.2 km, tiled): a river in a gorge between two high hills (Porto), the via
     triumphalis over it on a high level bridge (a 'flat' avenue on two tiers of arches, deck about 61 m), a low bridge

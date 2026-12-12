@@ -32,7 +32,7 @@ async def main():
     async with async_playwright() as pw:
         # name cities to check only those (useful when memory is short): npm run check -- mega --accept
         only = [a for a in sys.argv[1:] if not a.startswith('-')]
-        for city in only or ['show']:
+        for city in only or list(CITIES):
             b, pg, errs = await open_page(pw, 640, 400)
             await pg.goto('file://' + page); await pg.wait_for_function('() => typeof replaceCity === "function"')
             r = await pg.evaluate(FP, CITIES[city]); await b.close()

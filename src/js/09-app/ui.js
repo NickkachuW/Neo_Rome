@@ -131,6 +131,12 @@ $('mi-show').addEventListener('click', () =>
     'Showcase city loaded, 3.2 km a side. Open Walk and pick a place from Viewpoints, top left: it builds in tiles around you.'
   )
 );
+$('mi-show2').addEventListener('click', () =>
+  replaceCity(
+    showcaseCity2,
+    'Showcase city with the new streets (plan v5) loaded: the same ground and landmarks, the approved street plan. Open Walk and pick a place from Viewpoints.'
+  )
+);
 $('mi-copy').addEventListener('click', async () => {
   closeMenu();
   try {

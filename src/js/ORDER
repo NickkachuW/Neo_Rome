@@ -6,6 +6,8 @@
 01-map/street-corner.js
 02-cities/city-io.js
 02-cities/showcase-city.js
+02-cities/showcase-plan-v5.js
+02-cities/showcase-city-2.js
 03-editor/history.js
 03-editor/map-draw.js
 03-editor/bands.js

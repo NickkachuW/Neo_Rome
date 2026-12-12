@@ -13,3 +13,8 @@ core-night          | show | saved 9
 bridged-alleys      | show | saved 10
 city-from-sea       | show | saved 11
 megastructure       | show | saved 12
+# the showcase city with street plan v5 (show2): its own viewpoints (0-9 are the first city's that it shares)
+show2-diagonal      | show2 | saved 10
+show2-terraces      | show2 | saved 11
+show2-ring-avenue   | show2 | saved 12
+show2-core-above    | show2 | saved 13
