@@ -1,0 +1,40 @@
+"""Shade height check: renders views of a built-in city with every cell of one shade set to a given number of
+floors, so a proposed height cap can be compared in the same streets.
+
+  python3 tools/test/shade.py --type SETBACK --find                 where that shade is painted (60 m buckets)
+  python3 tools/test/shade.py --type SETBACK --floors 20 --name step20 "x z y yaw pitch t" ...
+A negative view height means that far above the ground there. Images go to test-out/<name>_N.png"""
+import asyncio, sys, os, time, argparse, json
+sys.path.insert(0, os.path.dirname(__file__))
+from common import build_page, open_page, enter_walk, goto_view, capture, parse_pos, OUT, CITIES
+from playwright.async_api import async_playwright
+
+FIND = """(t) => { const B = 60, m = {}; for (let j = 0; j < ZN; j++) for (let i = 0; i < ZN; i++) { const z = S.zone[j * ZN + i];
+  if (zoneType(z) === ZT[t]) { const k = Math.floor(i * ZC / B) + ',' + Math.floor(j * ZC / B); (m[k] = m[k] || [0, 0]); m[k][0]++; m[k][1] += zoneFloors(z); } }
+  return Object.entries(m).sort((a, b) => b[1][0] - a[1][0]).slice(0, 24).map(e => e[0].split(',').map(v => v * B + B / 2).join(' ') + '  cells ' + e[1][0] + '  floors ' + Math.round(e[1][1] / e[1][0])).join('\\n'); }"""
+
+async def main():
+    ap = argparse.ArgumentParser(); ap.add_argument('views', nargs='*'); ap.add_argument('--city', default='show')
+    ap.add_argument('--type', default='SETBACK'); ap.add_argument('--floors', type=int, default=0, help='0 keeps the city as it is')
+    ap.add_argument('--radius', type=float, default=300); ap.add_argument('--high', action='store_true'); ap.add_argument('--size', default='960x600')
+    ap.add_argument('--name', default='shade'); ap.add_argument('--find', action='store_true'); ap.add_argument('--full', action='store_true'); ap.add_argument('--eval', default='', help='js evaluated after the city loads; its result is printed')
+    a = ap.parse_args(); T = time.time(); views = [parse_pos(v) for v in a.views]; w, h = map(int, a.size.split('x'))
+    page = build_page()
+    async with async_playwright() as pw:
+        b, pg, errs = await open_page(pw, w, h, 'high' if a.high else 'low')
+        await pg.goto('file://' + page); await pg.wait_for_function('() => typeof replaceCity === "function"')
+        if views and not a.full: await pg.evaluate(f"() => {{ W3.testRegion = {json.dumps({'x': views[0][0], 'z': views[0][1], 'r': a.radius})}; }}")
+        if a.find: await pg.evaluate("() => { W3.testRegion = { x: -9999, z: -9999, r: 1 }; }")
+        over = f"if ({a.floors}) for (let k = 0; k < S.zone.length; k++) if (zoneType(S.zone[k]) === ZT.{a.type}) S.zone[k] = zoneByte(ZT.{a.type}, {a.floors});"
+        await pg.evaluate(f"() => replaceCity(() => {{ {CITIES[a.city]}(); {over} }}, '')")
+        if a.find: print(await pg.evaluate(FIND, a.type))
+        if a.eval: print(await pg.evaluate(a.eval))
+        if views: await enter_walk(pg)
+        for i, v in enumerate(views):
+            if v[2] < 0: views[i] = (v[0], v[1], (await pg.evaluate(f'() => Math.max(hAt({v[0]}, {v[1]}), SHORE)')) - v[2], v[3], v[4], v[5])
+        for i, v in enumerate(views, 1):
+            await goto_view(pg, *v); p = os.path.join(OUT, f'{a.name}_{i}.png'); await capture(pg, p); print(p)
+        await b.close()
+    print('errors:', '\n'.join(errs[:10]) if errs else 'none'); print(f'{time.time() - T:.0f} s')
+
+asyncio.run(main())
