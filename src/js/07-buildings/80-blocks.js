@@ -421,7 +421,11 @@
           bb = c.size * 1.15,
           gy = hAt(c.x, c.y),
           hh = hash2(c.x * 1.3 + 5, c.y * 2.9),
-          H = clamp(pAt(c.x, c.y, c.size) * 3.6 * (i ? 0.55 + 0.35 * hh : 1), 45, 2 * Math.min(a, bb) * 7.5);
+          H = clamp(
+            pAt(c.x, c.y, c.size) * 3.6 * (i ? TOWER_VAR0 + (1 - TOWER_VAR0) * hh : 1),
+            45,
+            2 * Math.min(a, bb) * 7.5
+          );
         if (W3.towerLog) W3.towerLog.push([t, Math.round(H), Math.round(2 * a), Math.round(2 * bb), W3.logB]);
         templeTower(
           hh > 0.82 ? 'A' : 'B',

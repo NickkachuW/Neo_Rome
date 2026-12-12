@@ -468,7 +468,8 @@
       y0 = Math.min(yF, hb[0], hb[1], hb[2], hb[3]) - 1.5;
       const hsA = hash2(mid[0] * 3.1, mid[1] * 7.7),
         hsB = hash2(mid[1] * 1.7, mid[0] * 5.3),
-        Fl = (T.fl ? T.fl(c4) : T.floors) * (k === 0 ? 1 : 0.5 + 0.45 * hash2(mid[0] + 1, mid[1] + 3));
+        Fl =
+          (T.fl ? T.fl(c4) : T.floors) * (k === 0 ? 1 : TOWER_VAR0 + (1 - TOWER_VAR0) * hash2(mid[0] + 1, mid[1] + 3));
       if (o.skyline && hsB > 0.74 && Math.min(p.u1 - p.u0, p.dep) > 18) {
         eraTower(
           pt,

@@ -457,6 +457,9 @@ function railNear(x, y, R) {
 }
 let MARKS = MARKS_R;
 const totalWidth = p => KINDS[p.kind].road + 2 * KINDS[p.kind].walk;
+// towers follow the painted height under them; every tower but a block's first takes TOWER_VAR0 to 1.0 of it
+// (Imperial, Temple and Academy towers; Nicolas, 12 Dec 2026: milder, was 0.5 to 0.95)
+const TOWER_VAR0 = 0.75;
 
 const ZT = {
   NONE: 0,
