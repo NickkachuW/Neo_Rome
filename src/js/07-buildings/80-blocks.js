@@ -208,22 +208,27 @@
       return;
     }
     if (t === ZT.HOUSES) {
-      const ho = {
-        depth: Math.min(11, pole.r - 2),
-        lotW: 9,
-        FH: 3.2,
-        GF: 3.4,
-        step: 3,
-        houses: true,
-        romeVilla: true,
-        gaps: pole.r > 26
-      };
-      ho.avoid = b.holes;
-      if (pole.r >= 7 && frontLots({ outer: b.outer, holes: [], floors: b.floors, seed: b.seed }, yF, y0, ho)) {
-        infill(b, pole, ho);
+      /* the villa quarter (32-villa.js): walled estates at 1-2 floors, portico villas and small palazzi at 3-4,
+         garden-house palazzi at 5-7 */
+      const vb = villaBand(b.floors),
+        vo = {
+          depth: lotDepth(vb === 0 ? 20 : 16),
+          well: 0,
+          lotW: (vb === 0 ? 17 : vb === 1 ? 15 : 17) + 6 * b.seed,
+          FH: 3.3,
+          GF: vb === 0 ? 3.6 : 4.8,
+          step: 3.5,
+          rome: 'villa',
+          romeBase: 2,
+          gaps: pole.r > 30
+        };
+      vo.avoid = b.holes;
+      if (pole.r >= 7 && frontLots({ outer: b.outer, holes: [], floors: b.floors, seed: b.seed }, yF, y0, vo)) {
+        infill(b, pole, vo);
+        peristyle(b, pole, vo);
         return;
       }
-      addSolid(b.outer, b.holes, y0, yF + b.floors * 3.2 + 0.6, 'ochreR', 'tile', yF);
+      addSolid(b.outer, b.holes, y0, yF + b.floors * 3.3 + 0.6, 'vOchU', 'cotto', yF);
       return;
     }
     if (t === ZT.SETBACK || t === ZT.OLD || t === ZT.PARIS) {

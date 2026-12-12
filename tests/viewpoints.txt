@@ -73,3 +73,6 @@ prow-from-above      | show | 850 790 70 1.3 -0.9 10
 courtyard-garden     | show | 833 367 70 1.57 -1.5 10
 hinge-house          | show | 955 1122 95 1.57 -1.5 10
 insula-roofscape     | show | 566.2 948.3 60 -0.75 -0.5 10
+villa-capitol-ring  | show | 585 675 62 -2.36 -0.5 10
+villa-low-estates   | show | 525 1150 58 -2.46 -0.5 10
+villa-night         | show | 585 675 62 -2.36 -0.5 22

@@ -578,9 +578,9 @@ const ZONES_R = [
   {
     id: 4,
     label: 'Villas',
-    note: 'Low ochre houses around gardens, for hillsides like the Palatine',
+    note: 'Walled estates at 1-2 floors, portico villas at 3-4, garden palazzi with roof gardens at 5-7',
     min: 1,
-    max: 4,
+    max: 7,
     def: 2,
     mult: 1,
     light: [238, 220, 160],

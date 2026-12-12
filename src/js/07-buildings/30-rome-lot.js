@@ -54,6 +54,7 @@
       ['gioTop', 'concR', 'glassRB']
     ];
   const romeAttr = (h, corner, h2, h3, F, seed, o, pos) => {
+    if (o.rome === 'villa') return villaAttr(h, corner, h2, h3, F, seed, o, pos);
     const h4 = hash2(h * 313, seed + 17),
       step = o.rome === 'step';
     // one stepped lot in fourteen stands well above its street, one in eight sits low

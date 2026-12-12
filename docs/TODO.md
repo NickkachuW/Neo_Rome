@@ -16,6 +16,11 @@
   - If it stays: tune strength per day and night, hide the jitter (a blur or more steps), and consider a moving probe
     (cube map near the walker, drawn from the far model) for what is off screen. `GFX.cfg.ssr` = 10, 11, 12 show the
     glass mask, the fresnel and the reflection alone.
+- **Villa quarter** (built 12 Dec 2026; docs/VILLAS.md has the design and the open items): the Villas shade now runs
+  1 to 7 floors in three bands with their own buildings, new finishes, walled gardens on every unbuilt frontage.
+  Open: the island villa and canal garden showpieces (spawned or hand-placed: Nicolas to decide), solid-light garden
+  statues, relief on the villa finishes, band stops on the slider. Nicolas is not yet sure about low/medium/high
+  bands for the other shades; do not add them unasked.
 - **Building variety, round 3** (started 10 Dec 2026; Nicolas chose from concept sketches in chat). Built so far:
   - Streets that agree: `vnoise`/`vband` (constants.js) give each place a wall, tier and top family, so a street is
     mostly brick or mostly travertine; one lot in five still picks freely (`romeAttr`, WALL_FAM/TIER_FAM/TOP_FAM).

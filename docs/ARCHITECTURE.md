@@ -34,6 +34,7 @@ A first map of the code. Each section names the files to open for a kind of chan
 | `10-lots` | `frontLots` (a block cut into lots along its streets), `infill` (deep blocks) |
 | `20-towers` | modern towers: `loft`, `strandTower`, `tower` |
 | `30-rome-lot` | `romeLot`: one Roman lot, arcaded ground floor, then the later ages stacked on top |
+| `32-villa` | the villa quarter (the Villas shade): `villaAttr`, `villaLot` and its garden kit, `vStreetWall`; see docs/VILLAS.md |
 | `35-facade-relief` | real depth on the Roman street fronts, instanced: window surrounds, sills, lintels, shutters, flower boxes, string courses and cornice on the base; pilasters, archivolts, entablatures on the arched tiers; archivolts, imposts, jambs on the arcade. Called from `romeLot`, drawn by `reliefFlush` at the end of `buildBuildings` |
 | `40-classical-parts` | `column`, `pediment`, `tholos`, `eagle`, `statue`, `brazier`, `eraTower` |
 | `50-skyline` | `shaft`, `skyTower` (the imperial skyline towers), `templeTower` |
