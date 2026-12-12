@@ -11,6 +11,14 @@
     wired yet), counts in `W3.crowdLog`, `python3 tools/test/crowds.py`. Open: stairs, squares and piazzas, doorways,
     walk-in buildings, market crowds at stalls, handcarts and litters; figures cast no shadows; tile-built lanes
     must call `crowdRemoveTag(tile id)` when their tile goes.
+  - Life, the crowd's places, on branch `life/places` (12 Dec, not yet walked; baselines not accepted):
+    `08-world/crowd-places.js` wires squares and piazzas (lanes down the porphyry bands, rings at fountains, out over
+    the steps), the forum and academy grounds, market lanes and people at shop fronts and stalls, doorways (a short
+    door lane from every ground-level door to the pavement in front; about one person a minute out of each door and
+    as many in), grand stairs and escalators (stair lanes on the treads, slower) and temple stairs, rings at
+    monuments; tile lanes and spots are tagged and leave with their tile. Counts: `python3 tools/test/places.py`.
+    Open: walk-in interiors (market hall, basilica, baths), handcarts and litters, the junction fountain roundabouts
+    (in the carriageway, left empty), dead ends where square lanes meet a landmark (figures turn back there).
   - Flying craft (life plan) on branch `life/flying` (12 Dec, not yet walked; baselines not accepted): about 860 craft
     in four kinds (taxi, cargo hauler with a hung container, open two-seat skiff, porphyry luxury litter), instanced, one
     CPU step a frame (about 0.45 ms headless); sky lanes 40 to 142 m over most streets, denser over Stacked, Market,

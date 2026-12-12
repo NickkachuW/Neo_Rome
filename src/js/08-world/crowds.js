@@ -33,7 +33,11 @@
              (per 100 m, default from the shade), connect (default true: each end is joined to lane ends within
              opts.reach (default 6 m), or else to the nearest point of a lane within reach, which is split there),
              sink0 / sink1 (true: a doorway at that end; figures that reach it go in and vanish, and new ones step
-             out of it even in view), tag (crowdRemoveTag(tag) removes every lane and spot with it, e.g. a tile id).
+             out of it even in view), tag (crowdRemoveTag(tag) removes every lane and spot with it, e.g. a tile id;
+             added while a tile builds, a lane or spot without a tag gets 'tile:' + its id and leaves with the tile),
+             pick (its weight when a figure chooses its way at a lane end, default 1), rate (a doorway: the chance
+             each half second that an idle door lets someone out, default 0.35). On a 'stair' lane figures walk at
+             0.7 of their speed with shorter steps. Figures at spots come out of the budget (at most a third).
      crowdAddSpot(kind, x, y, z, opts)
        kind: 'gather' (figures standing in a ring round a point, facing it: a fountain, a shrine, a statue),
              'stall' (a short arc in front of a stall, facing it: market crowds), 'stand' (figures standing about),
@@ -172,6 +176,8 @@ function crowdLane(type, pts, o) {
     shade: o.shade,
     dens: o.people != null || o.automata != null ? [o.people || 0, o.automata || 0] : null,
     tag: o.tag,
+    pick: o.pick, // weight of this lane when a figure picks its way at a lane end (default 1; doorways less)
+    rate: o.rate, // a doorway: the chance each half second that an idle door lets someone out (default 0.35)
     bins: [],
     binOf: null,
     dead: false
@@ -554,6 +560,7 @@ function buildCrowds(group, profiles) {
   CROWD.active = [];
   CROWD.binGridDirty = true;
   CROWD.radius = 0;
+  CROWD.spotWant = 0;
   CROWD.tick = 0;
   CROWD_U.uTime.value = 0;
   // W3.crowdLog: the counts, computed when read
@@ -637,7 +644,9 @@ function crowdGo(w, x, y, z, pause, cpsSign) {
       dy = y - y0,
       dz = z - z0,
       d = Math.hypot(dx, dz),
-      dur = d / w.spd;
+      stair = w.L && w.L.type === 'stair', // on stairs: slower, shorter steps
+      spd = stair ? w.spd * 0.7 : w.spd,
+      dur = d / spd;
     w.vx = dur > 1e-4 ? dx / dur : 0;
     w.vy = dur > 1e-4 ? dy / dur : 0;
     w.vz = dur > 1e-4 ? dz / dur : 0;
@@ -651,7 +660,7 @@ function crowdGo(w, x, y, z, pause, cpsSign) {
       w.yaw0 = yNow;
       w.yaw = yaw;
     } else w.yaw0 = w.yaw;
-    cps = w.spd / w.stride;
+    cps = spd / (stair ? w.stride * 0.8 : w.stride);
   }
   if (pause) w.yaw0 = w.yaw;
   w.cpsS = cps * (cpsSign || 1);
@@ -705,7 +714,7 @@ function crowdNext(w) {
     let tot = 0;
     const wt = l => {
       const b = l.lane.bins[l.end ? l.lane.bins.length - 1 : 0];
-      return 0.3 + (w.auto ? b.ta : b.tp) / Math.max(1, b.len);
+      return (l.lane.pick || 1) * (0.3 + (w.auto ? b.ta : b.tp) / Math.max(1, b.len));
     };
     for (const l of links) tot += wt(l);
     const back = links.length ? 0.04 * tot : 1;
@@ -925,8 +934,10 @@ function crowdActive(cx, cy, cz) {
   let sum = 0,
     rad = 0;
   const act = [];
+  // the figures standing at spots near the camera come out of the same budget (at most a third of it)
+  const bud = CROWD.budgetNow - Math.min(CROWD.spotWant || 0, CROWD.budgetNow / 3);
   for (const B of near) {
-    if (sum >= CROWD.budgetNow && B.d > CROWD.rMin) break;
+    if (sum >= bud && B.d > CROWD.rMin) break;
     sum += B.tp + B.ta;
     rad = B.d;
     act.push(B);
@@ -934,7 +945,7 @@ function crowdActive(cx, cy, cz) {
   CROWD.active = act;
   for (const B of CROWD.bins) B.on = false;
   for (const B of act) B.on = true;
-  return near.length && sum < CROWD.budgetNow ? CROWD.rMax : rad;
+  return near.length && sum < bud ? CROWD.rMax : rad;
 }
 // is a point out of the camera's sight (behind it, or far)?
 function crowdHidden(x, y, z, cam) {
@@ -951,8 +962,12 @@ function crowdRebalance(full) {
     Rr = CROWD.radius,
     T = CROWD.T;
   for (const B of CROWD.active) B.np = B.na = 0;
-  for (const S2 of CROWD.spots)
+  let spotWant = 0;
+  for (const S2 of CROWD.spots) {
     S2.on = !S2.dead && Math.hypot(S2.x - cam.x, S2.y - cam.y, S2.z - cam.z) < Math.min(Rr, 160);
+    if (S2.on) spotWant += S2.n;
+  }
+  CROWD.spotWant = spotWant;
   // count, and remove those beyond the radius or on a dead lane
   for (const w of CROWD.walkers) {
     if (!w) continue;
@@ -1022,19 +1037,21 @@ function crowdRebalance(full) {
   // doorways: now and then someone steps out, in view or not
   for (const B of CROWD.active) {
     const L = B.lane;
-    if (!(L.sink[0] || L.sink[1]) || total >= budgetNow) continue;
-    if (B.np >= Math.max(1, Math.ceil(B.tp)) || hash2(++CROWD.serial, B.id * 7 + 3) > 0.35) continue;
+    // (a little over the budget: the bins fill it, and doorways would otherwise never open)
+    if (!(L.sink[0] || L.sink[1]) || total >= budgetNow + 40) continue;
+    if (B.np >= Math.max(1, Math.ceil(B.tp)) || hash2(++CROWD.serial, B.id * 7 + 3) > (L.rate != null ? L.rate : 0.35))
+      continue;
     const e = L.sink[0] ? 0 : 1;
     if (crowdSpawn(B, false, e ? L.len - 0.2 : 0.2, null, 0, e ? -1 : 1)) total++;
   }
   // spots: fill those near
   for (const S2 of CROWD.spots) {
-    if (!S2.on || S2.have >= S2.n) continue;
+    if (!S2.on || S2.have >= S2.n || total >= budgetNow + 40) continue; // (spots too keep to the budget)
     if (!full && crowdHidden(S2.x, S2.y, S2.z, cam)) {
       const taken = new Set();
       for (const w of CROWD.walkers) if (w && w.spot === S2) taken.add(w.si);
-      for (let i = 0; i < S2.n && S2.have < S2.n; i++) if (!taken.has(i)) crowdSpawn(null, false, 0, S2, i);
-    } else if (full) for (let i = 0; i < S2.n; i++) crowdSpawn(null, false, 0, S2, i);
+      for (let i = 0; i < S2.n && S2.have < S2.n; i++) if (!taken.has(i) && crowdSpawn(null, false, 0, S2, i)) total++;
+    } else if (full) for (let i = 0; i < S2.n; i++) if (crowdSpawn(null, false, 0, S2, i)) total++;
   }
 }
 function crowdUpload() {
@@ -1108,10 +1125,12 @@ function crowdStep(dt) {
       !la ||
       CROWD.binGridDirty ||
       bud !== CROWD.budgetNow ||
+      CROWD.spotWant !== CROWD.spotWantAct ||
       Math.hypot(cam.x - la[0], cam.y - la[1], cam.z - la[2]) > 8
     ) {
       CROWD.budgetNow = bud;
       CROWD.radius = crowdActive(cam.x, cam.y, cam.z);
+      CROWD.spotWantAct = CROWD.spotWant;
       CROWD.lastAct = [cam.x, cam.y, cam.z];
     }
     crowdRebalance(jump);
@@ -1194,6 +1213,7 @@ function crowdBench(n) {
 
 /* ---------- the API (see the top of this file) ---------- */
 function crowdAddLane(type, pts, opts) {
+  opts = crowdTileTag(opts);
   if (!CROWD.ready) {
     CROWD.queue.lanes.push([type, pts, opts]);
     return null;
@@ -1258,7 +1278,7 @@ function crowdSplit(M, s) {
   const q = crowdLanePoint(M, s, 0),
     pts = [];
   for (let k = 0; k < M.n; k++) pts.push([M.xyz[k * 3], M.xyz[k * 3 + 1], M.xyz[k * 3 + 2]]);
-  const o = { width: (M.w + 0.35) * 2, side: M.side, shade: M.shade, tag: M.tag };
+  const o = { width: (M.w + 0.35) * 2, side: M.side, shade: M.shade, tag: M.tag, pick: M.pick, rate: M.rate };
   if (M.dens) [o.people, o.automata] = M.dens;
   const A = crowdLane(M.type, pts.slice(0, m).concat([q]), o),
     B = crowdLane(M.type, [q].concat(pts.slice(m)), o);
@@ -1271,9 +1291,17 @@ function crowdSplit(M, s) {
   B.links[1] = M.links[1];
   A.sink[0] = M.sink[0];
   B.sink[1] = M.sink[1];
-  for (const N of CROWD.lanes)
+  // (links are both ways: only the lanes joined to M name it)
+  for (const N of new Set(M.links[0].concat(M.links[1]).map(l => (l.lane === M ? null : l.lane))))
+    if (N)
+      for (const e of [0, 1])
+        for (const l of N.links[e])
+          if (l.lane === M) {
+            l.lane = l.end ? B : A;
+          }
+  for (const X of [A, B])
     for (const e of [0, 1])
-      for (const l of N.links[e])
+      for (const l of X.links[e])
         if (l.lane === M) {
           l.lane = l.end ? B : A;
         }
@@ -1310,6 +1338,7 @@ function crowdSplit(M, s) {
   ];
 }
 function crowdAddSpot(kind, x, y, z, opts) {
+  opts = crowdTileTag(opts);
   if (!CROWD.ready) {
     CROWD.queue.spots.push([kind, x, y, z, opts]);
     return null;
@@ -1374,6 +1403,16 @@ function crowdAddSpot(kind, x, y, z, opts) {
   }
   CROWD.spots.push(S2);
   return S2;
+}
+// added while a tile builds: tagged with the tile ('tile:' + id), removed when it unloads (tiles.js)
+function crowdTileTag(opts) {
+  if (W3.tileId && (!opts || opts.tag == null)) return Object.assign({}, opts, { tag: 'tile:' + W3.tileId });
+  return opts;
+}
+// a new build begins: lanes and spots from here on wait for the new crowd (none join the old one)
+function crowdReset() {
+  CROWD.ready = false;
+  CROWD.queue = { lanes: [], spots: [] };
 }
 function crowdRemoveTag(tag) {
   CROWD.queue.lanes = CROWD.queue.lanes.filter(a => !a[2] || a[2].tag !== tag);

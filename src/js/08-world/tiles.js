@@ -172,9 +172,11 @@ function tileBuild(t) {
   t.group = g;
   t.ms = Math.round(performance.now() - t0);
   if (t.mass) t.mass.visible = false;
+  placesFlush(); // the tile's squares, markets and doors for the crowd (crowd-places.js), tagged with its id
 }
 
 function tileDrop(t) {
+  placesDrop(t.id); // its crowd lanes and spots go with it
   disposeGroup(t.group);
   W3.tileGroup.remove(t.group);
   t.group = null;
