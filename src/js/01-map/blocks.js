@@ -4,7 +4,9 @@ function extractBlocks() {
     stack = new Int32Array(ZN * ZN),
     blocks = [];
   /* Cells flood by shade type, whatever height is painted on them: a street block painted in one shade stays one block
-     and takes the average height of its cells (a height fade or a second height inside it used to cut it apart). */
+     (a height fade or a second height inside it used to cut it apart). Its height leans to its highest cells: the
+     height reached by the top BLOCK_TOP_SHARE of its area (see blockFloors), so the top of a painted hill still
+     reads as a peak. */
   const ty = new Uint8Array(ZN * ZN);
   for (let k = 0; k < ZN * ZN; k++) ty[k] = S.zone[k] ? zoneType(S.zone[k]) : 0;
   /* A street that stops a cell or two short of the road it runs to leaves a thin strip of open land between them. Flooding through that strip
@@ -72,20 +74,20 @@ function extractBlocks() {
     const to = touch.size === 1 ? [...touch][0] : touch.size ? 0 : ++L; // 0: it would join two blocks, so it stays open ground
     for (const c of cells) label[c] = to;
   }
-  // per block: cell count, sum of painted floors and bounds, then the blocks in the order a plain flood over the map would have found them
+  // per block: cell count, cells per height step and bounds, then the blocks in the order a plain flood over the map would have found them
   const cnt = new Int32Array(L + 1),
     bx0 = new Int32Array(L + 1).fill(ZN),
     bx1 = new Int32Array(L + 1),
     by0 = new Int32Array(L + 1).fill(ZN),
     by1 = new Int32Array(L + 1),
-    fsum = new Float64Array(L + 1);
+    steps = new Int32Array((L + 1) * 32);
   for (let k = 0; k < ZN * ZN; k++) {
     const l = label[k];
     if (l <= 0) continue;
     const cx = k % ZN,
       cy = (k / ZN) | 0;
     cnt[l]++;
-    fsum[l] += zoneFloors(S.zone[k]);
+    steps[l * 32 + (S.zone[k] & 31)]++;
     if (first[l] < 0) first[l] = k;
     if (cx < bx0[l]) bx0[l] = cx;
     if (cx > bx1[l]) bx1[l] = cx;
@@ -133,7 +135,7 @@ function extractBlocks() {
       y0 = by0[L],
       y1 = by1[L];
     const type = ty[first[L]],
-      zb = blockZoneByte(type, fsum[L] / count, S.zone[first[L]]);
+      zb = zoneByteIn(type, blockFloors(type, steps, L * 32, count), S.zone[first[L]]);
     if (type < ZT.HOUSES && !(isRome() && type === ZT.PARK)) continue; // only built zones need outlines (and Rome's formal gardens)
     if (count * ZC * ZC < 60) continue;
     const loops = contourLoops(label, L, x0, y0, x1, y1)
@@ -207,12 +209,25 @@ function extractBlocks() {
   return blocks;
 }
 
-/* The zone byte for a block of one shade whose cells average avg floors (every cell counts the same, so this is the
-   area-weighted average): the nearest height step of that shade, kept inside the shade's floor range. */
-function blockZoneByte(type, avg, cellByte) {
+/* A block's height, from how many of its cells are painted at each height step (h[o + step], every cell the same
+   area): the height reached by its highest BLOCK_TOP_SHARE of area, the 99th percentile. A block painted at one height
+   keeps it; the block on top of a 15 to 90 hill gets 87 (the mean of its slope would be far lower: the top of a hill
+   is a small area). The 1% left out keeps a stray dab of paint from lifting a whole block; it is nearly the maximum. */
+const BLOCK_TOP_SHARE = 0.01;
+function blockFloors(type, h, o, count) {
   const z = ZONES[type];
-  if (!z || !z.mult) return cellByte; // a shade without heights has one byte
-  let zb = zoneByte(type, clamp(avg, z.min, z.max));
+  if (!z || !z.mult) return 0;
+  let acc = 0,
+    s = 31;
+  for (; s > 0; s--) if ((acc += h[o + s]) >= count * BLOCK_TOP_SHARE) break;
+  return s * z.mult;
+}
+/* The zone byte of a shade at a number of floors: the nearest height step, kept inside the shade's floor range.
+   cellByte stands for shades without heights, which have one byte. */
+function zoneByteIn(type, floors, cellByte) {
+  const z = ZONES[type];
+  if (!z || !z.mult) return cellByte;
+  let zb = zoneByte(type, clamp(floors, z.min, z.max));
   while (zoneFloors(zb) < z.min && (zb & 31) < 31) zb++;
   while (zoneFloors(zb) > z.max && (zb & 31) > 1) zb--;
   return zb;

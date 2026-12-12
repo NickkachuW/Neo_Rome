@@ -5,9 +5,12 @@
   `docs/ZONING.md`; the full instruction per item is in the sheet it links to; the pictures he saw are in
   `docs/zoning/`. Start with the block cutting fix (item 76) and save version 3 (item 19).
   - Item 76 (block cutting) done on branch `zoning/block-cutting`, not yet merged or walked: extractBlocks floods
-    cells by shade type, and a block takes the average of its painted heights (`blockZoneByte`, blocks.js). Showcase
-    Temple quarter painted as a 15 to 90 hill: 186 blocks before, 22 after (`tools/test/blockcount.py`). Baselines
-    still to be re-accepted. Open: the editor's block fill (`fillBlock`) still floods by exact zone byte.
+    cells by shade type, and a block takes the 99th percentile of its painted heights, so a peak stays a peak
+    (`blockFloors`, `BLOCK_TOP_SHARE`, blocks.js). Showcase Temple quarter painted as a 15 to 90 hill: 186 blocks
+    before, 22 after, top block 87 floors (`tools/test/blockcount.py`). Block fill (`fillBlock`) fills every cell of
+    the clicked shade type; a change of shade keeps each cell's height (clamped to the new range), the same shade
+    takes the slider height. Baselines still to be re-accepted. Next (item 76 part C, waits for the shade-table
+    merge): each lot takes its height from the cells under it.
 - **Glass reflections, a trial** (11 Dec 2026; Nicolas asked to try screen-space reflection after asking whether real
   reflection of the surroundings was really too heavy). Off by default; the Reflections slider in the walk panel sets
   `GFX.cfg.ssr` (remembered in localStorage `neo-rome-ssr`), High graphics only.

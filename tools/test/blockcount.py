@@ -21,7 +21,7 @@ COUNT = """(T) => { ensureMasks(); const bl = extractBlocks().filter(b => b.type
   const z = ZONES[T], fl = bl.map(b => b.floors).sort((a, b) => a - b);
   for (const b of bl) if (b.zb !== zoneByte(T, b.floors) || zoneFloors(b.zb) !== b.floors || (z.mult && (b.floors < z.min || b.floors > z.max))) bad++;
   return { blocks: bl.length, area: Math.round(bl.reduce((t, b) => t + b.area, 0)), paintedArea: Math.round(cells * ZC * ZC),
-    heightsPainted: bytes.size, floorsMin: fl[0], floorsMax: fl[fl.length - 1], small: bl.filter(b => b.area < 400).length, inconsistent: bad }; }"""
+    heightsPainted: bytes.size, floorsMin: fl[0], floorsMax: fl[fl.length - 1], top5: fl.slice(-5).reverse(), small: bl.filter(b => b.area < 400).length, inconsistent: bad }; }"""
 
 async def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--city', default='show'); ap.add_argument('--type', default='TOWERS'); ap.add_argument('--grad', default='15,90')
