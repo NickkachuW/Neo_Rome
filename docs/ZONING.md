@@ -91,3 +91,17 @@ World rules (guides for detail, not simulation)
 5. Sketch rounds he asked for before building: Works workshop band (9), Stepped 15 to 20 (17), Academy ground (12),
    richer paving (73).
 6. Landmarks and the two drawn lines, then the walk-in interiors in their queue.
+
+## Answers after wave 2 (12 Dec 2026, Nicolas)
+
+- Market hall frequency: keep about 4 in 10 deep market blocks. Lane vaults at 4 floors: keep the 12 m canyons.
+- Academy plaza, single-tower block: a colonnade behind the tower.
+- Villa corners, the tip in front of a slim corner tower: paved, with a fountain.
+- Tower variety under painted height: milder, 0.75 to 1.0 (was 0.5 to 0.95).
+- Works sharp street corners: a yard wall with a gate.
+- Monuments always look kept (they do not follow the shade's wealth; living statues still do).
+- Door niches: keep them all (about 1,200 on a big map).
+- 66 Emperor of light: placed by hand only. Eagle standards: appear by themselves along big streets and at gates.
+  Census hall: placed by hand, one landmark.
+- Walk-in interiors for the market hall (37) and the forum basilica (52): build both now (the baths and pool hall are
+  done in another session on main).
