@@ -232,6 +232,7 @@
       addSolid(b.outer, b.holes, y0, yF + b.floors * 3.3 + 0.6, 'vOchU', 'cotto', yF);
       return;
     }
+    if (t === ZT.MARKET) return marketBlock(b, yF, y0, pole); // the domed bazaar (64-market.js)
     /* ---- PLACEHOLDERS: Market quarter and Works ----
        Low plain brick blocks of the painted height until their real builders arrive (zoning plan, items 8 and 10).
        Replace this one branch to build them properly. */
