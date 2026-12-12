@@ -10,7 +10,63 @@
        at the +u end with a raised floor, a coffered half-dome and a large still figure of solid light.
      Light (civic, after the Temple quarter's 1/0/1): bronze lamp posts round the square, lamps on the nave columns, and
      one inscription band of light along the basilica's attic. No cables, no signs. */
+  // the counts (stairs, balustrade pieces you cannot step over, lit window panes): kept from the rest of the city when
+  // a large city's tiles are built
+  const FC = REST || !W3.forumLog ? { stairs: 0, rails: 0, panes: 0 } : W3.forumLog;
+  W3.forumLog = FC;
+  /* the basilica's window glass: small leaded panes in bronze cames, dark by day, lit warm from the lamps inside at
+     night (userData.lit: on with the night, steady, no glass reflections). One texture is 4 m square, as extrudeV()
+     maps it; a pane is 0.5 m, its warmth seeded per pane. */
+  const forumMats = () => {
+    const MW = W3.mats.wall;
+    if (MW.forumWin) return;
+    const paint = night => g => {
+      g.fillStyle = night ? '#000' : '#231d18';
+      g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 8; i++)
+        for (let j = 0; j < 8; j++) {
+          const h = hash2(i * 1.7 + 0.3, j * 2.9 + 0.6),
+            x = i * 32,
+            y = j * 32;
+          if (night) {
+            const gr = g.createLinearGradient(0, y, 0, y + 32),
+              k = 0.72 + 0.28 * h;
+            gr.addColorStop(0, `rgb(${Math.round(255 * k)},${Math.round(176 * k)},${Math.round(92 * k)})`);
+            gr.addColorStop(1, `rgb(${Math.round(240 * k)},${Math.round(150 * k)},${Math.round(70 * k)})`);
+            g.fillStyle = gr;
+          } else g.fillStyle = `rgb(${Math.round(44 + 22 * h)},${Math.round(40 + 16 * h)},${Math.round(34 + 10 * h)})`;
+          g.fillRect(x + 2, y + 2, 28, 28);
+        }
+      // the cames
+      g.fillStyle = night ? '#000' : '#5a4630';
+      for (let k = 0; k <= 8; k++) {
+        g.fillRect(k * 32 - 2, 0, 4, 256);
+        g.fillRect(0, k * 32 - 2, 256, 4);
+      }
+    };
+    const mt = new THREE.MeshLambertMaterial({
+      map: canvasTex(256, 256, paint(false)),
+      emissiveMap: canvasTex(256, 256, paint(true)),
+      emissive: 0xffffff,
+      emissiveIntensity: 0
+    });
+    mt.side = THREE.DoubleSide;
+    mt.userData.lit = 0.85;
+    mt.emissiveIntensity = 0.85 * (W3.night || 0); // made during a build: lit at once if it is night already
+    MW.forumWin = mt;
+  };
+  // a pane of that glass in an arched window: c its middle, w its width, from y0 up to the springing ys (frame pt)
+  const forumPane = (pt, v, yb, c, w, y0, ys) => {
+    const p = new THREE.Shape();
+    p.moveTo(c - w / 2, y0);
+    p.lineTo(c + w / 2, y0);
+    p.lineTo(c + w / 2, ys);
+    p.absarc(c, ys, w / 2, 0, Math.PI, false);
+    p.lineTo(c - w / 2, y0);
+    extrudeV(p, 0.04, pt, v - 0.02, yb, 'forumWin');
+  };
   const forum = (mk, g, pt) => {
+    forumMats();
     const big = mk.n !== 1,
       { U, V } = forumDims(mk),
       T = 0.8, // wall thickness
@@ -42,6 +98,7 @@
       uA = U - 2 * T - Rn - 0.2, // where the apse opens
       cs = big ? 6 : 5; // column spacing in the basilica, and the bays of its front
     const R4 = (u0, u1, v0, v1) => [pt(u0, v0), pt(u1, v0), pt(u1, v1), pt(u0, v1)],
+      R4f = (pf, s0, s1, d0, d1) => [pf(s0, d0), pf(s1, d0), pf(s1, d1), pf(s0, d1)],
       P3f = (pf, s, d, y) => {
         const q = pf(s, d);
         return [q[0], y, q[1]];
@@ -168,9 +225,103 @@
         }
     }
 
+    // a balustrade on the upper floor: 0.95 m of marble, and a solid a little taller, so you cannot step over it
+    const rail = (pf, s0, s1, e0, e1) => {
+      box('marble', pf, s0, s1, e0, e1, yL + 0.5, yL + 1.45, 'travRoof');
+      solid(R4f(pf, s0, s1, e0, e1), yL + 0.5, yL + 1.85);
+      FC.rails++;
+    };
+    // a rectangle less the openings in it, as strips along s
+    const rectsMinus = (a0, a1, d0, d1, holes) => {
+      const cs = [a0, a1];
+      for (const q of holes) cs.push(clamp(q[0], a0, a1), clamp(q[1], a0, a1));
+      cs.sort((p, q) => p - q);
+      const out = [];
+      for (let i = 0; i + 1 < cs.length; i++) {
+        const s0 = cs[i],
+          s1 = cs[i + 1];
+        if (s1 - s0 < 0.01) continue;
+        const m = (s0 + s1) / 2,
+          cut = holes.filter(q => q[0] < m && q[1] > m).map(q => [Math.max(d0, q[2]), Math.min(d1, q[3])]);
+        cut.sort((p, q) => p[0] - q[0]);
+        let e = d0;
+        for (const [c0, c1] of cut) {
+          if (c0 - e > 0.01) out.push([s0, s1, e, c0]);
+          e = Math.max(e, c1);
+        }
+        if (d1 - e > 0.01) out.push([s0, s1, e, d1]);
+      }
+      return out;
+    };
+    /* a stair up to the colonnade's upper floor, in two flights round a landing, inside the end colonnade at the
+       corner s = c, running toward sgn along s; dOut is the back wall (frame pf: s along the colonnade, d across).
+       The first flight climbs on the square's side toward the corner, the landing fills the corner, the second flight
+       climbs back along the wall and comes out through an opening in the upper floor; a wall between the flights,
+       and balustrades round the opening upstairs. Returns the opening, for colonnade()'s wells. */
+    const SR = 0.28, // the run of a step
+      sgO = big ? 0.55 : 0.45, // the lower columns' radius
+      bw = (pw - 0.7 - sgO - 0.15 - T - 0.25) / 2, // the width of a flight
+      Lw = big ? 1.8 : 1.4, // the depth of the landing
+      nF = Math.ceil((yL + 0.5 - yF) / (2 * 0.29)), // steps in a flight
+      rz = (yL + 0.5 - yF) / (2 * nF);
+    const stair = (pf, c, sgn, dOut, sgd) => {
+      // e: distance in from the back wall; t: distance along s from the corner
+      const D = e => dOut - sgd * e,
+        S = t => c + sgn * t,
+        blk = (t0, t1, e0, e1, y0, y1, key) => {
+          const s0 = Math.min(S(t0), S(t1)),
+            s1 = Math.max(S(t0), S(t1)),
+            q0 = Math.min(D(e0), D(e1)),
+            q1 = Math.max(D(e0), D(e1));
+          box(key || 'marble', pf, s0, s1, q0, q1, y0, y1, 'travRoof');
+          return [s0, s1, q0, q1];
+        },
+        B1 = [T, T + bw], // the flight along the wall
+        B2 = [T + bw + 0.25, T + 2 * bw + 0.25], // the flight on the square's side
+        tTop = Lw + (nF - 1) * SR;
+      // the first flight, toward the corner
+      for (let k = 1; k < nF; k++) {
+        const r = blk(Lw + (nF - 1 - k) * SR, Lw + (nF - k) * SR, B2[0], B2[1], yF, yF + k * rz);
+        solid(R4f(pf, ...r), yF, yF + k * rz);
+      }
+      // the landing
+      {
+        const r = blk(0, Lw, T, B2[1], yF, yF + nF * rz);
+        solid(R4f(pf, ...r), yF, yF + nF * rz);
+      }
+      // the second flight, away from the corner, up to the floor
+      for (let j = 1; j <= nF; j++) {
+        const y = yF + (nF + j) * rz,
+          r = blk(Lw + (j - 1) * SR, Lw + j * SR, B1[0], B1[1], yF, y);
+        solid(R4f(pf, ...r), yF, y);
+      }
+      // the wall between the flights, rising as a balustrade beside the opening upstairs
+      {
+        const r = blk(Lw, tTop, B1[1], B2[0], yF, yL + 1.45);
+        solid(R4f(pf, ...r), yF, yL + 1.85);
+      }
+      // a balustrade across the corner end of the opening, on the edge of the floor over the landing
+      {
+        const s0 = Math.min(S(Lw - 0.28), S(Lw)),
+          s1 = Math.max(S(Lw - 0.28), S(Lw));
+        rail(pf, s0, s1, Math.min(D(B1[0]), D(B1[1])), Math.max(D(B1[0]), D(B1[1])));
+      }
+      FC.stairs++;
+      return [
+        Math.min(S(Lw), S(tTop)),
+        Math.max(S(Lw), S(tTop)),
+        Math.min(D(B1[0]), D(B1[1])),
+        Math.max(D(B1[0]), D(B1[1]))
+      ];
+    };
+
     /* --- the colonnades: two storeys of columns, an upper floor, a tiled roof. In frame pf: s along the colonnade
        from a0 to a1, d across it from dIn (the square) to dOut (the street, or the back wall when not open2) --- */
-    const colonnade = (pf, a0, a1, dIn, dOut, open2) => {
+    /* o (optional): rail [s0, s1] how far the balustrade on the square's side runs upstairs (to meet the next
+       colonnade's at a corner; default a0 to a1), ends: a balustrade across both ends upstairs, wells: openings in
+       the upper floor over stairs, [s0, s1, d0, d1] */
+    const colonnade = (pf, a0, a1, dIn, dOut, open2, o) => {
+      o = o || {};
       const sg = Math.sign(dOut - dIn),
         d0 = Math.min(dIn, dOut),
         d1 = Math.max(dIn, dOut),
@@ -188,12 +339,16 @@
         }
         box('marble', pf, a0, a1, dl - 0.55, dl + 0.55, yL - 0.9, yL, null);
         box('marble', pf, a0, a1, dl - 0.45, dl + 0.45, yU - 0.7, yU, null);
-        // the balustrade of the upper storey
-        box('marble', pf, a0, a1, dl - 0.14, dl + 0.14, yL + 0.5, yL + 1.45, 'travRoof');
+        // the balustrade of the upper storey, which you cannot climb over
+        const [r0, r1] = dl === lines[0] && o.rail ? o.rail : [a0, a1];
+        rail(pf, r0, r1, dl - 0.14, dl + 0.14);
       }
-      // the upper floor and the roof slab, coffered underneath
-      solid(box('marble', pf, a0, a1, d0, d1, yL, yL + 0.5, 'travRoof'), yL, yL + 0.5);
-      tileF(pf, 'bathCeil', a0, a1, d0, d1, yL - 0.01, true);
+      if (o.ends) for (const s of [a0 + 0.14, a1 - 0.14]) rail(pf, s - 0.14, s + 0.14, d0, d1);
+      // the upper floor (open over the stairs) and the roof slab, coffered underneath
+      for (const [s0, s1, e0, e1] of rectsMinus(a0, a1, d0, d1, o.wells || [])) {
+        solid(box('marble', pf, s0, s1, e0, e1, yL, yL + 0.5, 'travRoof'), yL, yL + 0.5);
+        tileF(pf, 'bathCeil', s0, s1, e0, e1, yL - 0.01, true);
+      }
       solid(box('marble', pf, a0, a1, d0, d1, yU, yR0, null), yU, yR0);
       tileF(pf, 'bathCeil', a0, a1, d0, d1, yU - 0.01, true);
       const tq = (A, B, C, D) =>
@@ -232,14 +387,21 @@
       }
     };
     const yBack = yU + 0.35 + 0.25 * pw; // the back walls of the end colonnades rise to their lean-to roofs
-    // the street front: open both sides
-    colonnade(pt, -U, U, sq.v0, -V, true);
-    // the -u end, behind the temple
-    colonnade(gpt, sq.v0, Vb, sq.u0, -U, false);
+    // the street front: open both sides; its balustrade on the square's side meets the end colonnades' at the corners,
+    // and a balustrade closes each end upstairs
+    colonnade(pt, -U, U, sq.v0, -V, true, { rail: [sq.u0 - 0.84, sq.u1 + 0.84], ends: true });
+    // the -u end, behind the temple: a stair in each corner
+    colonnade(gpt, sq.v0, Vb, sq.u0, -U, false, {
+      rail: [sq.v0 - 0.84, Vb],
+      wells: [stair(gpt, sq.v0, 1, -U, -1), stair(gpt, Vb, -1, -U, -1)]
+    });
     run(1, sq.v0, Vb, -U + h, yF, yBack, null, 'brickArch', 'bathWall');
-    // the +u end, either side of the gate
-    colonnade(gpt, sq.v0, vT - gw, sq.u1, U, false);
-    colonnade(gpt, vT + gw, Vb, sq.u1, U, false);
+    // the +u end, either side of the gate: a stair in the corner of each
+    colonnade(gpt, sq.v0, vT - gw, sq.u1, U, false, {
+      rail: [sq.v0 - 0.84, vT - gw],
+      wells: [stair(gpt, sq.v0, 1, U, 1)]
+    });
+    colonnade(gpt, vT + gw, Vb, sq.u1, U, false, { wells: [stair(gpt, Vb, -1, U, 1)] });
     run(1, sq.v0, vT - gw, U - h, yF, yBack, null, 'bathWall', 'brickArch');
     run(1, vT + gw, Vb, U - h, yF, yBack, null, 'bathWall', 'brickArch');
     // lamp posts along the square's edges, before every third column
@@ -424,6 +586,8 @@
         q.lineTo(c - ww / 2, w0);
         sh.holes.push(q);
         open.push([c - dw / 2, c + dw / 2]);
+        forumPane(pt, Vb + h, yF, c, ww, w0, wS - ww / 2);
+        FC.panes++;
       }
       extrudeV(sh, T, pt, Vb, yF, 'marble');
       flat('travRoof', R4(-U, U, Vb, Vb + T), yA);
@@ -559,6 +723,8 @@
           p.absarc(c, wS, ww / 2, 0, Math.PI, false);
           p.lineTo(c - ww / 2, w0);
           sh.holes.push(p);
+          forumPane(pt, vl, yA, c, ww, w0, wS);
+          FC.panes++;
         }
         extrudeV(sh, T, pt, vl - h, yA, 'marble');
         solid(R4(ui0, uA, vl - h, vl + h), yA, yC);

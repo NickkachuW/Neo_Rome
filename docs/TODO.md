@@ -4,6 +4,11 @@
 - **The zoning plan** (decided item by item with Nicolas on 12 Dec 2026; nothing built yet). The record is
   `docs/ZONING.md`; the full instruction per item is in the sheet it links to; the pictures he saw are in
   `docs/zoning/`. Start with the block cutting fix (item 76) and save version 3 (item 19).
+  - Landmark fixes after wave 3 done on branch `zoning/landmark-fixes` (12 Dec, not yet walked): forum stairs (a
+    two-flight stair in each corner of the end colonnades) to a walkable upper storey with solid balustrades, warm
+    night glass in the basilica's clerestory and upper front windows (`forumWin`); eagle standards calm (no lamp,
+    `bannerD`) in Villa and Academy shades, a pair before every triumphal arch (placed and stoa arches); solid rails
+    on the island villa's bridges. Counts: `W3.forumLog`, `W3.eagleLog.arch` / `.calm`.
   - Items 75 and 57 done on branch `zoning/drawn-lines` (12 Dec, not yet walked): Road tool type "Bridged street"
     (a street with `bridged`, saved as `b: 1`; arched brick skybridges, the Twin insulae's, between facing Roman fronts
     of 4+ floors, one pair per 16 m) and a Boundary tool (B; `S.bounds`, saved as `meta.bounds`, no version bump): a

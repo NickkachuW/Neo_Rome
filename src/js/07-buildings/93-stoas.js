@@ -49,6 +49,12 @@
           hw = X.RW;
         const ys = Math.max(4, yD - yb - 1.5 - hw),
           ry = Math.min(hw, yD - yb - 1.5 - ys);
+        // a pair of eagle standards on the via's pavements before the arch's -v face, facing each other across the via
+        for (const s2 of [-1, 1]) {
+          const q = F(s2 * Math.max(2, hw - 1), -W - 3),
+            o = F(-s2 * Math.max(2, hw - 1), -W - 3);
+          eagleAtGate(q[0], q[1], Math.atan2(o[1] - q[1], o[0] - q[0]), undefined, 'arch');
+        }
         IMP = true;
         for (const sg of [-1, 1]) {
           const sh = new THREE.Shape();
