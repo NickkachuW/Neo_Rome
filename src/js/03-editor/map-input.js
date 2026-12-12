@@ -602,6 +602,7 @@ const selMark = () => (ED.selMark && S.marks.includes(ED.selMark) ? ED.selMark :
 function markFloors(m) {
   const mf = MARK_FLOORS[m.t];
   if (m.n) return m.n;
+  if (m.t === 'emperor') return mf.def;
   const hs = hash2(m.x * 1.3, m.y * 2.1);
   return clamp(Math.round((m.t === 'pagoda' ? 150 + 70 * hs : 130 + 60 * hs) / 3.6), mf.min, mf.max);
 }

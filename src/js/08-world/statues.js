@@ -1485,7 +1485,12 @@ function statueGeo(kind, lo) {
    around the feet, and a beam that only shows as the haze thickens */
 function holoMats(key) {
   const M3 = W3.mats,
-    set = holoStyleSet(W3.holoStyle || 'voxel', key === 'holoV' ? 0xff5522 : 0xffa23a);
+    // holoE: the emperor of light (94-state-eyes), warm gold and perfectly still
+    set = holoStyleSet(
+      W3.holoStyle || 'voxel',
+      key === 'holoV' ? 0xff5522 : key === 'holoE' ? 0xffb24a : 0xffa23a,
+      key === 'holoE'
+    );
   if (!M3.holoDepth) {
     M3.holoDepth = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, side: THREE.DoubleSide });
     M3.holoLens = new THREE.MeshBasicMaterial({ color: 0x15100e });

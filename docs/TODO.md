@@ -82,6 +82,14 @@
     polished bronze guards at the door (Temple quarter towers, Guild tower, Giant-order temple; not the Academy plaza).
     Open: guild list awaits Nicolas's approval (Mercury and Vulcan have no statue body); eraTower in the Temple quarter
     has no guild yet.
+  - Item 66 (the state's eyes) done on branch `zoning/state-eyes`, not yet walked, baselines not re-accepted:
+    07-buildings/94-state-eyes.js (materials and `emperorDims`, `eagleAtGate` in 04-world/state-mats.js). Landmarks
+    `emperor` (Emperor of light: the augustus body in a still warm solid light, `holoE`, no glitch or shimmer, on a
+    travertine and porphyry plinth with a bronze inscription; height setting 6 to 18 floors, default 10 = 36 m) and
+    `census` (Census hall, 60 by 26 m: podium, twelve columns between two closed pavilions, registry wall of 432 lit
+    niches, bronze doors, frieze TABVLARIVM CENSVS POPVLI ROMANI, eagles over the door and on the attic). Eagle standards
+    in facing pairs every 75 m along avenues and 78 m along the via triumphalis (98 on the show city), and at gates via
+    `eagleAtGate(x, y, ang[, yG])` for the boundary line. Open: see the report (banner direction, arches, light rule).
 - **Glass reflections, a trial** (11 Dec 2026; Nicolas asked to try screen-space reflection after asking whether real
   reflection of the surroundings was really too heavy). Off by default; the Reflections slider in the walk panel sets
   `GFX.cfg.ssr` (remembered in localStorage `neo-rome-ssr`), High graphics only.

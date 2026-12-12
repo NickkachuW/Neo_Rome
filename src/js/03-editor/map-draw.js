@@ -284,7 +284,17 @@ function drawMarks(px) {
       ctx.globalAlpha = 0.8;
       ctx.arc(0, 0, 26, 0, 7);
     } else if (m.t === 'stable') ctx.rect(-5.5, -15.5, 11, 31);
-    else if (m.t === 'temple') ctx.rect(-13 * k, -7 * k, 26 * k, 14 * k);
+    else if (m.t === 'emperor') {
+      // 94-state-eyes: the plinth (it grows with the height) and the figure's circle on it
+      const w = emperorDims(m.n).w;
+      ctx.rect(-w, -w, 2 * w, 2 * w);
+      ctx.moveTo(w * 0.45, 0);
+      ctx.arc(0, 0, w * 0.45, 0, 7);
+    } else if (m.t === 'census') {
+      // 94-state-eyes: the hall on its podium, the steps in front (toward the drag)
+      ctx.rect(-14, -30, 26, 60);
+      ctx.rect(12, -20, 6, 40);
+    } else if (m.t === 'temple') ctx.rect(-13 * k, -7 * k, 26 * k, 14 * k);
     else if (m.t === 'gate') ctx.rect(-8 * k, -1.6 * k, 16 * k, 3.2 * k);
     else if (m.t === 'strand') {
       for (let i = 0; i < 3; i++) {

@@ -2,7 +2,8 @@
    levels). A mark saved without m.n keeps the height it always had, varied by its position. */
 const MARK_FLOORS = {
   pagoda: { min: 20, max: 90, def: 50 },
-  temple: { min: 20, max: 90, def: 45 }
+  temple: { min: 20, max: 90, def: 45 },
+  emperor: { min: 6, max: 18, def: 10 } // the whole monument, plinth and figure (94-state-eyes)
 };
 function packPaths() {
   return S.paths.map(p => ({

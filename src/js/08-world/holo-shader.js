@@ -13,7 +13,7 @@
    and a front pass. */
 const HOLO_STYLES = ['field', 'cine', 'voxel'];
 const HOLO_SU = { uTime: { value: 0 }, uNight: { value: 0 }, uFogK: { value: 0 }, uBeam: { value: 0 } };
-function holoStyleMat(style, color, pass) {
+function holoStyleMat(style, color, pass, still) {
   const S = HOLO_STYLES.indexOf(style),
     m = new THREE.MeshBasicMaterial({
       color,
@@ -33,7 +33,7 @@ function holoStyleMat(style, color, pass) {
     sh.uniforms.uTime = HOLO_SU.uTime;
     sh.uniforms.uNight = HOLO_SU.uNight;
     sh.uniforms.uFogK = HOLO_SU.uFogK;
-    sh.defines = Object.assign(sh.defines || {}, { HSTYLE: S, HBACK: pass === 'back' ? 1 : 0 });
+    sh.defines = Object.assign(sh.defines || {}, { HSTYLE: S, HBACK: pass === 'back' ? 1 : 0, HSTILL: still ? 1 : 0 });
     sh.vertexShader = sh.vertexShader
       .replace(
         '#include <common>',
@@ -54,7 +54,7 @@ function holoStyleMat(style, color, pass) {
         vLy = position.y / 3.75;
         // the glitch: every 20-50 s, for 0.25 s, a few slices of the figure jump sideways
         float per = 20.0 + 30.0 * vSeed, ph = mod(uTime + vSeed * 97.0, per);
-        float g = step(ph, 0.25);
+        float g = HSTILL == 1 ? 0.0 : step(ph, 0.25); // a still figure (the emperor of light) never glitches
         float slice = floor(position.y * 2.2 + floor(uTime * 12.0));
         float pick = step(0.72, hh1(slice * 7.13 + vSeed * 13.0));
         vGl = g;
@@ -94,12 +94,12 @@ function holoStyleMat(style, color, pass) {
         // brightest at the emitter, fading toward the head
         I *= mix(1.0, 0.72, clamp(vLy, 0.0, 1.2));
         // a faint shimmer, never a flicker
-        I *= 0.97 + 0.03 * sin(uTime * 53.0 + vSeed * 40.0) * sin(uTime * 7.3 + vSeed * 9.0);
+        if (HSTILL == 0) I *= 0.97 + 0.03 * sin(uTime * 53.0 + vSeed * 40.0) * sin(uTime * 7.3 + vSeed * 9.0);
         float keep = 1.0;
         if (HSTYLE == 0 || (HSTYLE == 1 && vScale > 3.0)) {
           // interlace: fine lines in world height, low contrast, faded out once a line is under about 2 px
           float pitch = HSTYLE == 0 ? 0.07 : 0.11;
-          float l = fract(vHW.y / pitch - uTime * 0.35);
+          float l = fract(vHW.y / pitch - (HSTILL == 1 ? 0.0 : uTime * 0.35));
           float line = smoothstep(0.0, 0.18, l) * (1.0 - smoothstep(0.62, 0.8, l));
           float vis = 1.0 - smoothstep(pitch * 260.0, pitch * 520.0, dist);
           I *= 1.0 - (HSTYLE == 0 ? 0.28 : 0.2) * vis * (1.0 - line);
@@ -139,17 +139,18 @@ function holoStyleMat(style, color, pass) {
         vec4 diffuseColor = vec4(col, cover);`
       );
   };
-  m.customProgramCacheKey = () => 'holoS' + S + pass;
+  m.customProgramCacheKey = () => 'holoS' + S + pass + (still ? 'still' : '');
   return m;
 }
 // the three passes for one style and colour, made once
-function holoStyleSet(style, color) {
+// still: no glitch, no shimmer, no drifting lines (zoning item 66: the state's eyes do not move)
+function holoStyleSet(style, color, still) {
   const M3 = W3.mats;
   M3.holoS = M3.holoS || {};
-  const k = style + color;
+  const k = style + color + (still ? 's' : '');
   if (!M3.holoS[k]) {
-    const front = holoStyleMat(style, color, 'front'),
-      back = holoStyleMat(style, color, 'back');
+    const front = holoStyleMat(style, color, 'front', still),
+      back = holoStyleMat(style, color, 'back', still);
     M3.holoS[k] = { front, back };
   }
   return M3.holoS[k];
