@@ -11,6 +11,16 @@
     wired yet), counts in `W3.crowdLog`, `python3 tools/test/crowds.py`. Open: stairs, squares and piazzas, doorways,
     walk-in buildings, market crowds at stalls, handcarts and litters; figures cast no shadows; tile-built lanes
     must call `crowdRemoveTag(tile id)` when their tile goes.
+  - Life inside, handcarts and litters, done on branch `life/interiors` (12 Dec, not yet walked; baselines not
+    accepted): lanes inside the market hall (nave, aisles, stairs, galleries; people standing at the stalls and about
+    half the shops), the forum (basilica, a few gathered in the apse, the colonnades, their stairs and upper floor),
+    the baths and the pool hall (`08-world/crowd-interiors.js`, called at the end of each builder); every walk tried
+    against the building's solids, routed round columns and pools, kept only where a door reaches it; doors walk down
+    their steps to the nearest lane (or act as doorways where none is near). Handcarts (push or pull; crates, amphorae,
+    cloth) on Market lanes and the hall's nave, litters carried by four bronze automata in the rich quarters
+    (`08-world/crowd-carts.js`). `W3.lifeLog`, `W3.cartLog`, `python3 tools/test/life.py`. Open: the small forum's
+    -u side lane is blocked by the temple (no way round at 1.2 m), doors with no lane near (forum street fronts) are
+    doorways; a hall placed over another building (show2 hand-placed halls) has nobody walking inside.
   - Flying craft (life plan) on branch `life/flying` (12 Dec, not yet walked; baselines not accepted): about 860 craft
     in four kinds (taxi, cargo hauler with a hung container, open two-seat skiff, porphyry luxury litter), instanced, one
     CPU step a frame (about 0.45 ms headless); sky lanes 40 to 142 m over most streets, denser over Stacked, Market,
