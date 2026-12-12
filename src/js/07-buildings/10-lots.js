@@ -491,9 +491,14 @@
         return;
       }
       if (o.skyline) {
+        // a second random factor for variety, never above the painted height (Nicolas, 12 Dec 2026)
         const H = T.supertall
-          ? clamp(Fl * 3.4 * (0.85 + 0.3 * hsB), 70, Math.min(SKY_MAX, Math.min(p.u1 - p.u0, p.dep) * SKY_SLENDER))
-          : clamp(Fl * 3.6 * (0.75 + 0.5 * hsB), 70, Math.min(220, Math.min(p.u1 - p.u0, p.dep) * 5));
+          ? clamp(
+              Fl * 3.4 * Math.min(1, 0.85 + 0.3 * hsB),
+              70,
+              Math.min(SKY_MAX, Math.min(p.u1 - p.u0, p.dep) * SKY_SLENDER)
+            )
+          : clamp(Fl * 3.6 * Math.min(1, 0.75 + 0.5 * hsB), 70, Math.min(220, Math.min(p.u1 - p.u0, p.dep) * 5));
         skyTower(((hsA * 4 + k) % 4) | 0, pt, p.u0 + 0.3, p.u1 - 0.3, 0.3, p.dep - 0.3, yF, y0, logT(H, p), hsA, hsB);
         return;
       }
