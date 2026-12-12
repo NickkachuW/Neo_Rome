@@ -30,6 +30,13 @@
     the clicked shade type; a change of shade keeps each cell's height (clamped to the new range), the same shade
     takes the slider height. Baselines still to be re-accepted. Next (item 76 part C, waits for the shade-table
     merge): each lot takes its height from the cells under it.
+  - Item 65 (guilds as brands) done on branch `zoning/guilds`, not yet walked, baselines not re-accepted: six guilds
+    (`GUILDS`, guild-mats.js; marks, banners, vows in one atlas, `m.wall.guild`, sheet in
+    docs/zoning/item-65-guild-marks.jpg), one per guild tower by position (`guildAt`); 51-guilds.js puts the mark on the
+    pediment, banners and top tier, the vow on the frieze, the patron god in solid light on the temple-front roof and two
+    polished bronze guards at the door (Temple quarter towers, Guild tower, Giant-order temple; not the Academy plaza).
+    Open: guild list awaits Nicolas's approval (Mercury and Vulcan have no statue body); eraTower in the Temple quarter
+    has no guild yet.
 - **Glass reflections, a trial** (11 Dec 2026; Nicolas asked to try screen-space reflection after asking whether real
   reflection of the surroundings was really too heavy). Off by default; the Reflections slider in the walk panel sets
   `GFX.cfg.ssr` (remembered in localStorage `neo-rome-ssr`), High graphics only.
