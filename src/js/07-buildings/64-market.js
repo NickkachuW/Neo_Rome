@@ -69,6 +69,68 @@
       tri3(k, [a[0], y, a[1]], [b[0], y, b[1]], [c[0], y, c[1]], a, b, c);
     }
   };
+  /* A paved polygon laid on the ground, lift metres over it: cut along the terrain's own triangles (its 8 m squares,
+     halved on the diagonal as hAt reads them), so each piece lies flat on one of them. A level sheet at the height of
+     the ground under its middle lay under the ground on the uphill side of every slope and hung in the air downhill. */
+  const mkDrape = (key, P, lift) => {
+    if (P.length < 3) return;
+    const half = (poly, a, b, c) => {
+      // the part of poly where a x + b z <= c
+      const out = [];
+      for (let i = 0; i < poly.length; i++) {
+        const p = poly[i],
+          q = poly[(i + 1) % poly.length],
+          dp = a * p[0] + b * p[1] - c,
+          dq = a * q[0] + b * q[1] - c;
+        if (dp <= 0) out.push(p);
+        if ((dp < 0 && dq > 0) || (dp > 0 && dq < 0)) {
+          const t = dp / (dp - dq);
+          out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
+        }
+      }
+      return out;
+    };
+    const gyL = q => Math.max(SHORE, hAt(q[0], q[1])) + lift,
+      k = bk('R:' + key);
+    let x0 = Infinity,
+      x1 = -Infinity,
+      z0 = Infinity,
+      z1 = -Infinity;
+    for (const q of P) {
+      x0 = Math.min(x0, q[0]);
+      x1 = Math.max(x1, q[0]);
+      z0 = Math.min(z0, q[1]);
+      z1 = Math.max(z1, q[1]);
+    }
+    for (let j = Math.floor(z0 / HC); j <= Math.floor(z1 / HC); j++)
+      for (let i = Math.floor(x0 / HC); i <= Math.floor(x1 / HC); i++) {
+        let sq = half(P, -1, 0, -i * HC);
+        sq = half(sq, 1, 0, (i + 1) * HC);
+        sq = half(sq, 0, -1, -j * HC);
+        sq = half(sq, 0, 1, (j + 1) * HC);
+        if (sq.length < 3) continue;
+        for (const sg of [1, -1]) {
+          const pc = half(sq, sg, sg, sg * (i + j + 1) * HC);
+          if (pc.length < 3 || Math.abs(polyArea(pc)) < 0.004) continue;
+          let tris;
+          try {
+            tris = THREE.ShapeUtils.triangulateShape(
+              pc.map(q => new THREE.Vector2(q[0], q[1])),
+              []
+            );
+          } catch (e) {
+            continue;
+          }
+          for (const [ia, ib, ic] of tris) {
+            const a = pc[ia];
+            let b = pc[ib],
+              c = pc[ic];
+            if ((b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]) < 0) [b, c] = [c, b];
+            tri3(k, [a[0], gyL(a), a[1]], [b[0], gyL(b), b[1]], [c[0], gyL(c), c[1]], a, b, c);
+          }
+        }
+      }
+  };
   // a wall from P to Q turned to face the world direction out
   const mkWall = (key, P, Q, yb, yt, yRef, out) => {
     if ((P[1] - Q[1]) * out[0] + (Q[0] - P[0]) * out[1] < 0) wall(key, Q, P, yb, yt, yRef);
@@ -598,7 +660,7 @@
       }
     }
     // pave the lanes and crossings, the hall's forecourt, and the pieces too small to build
-    const pave = (poly, y) => mkFlat('mosaic', Wp(poly), [], y);
+    const pave = poly => mkDrape('mosaic', Wp(poly), 0.06); // on the ground as it lies, not a level sheet
     // no trees in the lanes (their vaults are low): the tree planting skips cells marked in W3.formal
     const noTrees = poly => {
       const P = Wp(poly);
@@ -621,18 +683,18 @@
     };
     for (const s of segs)
       if (s.floor.length >= 3) {
-        pave(s.floor, s.yf);
+        pave(s.floor);
         if (W3.formal) noTrees(s.floor);
       }
     if (a !== null)
       for (const o of cross) {
         const sq = mkRect(L, o.c, o.c + w, a, a + w);
         if (sq.length >= 3) {
-          pave(sq, gy(pt(o.c + w / 2, a + w / 2)) + 0.05);
+          pave(sq);
           if (W3.formal) noTrees(sq);
         }
       }
-    if (hallPiece) pave(hallPiece, gy(pt(...cen(hallPiece))) + 0.04);
+    if (hallPiece) pave(hallPiece);
     placesMarket({ segs, w, pt }); // the crowd's lanes down the vaulted lanes (crowd-places.js)
     /* the great market hall */
     if (hall) {

@@ -363,6 +363,53 @@ function drawMarks(px) {
     ctx.stroke();
     ctx.setLineDash([]);
   }
+  /* The footprint of the landmark a click would place, under the pointer (Nicolas, 15 Dec 2026: "we need to be able to
+     see the building footprint before we place it, otherwise it will overlap roads"). Green where it is clear, red
+     where it would stand on a road, a rail line or another landmark. Not shown over a landmark that is already there
+     (a click there selects it). */
+  const mh = ED.tool === 'mark' && ED.markHover;
+  if (mh && mh.x >= 0 && mh.y >= 0 && mh.x <= WORLD && mh.y <= WORLD && MARKS[ED.markType]) {
+    const g = { x: mh.x, y: mh.y, t: ED.markType, a: 0 };
+    if (g.t === 'mega') g.n = ED.megaLevels;
+    else if (MARK_FLOORS[g.t]) g.n = ED.markFloors[g.t];
+    else if (ED.markSize[g.t]) g.n = ED.markSize[g.t];
+    const sh = markShape(g);
+    let rr = 0;
+    for (const q of sh) rr = Math.max(rr, Math.hypot(q[0] - g.x, q[1] - g.y));
+    const over = S.marks.some(
+      m => Math.hypot(m.x - g.x, m.y - g.y) < Math.max(MARKS[m.t] ? MARKS[m.t].r * 0.6 : 8, 10 * px)
+    );
+    if (!over && sh.length >= 3) {
+      let hit = S.marks.some(m => MARKS[m.t] && Math.hypot(m.x - g.x, m.y - g.y) < rr + MARKS[m.t].r * 0.8);
+      for (let pi = 0; pi < S.paths.length && !hit; pi++) {
+        const p = S.paths[pi],
+          K = KINDS[p.kind],
+          half = K.road / 2 + K.walk,
+          sm2 = samplePath(p);
+        for (let i = 0; i < sm2.n; i += 2) {
+          if (Math.abs(sm2.x[i] - g.x) > rr + half || Math.abs(sm2.y[i] - g.y) > rr + half) continue;
+          if (pointInPoly(sm2.x[i], sm2.y[i], sh) || distToPoly(sm2.x[i], sm2.y[i], sh) < half) {
+            hit = true;
+            break;
+          }
+        }
+      }
+      ctx.beginPath();
+      sh.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
+      ctx.closePath();
+      ctx.fillStyle = hit ? 'rgba(212, 71, 42, 0.38)' : 'rgba(46, 125, 91, 0.3)';
+      ctx.fill();
+      ctx.strokeStyle = hit ? '#b3301a' : '#1f6b4a';
+      ctx.lineWidth = 2 * px;
+      ctx.setLineDash([6 * px, 4 * px]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = `600 ${12 * px}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = hit ? '#8a2412' : '#14503a';
+      ctx.fillText(hit ? 'Overlaps a road or landmark' : MARKS[g.t].label + ': clear', g.x, g.y - rr - 8 * px);
+    }
+  }
 }
 function drawHandles(p, px, active) {
   p.pts.forEach((q, i) => {

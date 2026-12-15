@@ -231,7 +231,11 @@ function pathProfile(p) {
   if (capLift) for (let i = 0; i < n; i++) lift[i] = Math.min(lift[i], capLift(i));
   const e = boxSmooth(boxSmooth(lift, 2), 2),
     d = new Float32Array(n);
+  // a level or bridging road is already a deck (flat, or one slope from end to end): smoothing its lift over the
+  // ground would bend that deck, and raise its ends a metre over the road they meet where the ground falls away
+  const deck = p.level === 'flat' || p.level === 'bridge';
   for (let i = 0; i < n; i++) {
+    if (deck) e[i] = lift[i];
     if (capLift) e[i] = Math.min(e[i], capLift(i));
     if (e[i] < 0.02) e[i] = 0;
     d[i] = t[i] + e[i];
@@ -269,6 +273,369 @@ function profileY(pr, s) {
   }
   return lerp(pr.d[lo], pr.d[hi], (s - sm.s[lo]) / (sm.s[hi] - sm.s[lo] || 1));
 }
+/* ---------- avenues: a longest incline ----------
+   A ground road follows the land under its middle line, however steep. An avenue (and the via triumphalis) is held to
+   its kind's slope instead (KINDS: 8 in 100), so trams and carts can use it: over steep ground its climb is spread
+   along the road, which then lies in a cutting where the land is higher and on a bank or a viaduct where it is lower.
+   Each stretch on the ground (between bridges) is graded by itself and keeps the land's height at both its ends; a
+   stretch that climbs more than the slope allows from end to end gets the even slope between them, the best there is
+   on that route, and no cutting goes deeper than GRADE_CUT: where it would, the road keeps to the land again and stays
+   steeper than its kind should be (the log shows it; the cure is a gentler route). A cutting or a low bank is the
+   road's own ground from here on (pr.t, walled by the level road
+   machinery); a bank higher than a junction can climb (JUNC_MAX) is a lift instead (pr.e), so it stands on arches and
+   the streets pass under it. W3.gradeLog lists every avenue: its steepest before and after, deepest cut and highest
+   fill and where they are. */
+const GRADE_CUT = 4.2; // under JUNC_MAX, so every side street can still come down to the avenue
+function gradeAvenues(profiles) {
+  W3.gradeLog = [];
+  if (!isRome()) return;
+  profiles.forEach((o, pi) => {
+    const p = o.p,
+      pr = o.pr,
+      sm = pr.sm,
+      n = pr.n;
+    if ((p.kind !== 'avenue' && p.kind !== 'triumph') || (p.level || 'ground') !== 'ground' || sm.closed) return;
+    const g0 = KINDS[p.kind].slope,
+      log = { pi, kind: p.kind, before: 0, after: 0, cut: 0, fill: 0 },
+      steep = () => {
+        let m = 0;
+        for (let i = 0; i + 3 < n; i++)
+          if (pr.e[i] < 0.02 || pr.e[i + 3] < 0.02)
+            m = Math.max(m, Math.abs(pr.d[i + 3] - pr.d[i]) / (sm.s[i + 3] - sm.s[i] || 1));
+        return m;
+      };
+    log.before = +steep().toFixed(3);
+    for (let a = 0; a < n;) {
+      if (pr.e[a] >= 0.02) {
+        a++;
+        continue;
+      }
+      let b = a;
+      while (b + 1 < n && pr.e[b + 1] < 0.02) b++;
+      const m = b - a + 1;
+      if (m >= 4) {
+        const len = sm.s[b] - sm.s[a],
+          g = Math.max(g0, (Math.abs(pr.t[b] - pr.t[a]) / len) * 1.001),
+          L = new Float64Array(m),
+          U = new Float64Array(m);
+        for (let k = 0; k < m; k++) L[k] = U[k] = pr.t[a + k];
+        for (let k = 1; k < m; k++) {
+          const ds = g * (sm.s[a + k] - sm.s[a + k - 1]);
+          L[k] = Math.max(L[k], L[k - 1] - ds);
+          U[k] = Math.min(U[k], U[k - 1] + ds);
+        }
+        for (let k = m - 2; k >= 0; k--) {
+          const ds = g * (sm.s[a + k + 1] - sm.s[a + k]);
+          L[k] = Math.max(L[k], L[k + 1] - ds);
+          U[k] = Math.min(U[k], U[k + 1] + ds);
+        }
+        // between the least bank and the least cutting, inside what the two fixed ends allow, corners eased
+        let d = new Float32Array(m);
+        const band = k => {
+          const sa = g * (sm.s[a + k] - sm.s[a]),
+            sb = g * (sm.s[b] - sm.s[a + k]);
+          return [Math.max(pr.t[a] - sa, pr.t[b] - sb), Math.min(pr.t[a] + sa, pr.t[b] + sb)];
+        };
+        for (let k = 0; k < m; k++) d[k] = (L[k] + U[k]) / 2;
+        d = boxSmooth(d, 4);
+        for (let k = 0; k < m; k++) {
+          const [lo, hi] = band(k);
+          // no cutting deeper than GRADE_CUT: past that the route itself is too steep, and the road follows the land
+          d[k] = Math.max(clamp(d[k], lo, hi), pr.t[a + k] - GRADE_CUT);
+        }
+        d = boxSmooth(d, 2);
+        d[0] = pr.t[a];
+        d[m - 1] = pr.t[b];
+        for (let k = 0; k < m;) {
+          const diff = d[k] - pr.t[a + k];
+          if (Math.abs(diff) < 0.03) {
+            k++;
+            continue;
+          }
+          // one cutting or one bank: samples k..e
+          let e = k,
+            deep = Math.abs(diff);
+          while (e + 1 < m && (d[e + 1] - pr.t[a + e + 1]) * diff > 0 && Math.abs(d[e + 1] - pr.t[a + e + 1]) >= 0.03) {
+            e++;
+            deep = Math.max(deep, Math.abs(d[e] - pr.t[a + e]));
+          }
+          const lift = diff > 0 && deep > JUNC_MAX;
+          for (let q = k; q <= e; q++) {
+            const i = a + q,
+              dd = d[q] - pr.t[i];
+            if ((diff > 0 ? dd : -dd) > (diff > 0 ? log.fill : log.cut)) {
+              log[diff > 0 ? 'fill' : 'cut'] = +Math.abs(dd).toFixed(1);
+              log[diff > 0 ? 'fillAt' : 'cutAt'] = [Math.round(sm.x[i]), Math.round(sm.y[i])];
+            }
+            pr.d[i] = d[q];
+            if (lift) pr.e[i] = dd;
+            else pr.t[i] = d[q];
+          }
+          k = e + 1;
+        }
+      }
+      a = b + 1;
+    }
+    log.after = +steep().toFixed(3);
+    W3.gradeLog.push(log);
+  });
+}
+/* ---------- junctions: one level place where roads meet ----------
+   Every road takes its height from the ground under its own middle line and is level across its width, so on a slope
+   two roads that meet lay at different heights across each other, and the steps between them were closed with walls
+   and ledges. Here every meeting becomes one level place: its height is that of the bigger road (between equals, the
+   one drawn first) where the two middle lines come closest, and BOTH roads are held at that height for as long as
+   their corridors overlap. Either side each road returns to its own ground along a ramp (alleys and walkways, which
+   may have steps, far more steeply); between two junctions too close for both ramps it runs straight from one height
+   to the other. Where the two are more than JUNC_MAX apart they do not join: that is a bridge.
+   A ground road is drawn level across its width at pr.t (levelRoad), cut into higher ground and walled against lower
+   ground, so the new height is written to both pr.t and pr.d. Where a road joins a raised deck, the deck's railing
+   opens for it (pr.open: bit 1 the side of the normal, bit 2 the other). */
+const JUNC_MAX = 4.5,
+  JUNC_SLOPE = 0.12,
+  JUNC_STEPS = 0.5;
+function levelJunctions(profiles) {
+  W3.juncLog = { level: 0, bridge: 0, far: 0 };
+  if (!isRome()) return;
+  const lvl = p => p.level || 'ground',
+    hw = p => KINDS[p.kind].road / 2 + KINDS[p.kind].walk,
+    cand = [];
+  profiles.forEach((o, pi) => {
+    const r = ROAD_RANK[o.p.kind] || 0;
+    if (r && !EXC[o.p.kind] && ['ground', 'flat', 'bridge'].includes(lvl(o.p)))
+      cand.push({ o, pi, r, pins: [], nat: Float32Array.from(o.pr.d) });
+  });
+  const G = new Map();
+  for (const c of cand) {
+    const sm = c.o.pr.sm;
+    for (let i = 0; i < sm.n; i++) {
+      const k = ((sm.x[i] / 16) | 0) * 4096 + ((sm.y[i] / 16) | 0);
+      let l = G.get(k);
+      if (!l) G.set(k, (l = []));
+      l.push(c, i);
+    }
+  }
+  cand.sort((a, b) => b.r - a.r || a.pi - b.pi);
+  cand.forEach((c, k) => (c.ord = k));
+  const meets = [];
+  for (const m of cand) {
+    if (lvl(m.o.p) !== 'ground') continue;
+    const pr = m.o.pr,
+      sm = pr.sm,
+      n = pr.n,
+      maj = new Array(n).fill(null),
+      mj = new Int32Array(n);
+    // the bigger road whose corridor each sample's own corridor overlaps, and the nearest point of it
+    for (let i = 0; i < n; i++) {
+      const cx = (sm.x[i] / 16) | 0,
+        cz = (sm.y[i] / 16) | 0;
+      let bd = Infinity;
+      for (let a = -1; a <= 1; a++)
+        for (let b = -1; b <= 1; b++) {
+          const l = G.get((cx + a) * 4096 + cz + b);
+          if (!l) continue;
+          for (let q = 0; q < l.length; q += 2) {
+            const c = l[q],
+              j = l[q + 1];
+            if (c === m || c.ord > m.ord) continue;
+            const s2 = c.o.pr.sm,
+              d = Math.hypot(s2.x[j] - sm.x[i], s2.y[j] - sm.y[i]),
+              // a road crossing at a slant still overlaps the other with its near edge after its middle has left
+              cos = Math.abs(sm.nx[i] * s2.nx[j] + sm.ny[i] * s2.ny[j]);
+            if (d < hw(c.o.p) + hw(m.o.p) * cos + 0.5 && d < bd) {
+              bd = d;
+              maj[i] = c;
+              mj[i] = j;
+            }
+          }
+        }
+    }
+    for (let i = 0; i < n;) {
+      if (!maj[i]) {
+        i++;
+        continue;
+      }
+      const a = i,
+        c = maj[i];
+      while (i < n && maj[i] === c) i++;
+      const b = i - 1;
+      if (sm.s[b] - sm.s[a] > 90) {
+        W3.juncLog.far++; // side by side for a long way: not a junction
+        continue;
+      }
+      // the height of the place: the bigger road's own, where the two middle lines come closest
+      let kc = a,
+        dc = Infinity,
+        lifted = false;
+      const P = c.o.pr,
+        S2 = P.sm;
+      for (let k = a; k <= b; k++) {
+        if (pr.e[k] > 0.02) lifted = true;
+        const d = Math.hypot(S2.x[mj[k]] - sm.x[k], S2.y[mj[k]] - sm.y[k]);
+        if (d < dc) {
+          dc = d;
+          kc = k;
+        }
+      }
+      if (lifted) continue;
+      const H = c.nat[mj[kc]];
+      let big = 0,
+        j0 = Infinity,
+        j1 = -1;
+      for (let k = a; k <= b; k++) {
+        big = Math.max(big, Math.abs(H - m.nat[k]));
+        j0 = Math.min(j0, mj[k]);
+        j1 = Math.max(j1, mj[k]);
+      }
+      if (big > JUNC_MAX) {
+        W3.juncLog.bridge++;
+        continue;
+      }
+      W3.juncLog.level++;
+      const rec = { H, g: meets.length };
+      m.pins.push([a, b, rec]);
+      meets.push([m, c, a, b, rec]);
+      // the bigger road is held level too, for as long as the smaller one's corridor lies over its own
+      if (lvl(c.o.p) === 'ground') {
+        const k0 = Math.max(0, a - 12),
+          k1 = Math.min(n - 1, b + 12);
+        let p0 = -1,
+          p1 = -1;
+        for (let j = Math.max(0, j0 - 40); j <= Math.min(P.n - 1, j1 + 40); j++) {
+          if (P.e[j] > 0.02) continue;
+          for (let k = k0; k <= k1; k++) {
+            const d = Math.hypot(S2.x[j] - sm.x[k], S2.y[j] - sm.y[k]),
+              cos = Math.abs(sm.nx[k] * S2.nx[j] + sm.ny[k] * S2.ny[j]);
+            if (d < hw(m.o.p) + hw(c.o.p) * cos + 0.5) {
+              if (p0 < 0) p0 = j;
+              p1 = j;
+              break;
+            }
+          }
+        }
+        if (p0 >= 0 && S2.s[p1] - S2.s[p0] <= 90) c.pins.push([p0, p1, rec]);
+      }
+    }
+  }
+  /* Meetings that run into each other on any road are one place, and one place has one height on every road that
+     passes through it: the mean of its meetings' heights. (Each on its own height, a steep street entered from both
+     sides a few metres apart was held at two heights at once, and each side street missed it.) */
+  const root = meets.map((q, k) => k),
+    find = k => (root[k] === k ? k : (root[k] = find(root[k])));
+  for (const r of cand) {
+    r.pins.sort((p, q) => p[0] - q[0]);
+    let end = -Infinity,
+      head = -1;
+    for (const pin of r.pins) {
+      if (head >= 0 && pin[0] <= end + 1) {
+        root[find(pin[2].g)] = find(head);
+        end = Math.max(end, pin[1]);
+      } else {
+        head = pin[2].g;
+        end = pin[1];
+      }
+    }
+  }
+  const sum = new Map();
+  meets.forEach((q, k) => {
+    const e = sum.get(find(k)) || [0, 0];
+    e[0] += q[4].H;
+    e[1]++;
+    sum.set(find(k), e);
+  });
+  meets.forEach((q, k) => {
+    const e = sum.get(find(k));
+    q[4].H = e[0] / e[1];
+  });
+  // every road: held at each of its places, ramps between and beyond them
+  for (const r of cand) {
+    if (!r.pins.length) continue;
+    const pr = r.o.pr,
+      sm = pr.sm,
+      n = pr.n,
+      st = [];
+    for (const pin of r.pins) {
+      const last = st[st.length - 1];
+      if (last && pin[0] <= last[1] + 1) last[1] = Math.max(last[1], pin[1]);
+      else st.push([pin[0], pin[1], pin[2].H]);
+    }
+    const adj = new Float32Array(n),
+      g = r.o.p.kind === 'alley' || r.o.p.kind === 'foot' ? JUNC_STEPS : JUNC_SLOPE,
+      ramp = d => Math.max(g === JUNC_STEPS ? 6 : 12, Math.abs(d) / g);
+    for (const [a, b, H] of st) for (let k = a; k <= b; k++) adj[k] = H - pr.d[k];
+    for (let q = 0; q <= st.length; q++) {
+      // the gap before place q (after place q - 1): from i0 (rise d0, or the road's start) to i1 (rise d1, or its end)
+      const i0 = q ? st[q - 1][1] : -1,
+        i1 = q < st.length ? st[q][0] : n,
+        d0 = q ? adj[i0] : 0,
+        d1 = q < st.length ? adj[i1] : 0,
+        s0 = q ? sm.s[i0] : sm.s[0],
+        s1 = q < st.length ? sm.s[i1] : sm.s[n - 1],
+        L0 = q ? ramp(d0) : 0,
+        L1 = q < st.length ? ramp(d1) : 0,
+        both = q && q < st.length && s1 - s0 < L0 + L1;
+      for (let k = i0 + 1; k < i1; k++) {
+        if (both) adj[k] = lerp(d0, d1, (sm.s[k] - s0) / (s1 - s0 || 1));
+        else {
+          const w0 = L0 ? smooth01(1 - (sm.s[k] - s0) / L0) : 0,
+            w1 = L1 ? smooth01(1 - (s1 - sm.s[k]) / L1) : 0;
+          adj[k] = d0 * w0 + d1 * w1;
+        }
+      }
+    }
+    for (let k = 0; k < n; k++)
+      if (adj[k] && pr.e[k] < 0.02) {
+        pr.d[k] += adj[k];
+        pr.t[k] = pr.d[k];
+      }
+    // a few metres of vertical curve either side of each place, so it does not end in a crease
+    const soft = boxSmooth(pr.d, 3),
+      near = new Float32Array(n).fill(Infinity);
+    for (const [a, b] of st)
+      for (let k = 0; k < n; k++)
+        near[k] = Math.min(near[k], k < a ? sm.s[a] - sm.s[k] : k > b ? sm.s[k] - sm.s[b] : 0);
+    for (let k = 0; k < n; k++) {
+      const ds = near[k];
+      if (!(ds > 0 && ds < 18) || pr.e[k] >= 0.02) continue;
+      const w = clamp(ds / 5, 0, 1) * (1 - clamp((ds - 11) / 7, 0, 1));
+      pr.d[k] = lerp(pr.d[k], soft[k], w);
+      pr.t[k] = pr.d[k];
+    }
+  }
+  // where a road joins a raised deck, the deck's railing opens for it on the side (or sides) the road comes from
+  for (const [m, c, a, b] of meets) {
+    const sm = m.o.pr.sm,
+      n = m.o.pr.n,
+      P = c.o.pr,
+      S2 = P.sm,
+      tot = hw(c.o.p),
+      mine = hw(m.o.p) + 0.4,
+      k0 = Math.max(0, a - 16),
+      k1 = Math.min(n - 1, b + 16);
+    let j0 = Infinity,
+      j1 = -1;
+    for (let j = 0; j < P.n; j++)
+      if (P.e[j] >= 0.3 && Math.hypot(S2.x[j] - sm.x[(a + b) >> 1], S2.y[j] - sm.y[(a + b) >> 1]) < 60) {
+        j0 = Math.min(j0, j);
+        j1 = Math.max(j1, j);
+      }
+    for (let j = j0; j <= j1; j++) {
+      if (P.e[j] < 0.3) continue;
+      for (const [sgn, bit] of [
+        [1, 1],
+        [-1, 2]
+      ]) {
+        const ex = S2.x[j] + S2.nx[j] * sgn * tot * S2.ms[j],
+          ez = S2.y[j] + S2.ny[j] * sgn * tot * S2.ms[j];
+        for (let k = k0; k <= k1; k++)
+          if ((sm.x[k] - ex) ** 2 + (sm.y[k] - ez) ** 2 < mine * mine) {
+            (P.open || (P.open = new Uint8Array(P.n)))[j] |= bit;
+            break;
+          }
+      }
+    }
+  }
+}
 function buildPaths(city, profiles) {
   const M3 = W3.mats,
     G = {
@@ -282,6 +649,9 @@ function buildPaths(city, profiles) {
       conc: new Strip(),
       railing: new Strip(),
       square: new Strip(),
+      plateS: new Strip(), // junction plates in street, avenue and alley paving (crossingSquares)
+      plateA: new Strip(),
+      plateL: new Strip(),
       island: new Strip(),
       kerb: new Strip()
     },
@@ -634,9 +1004,22 @@ function buildPaths(city, profiles) {
       };
       for (const sgn of [-1, 1]) {
         G.conc.grid(m, 2, (r, c, o5) => edge(ra + r, sgn * dw, pr.d[ra + r] + (c ? -TH : 0.1), o5, 0, 0));
-        (isRail ? G.conc : G.railing).grid(m, 2, (r, c, o5) =>
-          edge(ra + r, sgn * dw, pr.d[ra + r] + (c ? ph : 0.05), o5, 0, 0)
-        );
+        // the parapet or railing, in pieces: none where a road joins the deck at its own height (levelJunctions)
+        const bit = sgn > 0 ? 1 : 2,
+          shut = r => !(pr.open && pr.open[ra + r] & bit);
+        for (let r0 = 0; r0 < m;) {
+          if (!shut(r0)) {
+            r0++;
+            continue;
+          }
+          let r1 = r0;
+          while (r1 + 1 < m && shut(r1 + 1)) r1++;
+          if (r1 > r0)
+            (isRail ? G.conc : G.railing).grid(r1 - r0 + 1, 2, (r, c, o5) =>
+              edge(ra + r0 + r, sgn * dw, pr.d[ra + r0 + r] + (c ? ph : 0.05), o5, 0, 0)
+            );
+          r0 = r1 + 1;
+        }
       }
       G.conc.grid(m, 2, (r, c, o5) => edge(ra + r, c ? dw : -dw, pr.d[ra + r] - TH, o5, 0, 0));
       if (isRail) G.conc.grid(m, 2, (r, c, o5) => edge(ra + r, c ? dw : -dw, pr.d[ra + r] + 0.05, o5, 0, 0));
@@ -735,6 +1118,62 @@ function buildPaths(city, profiles) {
             geo.dispose();
           } else if (w > 3) openAt(mx, mz);
         };
+        /* Where something passes below, one great arch from the last clear sample to the next: the viaduct's masonry
+           runs on over the road and the road goes through it. A semicircle where the deck is high enough for one, a
+           flatter arch where it is not; its springing is kept 4.2 m over the ground wherever the height allows. */
+        const greatArch = (a, b) => {
+          const A = [sm.x[a], sm.y[a]],
+            Bp = [sm.x[b], sm.y[b]],
+            w = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]);
+          let g = Infinity,
+            top = Infinity;
+          for (let k = a; k <= b; k++) {
+            g = Math.min(g, pr.t[k], hAt(sm.x[k], sm.y[k]));
+            top = Math.min(top, pr.d[k]);
+          }
+          const gb = Math.max(g, -6) - 1,
+            Hh = top - TH - gb;
+          if (w <= 3 || Hh <= 3.5) return false;
+          const pw = Math.min(
+              clamp(w * 0.12, 1.8, 3.2),
+              0.8 * Math.min(sm.s[a + 1] - sm.s[a], sm.s[b] - sm.s[b - 1]) * 2
+            ),
+            x0 = pw / 2,
+            x1 = w - pw / 2,
+            yb = 1,
+            yt = Hh - 1.4,
+            rise = clamp(yt - yb - 4.2, Math.min(1.5, (yt - yb) * 0.3), (x1 - x0) / 2),
+            ys = yt - rise,
+            sh = new THREE.Shape(),
+            hp = new THREE.Path();
+          if (yt - yb < 2.2 || x1 - x0 < 2) return false;
+          sh.moveTo(0, 0);
+          sh.lineTo(w, 0);
+          sh.lineTo(w, Hh);
+          sh.lineTo(0, Hh);
+          sh.lineTo(0, 0);
+          hp.moveTo(x0, yb);
+          hp.lineTo(x1, yb);
+          hp.lineTo(x1, ys);
+          hp.absellipse(w / 2, ys, (x1 - x0) / 2, rise, 0, Math.PI, false, 0);
+          hp.lineTo(x0, yb);
+          sh.holes.push(hp);
+          const dep = dw * 1.84,
+            geo = new THREE.ExtrudeGeometry(sh, { depth: dep, bevelEnabled: false, curveSegments: 20 }),
+            pa = geo.attributes.position.array,
+            na = geo.attributes.normal.array,
+            ua = geo.attributes.uv.array,
+            ex = (Bp[0] - A[0]) / w,
+            ez = (Bp[1] - A[1]) / w;
+          for (let k = 0; k < pa.length; k += 3) {
+            const lz = pa[k + 2] - dep / 2;
+            arcA.pos.push(A[0] + ex * pa[k] - ez * lz, gb + pa[k + 1], A[1] + ez * pa[k] + ex * lz);
+            arcA.nor.push(ex * na[k] - ez * na[k + 2], na[k + 1], ez * na[k] + ex * na[k + 2]);
+          }
+          for (let k = 0; k < ua.length; k++) arcA.uv.push(ua[k]);
+          geo.dispose();
+          return true;
+        };
         let a = ra;
         while (a < rb) {
           if (blk[a - ra] || blk[a + 1 - ra]) {
@@ -742,7 +1181,9 @@ function buildPaths(city, profiles) {
             let b = a + 1;
             while (b < rb && blk[b - ra]) b++;
             const g = Math.min(pr.t[a], pr.t[b], pr.t[(a + b) >> 1]);
-            if (Math.min(pr.d[a], pr.d[b]) - TH - (Math.max(g, -6) - 1) > 3.5) bridgeSpan(sm, pr, a, b, dw, TH, isRail);
+            // a great arch over what passes below; the steel span only where no arch fits
+            if (!greatArch(a, b) && Math.min(pr.d[a], pr.d[b]) - TH - (Math.max(g, -6) - 1) > 3.5)
+              bridgeSpan(sm, pr, a, b, dw, TH, isRail);
             for (let k = a; k < b;) {
               let j = k + 1;
               while (j < b && sm.s[j] - sm.s[k] < 12) j++;
@@ -797,7 +1238,7 @@ function buildPaths(city, profiles) {
     // where ground roads meet: flagstone squares, planted islands, and nothing paved twice (see the end of this file)
     const cw = roadCarriageways(profiles);
     W3.joinStats = {};
-    crossingSquares(profiles, G.square);
+    crossingSquares(profiles, G.square, { street: G.plateS, avenue: G.plateA, alley: G.plateL });
     shallowJoins(profiles, G, cw);
     cutRoadOverlaps(G, cw);
     lowerCutFloors(cw);
@@ -814,6 +1255,9 @@ function buildPaths(city, profiles) {
     return c;
   };
   add(G.square, both(M3.walkR));
+  add(G.plateS, both(ROME ? M3.streetR : M3.street));
+  add(G.plateA, both(ROME ? M3.avenueR : M3.avenue));
+  add(G.plateL, both(ROME ? M3.alleyR : M3.alley));
   add(G.island, both(M3.roof.garden));
   add(G.kerb, both(ROME ? M3.walkR : M3.walk));
   add(G.walk, ROME ? M3.walkR : M3.walk);
@@ -1148,7 +1592,8 @@ function cutRoadOverlaps(G, cw) {
    road that runs through where the other ends on it. */
 const SQUARE_KINDS = new Set(['triumph', 'trench', 'glassvia', 'crypto', 'foot']),
   PLAIN_KINDS = new Set(['street', 'avenue', 'alley']);
-function crossingSquares(profiles, strip) {
+function crossingSquares(profiles, strip, plates) {
+  W3.squares = [];
   const near = (sm, x, z) => {
     let best = -1,
       bd = Infinity;
@@ -1175,9 +1620,9 @@ function crossingSquares(profiles, strip) {
   /* the corridor of a road around point i: a quad L m either way along it, tot m either side. It stops at an end of
      the road, unless that end lies inside the other road `ot`: then the other road runs through, and the square has
      to reach across all of it. */
-  const band = (o, i, L, ot) => {
+  const band = (o, i, L, ot, plain) => {
     const sm = o.pr.sm,
-      w = tot(o),
+      w = plain ? KINDS[o.p.kind].road / 2 + 0.35 : tot(o),
       ux = sm.ny[i], // forward along the road: the normal is (nx, ny) = (-ty, tx)
       uz = -sm.nx[i],
       inside = k => near(ot.pr.sm, sm.x[k], sm.y[k])[1] < tot(ot),
@@ -1217,9 +1662,16 @@ function crossingSquares(profiles, strip) {
       .sort((p, q) => ROAD_RANK[q.p.kind] - ROAD_RANK[p.p.kind]),
     boxes = new Map(pl.map(o => [o, boxOf(o.pr.sm)])),
     done = [];
-  let count = 0;
-  for (const b of pl)
-    for (const a of sp) {
+  let count = 0,
+    nPlates = 0;
+  /* Two ordinary roads that cross or meet get a plate over the overlap of their carriageways, in the wider road's
+     paving, laid in the map's own direction: one surface where there were the ends of several strips lying over one
+     another, each with its paving running its own way. (The pavements keep their own corners.) */
+  const pairs = [];
+  for (const b of pl) for (const a of sp) pairs.push([a, b, false]);
+  if (plates) pl.forEach((b, bi) => pl.forEach((a, ai) => ai > bi && pairs.push([a, b, true])));
+  for (const [a, b, plain] of pairs) {
+    {
       const sa = a.pr.sm,
         sb = b.pr.sm,
         totA = tot(a),
@@ -1260,15 +1712,18 @@ function crossingSquares(profiles, strip) {
         if ((totA + totB * cos) / sin > 2.2 * Math.max(totA, totB)) continue;
         // the overlap of two corridors is a parallelogram: this far along each road from the middle
         const poly = inter(
-          band(a, i, Math.min(60, (totB + totA * cos) / sin + 0.5), b),
-          band(b, j, Math.min(60, (totA + totB * cos) / sin + 0.5), a)
+          band(a, i, Math.min(60, (totB + totA * cos) / sin + 0.5), b, plain),
+          band(b, j, Math.min(60, (totA + totB * cos) / sin + 0.5), a, plain)
         );
         if (poly.length < 3) continue;
         const mx = poly.reduce((s, q) => s + q[0], 0) / poly.length,
           mz = poly.reduce((s, q) => s + q[1], 0) / poly.length,
           R = Math.max(...poly.map(q => Math.hypot(q[0] - mx, q[1] - mz)));
         // one square a place: not where a square of a wider road already lies
-        if (done.some(d => Math.hypot(d[0] - mx, d[1] - mz) < Math.max(30, (d[2] + R) * 0.8))) continue;
+        if (
+          done.some(d => Math.hypot(d[0] - mx, d[1] - mz) < (plain ? (d[2] + R) * 0.7 : Math.max(30, (d[2] + R) * 0.8)))
+        )
+          continue;
         done.push([mx, mz, R]);
         // rounded corners: push the vertices out a little along their bisectors, then cut each corner
         const round = [];
@@ -1278,8 +1733,8 @@ function crossingSquares(profiles, strip) {
             nx = poly[(k + 1) % poly.length],
             d1 = Math.hypot(pv[0] - p[0], pv[1] - p[1]),
             d2 = Math.hypot(nx[0] - p[0], nx[1] - p[1]),
-            r = Math.min(2.5, d1 / 3, d2 / 3),
-            g = 0.6 / Math.hypot(p[0] - mx, p[1] - mz);
+            r = Math.min(plain ? 0.5 : 2.5, d1 / 3, d2 / 3),
+            g = (plain ? 0 : 0.6) / Math.hypot(p[0] - mx, p[1] - mz);
           if (d1 < 0.05 || d2 < 0.05) continue;
           const q = [p[0] + (p[0] - mx) * g, p[1] + (p[1] - mz) * g];
           round.push([q[0] + ((pv[0] - p[0]) * r) / d1, q[1] + ((pv[1] - p[1]) * r) / d1]);
@@ -1302,12 +1757,14 @@ function crossingSquares(profiles, strip) {
           }
           return o.pr.d[best];
         };
-        const LIFT = 0.3,
+        const LIFT = plain ? 0.25 : 0.3,
+          kb = KINDS[b.p.kind].road,
+          out = plain ? plates[b.p.kind === 'triumph' ? 'avenue' : b.p.kind] : strip,
           yAt = (x, z) => {
             const yr = Math.max(dAt(a, sa, x, z, i), dAt(b, sb, x, z, j));
             return Math.max(yr, Math.min(hAt(x, z), yr + 0.3)) + LIFT;
           },
-          V = q => [q[0], yAt(q[0], q[1]), q[1], q[0] / 2, q[1] / 2],
+          V = q => [q[0], yAt(q[0], q[1]), q[1], plain ? q[0] / kb : q[0] / 2, plain ? q[1] / 8 : q[1] / 2],
           ring = [];
         for (let k = 0; k < round.length; k++) {
           const p = round[k],
@@ -1315,23 +1772,28 @@ function crossingSquares(profiles, strip) {
             n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 4));
           for (let t = 0; t < n; t++) ring.push([p[0] + ((q[0] - p[0]) * t) / n, p[1] + ((q[1] - p[1]) * t) / n]);
         }
+        // where the square lies and how high, for what runs across it (the tram guide lines)
+        W3.squares.push({ poly: round, yAt });
         const C = V([mx, mz]);
         for (let k = 0; k < ring.length; k++) {
           const P = V(ring[k]),
             Q = V(ring[(k + 1) % ring.length]);
-          strip.fan([C, P, Q]);
+          out.fan([C, P, Q]);
           // a skirt down into the road, so the edge reads as a kerb and nothing shows under it
-          strip.fan([
+          out.fan([
             P,
             Q,
             [Q[0], Q[1] - LIFT - 0.5, Q[2], Q[3], Q[4] + 0.4],
             [P[0], P[1] - LIFT - 0.5, P[2], P[3], P[4] + 0.4]
           ]);
         }
-        count++;
+        if (plain) nPlates++;
+        else count++;
       }
     }
+  }
   W3.joinStats.squares = count;
+  W3.joinStats.plates = nPlates;
 }
 
 /* A street or alley that runs into an avenue (or the via triumphalis) at a shallow angle, up to 40 degrees. The paving

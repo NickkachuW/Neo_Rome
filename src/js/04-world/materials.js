@@ -1053,10 +1053,75 @@ function makeMaterials() {
     m.wall[k] = new L({ color: lin(c) });
   for (const [k, c] of [
     ['garden', 0x6a9a4c],
-    ['bronzeR', 0x7d5a32],
-    ['travRoof', 0xd9cdb3]
+    ['bronzeR', 0x7d5a32]
   ])
     m.roof[k] = new L({ color: lin(c) });
+  /* travertine paving and flat roofs: slabs 1.5 m square in courses that break joint, each a shade of its own, 6 m to a
+     tile. Level pieces are laid in the map's metres when the buckets are made into meshes (99-hand-landmarks.js). The
+     joints keep clear of the tile's corner, so a sloping piece without texture coordinates stays one plain colour. */
+  m.roof.travRoof = new L({
+    map: canvasTex(
+      256,
+      256,
+      g => {
+        g.fillStyle = '#d9cdb3';
+        g.fillRect(0, 0, 256, 256);
+        for (let r = 0; r < 4; r++)
+          for (let c = -1; c < 4; c++) {
+            const x = c * 64 + (r % 2 ? 32 : 0) + 16,
+              y = r * 64 + 16,
+              h = hash2(c * 3.1 + 7, r * 5.3 + 2);
+            for (const dx of [0, 256])
+              for (const dy of [0, -256]) {
+                g.fillStyle =
+                  h < 0.5
+                    ? 'rgba(255,250,235,' + (0.1 * h).toFixed(3) + ')'
+                    : 'rgba(90,70,45,' + (0.09 * (h - 0.5)).toFixed(3) + ')';
+                g.fillRect(x + dx, y + dy, 64, 64);
+                g.fillStyle = 'rgba(96,80,58,.34)';
+                g.fillRect(x + dx, y + dy, 64, 1.2);
+                g.fillRect(x + dx, y + dy, 1.2, 64);
+              }
+          }
+        speckle(g, 256, 256, 1400, 0.07);
+      },
+      1 / 6,
+      1 / 6
+    )
+  });
+  /* the foundation wall under a level building on a slope: rusticated blocks 1.2 m long in courses 0.6 m high, drafted
+     joints, a shade darker than the walls above. Courses hang from the floor line (the wall's yRef). */
+  m.wall.plinth = new L({
+    map: canvasTex(
+      256,
+      256,
+      g => {
+        g.fillStyle = '#b3a892';
+        g.fillRect(0, 0, 256, 256);
+        for (let r = 0; r < 4; r++)
+          for (let c = -1; c < 4; c++) {
+            const x = c * 64 + (r % 2 ? 32 : 0),
+              y = r * 64,
+              h = hash2(c * 2.7 + 3, r * 4.1 + 9);
+            for (const dx of [0, 256]) {
+              g.fillStyle =
+                h < 0.5
+                  ? 'rgba(255,248,230,' + (0.12 * h).toFixed(3) + ')'
+                  : 'rgba(60,48,34,' + (0.14 * (h - 0.5)).toFixed(3) + ')';
+              g.fillRect(x + dx + 4, y + 4, 56, 56);
+              g.fillStyle = 'rgba(52,44,34,.5)'; // the drafted joint: shadow under and left of each block
+              g.fillRect(x + dx, y, 64, 3);
+              g.fillRect(x + dx, y, 3, 64);
+              g.fillStyle = 'rgba(255,250,236,.22)'; // light on the upper edge of its face
+              g.fillRect(x + dx + 4, y + 59, 56, 2);
+            }
+          }
+        speckle(g, 256, 256, 1800, 0.1);
+      },
+      1 / 4.8,
+      1 / 2.4
+    )
+  });
   m.wall.porphyry = new L({ color: lin(0x7a2422) });
   m.wall.loggiaDark = new L({ color: lin(0x2a2320) });
   m.wall.bandR = new L({
@@ -1513,7 +1578,28 @@ function makeMaterials() {
   m.roof.walkRV = m.walkR;
   m.roof.streetRV = m.streetR;
   m.roof.brickP = m.wall.brickP;
-  m.roof.gravel = new L({ color: lin(0xd9ceb2) });
+  // raked gravel in yards and courts: fine stones, a few darker and lighter ones, 4 m to a tile (laid in the map's metres)
+  m.roof.gravel = new L({
+    map: canvasTex(
+      256,
+      256,
+      g => {
+        g.fillStyle = '#d9ceb2';
+        g.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 5200; i++) {
+          const h = hash2(i * 1.7, 11),
+            r = 0.6 + 1.3 * hash2(i, 5);
+          g.fillStyle =
+            h < 0.55
+              ? 'rgba(70,58,42,' + (0.1 + 0.16 * hash2(i, 8)).toFixed(3) + ')'
+              : 'rgba(255,250,236,' + (0.12 + 0.2 * hash2(i, 9)).toFixed(3) + ')';
+          g.fillRect(hash2(i, 1) * 256, hash2(i, 2) * 256, r, r);
+        }
+      },
+      1 / 4,
+      1 / 4
+    )
+  });
   m.roof.hedgeTop = new L({ color: lin(0x3f6e34) });
   m.roof.goldR = m.wall.goldR;
   m.roof.glassDeck = new L({

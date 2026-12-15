@@ -848,8 +848,9 @@ function buildMovers(city, profiles) {
     const p = o.p,
       sm = o.pr.sm;
     const wide = p.kind === 'avenue' || p.kind === 'triumph';
-    // trams on the wide ways at street level (the network is built after this loop)
-    if (wide && p.level === 'ground' && sm.len > 60) tramWays.push(o);
+    // trams on the wide ways at street level, and on over the level bridges that carry them on (the network is
+    // built after this loop)
+    if (wide && (p.level === 'ground' || p.level === 'flat' || p.level === 'bridge') && sm.len > 60) tramWays.push(o);
   }
   buildTramNet(city, tramWays, at, ribbon);
   // the flying craft: sky lanes, low lanes, landing platforms (sky-craft.js)
@@ -899,7 +900,7 @@ function buildMovers(city, profiles) {
 }
 
 /* ---------- the tram network ----------
-   Trams run on the wide ways at street level, one lane each way 5.4 m off the middle, following a neon guide line in
+   Trams run on the wide ways at street level and on the level bridges between them, one lane each way 5.4 m off the middle, following a neon guide line in
    a dark stone channel. Where two tram ways meet or cross, their lanes stop short of the crossing and every lane
    arriving there is joined by a curve to every lane leaving by another arm (straight on, left, right), so the guide
    lines meet instead of crossing blindly. A way that ends anywhere else turns its lane round in a loop. Each tram is
@@ -952,16 +953,50 @@ function buildTramNet(city, ways, at, ribbon) {
     }
   // 2. each way cut into lane pieces between its junctions; each piece a lane each way
   const sample = (o, s0, s1, off) => {
-    const pts = [],
+    const level = isRome() && o.p.level === 'ground',
+      pts = [],
       L = Math.abs(s1 - s0),
       n = Math.max(2, Math.ceil(L / 1.5));
     for (let i = 0; i <= n; i++) {
       const s = wrap(o, s0 + ((s1 - s0) * i) / n),
-        q = at(o.pr.sm, o.pr, s, off, 0.04),
-        sf = surfaceAt(q[0], q[2]);
+        q = at(o.pr.sm, o.pr, s, off, 0.04);
       q[1] += 0.32;
-      if (sf > q[1] - 0.6 && sf < q[1] + 1.5) q[1] = Math.max(q[1], sf + 0.3);
+      // a Roman street at ground level is level across its width (levelRoad), so the lane lies on it as it is: the raw
+      // ground can lie a metre or more over such a road on its uphill side, and a line lifted to it would float. Only
+      // a road that follows the ground across its width is lifted to the ground at the lane
+      if (!level) {
+        const sf = surfaceAt(q[0], q[2]);
+        if (sf > q[1] - 0.6 && sf < q[1] + 1.5) q[1] = Math.max(q[1], sf + 0.3);
+      }
+      // over a crossing square the line runs on its flagstones, not under them
+      for (const sq of W3.squares || [])
+        if (pointInPoly(q[0], q[2], sq.poly)) q[1] = Math.max(q[1], sq.yAt(q[0], q[2]) + 0.08);
       pts.push(q);
+    }
+    return pts;
+  };
+  /* a curve between two lanes (a join at a junction, a turn-round loop) is drawn straight from one lane end to the
+     other; laid on the road instead, each point at the height of the nearest of the ways it joins, it follows a
+     change of slope between them (a steep street running onto a level bridge) and does not hang in the air */
+  const drape = (pts, wis) => {
+    for (const q of pts) {
+      let y = null,
+        bd = Infinity;
+      for (const wi of wis) {
+        const pr = ways[wi].pr,
+          sm = pr.sm;
+        for (let i = 0; i + 1 < sm.n; i++) {
+          const dx = sm.x[i + 1] - sm.x[i],
+            dz = sm.y[i + 1] - sm.y[i],
+            t = clamp(((q[0] - sm.x[i]) * dx + (q[2] - sm.y[i]) * dz) / (dx * dx + dz * dz || 1), 0, 1),
+            d = (sm.x[i] + dx * t - q[0]) ** 2 + (sm.y[i] + dz * t - q[2]) ** 2;
+          if (d < bd) {
+            bd = d;
+            y = lerp(pr.d[i], pr.d[i + 1], t);
+          }
+        }
+      }
+      if (y !== null) q[1] = y + 0.36;
     }
     return pts;
   };
@@ -1028,7 +1063,7 @@ function buildTramNet(city, ways, at, ribbon) {
           const p0 = inE.pts[inE.pts.length - 1],
             p3 = outE.pts[0],
             d0 = dirOf(inE.pts, true),
-            pts = bez(p0, d0, p3, [-d0[0], 0, -d0[2]], 7);
+            pts = drape(bez(p0, d0, p3, [-d0[0], 0, -d0[2]], 7), [wi]);
           const U = edge(pts, 'turn');
           inE.next.push(U);
           U.next.push(outE);
@@ -1046,7 +1081,7 @@ function buildTramNet(city, ways, at, ribbon) {
           p3 = B.outE.pts[0],
           d3 = dirOf(B.outE.pts, false);
         if (d0[0] * d3[0] + d0[2] * d3[2] < -0.6) continue; // no turning back at a junction
-        const C = edge(bez(p0, d0, p3, d3), 'join');
+        const C = edge(drape(bez(p0, d0, p3, d3), [A.inE.way, B.outE.way]), 'join');
         A.inE.next.push(C);
         C.next.push(B.outE);
       }
@@ -1060,7 +1095,7 @@ function buildTramNet(city, ways, at, ribbon) {
       if (back) {
         const p0 = e.pts[e.pts.length - 1],
           d0 = dirOf(e.pts, true),
-          U = edge(bez(p0, d0, back.pts[0], [-d0[0], 0, -d0[2]], 7), 'turn');
+          U = edge(drape(bez(p0, d0, back.pts[0], [-d0[0], 0, -d0[2]], 7), [e.way]), 'turn');
         e.next.push(U);
         U.next.push(back);
       }

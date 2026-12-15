@@ -214,6 +214,25 @@ function buildBuildings(city, blocks) {
       }
     }
   };
+  /* The pavement of the level street a front stands on (levelRoad), or -Infinity where there is none. A street on a
+     slope is level across its width, at the height of the ground under its middle, so on its downhill side the ground
+     at the building line lies lower than the pavement: a lot that took its floor from that ground had its doors and
+     shop fronts buried by up to 2 m. Such a lot takes its floor from the pavement instead. */
+  const streetY = (x, z) => {
+    if (GROUND_OVR !== null || !W3.levelGrid) return -Infinity;
+    const l = W3.levelGrid.get(((x / 12) | 0) * 1024 + ((z / 12) | 0));
+    let y = -Infinity,
+      bd = Infinity;
+    if (l)
+      for (const o of l) {
+        const d2 = (o.x - x) ** 2 + (o.z - z) ** 2;
+        if (d2 < (o.r + 0.8) ** 2 && d2 < bd) {
+          bd = d2;
+          y = o.y + 0.07;
+        }
+      }
+    return y;
+  };
   const flat = (key, pts, y) => {
     const k = bk('R:' + key);
     for (let i = 1; i < pts.length - 1; i++)

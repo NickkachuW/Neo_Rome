@@ -144,7 +144,7 @@
       }
       return false;
     };
-    const gates = [], // { x, y, ux, uy (across the street), vx, vy (along it), hw, pw, d, y }
+    const gates = [], // { x, y (on the map), ux, uy (across the street), vx, vy (along it), hw, pw, d, h (the street's height) }
       inGate = (x, y) =>
         gates.some(g => {
           const dx = x - g.x,
@@ -197,7 +197,7 @@
             sin = Math.abs((vx * (by - ay) - vy * (bx - ax)) / bl);
           if (sin < 0.5) continue;
           const yd = lerp(o.pr.d[i], o.pr.d[i + 1], X.u);
-          gates.push({ x, y, ux: -vy, uy: vx, vx, vy, hw: e.hw, pw: 2.4, d: 3.2, y: yd, kind: o.p.kind });
+          gates.push({ x, y, ux: -vy, uy: vx, vx, vy, hw: e.hw, pw: 2.4, d: 3.2, h: yd, kind: o.p.kind });
         }
       }
       // 2. the kerb, in runs between gaps (roads, gates, water)
@@ -335,9 +335,9 @@
         ow = 2 * g.hw, // the opening spans the street and its pavements
         U = g.hw + g.pw,
         D = g.d / 2,
-        gl = Math.min(hAt(...pt(-U, 0)), hAt(...pt(U, 0)), g.y),
+        gl = Math.min(hAt(...pt(-U, 0)), hAt(...pt(U, 0)), g.h),
         yb = gl - 0.6,
-        ys = g.y + Math.max(4.6, ow * 0.3), // the arch springs here
+        ys = g.h + Math.max(4.6, ow * 0.3), // the arch springs here
         yc = ys + g.hw, // its crown
         yt = yc + 1.2 + Math.min(3.2, ow * 0.12); // top of the attic
       const P = pt(-U, -D),
@@ -351,7 +351,7 @@
         const u0 = s2 < 0 ? -U - 0.15 : g.hw,
           u1 = s2 < 0 ? -g.hw : U + 0.15;
         box('marble', pt, u0, u1, -D - 0.15, D + 0.15, ys - 0.35, ys, 'travRoof');
-        box('bronzeP', pt, u0, u1, -D - 0.12, D + 0.12, g.y, g.y + 0.5, 'travRoof');
+        box('bronzeP', pt, u0, u1, -D - 0.12, D + 0.12, g.h, g.h + 0.5, 'travRoof');
         solid([pt(u0, -D), pt(u1, -D), pt(u1, D), pt(u0, D)], yb, yt);
       }
       box('marble', pt, -U - 0.25, U + 0.25, -D - 0.25, D + 0.25, yc + 0.7, yc + 1.05, 'travRoof');

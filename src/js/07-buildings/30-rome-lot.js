@@ -152,12 +152,40 @@
     (W3.scrPos || (W3.scrPos = new Map())).set(((c[0] * 2) | 0) + ',' + ((c[1] * 2) | 0) + ',' + k, [c[0], c[1], k]);
   };
   const neonQuad = (key, p, q, ya, yb) => quad('W:' + key, P3(p, ya), P3(q, ya), P3(q, yb), P3(p, yb), Z2, Z2, Z2, Z2);
+  /* Does a street front at (x, z) stand on an alley or a walkway? Those are too narrow for anything built out over the
+     pavement: a portico each side would leave a 4 m alley 1.4 m wide. */
+  let narrowGrid = null;
+  const narrowFront = (x, z) => {
+    if (GROUND_OVR !== null) return false;
+    if (!narrowGrid) {
+      narrowGrid = new Map();
+      for (const q of W3.profiles || []) {
+        if ((q.p.kind !== 'alley' && q.p.kind !== 'foot') || (q.p.level || 'ground') !== 'ground') continue;
+        const sm = q.pr.sm;
+        for (let i = 0; i < sm.n; i++) {
+          const k = ((sm.x[i] / 8) | 0) * 4096 + ((sm.y[i] / 8) | 0);
+          let l = narrowGrid.get(k);
+          if (!l) narrowGrid.set(k, (l = []));
+          l.push(sm.x[i], sm.y[i]);
+        }
+      }
+    }
+    const cx = (x / 8) | 0,
+      cz = (z / 8) | 0;
+    for (let a = -1; a <= 1; a++)
+      for (let b = -1; b <= 1; b++) {
+        const l = narrowGrid.get((cx + a) * 4096 + cz + b);
+        if (l) for (let i = 0; i < l.length; i += 2) if ((l[i] - x) ** 2 + (l[i + 1] - z) ** 2 < 4.5 * 4.5) return true;
+      }
+    return false;
+  };
   /* One Roman lot: an arcaded ground floor and a brick or travertine base, then whatever later ages put on top.
      pt(u, v): u along the street, v into the block. */
   const romeLot = (pt, u0, u1, at, trim0, trim1, open0, open1, D, yF, y0, o, maxT) => {
     const FH = o.FH,
       GF = o.GF,
-      len = u1 - u0;
+      len = u1 - u0,
+      narrow = !o.inner && narrowFront(...pt((u0 + u1) / 2, -1)); // this front stands on an alley
     /* The sunk forum: on the oldest ground the street has risen about 1.4 m over the centuries. Some old lots there keep
        their ancient floor: the building stands back behind a light well with a railing, a stair runs down to it, and
        the arcade sits half below today's pavement, its top made up with later masonry. */
@@ -303,8 +331,8 @@
         const ya = yG + 0.5;
         decal('trades', pt, uc - hw, uc + hw, -0.06, ya, ya + hw, 0, R2SIGNS.cell('trades', ti));
       }
-    if (!o.inner && !sunk && len > 5 && o.rome === 'step') {
-      // portico: a colonnade over the pavement, tiled roof, ivy and jasmine hanging from the beam
+    if (!o.inner && !sunk && len > 5 && o.rome === 'step' && !narrow) {
+      // portico: a colonnade over the pavement, tiled roof, ivy and jasmine hanging from the beam (not on alleys)
       const pv = -2.3,
         yb2 = yG - 0.55;
       for (let k = 0; k <= nb; k++) column(pt, clamp(u0 + k * bw, u0 + 0.45, u1 - 0.45), pv + 0.4, yF, yb2, 0.27);
@@ -723,7 +751,7 @@
         us = u0 + 0.7,
         ys0 = yG + 1.4,
         ys1 = ys0 + Math.min(5.2, top - yG - 2),
-        sv0 = o.rome === 'step' ? -2.7 : -0.45,
+        sv0 = o.rome === 'step' && !narrow ? -2.7 : -0.45,
         sv1 = sv0 - 1.3;
       const A = pt(us, sv0),
         B = pt(us, sv1),

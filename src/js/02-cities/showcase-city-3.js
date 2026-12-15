@@ -1,0 +1,1963 @@
+/* The built-in city: "Showcase city, the bend" (planned with Nicolas as sketches on 15 Dec 2026, one layer at
+   a time: avenues, streets, alleys and walkways, rail, special roads, zones, landmarks).
+   - The sea is the western border, steep hills close the north and the south. The river comes in from the east and
+     swings south in a horseshoe round a spur of the north plateau: a gorge all round the bend, an open valley
+     upstream, low ground from the gorge's mouth to the sea.
+   - The old core stands on the spur (the forum in the middle, an inner and an outer ring street). The via
+     triumphalis runs from a station on the north plateau through the forum, over the gorge on the high bridge, to a
+     station on the south plateau.
+   - Avenues never go straight up a slope: each climb is a zigzag long enough for 7.4 % (climb), and the ground is
+     benched to the avenue (bench), so the road and the land agree. Stairways, escalators and stepped alleys take the
+     straight line across every zigzag.
+   - Every kind of road is used at least twice. Excavated kinds stay on the plateaus (their cuts stay dry) and never
+     cross each other; the two garden avenues cross on the south plateau.
+   - Rail: a loop at plateau height (two long viaducts, over the valley in the east and the low ground in the west)
+     and a low harbour line along the coast that ends under the western viaduct, at the rotunda.
+   - Zones: Stepped insulae are the common block. Three Imperial skyline clusters, each with its own peak (north
+     plateau 120 floors, south plateau 80, harbour 50) and its own shoulder; ten small markets, each sharing a block
+     with another zone; some zone edges curve through the inside of a block.
+   - The megastructure stands on an island in a bay north of the river mouth, reached by an avenue on a bridge.
+   Places are written in the sketches' own coordinates (a 420-unit square from 40 to 460, north up) and turned into
+   metres by U and M. Everything is computed here, deterministically. */
+function showcaseCity3() {
+  setWorld(3200);
+  const W = WORLD,
+    K = W / 420,
+    U = v => (v - 40) * K,
+    M = (a, b) => [U(a), U(b)],
+    PX = v => v / K + 40,
+    PI = Math.PI;
+  S.paths = [];
+  S.stations = [];
+  S.marks = [];
+  S.views = [];
+  S.bounds = [];
+
+  /* ---------- the river: a smooth curve through control points, from the east edge round the bend to the sea ---------- */
+  const RCP = [
+    [480, 200],
+    [460, 200],
+    [430, 198],
+    [402, 198.5],
+    [376, 203],
+    [352, 212],
+    [339, 227],
+    [334, 249],
+    [329, 272],
+    [320, 292],
+    [300, 307],
+    [270, 313],
+    [240, 309],
+    [220, 300],
+    [204, 288],
+    [193, 274],
+    [180, 260],
+    [160, 250],
+    [140, 248],
+    [118, 250],
+    [96, 250],
+    [40, 250],
+    [10, 250]
+  ].map(q => M(q[0], q[1]));
+  const RV = [];
+  for (let i = 0; i + 1 < RCP.length; i++) {
+    const p0 = RCP[Math.max(0, i - 1)],
+      p1 = RCP[i],
+      p2 = RCP[i + 1],
+      p3 = RCP[Math.min(RCP.length - 1, i + 2)],
+      n = Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 12);
+    for (let k = 0; k < n; k++) {
+      const t = k / n,
+        cr = j =>
+          0.5 *
+          (2 * p1[j] +
+            (-p0[j] + p2[j]) * t +
+            (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t +
+            (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t * t * t);
+      RV.push([cr(0), cr(1), 0]);
+    }
+  }
+  RV.push([RCP[RCP.length - 1][0], RCP[RCP.length - 1][1], 0]);
+  for (let i = 1; i < RV.length; i++)
+    RV[i][2] = RV[i - 1][2] + Math.hypot(RV[i][0] - RV[i - 1][0], RV[i][1] - RV[i - 1][1]);
+  // nearest point of the river within REACH: each 80 m square lists the pieces of the line that can come that near
+  const REACH = 480,
+    RG = 80,
+    RN = Math.ceil(W / RG),
+    near = Array.from({ length: RN * RN }, () => []);
+  for (let i = 0; i + 1 < RV.length; i++) {
+    const c0 = v => clamp(Math.floor((v - REACH) / RG), 0, RN - 1),
+      c1 = v => clamp(Math.floor((v + REACH) / RG), 0, RN - 1);
+    for (let b = c0(Math.min(RV[i][1], RV[i + 1][1])); b <= c1(Math.max(RV[i][1], RV[i + 1][1])); b++)
+      for (let a = c0(Math.min(RV[i][0], RV[i + 1][0])); a <= c1(Math.max(RV[i][0], RV[i + 1][0])); a++)
+        near[b * RN + a].push(i);
+  }
+  // d: metres from the river's middle line; s: how far along it (from the east); side: 1 on the right bank (the
+  // north bank upstream, the spur's side in the bend), -1 on the left
+  const riverAt = (x, y) => {
+    let best = 9999,
+      s = 0,
+      side = 1;
+    for (const i of near[clamp(Math.floor(y / RG), 0, RN - 1) * RN + clamp(Math.floor(x / RG), 0, RN - 1)]) {
+      const ax = RV[i][0],
+        ay = RV[i][1],
+        dx = RV[i + 1][0] - ax,
+        dy = RV[i + 1][1] - ay,
+        l2 = dx * dx + dy * dy || 1,
+        t = clamp(((x - ax) * dx + (y - ay) * dy) / l2, 0, 1),
+        d = Math.hypot(x - ax - t * dx, y - ay - t * dy);
+      if (d < best) {
+        best = d;
+        s = lerp(RV[i][2], RV[i + 1][2], t);
+        side = dx * (y - ay) - dy * (x - ax) > 0 ? 1 : -1;
+      }
+    }
+    return { d: best, s, side };
+  };
+  const arcAt = (a, b) => riverAt(U(a), U(b)).s,
+    sE = arcAt(392, 200), // the open valley ends, the gorge begins
+    sB = arcAt(270, 313), // the bottom of the bend
+    sW = arcAt(186, 262), // the gorge's mouth
+    sL = arcAt(150, 249), // the lower reach, widening to the sea
+    sT = arcAt(352, 212); // the bend begins
+  const gorgeF = s => smooth01((s - sE) / 160) * (1 - smooth01((s - sW + 160) / 160)),
+    HW = s => 34 + 16 * smooth01((s - sL) / 300), // half the water's width
+    QY = 3.5, // the terrace at the water
+    QW = s => lerp(55, 20, gorgeF(s)), // its width: a quay on the low ground, a narrower one in the gorge
+    // the slope's run above it. Round the bend the gorge's walls are 150 m wide (about 1 in 3), so they can be built on;
+    // before the bend the north wall is narrower, to leave the north plateau its streets
+    SL = (s, side) =>
+      lerp(s < sB ? (side > 0 ? 120 : 280) : 60, side > 0 ? lerp(90, 150, smooth01((s - sT) / 200)) : 150, gorgeF(s));
+  const RIM = (s, side) => HW(s) + QW(s) + SL(s, side); // from the middle line to the top of the gorge's wall
+
+  /* ---------- the ground ---------- */
+  // the shore: nearly straight, with a bay behind the megastructure's island
+  const coastPx = y => 98 + 2 * Math.sin(y / 23) + 30 * smooth01((y - 150) / 12) * (1 - smooth01((y - 226) / 12)),
+    coast = y => U(coastPx(PX(y)));
+  const MEGA = M(77, 190),
+    MEGA_N = 6, // six levels: it stands in front of the skyline, so it stays lower than the default eight
+    MR = megaGrowth(MEGA_N).r0 + 3,
+    FC = M(262, 245), // the forum, in the middle of the old core
+    KN = M(330, 87), // the north knoll: the imperial palace
+    KS = M(242, 432); // the south knoll: the terraced sanctuary
+  // the low ground by the sea: inside this outline the land is low, and it rises to the plateaus over an
+  // escarpment outside it (300 m wide north of the river, 190 m south of it)
+  const LOWP = [
+    [10, 96],
+    [150, 100],
+    [150, 188],
+    [160, 200],
+    [170, 212],
+    [178, 238],
+    [184, 256],
+    [190, 268],
+    [200, 285],
+    [204, 305],
+    [198, 326],
+    [172, 338],
+    [140, 346],
+    [108, 356],
+    [10, 362]
+  ].map(q => M(q[0], q[1]));
+  const escW = y => lerp(300, 190, smooth01((y - U(245)) / 230)),
+    lowF = (x, y) => (pointInPoly(x, y, LOWP) ? 1 : 1 - smooth01(distToPoly(x, y, LOWP) / escW(y)));
+  const FN = U(128), // the foot of the north hills
+    FS = U(399), // and of the south hills
+    prof = (r, k) => (r <= 0 ? 0 : r < 160 ? 0.07 * r : 11.2 + k * (r - 160)),
+    hillAt = (x, y) => (prof(FN - y, 0.26) + prof(y - FS, 0.3)) * (1 + 0.15 * Math.sin(x / 260));
+  const land = (x, y) => {
+    const pl = 56 + 2 * Math.sin(x / 410) * Math.cos(y / 370),
+      low = 4 + 3 * smooth01((x - coast(y)) / 500);
+    let g = lerp(pl, low, lowF(x, y)) + hillAt(x, y);
+    for (const k of [KN, KS]) g += 14 * Math.exp(-((x - k[0]) ** 2 + (y - k[1]) ** 2) / (2 * 130 * 130));
+    return g;
+  };
+  const ground = (x, y) => {
+    const s = x - coast(y),
+      L0 = land(x, y);
+    let L = L0;
+    if (s < 160)
+      L =
+        s < 0
+          ? lerp(-6, 0.8, smooth01((s + 14) / 14))
+          : s < 40
+            ? 0.8 + (2 * s) / 40
+            : lerp(2.8, L0, smooth01((s - 40) / 120));
+    const r = riverAt(x, y);
+    let g = L;
+    if (r.d < 470) {
+      const hw = HW(r.s),
+        qw = QW(r.s),
+        d = r.d;
+      if (d < hw - 2) g = -3.5;
+      else if (d < hw + 4) g = lerp(-3.5, QY, (d - hw + 2) / 6);
+      else if (d < hw + qw) g = QY;
+      else g = QY + (L - QY) * smooth01((d - hw - qw) / SL(r.s, r.side));
+      g = Math.min(g, Math.max(L, QY));
+      if (s < 40) g = Math.min(g, L);
+    }
+    // the megastructure's island: level, with open water round it
+    return lerp(3, g, smooth01((Math.hypot(x - MEGA[0], y - MEGA[1]) - MR - 14) / 30));
+  };
+  for (let j = 0; j < HV; j++) for (let i = 0; i < HV; i++) S.hm[j * HV + i] = ground(i * HC, j * HC);
+  // the river on the 8 m grid, for the many lookups of the zones
+  const FD = new Float32Array(HV * HV),
+    FA = new Float32Array(HV * HV),
+    FI = new Int8Array(HV * HV);
+  for (let j = 0; j < HV; j++)
+    for (let i = 0; i < HV; i++) {
+      const r = riverAt(i * HC, j * HC);
+      FD[j * HV + i] = r.d;
+      FA[j * HV + i] = r.s;
+      FI[j * HV + i] = r.side;
+    }
+  const RF = (x, y) => {
+    const k = clamp(Math.round(y / HC), 0, HN) * HV + clamp(Math.round(x / HC), 0, HN);
+    return { d: FD[k], s: FA[k], side: FI[k] };
+  };
+
+  /* ---------- landmarks ---------- */
+  const face = (dx, dy) => Math.atan2(dx, -dy); // turns a landmark's front toward map direction (dx, dy)
+  const mk = (a, b, t, ang, n) => ({ x: U(a), y: U(b), t, a: ang, n });
+  const marks = [
+    // the old core
+    { x: FC[0], y: FC[1], t: 'forum', a: PI, n: 2 },
+    { x: FC[0], y: FC[1] + 82, t: 'emperor', a: PI, n: 14 },
+    mk(240, 226, 'capitol', face(1, 1)),
+    // the megastructure on its island
+    { x: MEGA[0], y: MEGA[1], t: 'mega', a: 0, n: MEGA_N },
+    // the hilltops
+    { x: KN[0], y: KN[1], t: 'mast', a: PI },
+    { x: KS[0], y: KS[1], t: 'sanct', a: 0 },
+    mk(222, 117, 'island', PI),
+    mk(392, 116, 'canal', PI),
+    // north plateau
+    mk(290, 140, 'census', PI),
+    mk(246, 183, 'strand', 0),
+    mk(254, 183, 'obelisk', 0),
+    mk(350, 166, 'temple', -PI / 2, 50),
+    mk(217, 185, 'poolhall', 0),
+    // south plateau
+    mk(215, 376.5, 'thermae', PI),
+    mk(280, 354, 'pagoda', -PI / 2, 45),
+    mk(384, 357, 'pagoda', PI, 35),
+    mk(296, 334, 'cavea', 0),
+    mk(341, 389, 'mhallS', 0),
+    mk(267, 361, 'hcol', 0),
+    // the east bank
+    mk(379, 281, 'amph', 0),
+    // the low ground and the coast
+    mk(186, 298, 'pagoda', PI, 40),
+    mk(170, 316, 'rotunda', 0),
+    mk(113, 112.5, 'basilica', -PI / 2),
+    { x: coast(U(136)) + 14, y: U(136), t: 'harbour', a: -PI / 2 },
+    mk(100.5, 262, 'colossus', -PI / 2),
+    mk(121, 279, 'mhall', 0),
+    mk(111, 272, 'obelisk', 0),
+    mk(160, 226, 'stable', 0),
+    // fountains: where the cryptoporticus meets the outer ring, the escalator's head, the diagonal's foot
+    mk(305, 249.5, 'nymph', face(-1, 0)),
+    mk(199, 156, 'nymph', face(1, 0)),
+    mk(200, 204, 'nymph', face(1, -1)),
+    // crossroads shrines placed by hand (each goes to the nearest street corner)
+    mk(209, 151, 'shrine', 0),
+    mk(300, 383, 'shrine', 0),
+    mk(140, 304, 'shrine', 0),
+    mk(372, 262, 'shrine', 0)
+  ];
+  // level ground for the big ones
+  for (const [a, b, r0, r1] of [
+    [262, 245, 100, 165],
+    [240, 226, 46, 80],
+    [330, 87, 62, 115],
+    [242, 432, 52, 95],
+    [290, 140, 40, 70],
+    [217, 185, 72, 105],
+    [215, 376.5, 72, 105],
+    [379, 281, 92, 140],
+    [170, 316, 32, 60],
+    [121, 279, 40, 70],
+    [246, 183, 45, 75]
+  ])
+    levelSite(U(a), U(b), r0, r1);
+
+  /* ---------- roads ---------- */
+  const P = (kind, pts, o) => {
+    const p = Object.assign(
+      {
+        id: nextId++,
+        kind,
+        level: 'ground',
+        h: 8,
+        closed: false,
+        pts: pts.map(q => ({ x: q[0], y: q[1], c: q[2] ? 1 : 0 }))
+      },
+      o || {}
+    );
+    S.paths.push(p);
+    return p;
+  };
+  // straight pieces through places given in sketch units (R), or a smooth curve through them (C)
+  const R = (kind, q, o) =>
+      P(
+        kind,
+        q.map(p => [U(p[0]), U(p[1]), 1]),
+        o
+      ),
+    C = (kind, q, o) =>
+      P(
+        kind,
+        q.map(p => [U(p[0]), U(p[1]), 0]),
+        o
+      ),
+    RM = (kind, q, o) =>
+      P(
+        kind,
+        q.map(p => [p[0], p[1], 1]),
+        o
+      );
+  /* A climb: a zigzag of n legs from F at the foot to T at the top (metres), long enough for 5.4 % (the rounded turns shorten it again). Every leg crosses
+     the slope at the same angle (the two end legs are half as long as the others). skew moves the turns sideways. */
+  const CLIMBS = [];
+  const climb = (F, T, n, skew, flip) => {
+    const dx = T[0] - F[0],
+      dy = T[1] - F[1],
+      D = Math.hypot(dx, dy),
+      ux = dx / D,
+      uy = dy / D,
+      H = Math.abs(hAt(T[0], T[1]) - hAt(F[0], F[1])),
+      L = Math.max(D * 1.05, H / 0.054),
+      ae = D / (2 * n - 2),
+      c = Math.sqrt(Math.max(0, (L / (2 * n - 2)) ** 2 - ae * ae)),
+      out = [F];
+    for (let k = 1; k < n; k++) {
+      const t = ae * (2 * k - 1),
+        v = (k % 2 ? c : -c) * (flip ? -1 : 1) + (skew || 0);
+      out.push([F[0] + ux * t - uy * v, F[1] + uy * t + ux * v]);
+    }
+    out.push(T);
+    CLIMBS.push({ F, T, c });
+    return out;
+  };
+  /* Bench the ground to a road: its height along the line is the land's, held to slope k (the mean of the steepest
+     allowed line from above and from below), and the land within `half` metres takes that height, easing back to
+     itself over `fade` more. */
+  const bench = (pts, k, half, fade) => {
+    const X = [],
+      Y = [],
+      SD = [];
+    let acc = 0;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]),
+        n = Math.max(1, Math.round(l / 6));
+      for (let j = i ? 1 : 0; j <= n; j++) {
+        X.push(lerp(pts[i][0], pts[i + 1][0], j / n));
+        Y.push(lerp(pts[i][1], pts[i + 1][1], j / n));
+        SD.push(acc + (l * j) / n);
+      }
+      acc += l;
+    }
+    const n = X.length,
+      t = X.map((x, i) => hAt(x, Y[i])),
+      d = new Float32Array(n),
+      dry = t.map(v => v > 1.2);
+    // each dry stretch by itself: water is bridged, never filled
+    for (let a = 0; a < n; a++) {
+      if (!dry[a]) continue;
+      let b = a;
+      while (b + 1 < n && dry[b + 1]) b++;
+      for (let i = a; i <= b; i++) {
+        let lo = -1e9,
+          hi = 1e9;
+        for (let j = a; j <= b; j++) {
+          const dd = k * Math.abs(SD[i] - SD[j]);
+          lo = Math.max(lo, t[j] - dd);
+          hi = Math.min(hi, t[j] + dd);
+        }
+        d[i] = (lo + hi) / 2;
+      }
+      a = b;
+    }
+    const R0 = half + fade,
+      i0 = Math.max(0, Math.floor((Math.min(...X) - R0) / HC)),
+      i1 = Math.min(HN, Math.ceil((Math.max(...X) + R0) / HC)),
+      j0 = Math.max(0, Math.floor((Math.min(...Y) - R0) / HC)),
+      j1 = Math.min(HN, Math.ceil((Math.max(...Y) + R0) / HC));
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        let bd = 1e9,
+          bi = 0;
+        for (let q = 0; q < n; q++) {
+          const dd = (X[q] - i * HC) ** 2 + (Y[q] - j * HC) ** 2;
+          if (dd < bd) {
+            bd = dd;
+            bi = q;
+          }
+        }
+        bd = Math.sqrt(bd);
+        if (bd < R0 && dry[bi] && S.hm[j * HV + i] > 1.2)
+          S.hm[j * HV + i] = lerp(d[bi], S.hm[j * HV + i], smooth01((bd - half) / fade));
+      }
+    return pts;
+  };
+  /* Round every sharp turn of a line: an arc of radius r touching both legs, so the two legs of a hairpin never
+     overlap (they did at first: one ramp lay 1.5 m over the other for 20 m either side of the corner). */
+  const fillet = (pts, r) => {
+    const out = [pts[0]];
+    for (let i = 1; i + 1 < pts.length; i++) {
+      const a = pts[i - 1],
+        v = pts[i],
+        b = pts[i + 1],
+        l1 = Math.hypot(a[0] - v[0], a[1] - v[1]),
+        l2 = Math.hypot(b[0] - v[0], b[1] - v[1]),
+        u1 = [(a[0] - v[0]) / l1, (a[1] - v[1]) / l1],
+        u2 = [(b[0] - v[0]) / l2, (b[1] - v[1]) / l2],
+        th = Math.acos(clamp(u1[0] * u2[0] + u1[1] * u2[1], -1, 1)); // the angle between the legs
+      if (th > 1.9) {
+        out.push(v);
+        continue;
+      }
+      const d = Math.min(r / Math.tan(th / 2), l1 * 0.45, l2 * 0.45),
+        rr = d * Math.tan(th / 2),
+        bx = u1[0] + u2[0],
+        by = u1[1] + u2[1],
+        bl = Math.hypot(bx, by) || 1,
+        cx = v[0] + (bx / bl) * (rr / Math.sin(th / 2)),
+        cy = v[1] + (by / bl) * (rr / Math.sin(th / 2)),
+        a0 = Math.atan2(v[1] + u1[1] * d - cy, v[0] + u1[0] * d - cx);
+      let da = Math.atan2(v[1] + u2[1] * d - cy, v[0] + u2[0] * d - cx) - a0;
+      while (da > Math.PI) da -= 2 * Math.PI;
+      while (da < -Math.PI) da += 2 * Math.PI;
+      for (let k = 0; k <= 8; k++)
+        out.push([cx + rr * Math.cos(a0 + (da * k) / 8), cy + rr * Math.sin(a0 + (da * k) / 8)]);
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  };
+  const graded = (pts, o) => RM('avenue', bench(fillet(pts, 20), 0.066, 15, 34), o);
+  const cross = []; // the straight lines across the zigzags: [foot, top]
+
+  // the coast avenue, 7 sketch units inland, over the river mouth on a low bridge
+  {
+    const q = [];
+    for (const y of [
+      118, 130, 142, 152, 160, 168, 178, 190, 202, 214, 222, 230, 238, 250, 268, 285, 302, 322, 345, 368, 392
+    ])
+      q.push([coastPx(y) + 7, y]);
+    C('avenue', q);
+  }
+  const CA = y => coastPx(y) + 7; // the coast avenue's x, in sketch units
+  // the megastructure's avenue: over the water on a bridge, across the coast avenue, on to the foot of the escarpment
+  RM('avenue', [[MEGA[0] + MR - 6, U(190)], M(CA(190), 190)]);
+  // ...and up to the north plateau
+  {
+    const F = M(151.5, 190),
+      T = M(190, 177);
+    graded([M(CA(190), 190), ...climb(F, T, 5, 0, true)]);
+    cross.push(['gstair', F, T]);
+  }
+  // the north plateau's avenue, from the head of that climb to the head of the valley's
+  C('avenue', [
+    [190, 177],
+    [230, 172.5],
+    [262, 171],
+    [300, 171],
+    [330, 170],
+    [370, 168],
+    [400, 166],
+    [416, 164.5]
+  ]);
+  // over the valley upstream on a tall viaduct, from the north plateau to the east bank (Nicolas, 15 Dec 2026: avenues
+  // cross rivers high, they do not zigzag down to a low bridge). Stairs and an escalator go down to the quays.
+  RM('avenue', [M(416, 164.5), M(414, 247)], { level: 'flat', h: 8 });
+  cross.push(['alley', M(432, 193.3), M(416, 164.5)]);
+  cross.push(['escal', M(430, 203.3), M(414, 247)]);
+  C('avenue', [
+    [414, 247],
+    [413, 280],
+    [411, 320],
+    [410, 366]
+  ]);
+  // the south plateau's avenue
+  C('avenue', [
+    [182, 366],
+    [220, 368.5],
+    [262, 366],
+    [300, 364],
+    [340, 363],
+    [380, 364],
+    [410, 366]
+  ]);
+  // from the coast to the south plateau
+  {
+    const F = M(172, 335),
+      T = M(182, 366);
+    graded([M(CA(322), 322), M(160, 330), ...climb(F, T, 5, 0, true)]);
+    cross.push(['gstair', F, T]);
+  }
+  // along the river's north bank from the coast, and up the spur's west face to the old core
+  {
+    const F = M(178, 240),
+      T = M(220.5, 240);
+    C('avenue', [
+      [CA(238), 238],
+      [140, 238.5],
+      [162, 239.5],
+      [178, 240]
+    ]);
+    graded([...climb(F, T, 5, -30), [FC[0] - 105, FC[1]]]);
+    cross.push(['gstair', F, T]);
+  }
+  // up to the two hilltops
+  for (const [ax, y0, yF, yT, ky] of [
+    [330, 170, 130, 96, KN[1] + 66],
+    [242, 368, 399, 424, KS[1] - 56]
+  ]) {
+    R('avenue', [
+      [ax, y0],
+      [ax, yF]
+    ]);
+    const F = M(ax, yF),
+      T = [U(ax), ky];
+    graded(climb(F, T, 3, 0));
+    cross.push(['gstair', F, T]);
+  }
+
+  /* The city does not stop at the foot of the hills (Nicolas, 15 Dec 2026: "let there be some roads zigzagging
+     upwards with some buildings"): four streets leave the last cross street, climb into the pines in zigzags, and
+     carry villas along them (HILLM, read by the zones). The two hilltop avenues carry villas the same way. */
+  const HILLR = [];
+  for (const [ax, y0, yF, yT] of [
+    [225, 135.2, 104, 72],
+    [410, 139, 104, 72],
+    [320, 382.8, 424, 450],
+    [400, 382, 424, 450]
+  ]) {
+    const q = fillet([M(ax, y0), ...climb(M(ax, yF), M(ax, yT), 4, 0, ax > 300)], 13);
+    CLIMBS.pop(); // side streets may cross these
+    HILLR.push(RM('street', bench(q, 0.08, 8, 22)));
+  }
+  for (const p of S.paths) if (p.kind === 'avenue' && Math.max(FN - p.pts[0].y, p.pts[0].y - FS) > -80) HILLR.push(p);
+  const HILLM = new Uint8Array(HV * HV);
+  for (const p of HILLR) {
+    const sm = samplePath(p);
+    for (let q = 0; q < sm.n; q += 3) {
+      const ci = Math.round(sm.x[q] / HC),
+        cj = Math.round(sm.y[q] / HC);
+      for (let j = Math.max(0, cj - 8); j <= Math.min(HN, cj + 8); j++)
+        for (let i = Math.max(0, ci - 8); i <= Math.min(HN, ci + 8); i++)
+          if (Math.hypot(i * HC - sm.x[q], j * HC - sm.y[q]) < 46) HILLM[j * HV + i] = 1;
+    }
+  }
+
+  /* The edge of the city on the hills: a fishbone, like logging roads cut into a forest (Nicolas, 15 Dec 2026). A spine
+     alley climbs from the last cross streets straight into the pines every 215 to 265 m; above the street grid short
+     ribs leave it left and right in turn, turned a little uphill, and end in the trees. The zones put dense Stacked
+     insulae along all of it (FISH) and leave the pines between. Spines keep clear of the zigzag roads. */
+  const FISH = new Uint8Array(HV * HV);
+  {
+    const cell = (x, y) => clamp(Math.round(y / HC), 0, HN) * HV + clamp(Math.round(x / HC), 0, HN),
+      okAt = (x, y) =>
+        x > 40 &&
+        y > 40 &&
+        x < W - 40 &&
+        y < W - 40 &&
+        x - coast(y) > 120 &&
+        Math.hypot(x - MEGA[0], y - MEGA[1]) > MR + 80,
+      clear = (a, b) => {
+        const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 10);
+        for (let q = 0; q <= n; q++) {
+          const x = lerp(a[0], b[0], q / n),
+            y = lerp(a[1], b[1], q / n);
+          if (!okAt(x, y) || HILLM[cell(x, y)]) return false;
+        }
+        return true;
+      },
+      lay = (a, b) => {
+        RM('alley', [a, b]);
+        const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6);
+        for (let q = 0; q <= n; q++) {
+          const x = lerp(a[0], b[0], q / n),
+            y = lerp(a[1], b[1], q / n),
+            ci = Math.round(x / HC),
+            cj = Math.round(y / HC);
+          for (let j = Math.max(0, cj - 4); j <= Math.min(HN, cj + 4); j++)
+            for (let i = Math.max(0, ci - 4); i <= Math.min(HN, ci + 4); i++)
+              if (Math.hypot(i * HC - x, j * HC - y) < 30) FISH[j * HV + i] = 1;
+        }
+      };
+    for (const dir of [-1, 1])
+      for (let k = 0, x = 190 + 60 * hash2(dir, 5); x < W - 120; x += 215 + 50 * hash2(k, dir + 9), k++) {
+        const tilt = (hash2(k, 3 + dir) - 0.5) * 0.4,
+          ux = Math.sin(tilt),
+          uy = dir * Math.cos(tilt),
+          A = [x, (dir < 0 ? FN : FS) - dir * 20],
+          len = 380,
+          B = [A[0] + ux * len, A[1] + uy * len];
+        if (!clear(A, B)) continue;
+        lay(A, B);
+        for (let t = 236, r = 0; t <= len - 8; t += 24, r++) {
+          const sd = r % 2 ? 1 : -1,
+            L = 70 + 60 * hash2(k * 7 + r, 11 + dir),
+            vx = -uy * sd * Math.cos(0.22) + ux * Math.sin(0.22),
+            vy = ux * sd * Math.cos(0.22) + uy * Math.sin(0.22),
+            P0 = [A[0] + ux * t, A[1] + uy * t],
+            P1 = [P0[0] + vx * L, P0[1] + vy * L];
+          if (clear([P0[0] + vx * 30, P0[1] + vy * 30], P1)) lay(P0, P1);
+        }
+      }
+  }
+
+  // every avenue once more along its own line (the plateau avenues too), so that where two meet neither steps
+  const regrade = () => {
+    for (const p of S.paths) {
+      if ((p.kind !== 'avenue' && p.kind !== 'triumph') || p.level !== 'ground') continue;
+      const sm = samplePath(p),
+        q = [];
+      for (let i = 0; i < sm.n; i += 3) q.push([sm.x[i], sm.y[i]]);
+      q.push([sm.x[sm.n - 1], sm.y[sm.n - 1]]);
+      bench(q, 0.066, 13, 30);
+    }
+  };
+  for (let pass = 0; pass < 4; pass++) regrade();
+
+  /* ---------- the via triumphalis and the high bridge ---------- */
+  const BX = U(262);
+  let yR = 0;
+  for (const q of RV) if (q[1] > U(290) && Math.abs(q[0] - BX) < 12) yR = q[1];
+  let maxN = 0,
+    maxS = 0;
+  for (let y = yR; y > yR - 400; y -= 4) maxN = Math.max(maxN, hAt(BX, y));
+  for (let y = yR; y < yR + 420; y += 4) maxS = Math.max(maxS, hAt(BX, y));
+  const DECK = Math.min(60, maxN - 1, maxS - 1);
+  let yN = yR - 60,
+    yS = yR + 60;
+  while (yN > yR - 400 && hAt(BX, yN) < DECK) yN -= 2;
+  while (yS < yR + 420 && hAt(BX, yS) < DECK) yS += 2;
+  RM('triumph', [
+    [BX, U(142)],
+    [BX, FC[1] - 105]
+  ]);
+  RM('triumph', [
+    [BX, yN],
+    [BX, FC[1] + 105]
+  ]);
+  RM('triumph', [
+    [BX, yS],
+    [BX, U(392)]
+  ]);
+  RM(
+    'avenue',
+    [
+      [BX, yN],
+      [BX, yS]
+    ],
+    { level: 'flat', h: 8 }
+  );
+  marks.push({ x: BX, y: yN - 48, t: 'gate', a: 0 }, { x: BX, y: yS + 48, t: 'gate', a: 0 }, mk(262, 200, 'gate', 0));
+
+  /* ---------- rail: the loop at plateau height, the low harbour line ---------- */
+  C(
+    'rail',
+    [
+      [184, 160],
+      [262, 160],
+      [380, 160],
+      [428, 160],
+      [442, 164],
+      [446, 178],
+      [446, 262],
+      [446, 372],
+      [442, 391],
+      [426, 396],
+      [330, 396],
+      [262, 396],
+      [192, 396],
+      [175, 392],
+      [170, 376],
+      [170, 300],
+      [170, 178],
+      [174, 164]
+    ],
+    { level: 'elev', h: 14, closed: true }
+  );
+  C(
+    'rail',
+    [
+      [113, 118],
+      [113, 142],
+      [121, 156],
+      [138, 167],
+      [141.5, 182],
+      [141.5, 204],
+      [138, 220],
+      [125, 231],
+      [116, 242],
+      [116, 268],
+      [117, 292],
+      [124, 307],
+      [142, 314.5],
+      [178, 316]
+    ],
+    { level: 'elev', h: 9 }
+  );
+  S.stations = [
+    [262, 160],
+    [380, 160],
+    [446, 262],
+    [330, 396],
+    [262, 396],
+    [113, 134],
+    [141.5, 197]
+  ].map(q => ({ x: U(q[0]), y: U(q[1]), cover: 0 }));
+
+  /* ---------- the old core's rings ---------- */
+  {
+    const rg = [];
+    for (let k = 0; k < 28; k++) {
+      const a = (k / 28) * 2 * PI + 0.11;
+      rg.push([FC[0] + Math.cos(a) * 165, FC[1] + Math.sin(a) * 165]);
+    }
+    P('street', rg, { closed: true });
+  }
+  C(
+    'street',
+    [
+      [286, 219],
+      [302, 249],
+      [286, 272],
+      [262, 281],
+      [238, 271],
+      [221, 254],
+      [220.5, 240],
+      [222, 228],
+      [240, 212],
+      [262, 209]
+    ],
+    { closed: true }
+  );
+  for (const [sx, sy, a, b] of [
+    [1, -1, 286, 219],
+    [1, 1, 286, 272],
+    [-1, 1, 238, 271]
+  ])
+    RM('street', [[FC[0] + sx * 78, FC[1] + sy * 78], M(a, b)]);
+  R('crypto', [
+    [283.6, 246],
+    [302, 249]
+  ]);
+
+  /* ---------- streets ---------- */
+  const ST = q => R('street', q);
+  // north plateau, the west grid and the east grid at their own angles, the diagonal that ends on the via
+  ST([
+    [209, 138],
+    [203, 200]
+  ]);
+  ST([
+    [232, 134],
+    [226, 204]
+  ]);
+  R('glassvia', [
+    [196, 152],
+    [262, 148]
+  ]);
+  ST([
+    [262, 148],
+    [395, 140],
+    [440, 137]
+  ]);
+  ST([
+    [203, 200],
+    [262, 180]
+  ]);
+  ST([
+    [292, 132],
+    [298, 206]
+  ]);
+  ST([
+    [318, 132],
+    [324, 203]
+  ]);
+  ST([
+    [346, 141],
+    [349, 189],
+    [324, 203],
+    [298, 206],
+    [286, 219]
+  ]);
+  ST([
+    [372, 138],
+    [378, 180]
+  ]);
+  R('trench', [
+    [297, 193],
+    [348.5, 180]
+  ]);
+  // the foot of the north hills: a street along the villas, from the palace's avenue both ways
+  ST([
+    [209, 138],
+    [232, 134],
+    [262, 132],
+    [292, 132],
+    [318, 132],
+    [330, 131.5]
+  ]);
+  ST([
+    [330, 131.5],
+    [372, 138],
+    [395, 140]
+  ]);
+  ST([
+    [262, 132],
+    [262, 142]
+  ]);
+  // the port and the low ground north of the river
+  ST([
+    [CA(134), 134],
+    [150, 134]
+  ]);
+  ST([
+    [CA(150), 150],
+    [150, 150]
+  ]);
+  ST([
+    [124, 120],
+    [125, 150]
+  ]);
+  ST([
+    [138, 120],
+    [138, 190]
+  ]);
+  ST([
+    [150, 134],
+    [150, 150]
+  ]);
+  ST([
+    [124, 120],
+    [138, 120]
+  ]);
+  ST([
+    [151.5, 190],
+    [153.5, 214],
+    [155.5, 239.2]
+  ]);
+  ST([
+    [CA(214), 214],
+    [153.5, 214],
+    [169, 215]
+  ]);
+  ST([
+    [169, 215],
+    [170, 239.8]
+  ]);
+  // the fan from the river-mouth piazza, south of the river
+  ST([
+    [CA(268), 268],
+    [176, 290],
+    [198, 311]
+  ]);
+  ST([
+    [CA(268), 268],
+    [140, 304]
+  ]);
+  ST([
+    [CA(302), 302],
+    [140, 304],
+    [152, 306]
+  ]);
+  ST([
+    [132, 275],
+    [136, 326.5]
+  ]);
+  ST([
+    [158, 284],
+    [160, 330]
+  ]);
+  ST([
+    [152, 306],
+    [159, 306],
+    [178, 310]
+  ]);
+  ST([
+    [178, 292],
+    [178, 310],
+    [172, 335]
+  ]);
+  // south plateau
+  R('crypto', [
+    [201.3, 347.8],
+    [203.6, 383.9]
+  ]);
+  R('trench', [
+    [230, 341],
+    [226.6, 383.7]
+  ]);
+  ST([
+    [296, 337],
+    [300, 392]
+  ]);
+  R('gardenvia', [
+    [330, 337],
+    [326, 390]
+  ]);
+  ST([
+    [366, 338],
+    [370, 388]
+  ]);
+  ST([
+    [186, 348],
+    [262, 345]
+  ]);
+  ST([
+    [262, 345],
+    [297, 347]
+  ]);
+  R('gardenvia', [
+    [297, 347],
+    [400, 348]
+  ]);
+  ST([
+    [190, 384],
+    [400, 382]
+  ]);
+  ST([
+    [262, 366],
+    [284, 383.2]
+  ]);
+  ST([
+    [400, 348],
+    [400, 382]
+  ]);
+  ST([
+    [186, 348],
+    [190, 384]
+  ]);
+  // the south rim: a street from the cavea steps to the via and on to the crypt's head
+  ST([
+    [230, 341],
+    [262, 338],
+    [296, 337],
+    [330, 337],
+    [366, 338]
+  ]);
+  // the east bank
+  ST([
+    [372, 250],
+    [372, 262],
+    [366, 300],
+    [362, 320],
+    [366, 338]
+  ]);
+  R('glassvia', [
+    [372, 262],
+    [413.5, 262]
+  ]);
+  ST([
+    [413.5, 262],
+    [458, 258]
+  ]);
+  ST([
+    [366, 300],
+    [411.8, 300],
+    [458, 296]
+  ]);
+  ST([
+    [372, 250],
+    [414, 247]
+  ]);
+  ST([
+    [436, 212],
+    [436, 259.8],
+    [436, 298],
+    [434, 330],
+    [410, 340]
+  ]);
+  // the north-east corner
+  ST([
+    [400, 139.7],
+    [400, 166]
+  ]);
+
+  /* ---------- alleys, stairways, escalators, walkways ---------- */
+  for (const [kind, F, T] of cross) RM(kind, [F, T]);
+  R('alley', [
+    [150, 134],
+    [209, 138]
+  ]);
+  R('escal', [
+    [150, 150],
+    [196, 152]
+  ]);
+  R('escal', [
+    [172, 320],
+    [186, 348]
+  ]);
+  for (const q of [
+    [
+      [220, 139],
+      [215, 196]
+    ],
+    [
+      [305, 139],
+      [310, 190]
+    ],
+    [
+      [334, 139.5],
+      [336, 184]
+    ],
+    [
+      [360, 141],
+      [362, 177]
+    ],
+    [
+      [213, 347],
+      [213, 366]
+    ],
+    [
+      [246, 345.5],
+      [245, 367]
+    ],
+    [
+      [280, 346],
+      [282, 365]
+    ],
+    [
+      [312, 365],
+      [313, 382.8]
+    ],
+    [
+      [348, 363],
+      [349, 382.5]
+    ],
+    [
+      [384, 364],
+      [385, 382.2]
+    ],
+    [
+      [392, 262],
+      [391, 300]
+    ],
+    [
+      [131, 134],
+      [131.5, 150]
+    ],
+    [
+      [162, 214.5],
+      [163, 239.6]
+    ],
+    [
+      [146, 285],
+      [147, 305.5]
+    ],
+    [
+      [166, 287],
+      [168, 308]
+    ]
+  ])
+    R('alley', q);
+  // along the river, offset to one side by off(s) from its middle line, sampled every 8 m
+  const SN = [];
+  {
+    let acc = 0;
+    for (let i = 0; i + 1 < RV.length; i++) {
+      const dx = RV[i + 1][0] - RV[i][0],
+        dy = RV[i + 1][1] - RV[i][1],
+        l = Math.hypot(dx, dy);
+      for (; acc < l; acc += 8) {
+        const t = acc / l;
+        SN.push({ x: RV[i][0] + dx * t, y: RV[i][1] + dy * t, nx: -dy / l, ny: dx / l, s: RV[i][2] + acc }); // nx, ny: to the right bank
+      }
+      acc -= l;
+    }
+  }
+  const along = (side, off) =>
+    SN.map(q => {
+      const o = off(q.s);
+      return [q.x + side * q.nx * o, q.y + side * q.ny * o, q.s, o];
+    });
+  const inWorld = (x, y, m) => x > m && y > m && x < W - m && y < W - m;
+  const runs = (pts, test, kind, minLen) => {
+    let cur = [];
+    const flush = () => {
+      if (cur.length >= 2) {
+        let L = 0;
+        for (let i = 1; i < cur.length; i++) L += Math.hypot(cur[i][0] - cur[i - 1][0], cur[i][1] - cur[i - 1][1]);
+        if (L >= minLen)
+          P(
+            kind,
+            cur.filter((_, i) => i % 4 === 0 || i === cur.length - 1).map(p => [p[0], p[1]])
+          );
+      }
+      cur = [];
+    };
+    for (const p of pts) {
+      if (test(p)) cur.push(p);
+      else flush();
+    }
+    flush();
+  };
+  const trueOff = p => Math.abs(riverAt(p[0], p[1]).d - p[3]) < 5,
+    seaside = (x, y) => x - coast(y);
+  for (const side of [1, -1]) {
+    // embankments at the water, on the low ground and in the open valley
+    runs(
+      along(side, s => HW(s)),
+      p => inWorld(p[0], p[1], 20) && seaside(p[0], p[1]) > 60 && trueOff(p),
+      'quay',
+      60
+    );
+    // the embankment is a street too (Nicolas, 15 Dec 2026: buildings have their entrances on it): a lane runs along
+    // it just behind the quay's paving, so the houses front a real road and the stairs down the slopes end on one
+    runs(
+      along(side, s => HW(s) + 13.5),
+      p => inWorld(p[0], p[1], 20) && seaside(p[0], p[1]) > 60 && trueOff(p),
+      'alley',
+      60
+    );
+  }
+  // the seafront walks, the footbridge over the lower river, paths on the hills
+  C(
+    'foot',
+    [118, 126, 134, 142, 150].map(y => [coastPx(y) + 2.2, y])
+  );
+  C(
+    'foot',
+    [266, 285, 305, 330, 355, 380, 392].map(y => [coastPx(y) + 2.2, y])
+  );
+  R('foot', [
+    [154, 239],
+    [155, 264]
+  ]);
+  C('foot', [
+    [322, 92],
+    [290, 108],
+    [262, 132]
+  ]);
+  C('foot', [
+    [250, 428],
+    [290, 414],
+    [326, 390]
+  ]);
+
+  const poly = q => {
+    const p = q.map(v => M(v[0], v[1]));
+    p.bb = [
+      Math.min(...p.map(v => v[0])),
+      Math.min(...p.map(v => v[1])),
+      Math.max(...p.map(v => v[0])),
+      Math.max(...p.map(v => v[1]))
+    ];
+    return p;
+  };
+  const inP = (x, y, p) => x >= p.bb[0] && x <= p.bb[2] && y >= p.bb[1] && y <= p.bb[3] && pointInPoly(x, y, p);
+
+  /* ---------- terraces on the slopes, side streets in the districts, and no block without a road ----------
+     Nicolas, 15 Dec 2026, on the first build: "too many absolutely gigantic shaded areas with no road bounding them",
+     "one long road with endless facade", and the gorge "should be built up, with narrow winding roads (even steps)".
+     - Slopes get ladders: terrace roads along the slope, and stairs, stepped alleys and escalators straight up it
+       every 80 to 90 m. A terrace runs from one stair to another, so it never ends in nothing.
+     - Each district is filled in with two families of straight side streets at its own angle. A side street runs
+       through the streets it crosses and stops at a landmark, water, a slope over 30 % along its line, or a strip
+       26 m either side of a road running nearly the same way.
+     - Whatever is still more than 64 m from every road gets streets of its own (the catch-all families).
+     - Every end is put exactly on a road: carried on to the next one, or cut back to the last one crossed.
+     - What is then still more than 66 m from every road becomes pine grove (farRoad, used by the zones). */
+  let farRoad = () => false;
+  {
+    const SHAPES = marks
+      .filter(m => !['gate', 'shrine', 'obelisk', 'hcol'].includes(m.t))
+      .map(m => {
+        const sh = markShape(m);
+        let r = 0;
+        for (const q of sh) r = Math.max(r, Math.hypot(q[0] - m.x, q[1] - m.y));
+        return { m, sh, r };
+      });
+    const onMark = (x, y, pad) => {
+      for (const o of SHAPES)
+        if (Math.hypot(x - o.m.x, y - o.m.y) < o.r + pad && (pointInPoly(x, y, o.sh) || distToPoly(x, y, o.sh) < pad))
+          return true;
+      return false;
+    };
+    // every road so far as straight pieces 8 m long, in 64 m squares
+    const SG = 64,
+      SNn = Math.ceil(W / SG),
+      grid = Array.from({ length: SNn * SNn }, () => []),
+      segs = [];
+    const addSeg = (ax, ay, bx, by) => {
+      const l = Math.hypot(bx - ax, by - ay) || 1,
+        g = [ax, ay, bx, by, (bx - ax) / l, (by - ay) / l];
+      segs.push(g);
+      const n = Math.max(1, Math.ceil(l / 30));
+      let last = -1;
+      for (let k = 0; k <= n; k++) {
+        const c =
+          clamp(Math.floor(lerp(ay, by, k / n) / SG), 0, SNn - 1) * SNn +
+          clamp(Math.floor(lerp(ax, bx, k / n) / SG), 0, SNn - 1);
+        if (c !== last) grid[c].push(g);
+        last = c;
+      }
+    };
+    const addPath = p => {
+      const sm = samplePath(p);
+      for (let i = 0; i + 1 < sm.n; i += 4) {
+        const j = Math.min(sm.n - 1, i + 4);
+        addSeg(sm.x[i], sm.y[i], sm.x[j], sm.y[j]);
+      }
+    };
+    for (const p of S.paths) if (p.kind !== 'rail' && p.kind !== 'foot' && p.level !== 'flat') addPath(p);
+    const alongside = (x, y, ux, uy) => {
+      const ci = clamp(Math.floor(x / SG), 0, SNn - 1),
+        cj = clamp(Math.floor(y / SG), 0, SNn - 1);
+      for (let b = Math.max(0, cj - 1); b <= Math.min(SNn - 1, cj + 1); b++)
+        for (let a = Math.max(0, ci - 1); a <= Math.min(SNn - 1, ci + 1); a++)
+          for (const g of grid[b * SNn + a])
+            if (Math.abs(g[4] * ux + g[5] * uy) > 0.9 && distSeg(x, y, g[0], g[1], g[2], g[3]) < 26) return true;
+      return false;
+    };
+    let cands = [];
+    /* A ladder on a slope. smp: places along the slope's foot, each with the direction up the slope (nx, ny), the
+       slope's run w, ok (the slope is there and simple) and skip (no stair here). */
+    const ladder = (smp, fracs, kinds, crossKinds, every) => {
+      for (let a = 0; a < smp.length; a++) {
+        if (!smp[a].ok) continue;
+        let b = a;
+        while (b + 1 < smp.length && smp[b + 1].ok) b++;
+        const xs = [];
+        for (let i = a + (every >> 1); i <= b - 2; i += every) xs.push(i);
+        if (xs.length >= 2) {
+          fracs.forEach((f, fi) => {
+            const pts = [];
+            for (let i = xs[0]; i <= xs[xs.length - 1]; i++) {
+              const q = smp[i];
+              pts.push([q.x + q.nx * q.w * f, q.y + q.ny * q.w * f]);
+            }
+            addPath(
+              P(
+                kinds[fi],
+                pts.filter((_, i) => i % 4 === 0 || i === pts.length - 1)
+              )
+            );
+          });
+          xs.forEach((i, k) => {
+            const q = smp[i];
+            if (q.skip) return;
+            cands.push({
+              a: [q.x - q.nx * 6, q.y - q.ny * 6],
+              b: [q.x + q.nx * (q.w + 14), q.y + q.ny * (q.w + 14)],
+              ux: q.nx,
+              uy: q.ny,
+              live: true,
+              kind: crossKinds[k % crossKinds.length],
+              ext: 260
+            });
+          });
+        }
+        a = b;
+      }
+    };
+    // the gorge's two walls
+    for (const side of [1, -1])
+      ladder(
+        SN.map(q => {
+          const base = HW(q.s) + QW(q.s),
+            w = SL(q.s, side),
+            x = q.x + side * q.nx * base,
+            y = q.y + side * q.ny * base;
+          return {
+            x,
+            y,
+            nx: side * q.nx,
+            ny: side * q.ny,
+            w,
+            ok: gorgeF(q.s) > 0.5 && Math.abs(riverAt(x + side * q.nx * w, y + side * q.ny * w).d - base - w) < 6,
+            skip: Math.abs(x - BX) < 45
+          };
+        }),
+        [0.3, 0.63],
+        ['alley', 'street'],
+        ['alley', 'gstair', 'alley', 'alley', 'escal', 'alley'],
+        10
+      );
+    // the escarpment above the low ground (not where an avenue zigzags up it)
+    {
+      const E = LOWP.slice(1, 14),
+        smp = [];
+      const nrm = (a, b) => {
+        let nx = b[1] - a[1],
+          ny = a[0] - b[0];
+        const l = Math.hypot(nx, ny) || 1;
+        nx /= l;
+        ny /= l;
+        return pointInPoly((a[0] + b[0]) / 2 + nx * 6, (a[1] + b[1]) / 2 + ny * 6, LOWP) ? [-nx, -ny] : [nx, ny];
+      };
+      const push = (x, y, n) => {
+        const w = escW(y),
+          tx = x + n[0] * w,
+          ty = y + n[1] * w;
+        let ok = !pointInPoly(tx, ty, LOWP) && Math.abs(distToPoly(tx, ty, LOWP) - w) < 6;
+        for (const c of CLIMBS) if (distSeg(x, y, c.F[0], c.F[1], c.T[0], c.T[1]) < c.c + 20) ok = false;
+        smp.push({ x, y, nx: n[0], ny: n[1], w, ok, skip: false });
+      };
+      for (let i = 0; i + 1 < E.length; i++) {
+        const a = E[i],
+          b = E[i + 1],
+          n = nrm(a, b),
+          m = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 8));
+        for (let k = 0; k < m; k++) push(lerp(a[0], b[0], k / m), lerp(a[1], b[1], k / m), n);
+        if (i + 2 < E.length) {
+          // round a corner the terraces fan out
+          const n2 = nrm(b, E[i + 2]);
+          for (let k = 1; k < 5; k++) {
+            const vx = lerp(n[0], n2[0], k / 5),
+              vy = lerp(n[1], n2[1], k / 5),
+              vl = Math.hypot(vx, vy) || 1;
+            push(b[0], b[1], [vx / vl, vy / vl]);
+          }
+        }
+      }
+      ladder(smp, [0.36, 0.7], ['street', 'alley'], ['alley', 'alley', 'gstair'], 11);
+    }
+    // where a straight street may run
+    const free = (x, y, ux, uy) => {
+      if (!inWorld(x, y, 30)) return false;
+      if (hAt(x, y) < 1.5 || seaside(x, y) < 70 || Math.hypot(x - MEGA[0], y - MEGA[1]) < MR + 60) return false;
+      if (Math.abs(hAt(x + ux * 8, y + uy * 8) - hAt(x - ux * 8, y - uy * 8)) > 0.3 * 16) return false;
+      const r = RF(x, y);
+      if (r.d < (gorgeF(r.s) > 0.3 ? RIM(r.s, r.side) + 10 : HW(r.s) + 30)) return false;
+      return !onMark(x, y, 12) && !alongside(x, y, ux, uy);
+    };
+    // two families of lines over a box, kept where test holds
+    /* Two families of lines over a box, kept where test holds. The lines are close (0.62 of the spacing given: blocks
+       40 to 50 m across, so courtyards stay small), every other one is an alley, and each line is turned a little
+       off its family's angle, so the grid is tight and not quite regular. */
+    const families = (bb, ang, su, sv, salt, test, ext) => {
+      const ox = (bb[0] + bb[2]) / 2,
+        oy = (bb[1] + bb[3]) / 2,
+        Rr = Math.hypot(bb[2] - bb[0], bb[3] - bb[1]) / 2 + 20,
+        ca = Math.cos(ang),
+        sa = Math.sin(ang);
+      for (const fam of [0, 1]) {
+        const nx = fam ? ca : -sa,
+          ny = fam ? sa : ca,
+          sp = (fam ? su : sv) * 0.62,
+          off = sp * (0.25 + 0.5 * hash2(salt * 7 + fam, 31));
+        for (let k = -Math.ceil(Rr / sp); k <= Math.ceil(Rr / sp); k++) {
+          const c = off + k * sp,
+            aj = ang + (fam ? Math.PI / 2 : 0) + (hash2(k * 13 + salt, 57 + fam) - 0.5) * 0.06,
+            ux = Math.cos(aj),
+            uy = Math.sin(aj),
+            kind = (k & 1) === 0 ? 'street' : 'alley';
+          let a = null,
+            b = null,
+            steep = 0;
+          for (let t = -Rr; t <= Rr + 8; t += 8) {
+            const x = ox + nx * c + ux * t,
+              y = oy + ny * c + uy * t,
+              ok = t <= Rr && test(x, y) && free(x, y, ux, uy);
+            if (ok) {
+              if (!a) {
+                a = [x, y];
+                steep = 0;
+              }
+              b = [x, y];
+              // a line that has to take a slope over 12 % for a quarter of its length becomes a stepped alley (settle)
+              if (Math.abs(hAt(x + ux * 8, y + uy * 8) - hAt(x - ux * 8, y - uy * 8)) > 0.12 * 16) steep += 8;
+            } else if (a) {
+              if (Math.hypot(b[0] - a[0], b[1] - a[1]) >= 24)
+                cands.push({ a, b, ux, uy, live: true, kind, ext, steep });
+              a = null;
+            }
+          }
+        }
+      }
+    };
+    const DIST = [
+      // outline (sketch units), angle of the first family, spacing across the first family and across the second
+      [
+        [
+          [192, 132],
+          [262, 132],
+          [262, 208],
+          [206, 204],
+          [190, 178]
+        ],
+        0.09,
+        92,
+        78
+      ],
+      [
+        [
+          [262, 132],
+          [398, 132],
+          [440, 134],
+          [440, 163],
+          [400, 166],
+          [352, 186],
+          [349, 189],
+          [324, 203],
+          [298, 206],
+          [262, 208]
+        ],
+        -0.07,
+        96,
+        80
+      ],
+      [
+        [
+          [262, 209],
+          [286, 219],
+          [302, 249],
+          [286, 272],
+          [262, 281],
+          [238, 271],
+          [221, 254],
+          [222, 228],
+          [240, 212]
+        ],
+        0.42,
+        74,
+        74
+      ],
+      [
+        [
+          [104, 116],
+          [152, 116],
+          [152, 162],
+          [104, 162]
+        ],
+        0.02,
+        78,
+        70
+      ],
+      [
+        [
+          [128, 190],
+          [152, 190],
+          [178, 240],
+          [128, 240]
+        ],
+        0.04,
+        84,
+        72
+      ],
+      [
+        [
+          [104, 264],
+          [190, 268],
+          [204, 305],
+          [198, 326],
+          [172, 338],
+          [104, 330]
+        ],
+        0.31,
+        88,
+        76
+      ],
+      [
+        [
+          [184, 338],
+          [404, 336],
+          [412, 366],
+          [404, 393],
+          [180, 393],
+          [178, 366]
+        ],
+        -0.01,
+        92,
+        74
+      ],
+      [
+        [
+          [352, 246],
+          [414, 247],
+          [458, 212],
+          [458, 332],
+          [410, 340],
+          [366, 338],
+          [345, 300]
+        ],
+        0.05,
+        90,
+        78
+      ],
+      [
+        [
+          [152, 104],
+          [190, 110],
+          [190, 174],
+          [152, 186]
+        ],
+        0,
+        80,
+        80
+      ],
+      [
+        [
+          [172, 206],
+          [216, 206],
+          [220, 262],
+          [186, 262]
+        ],
+        0,
+        80,
+        80
+      ],
+      [
+        [
+          [380, 212],
+          [458, 212],
+          [458, 246],
+          [372, 248]
+        ],
+        0.02,
+        90,
+        70
+      ],
+      [
+        [
+          [398, 166],
+          [446, 164],
+          [446, 190],
+          [398, 190]
+        ],
+        0.02,
+        90,
+        60
+      ],
+      [
+        [
+          [108, 330],
+          [160, 334],
+          [200, 330],
+          [210, 345],
+          [182, 366],
+          [176, 392],
+          [108, 392],
+          [104, 356]
+        ],
+        -0.27,
+        90,
+        76
+      ],
+      [
+        [
+          [404, 336],
+          [446, 334],
+          [446, 393],
+          [404, 393]
+        ],
+        -0.01,
+        92,
+        74
+      ]
+    ];
+    DIST.forEach(([out, ang, su, sv], di) => {
+      const D = poly(out);
+      families(D.bb, ang, su, sv, di, (x, y) => inP(x, y, D), 260);
+    });
+    // where the line through a candidate meets a piece [ax, ay, bx, by]: metres along it from its first end
+    const hit = (c, ax, ay, bx, by) => {
+      const rx = bx - ax,
+        ry = by - ay,
+        den = c.ux * ry - c.uy * rx;
+      if (Math.abs(den) < 1e-6) return null;
+      const t = ((ax - c.a[0]) * ry - (ay - c.a[1]) * rx) / den,
+        u = ((ax - c.a[0]) * c.uy - (ay - c.a[1]) * c.ux) / den;
+      return u >= -0.001 && u <= 1.001 ? t : null;
+    };
+    /* May a road run on from (x0, y0) for len metres along (ux, uy)? -1 if not (water, a landmark, the pines, the
+       megastructure, a road alongside), else the share of it steeper than 12 %. */
+    const reach = (x0, y0, ux, uy, len) => {
+      let steep = 0,
+        n = 0;
+      for (let t = 4; t < len - 3; t += 6) {
+        const x = x0 + ux * t,
+          y = y0 + uy * t;
+        if (!inWorld(x, y, 20) || hAt(x, y) < -2 || seaside(x, y) < 40) return -1;
+        const r = RF(x, y);
+        if (r.d < HW(r.s) - 1 || Math.hypot(x - MEGA[0], y - MEGA[1]) < MR + 40 || onMark(x, y, 6)) return -1;
+        if (
+          Math.max(FN - y, y - FS) > 215 &&
+          !HILLM[clamp(Math.round(y / HC), 0, HN) * HV + clamp(Math.round(x / HC), 0, HN)]
+        )
+          return -1;
+        if (t > 30 && t < len - 30 && alongside(x, y, ux, uy)) return -1;
+        const g = Math.abs(hAt(x + ux * 6, y + uy * 6) - hAt(x - ux * 6, y - uy * 6)) / 12;
+        if (g > 0.6) return -1;
+        if (g > 0.12) steep++;
+        n++;
+      }
+      return n ? steep / n : 0;
+    };
+    /* Put every candidate's ends on a road: each end runs on to the next road ahead (up to its ext, and only where
+       reach allows), or is cut back to the last road it crossed. What is left too short is dropped. A street that
+       had to take a steep slope to get there becomes a stepped alley. */
+    const settle = () => {
+      for (let pass = 0; pass < 3; pass++)
+        for (const c of cands) {
+          if (!c.live) continue;
+          const L = Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]),
+            E = c.ext,
+            ts = [];
+          const x0 = Math.min(c.a[0], c.b[0]) - E - 8,
+            x1 = Math.max(c.a[0], c.b[0]) + E + 8,
+            y0 = Math.min(c.a[1], c.b[1]) - E - 8,
+            y1 = Math.max(c.a[1], c.b[1]) + E + 8;
+          for (const g of segs) {
+            if (
+              Math.max(g[0], g[2]) < x0 ||
+              Math.min(g[0], g[2]) > x1 ||
+              Math.max(g[1], g[3]) < y0 ||
+              Math.min(g[1], g[3]) > y1
+            )
+              continue;
+            const t = hit(c, g[0], g[1], g[2], g[3]);
+            if (t !== null) ts.push(t);
+          }
+          for (const o of cands) {
+            if (o === c || !o.live) continue;
+            const t = hit(c, o.a[0], o.a[1], o.b[0], o.b[1]);
+            if (t !== null) ts.push(t);
+          }
+          const pick = fwd => {
+            let best = null;
+            for (const t of ts) {
+              const o = fwd ? t - L : -t;
+              if (o >= -6 && o <= E && (best === null || o < best)) best = o;
+            }
+            if (best !== null && best > 6) {
+              const e = fwd ? c.b : c.a,
+                sg = fwd ? 1 : -1,
+                sh = reach(e[0], e[1], c.ux * sg, c.uy * sg, best);
+              if (sh < 0) best = null;
+              else c.steep = (c.steep || 0) + sh * best;
+            }
+            if (best === null)
+              for (const t of ts) {
+                const o = fwd ? t - L : -t;
+                if (o < -6 && o > 30 - L && (best === null || o > best)) best = o;
+              }
+            return best;
+          };
+          const ob = pick(true),
+            oa = pick(false);
+          if (oa === null || ob === null || L + oa + ob < 30) {
+            c.live = false;
+            continue;
+          }
+          const A = [c.a[0] - c.ux * oa, c.a[1] - c.uy * oa],
+            B = [c.b[0] + c.ux * ob, c.b[1] + c.uy * ob];
+          c.a = A;
+          c.b = B;
+        }
+      let n = 0;
+      for (const c of cands)
+        if (c.live) {
+          const len = Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]);
+          addPath(RM(c.kind === 'street' && (c.steep || 0) > 0.25 * len ? 'alley' : c.kind, [c.a, c.b]));
+          n++;
+        }
+      cands = [];
+      return n;
+    };
+    // which 8 m squares have a road within rad metres
+    const nearRoad = rad => {
+      const m = new Uint8Array(HV * HV);
+      for (const g of segs) {
+        const i0 = Math.max(0, Math.floor((Math.min(g[0], g[2]) - rad) / HC)),
+          i1 = Math.min(HN, Math.ceil((Math.max(g[0], g[2]) + rad) / HC)),
+          j0 = Math.max(0, Math.floor((Math.min(g[1], g[3]) - rad) / HC)),
+          j1 = Math.min(HN, Math.ceil((Math.max(g[1], g[3]) + rad) / HC));
+        for (let j = j0; j <= j1; j++)
+          for (let i = i0; i <= i1; i++)
+            if (!m[j * HV + i] && distSeg(i * HC, j * HC, g[0], g[1], g[2], g[3]) < rad) m[j * HV + i] = 1;
+      }
+      return m;
+    };
+    const at = (m, x, y) => m[clamp(Math.round(y / HC), 0, HN) * HV + clamp(Math.round(x / HC), 0, HN)];
+    const nSide = settle();
+    // the catch-all: streets for whatever buildable ground is still far from every road, twice
+    let nGap = 0;
+    for (const [ang, salt, far] of [
+      [0.13, 91, 42],
+      [-0.31, 92, 42],
+      [0.62, 93, 36]
+    ]) {
+      const N1 = nearRoad(far);
+      families([0, 0, W, W], ang, 86, 78, salt, (x, y) => !at(N1, x, y) && Math.max(FN - y, y - FS) < 215, 260);
+      nGap += settle();
+    }
+    const N2 = nearRoad(66);
+    farRoad = (x, y) => !at(N2, x, y);
+    showcaseCity3.sideStreets = [nSide, nGap];
+  }
+
+  /* ---------- zones: what each place is, and how tall ---------- */
+  const SKY_A = poly([
+      [266, 152],
+      [312, 149],
+      [322, 152],
+      [330, 162],
+      [331, 176],
+      [322, 191],
+      [268, 193]
+    ]),
+    SKY_B = poly([
+      [300, 338],
+      [352, 338],
+      [358, 343],
+      [360, 352],
+      [358, 361],
+      [352, 366],
+      [302, 366]
+    ]),
+    SKY_C = poly([
+      [150, 294],
+      [174, 290],
+      [196, 310],
+      [188, 332],
+      [162, 332],
+      [152, 322],
+      [148, 308]
+    ]),
+    TEMPLE = [
+      poly([
+        [234, 148],
+        [260, 146],
+        [260, 191],
+        [228, 193]
+      ]),
+      poly([
+        [312, 149],
+        [370, 145],
+        [377, 180],
+        [348, 180],
+        [322, 191],
+        [331, 176],
+        [330, 162],
+        [322, 152]
+      ]),
+      poly([
+        [264, 336],
+        [296, 337],
+        [299, 366],
+        [264, 366]
+      ])
+    ],
+    ACAD = [
+      poly([
+        [266, 134],
+        [316, 132],
+        [317, 147],
+        [266, 150]
+      ]),
+      poly([
+        [301, 368],
+        [352, 368],
+        [351, 382],
+        [303, 384]
+      ])
+    ],
+    STACK = [
+      poly([
+        [194, 150],
+        [232, 148],
+        [227, 204],
+        [206, 204],
+        [191, 177]
+      ]),
+      poly([
+        [150, 104],
+        [190, 110],
+        [190, 172],
+        [150, 186]
+      ]),
+      poly([
+        [108, 268],
+        [176, 286],
+        [202, 310],
+        [192, 346],
+        [160, 334],
+        [108, 324]
+      ]),
+      poly([
+        [356, 338],
+        [400, 336],
+        [410, 366],
+        [358, 366]
+      ]),
+      poly([
+        [430, 250],
+        [456, 248],
+        [458, 276],
+        [432, 274]
+      ])
+    ],
+    WORKS = poly([
+      [103, 116],
+      [150, 116],
+      [150, 162],
+      [103, 162]
+    ]),
+    VILLA_E = poly([
+      [416, 212],
+      [458, 212],
+      [458, 330],
+      [416, 330]
+    ]),
+    GARDENS = [
+      poly([
+        [378, 148],
+        [398, 141.5],
+        [404, 163],
+        [380, 165]
+      ]),
+      poly([
+        [203, 344],
+        [229, 342],
+        [228, 350],
+        [222, 356],
+        [214, 359],
+        [204, 358]
+      ]),
+      poly([
+        [116, 296],
+        [126, 292],
+        [136, 295],
+        [144, 306],
+        [118, 306]
+      ])
+    ],
+    // ten small markets, 80 by 70 m, each inside a block it shares
+    MARKETS = [
+      [273, 262],
+      [119, 286],
+      [272, 375],
+      [251, 166],
+      [143, 142],
+      [182, 325],
+      [392, 152],
+      [366, 173],
+      [318, 388],
+      [438, 268]
+    ].map(q => M(q[0], q[1])),
+    PIAZZAS = [M(CA(268), 268), M(262, 366)];
+  const expo = (d, R0, lo, hi) => {
+    const t = Math.max(0, 1 - d / R0);
+    return lo + ((hi - lo) * (Math.exp(3.2 * t) - 1)) / (Math.exp(3.2) - 1);
+  };
+  const dist = (x, y, p) => Math.hypot(x - p[0], y - p[1]),
+    Z = (t, f) => zoneByte(t, f || 1),
+    PA = M(294, 171),
+    PB = M(329, 351),
+    PC = M(172, 311);
+  const zoneAt = (x, y) => {
+    const g = hAt(x, y),
+      s = seaside(x, y);
+    if (dist(x, y, MEGA) < MR + 12) return Z(ZT.PLAZA);
+    if (g < 0.4 || s < 30) return 0;
+    const r = RF(x, y),
+      hw = HW(r.s),
+      gf = gorgeF(r.s);
+    if (r.d < hw + 12) return 0;
+    if (Math.abs(x - BX) < 20 && y > yN && y < yS) return 0;
+    if (s < 60) return Z(ZT.PARK); // the seafront
+    for (const p of PIAZZAS) if (dist(x, y, p) < 34) return Z(ZT.PLAZA);
+    // only the steepest ground carries pines; the slopes are built on, on terraces
+    if (Math.hypot(hAt(x + 10, y) - hAt(x - 10, y), hAt(x, y + 10) - hAt(x, y - 10)) > 0.5 * 20)
+      if (!(gf > 0.3 && r.d < RIM(r.s, r.side))) return Z(ZT.FOREST); // not in the gorge: its walls are all city
+    const n1 = vnoise(x, y, 90, 3),
+      n2 = vnoise(x, y, 130, 11);
+    for (const m of MARKETS) if (Math.abs(x - m[0]) < 40 && Math.abs(y - m[1]) < 35) return Z(ZT.MARKET, 2 + 2 * n1);
+    for (const p of GARDENS) if (inP(x, y, p)) return Z(ZT.PARK);
+    // the two hilltops: a garden round each landmark
+    if (dist(x, y, KN) < 120 || dist(x, y, KS) < 105) return Z(ZT.PARK);
+    if (inP(x, y, SKY_A)) return Z(ZT.SKY, expo(dist(x, y, PA), 300, 24, 120));
+    if (inP(x, y, SKY_B)) return Z(ZT.SKY, expo(dist(x, y, PB), 250, 24, 80));
+    if (inP(x, y, SKY_C)) return Z(ZT.SKY, expo(dist(x, y, PC), 230, 24, 50));
+    for (let i = 0; i < 2; i++) if (inP(x, y, ACAD[i])) return Z(ZT.ACADEMY, (i ? 22 : 30) + (i ? 18 : 15) * n1);
+    if (inP(x, y, TEMPLE[0]) || inP(x, y, TEMPLE[1]))
+      return Z(ZT.TOWERS, 20 + 45 * smooth01(1 - dist(x, y, PA) / 520) * (0.7 + 0.3 * n1));
+    if (inP(x, y, TEMPLE[2])) return Z(ZT.TOWERS, 20 + 25 * n1);
+    if (inP(x, y, STACK[0])) return Z(ZT.OLD, 12 + 14 * n1);
+    if (inP(x, y, STACK[1])) return Z(ZT.OLD, 8 + 12 * n1);
+    if (inP(x, y, STACK[2])) return Z(ZT.OLD, 12 + 19 * smooth01(1 - dist(x, y, PC) / 450));
+    if (inP(x, y, STACK[3])) return Z(ZT.OLD, 14 + 14 * n1);
+    if (inP(x, y, STACK[4])) return Z(ZT.OLD, 10 + 10 * n1);
+    if (inP(x, y, WORKS)) return Z(ZT.WORKS, 1 + 3 * n1);
+    // warehouses on the valley's south quay
+    if (gf < 0.05 && r.s < sE && r.side < 0 && r.d < hw + QW(r.s) + 30) return Z(ZT.WORKS, 1 + 2 * n1);
+    // the gorge's walls: Stacked insulae on both (the terraced-hill blocks read as one long mass there), taller on the old core's side
+    if (gf > 0.3 && r.d < RIM(r.s, r.side)) return Z(ZT.OLD, r.side > 0 ? 6 + 8 * n1 : 4 + 7 * n2);
+    // the hills: villas on the first rise, palazzi at the foot and walled estates higher up, pines above
+    const rise = Math.max(FN - y, y - FS);
+    if (rise > 120 && FISH[clamp(Math.round(y / HC), 0, HN) * HV + clamp(Math.round(x / HC), 0, HN)])
+      return Z(ZT.OLD, 5 + 6 * n1);
+    if (rise > 215)
+      return HILLM[clamp(Math.round(y / HC), 0, HN) * HV + clamp(Math.round(x / HC), 0, HN)]
+        ? Z(ZT.HOUSES, 1 + 2.4 * n1)
+        : Z(ZT.FOREST);
+    if (rise > 0) return Z(ZT.HOUSES, 7 - 6 * smooth01(rise / 215));
+    if (inP(x, y, VILLA_E)) return Z(ZT.HOUSES, 2 + 3 * n1);
+    // the old core stays low, so the gorge and the high bridge read
+    if (dist(x, y, FC) < 300) return Z(ZT.SETBACK, 4 + 4 * n1);
+    if (lowF(x, y) > 0.9) return Z(ZT.SETBACK, 5 + 6 * n1);
+    return Z(ZT.SETBACK, 6 + 9 * n2);
+  };
+  for (let j = 0, k = 0; j < ZN; j++)
+    for (let i = 0; i < ZN; i++, k++) {
+      const x = (i + 0.5) * ZC,
+        y = (j + 0.5) * ZC;
+      let z = zoneAt(x, y);
+      // on the hills only: what lies more than 66 m from every road stays pine grove. In the city nothing is thinned out
+      // (Nicolas, 15 Dec 2026: it should be chaotic, cramped, crowded; smaller blocks come from more roads, not from gaps)
+      if (z && zoneType(z) >= ZT.HOUSES && Math.max(FN - y, y - FS) > 0 && farRoad(x, y)) z = Z(ZT.FOREST);
+      S.zone[k] = z;
+    }
+  S.marks = marks;
+  // the boundary of light round the old core: gates where its streets cross it
+  {
+    const pts = [];
+    for (let k = 0; k < 24; k++) {
+      const a = (k / 24) * 2 * PI + 0.07;
+      pts.push({ x: FC[0] + Math.cos(a) * 140, y: FC[1] + Math.sin(a) * 140, c: 0 });
+    }
+    S.bounds = [{ pts, closed: true }];
+  }
+
+  /* ---------- viewpoints ---------- */
+  const gy = (x, y, d) => Math.max(WATER, hAt(x, y)) + d,
+    V = (n, a, b, up, ta, tb, pitch, t) => {
+      const x = U(a),
+        z = U(b);
+      return { n, x, z, y: gy(x, z, up), yaw: Math.atan2(U(tb) - z, U(ta) - x), pitch, t };
+    };
+  S.views = [
+    {
+      n: 'Down the gorge from the high bridge, to the sea',
+      x: BX,
+      z: yR,
+      y: DECK + 1.7,
+      yaw: PI,
+      pitch: -0.1,
+      t: 18.2
+    },
+    { n: 'Upstream from the high bridge', x: BX, z: yR + 20, y: DECK + 1.7, yaw: 0, pitch: -0.12, t: 9.5 },
+    V('The north skyline over the old core, from the south rim', 296, 331, 6, 290, 172, 0.1, 16.5),
+    V('The megastructure from the coast avenue', CA(214), 214, 4, 74, 190, 0.3, 18.5),
+    V('The harbour cluster and the western viaduct', 132, 290, 12, 172, 311, 0.25, 17),
+    V('The garden avenues cross', 329, 344, 3, 329, 380, -0.1, 12),
+    V('Zigzag avenue up to the old core', 180, 244, 25, 222, 238, -0.05, 15),
+    V('The forum, from the emperor of light', 262, 258.5, 2.5, 262, 245, 0.06, 10.5),
+    V('The valley from the head of the upstream viaduct', 416, 166, 8, 420, 230, -0.15, 10),
+    V('Imperial palace on the north hill', 330, 128, 6, 330, 87, 0.3, 14),
+    V('The whole city from over the sea', 50, 250, 300, 262, 250, -0.25, 17),
+    V('The old core at night', 262, 290, 60, 262, 245, -0.2, 22)
+  ];
+  S.spawn = { x: BX, y: FC[1] + 130, a: PI / 2 };
+  S.sun = 17.5;
+  showcaseCity3.info = { DECK, yN, yS, yR, MR };
+  dirty.heights = dirty.roads = dirty.terrainLayer = dirty.zoneLayer = true;
+  cityVersion++;
+}

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neo Rome geometry audit</title>
+<meta name="claude:search" content="A map of geometry faults found in the Neo Rome showcase city by an automatic audit: blank foundation walls, ground through floors, doors and columns off the ground, road ledges and low bridges. Pick a kind of fault, see where it occurs on the city map, and copy a position to paste into the game to look at the spot.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* layout: summary on top, then three columns: the checks, the map, the spots of the chosen check */
+:root{--bg:#f3f0e9;--panel:#fbf9f4;--ink:#24211d;--muted:#6d675d;--line:#d8d2c5;--accent:#7b2d3b;--water:#b9cfdc;--land:#e6e0d2;--road:#a59c8b;
+  --display:'Marcellus',Georgia,serif;--body:'IBM Plex Sans',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17161a;--panel:#1f1e23;--ink:#e9e4d9;--muted:#a19b8f;--line:#36333c;--accent:#e0906f;--water:#23323f;--land:#2a2830;--road:#5d5866;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17161a;--panel:#1f1e23;--ink:#e9e4d9;--muted:#a19b8f;--line:#36333c;--accent:#e0906f;--water:#23323f;--land:#2a2830;--road:#5d5866;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);padding:20px clamp(16px,3vw,36px) 40px}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header h1{font:400 30px/1.15 var(--display);margin:0 0 6px;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:70ch}
+header .how{margin-top:8px;color:var(--ink)}
+</style>
+<header>
+  <h1>Neo Rome geometry audit</h1>
+  <p id="sub">Loading the findings.</p>
+  <p class="how">Pick a kind of fault. Click a spot in the list or on the map, copy its position, and paste it into the game's "Paste a position, then Go" box.</p>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(230px,290px) minmax(320px,1fr) minmax(280px,360px);gap:18px;margin-top:20px;align-items:start}
+@media (max-width:1050px){main{grid-template-columns:1fr}}
+.checks{display:flex;flex-direction:column;gap:6px}
+.check{display:grid;grid-template-columns:6px 1fr auto;gap:10px;align-items:center;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 12px 9px 0;cursor:pointer;overflow:hidden}
+.check i{align-self:stretch;margin:-9px 0;background:var(--c)}
+.check b{font-weight:500;display:block}
+.check small{color:var(--muted);font-size:12.5px}
+.check em{font:500 14px var(--mono);font-style:normal;font-variant-numeric:tabular-nums}
+.check[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+</style>
+<main>
+  <nav class="checks" id="checks" aria-label="Kinds of fault"></nav>
+
+<style>
+.mapwrap{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px;position:sticky;top:12px}
+canvas{display:block;width:100%;aspect-ratio:1;border-radius:3px;cursor:grab;touch-action:none}
+.maphint{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12.5px;margin-top:8px}
+.maphint button{background:none;border:1px solid var(--line);border-radius:4px;padding:2px 9px;cursor:pointer}
+</style>
+  <section class="mapwrap" aria-label="Map of the city">
+    <canvas id="map" width="900" height="900"></canvas>
+    <div class="maphint"><span id="legend">Each dot is a 12 m square that holds a fault; larger means worse. Rings are the listed spots.</span><span><button type="button" id="reset">Whole city</button></span></div>
+  </section>
+
+<style>
+.side h2{font:400 21px/1.2 var(--display);margin:0 0 4px}
+.side p{margin:0 0 8px;color:var(--muted);font-size:14px}
+.side .note{color:var(--ink);border-left:3px solid var(--accent);padding-left:10px}
+.detail{background:var(--panel);border:1px solid var(--ink);border-radius:6px;padding:12px;margin:12px 0}
+.detail .pos{font:13px var(--mono);word-break:break-all;margin:6px 0 10px;user-select:all}
+.detail button{background:var(--accent);color:var(--bg);border:0;border-radius:4px;padding:6px 12px;cursor:pointer;font-weight:500}
+.spots{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:560px;overflow:auto}
+.spots button{display:grid;grid-template-columns:2.2em 5.4em 1fr;gap:8px;width:100%;text-align:left;background:none;border:1px solid transparent;border-bottom-color:var(--line);padding:6px 4px;cursor:pointer;font-variant-numeric:tabular-nums}
+.spots button:hover,.spots button[aria-current="true"]{background:var(--panel);border-color:var(--line)}
+.spots span:first-child{color:var(--muted)}
+.spots span:nth-child(2){font:500 14px var(--mono)}
+.spots span:last-child{color:var(--muted);font-size:13px}
+</style>
+  <section class="side" aria-live="polite">
+    <h2 id="ctitle"></h2>
+    <p id="cwhat"></p>
+    <p id="cnote" class="note" hidden></p>
+    <div class="detail" id="detail" hidden>
+      <strong id="dtitle"></strong>
+      <div class="pos" id="dpos"></div>
+      <button type="button" id="copy">Copy position</button> <span id="copied" style="color:var(--muted);font-size:13px"></span>
+    </div>
+    <ol class="spots" id="spots"></ol>
+  </section>
+</main>
+
+<script>
+const COL = { plinth:'#8a8f98', buried:'#3f8f6b', door:'#c9792b', column:'#7d62b8', step:'#c2a019', lowbridge:'#c0392b', roadend:'#d6457f', guide:'#e2772e', bare:'#5d87c4', plain:'#9aa7b5' };
+const $ = id => document.getElementById(id), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let D = null, META = null, MAP = null, cur = null, sel = null, view = { x: 0, z: 0, s: 1 };
+const cv = $('map'), g = cv.getContext('2d');
+const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + ' million' : n >= 10000 ? Math.round(n / 1000).toLocaleString('en') + 'k' : Math.round(n).toLocaleString('en');
+function base() {                       // land, water and roads, drawn once per view
+  const W = META.world, k = cv.width / W * view.s, n = MAP.hm.n, c = W / n;
+  g.fillStyle = css('--water'); g.fillRect(0, 0, cv.width, cv.height);
+  g.fillStyle = css('--land');
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (MAP.hm.h[j * n + i] > 0) g.fillRect((i * c - view.x) * k, (j * c - view.z) * k, c * k + 0.6, c * k + 0.6);
+  g.strokeStyle = css('--road'); g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const [kind, w, p] of MAP.roads) {
+    g.lineWidth = Math.max(0.6, w * k * (kind === 'rail' ? 0.4 : 1)); g.globalAlpha = kind === 'rail' ? 0.5 : 1; g.beginPath();
+    for (let i = 0; i < p.length; i += 2) g[i ? 'lineTo' : 'moveTo']((p[i] - view.x) * k, (p[i + 1] - view.z) * k);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+function draw() {
+  if (!D) return; base();
+  const k = cv.width / META.world * view.s, C = D[cur], big = cur === 'bare' || cur === 'plain';
+  let mx = 0; for (const e of C.cells) if (e[2] > mx) mx = e[2];
+  g.fillStyle = COL[cur]; g.globalAlpha = 0.75;
+  for (const [x, z, v] of C.cells) {
+    const r = big ? Math.max(1.2, Math.sqrt(v) * 0.5 * k) : Math.max(1.3, (1.2 + 3.2 * Math.sqrt(v / mx)) * Math.min(2.2, Math.sqrt(view.s)));
+    g.beginPath(); g.arc((x - view.x) * k, (z - view.z) * k, r, 0, 6.3); g.fill();
+  }
+  g.globalAlpha = 1; g.lineWidth = 1.4; g.strokeStyle = css('--ink');
+  C.top.forEach((f, i) => { const px = (f.x - view.x) * k, pz = (f.z - view.z) * k; g.beginPath(); g.arc(px, pz, i === sel ? 9 : 5, 0, 6.3); g.stroke();
+    if (i === sel) { g.beginPath(); g.moveTo(px - 15, pz); g.lineTo(px + 15, pz); g.moveTo(px, pz - 15); g.lineTo(px, pz + 15); g.stroke(); } });
+}
+function label(c, f) {
+  const bits = [f.how, f.kind && f.kind + ' road', f.mat && f.mat.replace(/^(roof|wall)\./, ''), f.zone && f.zone.toLowerCase() + ' shade'].filter(Boolean);
+  return fmt(f.amount) + ' ' + D[c].amountUnit + (bits.length ? ', ' + bits.join(', ') : '');
+}
+function pick(i, pan) {
+  sel = i; const C = D[cur], f = C.top[i];
+  [...$('spots').children].forEach((li, j) => li.firstChild.setAttribute('aria-current', j === i));
+  $('detail').hidden = false; $('dtitle').textContent = 'Spot ' + (i + 1) + ' at x ' + f.x + ', z ' + f.z + ': ' + f.v + ' ' + C.unit;
+  $('dpos').textContent = f.pos; $('copied').textContent = '';
+  if (pan) { view.s = Math.max(view.s, 5); const half = META.world / view.s / 2; view.x = f.x - half; view.z = f.z - half; clampView(); }
+  draw();
+}
+function choose(c) {
+  cur = c; sel = null; const C = D[c];
+  for (const b of $('checks').children) b.setAttribute('aria-pressed', b.dataset.c === c);
+  $('ctitle').textContent = C.title; $('cwhat').textContent = C.what + ' ' + fmt(C.spots) + ' spots, ' + fmt(C.total) + ' ' + C.amountUnit + ' in all.';
+  $('cnote').hidden = !C.note; $('cnote').textContent = C.note; $('detail').hidden = true;
+  const ol = $('spots'); ol.textContent = '';
+  C.top.forEach((f, i) => { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button';
+    for (const t of [i + 1, f.v + (C.unit.startsWith('m2') ? ' m2' : ' m'), label(c, f)]) { const s = document.createElement('span'); s.textContent = t; b.appendChild(s); }
+    b.addEventListener('click', () => pick(i, true)); li.appendChild(b); ol.appendChild(li); });
+  draw();
+}
+function clampView() { const w = META.world / view.s; view.x = Math.min(META.world - w, Math.max(0, view.x)); view.z = Math.min(META.world - w, Math.max(0, view.z)); }
+// zoom with the wheel, drag to move, click a ring to choose it
+cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fz = (e.clientY - r.top) / r.height, w0 = META.world / view.s;
+  const wx = view.x + fx * w0, wz = view.z + fz * w0; view.s = Math.min(24, Math.max(1, view.s * (e.deltaY < 0 ? 1.3 : 1 / 1.3))); const w1 = META.world / view.s; view.x = wx - fx * w1; view.z = wz - fz * w1; clampView(); draw(); }, { passive: false });
+let drag = null;
+cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, vx: view.x, vz: view.z, moved: false }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (!drag) return; const r = cv.getBoundingClientRect(), w = META.world / view.s; if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 4) drag.moved = true;
+  view.x = drag.vx - (e.clientX - drag.x) / r.width * w; view.z = drag.vz - (e.clientY - drag.y) / r.height * w; clampView(); draw(); });
+cv.addEventListener('pointerup', e => { if (drag && !drag.moved) { const r = cv.getBoundingClientRect(), w = META.world / view.s, wx = view.x + (e.clientX - r.left) / r.width * w, wz = view.z + (e.clientY - r.top) / r.height * w;
+  let b = -1, bd = (14 * w / r.width) ** 2; D[cur].top.forEach((f, i) => { const d = (f.x - wx) ** 2 + (f.z - wz) ** 2; if (d < bd) { bd = d; b = i; } }); if (b >= 0) { pick(b, false); $('spots').children[b].scrollIntoView({ block: 'nearest' }); } } drag = null; });
+$('reset').addEventListener('click', () => { view = { x: 0, z: 0, s: 1 }; draw(); });
+$('copy').addEventListener('click', async () => { const t = $('dpos').textContent;
+  try { await navigator.clipboard.writeText(t); $('copied').textContent = 'Copied'; }
+  catch (e) { const r = document.createRange(); r.selectNodeContents($('dpos')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $('copied').textContent = 'Selected: press Ctrl+C'; } });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+fetch('data.json').then(r => r.json()).then(rows => {
+  D = {}; for (const r of rows) { if (r.k === 'meta') META = r; else if (r.k === 'map') MAP = r; else D[r.id] = r; }
+  $('sub').textContent = 'The ' + (META.city === 'show2' ? 'showcase city with the new streets' : 'showcase city') + ', measured on ' + META.date + ': every tile built in turn, ' + fmt(META.triangles) + ' triangles, ' + fmt(META.doors) + ' doors and ' + fmt(META.columns) + ' columns held against the ground. Found by measuring, so each spot still wants a look.';
+  for (const c in D) { const b = document.createElement('button'); b.type = 'button'; b.className = 'check'; b.dataset.c = c; b.style.setProperty('--c', COL[c]);
+    b.innerHTML = '<i></i><span><b></b><small></small></span><em></em>'; b.querySelector('b').textContent = D[c].title; b.querySelector('small').textContent = fmt(D[c].total) + ' ' + D[c].amountUnit; b.querySelector('em').textContent = D[c].top.length ? fmt(D[c].spots) : 'all';
+    b.addEventListener('click', () => choose(c)); $('checks').appendChild(b); }
+  choose('plinth');
+}).catch(e => { $('sub').textContent = 'The findings (data.json) could not be loaded: ' + e.message; });
+</script>
+</body>
+</html>

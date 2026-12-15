@@ -589,23 +589,13 @@ function plMarket(m, tag) {
     // to a crossing's middle where the lane meets one, else 2 m out of the block onto the pavement
     const t0 = s.end0 ? lo - w / 2 : lo - 2,
       t1 = s.end1 ? hi + w / 2 : hi + 2,
-      n = Math.max(1, Math.ceil((t1 - t0) / 5)),
+      n = Math.max(1, Math.ceil((t1 - t0) / 2.5)),
       P = [];
     for (let k = 0; k <= n; k++) {
       const t = lerp(t0, t1, k / n),
-        q = at(t),
-        inBlock = t > lo + 0.2 && t < hi - 0.2;
-      P.push([
-        q[0],
-        inBlock || (k > 0 && k < n)
-          ? s.yf
-          : k === 0 && s.end0
-            ? s.yf
-            : k === n && s.end1
-              ? s.yf
-              : Math.max(hAt(q[0], q[1]), SHORE) + 0.1,
-        q[1]
-      ]);
+        q = at(t);
+      // the lanes are paved on the ground as it lies (mkDrape, 64-market.js), so that is where people walk
+      P.push([q[0], Math.max(hAt(q[0], q[1]), SHORE) + 0.1, q[1]]);
     }
     const L = plLane('square', P, { width: 3.6, shade }, tag, 'market');
     if (!L) continue;

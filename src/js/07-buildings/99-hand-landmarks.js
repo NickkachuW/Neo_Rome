@@ -79,6 +79,24 @@
   for (const key in B) {
     const b = B[key];
     if (!b.pos.length) continue;
+    // travertine paving and gravel are textured in the map's own metres, so slabs run on from one piece to the next: a
+    // level piece that came without texture coordinates (all three the same) takes them from where it lies
+    if (key === 'R:travRoof' || key === 'R:gravel')
+      for (let t = 0, i = 0, j = 0; j < b.pos.length; t++, i += 6, j += 9) {
+        const u = b.uv;
+        if (
+          Math.abs(b.nor[j + 1]) < 0.9 ||
+          u[i] !== u[i + 2] ||
+          u[i] !== u[i + 4] ||
+          u[i + 1] !== u[i + 3] ||
+          u[i + 1] !== u[i + 5]
+        )
+          continue;
+        for (let k = 0; k < 3; k++) {
+          u[i + k * 2] = b.pos[j + k * 3];
+          u[i + k * 2 + 1] = b.pos[j + k * 3 + 2];
+        }
+      }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3));

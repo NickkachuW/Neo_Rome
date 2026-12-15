@@ -52,7 +52,7 @@ async function switchMode(m) {
   if (local && applyCity(local)) Save.lastLocal = (local.meta && local.meta.savedAt) || 0;
   else {
     S.bounds = []; // showcaseCity draws its own boundary
-    showcaseCity();
+    showcaseCity3();
   }
   syncModeUI();
   refreshAfterLoad();
@@ -125,16 +125,10 @@ function replaceCity(make, note) {
   setHint(note + ' Undo brings the previous city back.', 5000);
 }
 $('mi-blank').addEventListener('click', () => replaceCity(blankCity, 'Blank map ready.'));
-$('mi-show').addEventListener('click', () =>
+$('mi-show3').addEventListener('click', () =>
   replaceCity(
-    showcaseCity,
-    'Showcase city loaded, 3.2 km a side. Open Walk and pick a place from Viewpoints, top left: it builds in tiles around you.'
-  )
-);
-$('mi-show2').addEventListener('click', () =>
-  replaceCity(
-    showcaseCity2,
-    'Showcase city with the new streets (plan v5) loaded: the same ground and landmarks, the approved street plan. Open Walk and pick a place from Viewpoints.'
+    showcaseCity3,
+    'Showcase city, the bend, loaded: sea to the west, hills north and south, the river in a horseshoe gorge. Open Walk and pick a place from Viewpoints.'
   )
 );
 $('mi-copy').addEventListener('click', async () => {
@@ -683,7 +677,7 @@ window.addEventListener('blur', () => {
     if (s) local = JSON.parse(s);
   } catch (e) {}
   if (local && applyCity(local)) Save.lastLocal = (local.meta && local.meta.savedAt) || 0;
-  else showcaseCity();
+  else showcaseCity3();
   syncModeUI();
   histReset();
   syncUI();

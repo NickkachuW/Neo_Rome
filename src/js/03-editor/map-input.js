@@ -274,6 +274,8 @@ cv.addEventListener('pointermove', e => {
     return;
   }
   if (ED.tool === 'road' || ED.tool === 'rail') ED.hover = snapPoint(w.x, w.y, null, e.altKey);
+  // the landmark tool shows the footprint of what a click would place (drawMarks)
+  ED.markHover = ED.tool === 'mark' ? { x: w.x, y: w.y } : null;
   requestDraw();
 });
 function endDrag(e) {

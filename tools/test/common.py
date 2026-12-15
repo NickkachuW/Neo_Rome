@@ -3,7 +3,7 @@ import os, subprocess, json
 from playwright.async_api import async_playwright
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'test-out')
-CITIES = {'show': 'showcaseCity', 'show2': 'showcaseCity2'}  # the built-in cities: the showcase city (zoning wave 4) and the same with street plan v5
+CITIES = {'show': 'showcaseCity3', 'show3': 'showcaseCity3'}  # the one built-in city: the showcase city on the bend
 
 # Only one browser fits on this machine at a time (software rendering, over 1 GB for a large city). Every test tool
 # imports this file, so each takes this lock for as long as it runs and the others wait their turn, also across

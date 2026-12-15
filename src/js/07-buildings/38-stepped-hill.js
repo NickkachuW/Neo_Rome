@@ -571,8 +571,9 @@
             yb2 = yG - 0.55,
             p0 = s === 0 && sb.ua === 0 && rx0 ? u0 + 2.6 : u0,
             p1 = s === nS - 1 && sb.ub === L && rx1 ? u1 - 2.6 : u1,
-            hv = hash2(F0[0] * 0.37 + u0, F0[1] * 0.91);
-          if (p1 - p0 > 4) {
+            hv = hash2(F0[0] * 0.37 + u0, F0[1] * 0.91),
+            narrow = narrowFront(...pt((u0 + u1) / 2, -1)); // on an alley: no portico (30-rome-lot.js)
+          if (p1 - p0 > 4 && !narrow) {
             const nc = Math.max(1, Math.round((p1 - p0) / 3.6)),
               cw = (p1 - p0) / nc;
             for (let k = 0; k <= nc; k++) column(pt, clamp(p0 + k * cw, p0 + 0.45, p1 - 0.45), pv + 0.4, yF, yb2, 0.27);
@@ -605,7 +606,7 @@
               us = u0 + 0.7,
               ys0 = yG + 1.4,
               ys1 = ys0 + Math.min(5.2, yBase - yG - 0.5),
-              sv0 = -2.7,
+              sv0 = narrow ? -0.3 : -2.7,
               sv1 = sv0 - 1.3,
               A = pt(us, sv0),
               B2 = pt(us, sv1),
