@@ -482,6 +482,23 @@ function draw() {
         fake = { kind: dp.kind, level: dp.level, bridged: dp.bridged };
       strokeSamples(s, Math.max(totalWidth(fake), 3 * px) + 8 * px, 'rgba(212,71,42,.35)', 'round');
       for (let pass = 0; pass < 4; pass++) drawOnePath(fake, s, px, pass);
+      // an avenue shows red where it would be too steep (finishDraft refuses it while any of it is)
+      const bad = steepStretches(dp.kind, dp.level, s);
+      if (bad.length) {
+        ctx.strokeStyle = '#d4472a';
+        ctx.lineWidth = Math.max(totalWidth(fake), 5 * px);
+        ctx.lineCap = 'butt';
+        for (const [a, b] of bad) {
+          ctx.beginPath();
+          for (let i = a; i <= b; i++) i === a ? ctx.moveTo(s.x[i], s.y[i]) : ctx.lineTo(s.x[i], s.y[i]);
+          ctx.stroke();
+        }
+        const m = bad[0][0];
+        ctx.font = `600 ${12 * px}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#8a2412';
+        ctx.fillText('Too steep for an avenue (over 8 %)', s.x[m], s.y[m] - 14 * px);
+      }
     }
     drawHandles(dp, px, false);
   }
@@ -658,8 +675,45 @@ function snapPoint(wx, wy, exclude, free) {
 }
 
 /* ================= road and rail drafting ================= */
+/* An avenue (or via triumphalis) on the ground may not climb more than 8 % over any 20 m (Nicolas, 16 Dec 2026): steep
+   ground is taken in zigzags, or on a bridge or viaduct, which are exempt. Returns the too-steep stretches of a sampled
+   line as [first sample, last sample] pairs. The land's own height is used; water under the line does not count. */
+const AVENUE_MAX = 0.08;
+function steepStretches(kind, level, s) {
+  if ((kind !== 'avenue' && kind !== 'triumph') || level !== 'ground') return [];
+  const bad = new Uint8Array(s.n),
+    out = [];
+  for (let i = 0, j = 0; i < s.n; i++) {
+    while (j < s.n - 1 && s.s[j] - s.s[i] < 20) j++;
+    const run = s.s[j] - s.s[i],
+      a = hAt(s.x[i], s.y[i]),
+      b = hAt(s.x[j], s.y[j]);
+    if (run >= 12 && a > SHORE && b > SHORE && Math.abs(b - a) / run > AVENUE_MAX)
+      for (let k = i; k <= j; k++) bad[k] = 1;
+  }
+  for (let i = 0; i < s.n; i++)
+    if (bad[i]) {
+      let j = i;
+      while (j + 1 < s.n && bad[j + 1]) j++;
+      out.push([i, j]);
+      i = j;
+    }
+  return out;
+}
 function finishDraft(closed) {
   const d = ED.draft;
+  if (
+    d &&
+    d.pts.length >= 2 &&
+    steepStretches(d.kind, d.level, buildSamples(d.pts, !!closed && d.pts.length > 2, 3)).length
+  ) {
+    setHint(
+      'Not added: this avenue is steeper than 8 % where it shows red. Take a longer route in zigzags (Backspace removes the last point), or make it a bridge or viaduct.',
+      7000
+    );
+    requestDraw();
+    return;
+  }
   ED.draft = null;
   if (d && d.pts.length >= 2) {
     const p = {

@@ -386,6 +386,7 @@ function deleteSelection() {
 }
 function setTool(t) {
   if (ED.draft) finishDraft(false);
+  ED.draft = null; // a road in progress that was refused (an avenue too steep) does not follow you to another tool
   if (ED.bdraft) finishBound(false);
   ED.zpoly = null;
   ED.tool = t;

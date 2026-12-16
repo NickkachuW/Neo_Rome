@@ -138,6 +138,7 @@ function showcaseCity3() {
     MEGA_N = 6, // six levels: it stands in front of the skyline, so it stays lower than the default eight
     MR = megaGrowth(MEGA_N).r0 + 3,
     FC = M(262, 245), // the forum, in the middle of the old core
+    FR = 120, // the forum's ring avenue: every road that reaches the forum joins it (no dead ends at the square)
     KN = M(330, 87), // the north knoll: the imperial palace
     KS = M(242, 432); // the south knoll: the terraced sanctuary
   // the low ground by the sea: inside this outline the land is low, and it rises to the plateaus over an
@@ -280,6 +281,12 @@ function showcaseCity3() {
     [246, 183, 45, 75]
   ])
     levelSite(U(a), U(b), r0, r1);
+
+  // the forum's outline grown by 14 % (FWALK, the walkway that borders it) and by 18 % (FPAVE, the edge of its paving)
+  const FSH = markShape(marks[0]),
+    grow = k => FSH.map(q => [FC[0] + (q[0] - FC[0]) * k, FC[1] + (q[1] - FC[1]) * k]),
+    FWALK = grow(1.14),
+    FPAVE = grow(1.18);
 
   /* ---------- roads ---------- */
   const P = (kind, pts, o) => {
@@ -505,7 +512,7 @@ function showcaseCity3() {
       [162, 239.5],
       [178, 240]
     ]);
-    graded([...climb(F, T, 5, -30), [FC[0] - 105, FC[1]]]);
+    graded([...climb(F, T, 5, -30), [FC[0] - FR, FC[1]]]);
     cross.push(['gstair', F, T]);
   }
   // up to the two hilltops
@@ -636,11 +643,11 @@ function showcaseCity3() {
   while (yS < yR + 420 && hAt(BX, yS) < DECK) yS += 2;
   RM('triumph', [
     [BX, U(142)],
-    [BX, FC[1] - 105]
+    [BX, FC[1] - FR]
   ]);
   RM('triumph', [
     [BX, yN],
-    [BX, FC[1] + 105]
+    [BX, FC[1] + FR]
   ]);
   RM('triumph', [
     [BX, yS],
@@ -713,6 +720,28 @@ function showcaseCity3() {
 
   /* ---------- the old core's rings ---------- */
   {
+    // round the forum itself: the via's two arms, the avenue from the west and the three lanes all end on this ring
+    const fr = [];
+    for (let k = 0; k < 24; k++)
+      fr.push([FC[0] + Math.cos((k / 24) * 2 * PI) * FR, FC[1] + Math.sin((k / 24) * 2 * PI) * FR]);
+    P('avenue', fr, { closed: true }); // an avenue (Nicolas, 16 Dec 2026)
+    // the forum is bordered by a walkway, and eight walkways lead in to it from the ring (Nicolas, 16 Dec 2026); the
+    // ground between is built on, so the forum is enclosed by buildings and reached on foot
+    P(
+      'foot',
+      FWALK.map(q => [q[0], q[1], 1]),
+      { closed: true }
+    );
+    for (let k = 0; k < 8; k++) {
+      const ca = Math.cos((k / 8) * 2 * PI),
+        sa = Math.sin((k / 8) * 2 * PI);
+      let r = FR;
+      while (r > 10 && !pointInPoly(FC[0] + ca * r, FC[1] + sa * r, FWALK)) r -= 1;
+      P('foot', [
+        [FC[0] + ca * FR, FC[1] + sa * FR, 1],
+        [FC[0] + ca * r, FC[1] + sa * r, 1]
+      ]);
+    }
     const rg = [];
     for (let k = 0; k < 28; k++) {
       const a = (k / 28) * 2 * PI + 0.11;
@@ -741,7 +770,7 @@ function showcaseCity3() {
     [1, 1, 286, 272],
     [-1, 1, 238, 271]
   ])
-    RM('street', [[FC[0] + sx * 78, FC[1] + sy * 78], M(a, b)]);
+    RM('street', [[FC[0] + sx * FR * Math.SQRT1_2, FC[1] + sy * FR * Math.SQRT1_2], M(a, b)]);
   R('crypto', [
     [283.6, 246],
     [302, 249]
@@ -756,7 +785,8 @@ function showcaseCity3() {
   ]);
   ST([
     [232, 134],
-    [226, 204]
+    [226, 204],
+    [222, 228]
   ]);
   R('glassvia', [
     [196, 152],
@@ -1677,15 +1707,34 @@ function showcaseCity3() {
     };
     const at = (m, x, y) => m[clamp(Math.round(y / HC), 0, HN) * HV + clamp(Math.round(x / HC), 0, HN)];
     const nSide = settle();
-    // the catch-all: streets for whatever buildable ground is still far from every road, twice
+    // the catch-all: streets for whatever buildable ground is still far from every road, in seven passes at different
+    // angles and with a shrinking idea of far (42 m down to 32 m), so a block about 80 m across or more gets cut
     let nGap = 0;
     for (const [ang, salt, far] of [
       [0.13, 91, 42],
       [-0.31, 92, 42],
-      [0.62, 93, 36]
+      [0.62, 93, 36],
+      [0.0, 94, 34],
+      [0.4, 95, 34],
+      [-0.6, 96, 32],
+      [0.85, 97, 32]
     ]) {
       const N1 = nearRoad(far);
       families([0, 0, W, W], ang, 86, 78, salt, (x, y) => !at(N1, x, y) && Math.max(FN - y, y - FS) < 215, 260);
+      nGap += settle();
+    }
+    // long blocks: any ordinary block still more than 115 m long gets alleys across it about every 75 m (twice, so a
+    // block that is long both ways is cut both ways). The catch-all cannot do this: a long thin block has no middle
+    // far enough from a road for a line to start in.
+    const buildable = (x, y) => {
+      if (hAt(x, y) < 1.5 || seaside(x, y) < 70 || Math.max(FN - y, y - FS) > 215) return false;
+      if (Math.hypot(x - MEGA[0], y - MEGA[1]) < MR + 60 || Math.hypot(x - FC[0], y - FC[1]) < FR + 12) return false;
+      const r = RF(x, y);
+      return r.d > HW(r.s) + 12 && !onMark(x, y, 10);
+    };
+    for (let pass = 0; pass < 2; pass++) {
+      for (const c of longBlockCuts(buildable))
+        cands.push({ a: c.a, b: c.b, ux: c.ux, uy: c.uy, live: true, kind: 'alley', ext: 34 });
       nGap += settle();
     }
     const N2 = nearRoad(66);
@@ -1852,6 +1901,24 @@ function showcaseCity3() {
     PA = M(294, 171),
     PB = M(329, 351),
     PC = M(172, 311);
+  const PLOTS = marks
+    .filter(k =>
+      [
+        'capitol',
+        'amph',
+        'thermae',
+        'poolhall',
+        'census',
+        'cavea',
+        'mhall',
+        'mhallS',
+        'strand',
+        'temple',
+        'pagoda',
+        'stable'
+      ].includes(k.t)
+    )
+    .map(k => [k.x, k.y, MARKS[k.t].r + 12]);
   const zoneAt = (x, y) => {
     const g = hAt(x, y),
       s = seaside(x, y);
@@ -1876,7 +1943,9 @@ function showcaseCity3() {
     if (inP(x, y, SKY_A)) return Z(ZT.SKY, expo(dist(x, y, PA), 300, 24, 120));
     if (inP(x, y, SKY_B)) return Z(ZT.SKY, expo(dist(x, y, PB), 250, 24, 80));
     if (inP(x, y, SKY_C)) return Z(ZT.SKY, expo(dist(x, y, PC), 230, 24, 50));
-    for (let i = 0; i < 2; i++) if (inP(x, y, ACAD[i])) return Z(ZT.ACADEMY, (i ? 22 : 30) + (i ? 18 : 15) * n1);
+    // the two Academy plaza areas of the plan are Temple quarter now: with blocks this small the Academy's towers find no
+    // room and it left flat paved blocks (Nicolas, 16 Dec 2026)
+    for (let i = 0; i < 2; i++) if (inP(x, y, ACAD[i])) return Z(ZT.TOWERS, (i ? 22 : 30) + (i ? 18 : 15) * n1);
     if (inP(x, y, TEMPLE[0]) || inP(x, y, TEMPLE[1]))
       return Z(ZT.TOWERS, 20 + 45 * smooth01(1 - dist(x, y, PA) / 520) * (0.7 + 0.3 * n1));
     if (inP(x, y, TEMPLE[2])) return Z(ZT.TOWERS, 20 + 25 * n1);
@@ -1889,7 +1958,7 @@ function showcaseCity3() {
     // warehouses on the valley's south quay
     if (gf < 0.05 && r.s < sE && r.side < 0 && r.d < hw + QW(r.s) + 30) return Z(ZT.WORKS, 1 + 2 * n1);
     // the gorge's walls: Stacked insulae on both (the terraced-hill blocks read as one long mass there), taller on the old core's side
-    if (gf > 0.3 && r.d < RIM(r.s, r.side)) return Z(ZT.OLD, r.side > 0 ? 6 + 8 * n1 : 4 + 7 * n2);
+    if (gf > 0.3 && r.d < RIM(r.s, r.side)) return Z(ZT.OLD, r.side > 0 ? 9 + 9 * n1 : 4 + 7 * n2); // the old core's side steps down from the cluster above it
     // the hills: villas on the first rise, palazzi at the foot and walled estates higher up, pines above
     const rise = Math.max(FN - y, y - FS);
     if (rise > 120 && FISH[clamp(Math.round(y / HC), 0, HN) * HV + clamp(Math.round(x / HC), 0, HN)])
@@ -1900,8 +1969,17 @@ function showcaseCity3() {
         : Z(ZT.FOREST);
     if (rise > 0) return Z(ZT.HOUSES, 7 - 6 * smooth01(rise / 215));
     if (inP(x, y, VILLA_E)) return Z(ZT.HOUSES, 2 + 3 * n1);
-    // the old core stays low, so the gorge and the high bridge read
-    if (dist(x, y, FC) < 300) return Z(ZT.SETBACK, 4 + 4 * n1);
+    // a landmark stands on its own paved square: the whole-block Stepped insula otherwise builds straight over it (the
+    // Capitol and the forum were buried under one each; found by Nicolas on 16 Dec 2026)
+    for (const q of PLOTS) if (dist(x, y, q) < q[2]) return Z(ZT.PLAZA);
+    // the forum's own paving stops at the walkway round it; from there to the ring street it is built on. The old note: the
+    // inner ring is cut into six blocks by them and is not one ring-shaped block round the forum
+    if (dist(x, y, FC) < FR - 5 && (pointInPoly(x, y, FPAVE) || Math.hypot(x - FC[0], y - FC[1] - 82) < 22))
+      return Z(ZT.PLAZA);
+    // the old core is a fourth cluster (Nicolas, 16 Dec 2026: it felt too short; same building types, only taller):
+    // Stepped insulae at their full 20 floors round the forum, easing to about 11 at the outer ring
+    if (dist(x, y, FC) < 300)
+      return Z(ZT.SETBACK, Math.min(20, 10 + 9 * smooth01(1.15 - dist(x, y, FC) / 300) + 3 * n1));
     if (lowF(x, y) > 0.9) return Z(ZT.SETBACK, 5 + 6 * n1);
     return Z(ZT.SETBACK, 6 + 9 * n2);
   };
@@ -1960,4 +2038,100 @@ function showcaseCity3() {
   showcaseCity3.info = { DECK, yN, yS, yR, MR };
   dirty.heights = dirty.roads = dirty.terrainLayer = dirty.zoneLayer = true;
   cityVersion++;
+}
+
+/* Lines that cut the long blocks: for every ordinary block (ground no road covers, where ok holds, up to 6 ha) more
+   than 115 m long along its own long axis, cuts across it about every 75 m, each from edge to edge of the block.
+   A function of its own because inside showcaseCity3 the name M is the sketch-to-metres helper, not the road masks. */
+function longBlockCuts(ok) {
+  dirty.roads = true;
+  ensureMasks();
+  const N = ZN * ZN,
+    lab = new Int32Array(N),
+    stack = new Int32Array(N),
+    out = [];
+  let id = 0;
+  const good = c => ok(((c % ZN) + 0.5) * ZC, (((c / ZN) | 0) + 0.5) * ZC);
+  for (let s0 = 0; s0 < N; s0++) {
+    if (lab[s0] || !M.open[s0]) continue;
+    if (!good(s0)) {
+      lab[s0] = -1;
+      continue;
+    }
+    id++;
+    const cells = [];
+    let sp = 0,
+      big = false;
+    stack[sp++] = s0;
+    lab[s0] = id;
+    while (sp) {
+      const c = stack[--sp],
+        cx = c % ZN;
+      if (cells.length < 15000) cells.push(c);
+      else big = true;
+      for (const q of [cx > 0 ? c - 1 : -1, cx < ZN - 1 ? c + 1 : -1, c - ZN, c + ZN]) {
+        if (q < 0 || q >= N || lab[q] || !M.open[q]) continue;
+        if (!good(q)) {
+          lab[q] = -1;
+          continue;
+        }
+        lab[q] = id;
+        stack[sp++] = q;
+      }
+    }
+    if (big || cells.length < 400) continue;
+    let mx = 0,
+      my = 0;
+    for (const c of cells) {
+      mx += c % ZN;
+      my += (c / ZN) | 0;
+    }
+    mx /= cells.length;
+    my /= cells.length;
+    let sxx = 0,
+      syy = 0,
+      sxy = 0;
+    for (const c of cells) {
+      const dx = (c % ZN) - mx,
+        dy = ((c / ZN) | 0) - my;
+      sxx += dx * dx;
+      syy += dy * dy;
+      sxy += dx * dy;
+    }
+    const th = 0.5 * Math.atan2(2 * sxy, sxx - syy),
+      ux = Math.cos(th),
+      uy = Math.sin(th);
+    let t0 = 1e9,
+      t1 = -1e9;
+    for (const c of cells) {
+      const t = ((c % ZN) - mx) * ux + (((c / ZN) | 0) - my) * uy;
+      if (t < t0) t0 = t;
+      if (t > t1) t1 = t;
+    }
+    if ((t1 - t0) * ZC <= 115) continue;
+    const n = Math.max(1, Math.round(((t1 - t0) * ZC) / 75) - 1);
+    for (let i = 1; i <= n; i++) {
+      const t = t0 + ((t1 - t0) * i) / (n + 1),
+        px = mx + ux * t,
+        py = my + uy * t;
+      let best = null,
+        cur = null;
+      for (let v = -120; v <= 121; v++) {
+        const cx = Math.round(px - uy * v),
+          cy = Math.round(py + ux * v),
+          inb = v <= 120 && cx >= 0 && cy >= 0 && cx < ZN && cy < ZN && lab[cy * ZN + cx] === id;
+        if (inb) {
+          if (!cur) cur = [v, v];
+          cur[1] = v;
+        } else if (cur) {
+          if (!best || cur[1] - cur[0] > best[1] - best[0]) best = cur;
+          cur = null;
+        }
+      }
+      if (!best || (best[1] - best[0]) * ZC < 20) continue;
+      const at = v => [(px - uy * v + 0.5) * ZC, (py + ux * v + 0.5) * ZC];
+      out.push({ a: at(best[0]), b: at(best[1]), ux: -uy, uy: ux });
+    }
+  }
+  return out;
 }

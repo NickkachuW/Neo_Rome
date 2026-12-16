@@ -165,6 +165,88 @@
             return true;
         return false;
       };
+      /* Steps on steep roads (Nicolas, 16 Dec 2026). A street, alley or walkway on the ground is stepped wherever it climbs
+         between 12 % and 45 %: low, deep steps (1.5 m treads) across its full width, with a smooth strip left down the
+         middle for carts. Each tread lies at the height of its uphill edge, over the road's own ramp. Level places at
+         junctions have no slope, so they stay plain. From 25 to 45 % the steps zigzag (zig, below). Lift towers above 45 % are
+         still to come. */
+      if ((p.kind === 'street' || p.kind === 'alley' || p.kind === 'foot') && p.level === 'ground') {
+        const half = K.road / 2 + (K.walk || 0),
+          run = 1.5,
+          strip = 0.45;
+        const tread = s => {
+          const y0 = profileY(pr, s),
+            y1 = profileY(pr, s + run),
+            g = Math.abs(y1 - y0) / run;
+          if (g < 0.12 || g > 0.45) return;
+          const i = near(s),
+            j = near(s + run),
+            u0 = s - sm.s[i],
+            u1 = s + run - sm.s[j],
+            A = v => F(i)(u0, v),
+            B = v => F(j)(u1, v),
+            top = Math.max(y0, y1) + 0.04,
+            low = Math.min(y0, y1),
+            E = y1 >= y0 ? A : B; // the downhill edge, where the riser stands
+          for (const [v0, v1] of [
+            [-half, -strip],
+            [strip, half]
+          ]) {
+            flat('travRoof', [A(v0), B(v0), B(v1), A(v1)], top);
+            wall('marble', E(v0), E(v1), low, top, low);
+            wall('marble', E(v1), E(v0), low, top, low);
+          }
+        };
+        /* Zigzag steps, 25 to 45 %: the road is taken in bays 4.5 m long. In each bay one half of the width is a flight
+           of six steps and the other half a terrace at the bay's upper height, on a retaining wall; the sides swap from
+           bay to bay, so the way up crosses from side to side. The terraces are solid, so you are walked round them. */
+        const BAY = 4.5,
+          zig = (s, y0, y1, sd) => {
+            const i = near(s),
+              j = near(s + BAY),
+              u0 = s - sm.s[i],
+              u1 = s + BAY - sm.s[j],
+              A = v => F(i)(u0, v),
+              B = v => F(j)(u1, v),
+              up = y1 >= y0,
+              low = Math.min(y0, y1),
+              high = Math.max(y0, y1) + 0.04,
+              v0 = sd > 0 ? 0 : -half,
+              v1 = sd > 0 ? half : 0,
+              w0 = sd > 0 ? -half : 0,
+              w1 = sd > 0 ? 0 : half,
+              T = [A(w0), B(w0), B(w1), A(w1)],
+              D = up ? A : B;
+            flat('travRoof', T, high);
+            solid(T, low - 0.6, high);
+            for (const [a, b] of [
+              [D(w0), D(w1)],
+              [D(w1), D(w0)],
+              [A(0), B(0)],
+              [B(0), A(0)]
+            ])
+              wall('marble', a, b, low, high, low);
+            for (let k = 0; k < 6; k++) {
+              const mix = (v, t) => [A(v)[0] + (B(v)[0] - A(v)[0]) * t, A(v)[1] + (B(v)[1] - A(v)[1]) * t],
+                P0 = v => mix(v, k / 6),
+                P1 = v => mix(v, (k + 1) / 6),
+                yt = up ? low + ((high - low) * (k + 1)) / 6 : high - ((high - low) * k) / 6,
+                yr = yt - (high - low) / 6,
+                R = up ? P0 : P1;
+              flat('travRoof', [P0(v0), P1(v0), P1(v1), P0(v1)], yt);
+              wall('marble', R(v0), R(v1), yr, yt, yr);
+              wall('marble', R(v1), R(v0), yr, yt, yr);
+            }
+          };
+        let bay = 0;
+        for (let s = 0; s + BAY <= sm.len; s += BAY) {
+          const y0 = profileY(pr, s),
+            y1 = profileY(pr, s + BAY),
+            gb = Math.abs(y1 - y0) / BAY;
+          if (gb >= 0.25 && gb <= 0.45) zig(s, y0, y1, bay++ % 2 ? 1 : -1);
+          else for (let k = 0; k < 3; k++) tread(s + k * run);
+        }
+      }
       if (p.kind === 'triumph') {
         // giant porphyry columns with gilded globes, and statues on pedestals between them, along both pavements
         let k = 0;
