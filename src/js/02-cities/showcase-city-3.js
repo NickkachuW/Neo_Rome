@@ -1994,6 +1994,7 @@ function showcaseCity3() {
       S.zone[k] = z;
     }
   S.marks = marks;
+  blockZones(37);
   // the boundary of light round the old core: gates where its streets cross it
   {
     const pts = [];
@@ -2134,4 +2135,192 @@ function longBlockCuts(ok) {
     }
   }
   return out;
+}
+
+/* Zones by block (Nicolas, 16 Dec 2026: "too many very large zones"; "let the borders be streets, or straight lines with
+   other zones. Right now some of the borders are jagged"). The plan above paints districts as smooth shapes, which cross
+   blocks and meet in ragged edges, and one shade covered whole districts. Here every built block takes one shade: the
+   shade most of it had, at its mean height. A big block is first cut into pieces by straight lines across its long
+   axis (pieces of about 85 m), and each piece takes its own. Then neighbouring pieces are mixed: a piece keeps its
+   district's shade 55 % of the time and otherwise takes a related one (ALT), and no shade may grow, across the
+   streets, into one patch of more than CAP. Heights stay those of the plan (clamped to the new shade's range), so
+   the skyline clusters keep their shape. Parks, pines, paving and water are left as the plan drew them. */
+function blockZones(salt) {
+  dirty.roads = true;
+  ensureMasks();
+  const N = ZN * ZN,
+    CAP = 22000,
+    PIECE = 85,
+    built = k => M.open[k] && S.zone[k] && zoneType(S.zone[k]) >= ZT.HOUSES,
+    lab = new Int32Array(N),
+    stack = new Int32Array(N),
+    pid = new Int32Array(N),
+    pieces = [];
+  let nb = 0;
+  for (let s0 = 0; s0 < N; s0++) {
+    if (lab[s0] || !built(s0)) continue;
+    nb++;
+    const cells = [];
+    let sp = 0;
+    stack[sp++] = s0;
+    lab[s0] = nb;
+    while (sp) {
+      const c = stack[--sp],
+        cx = c % ZN;
+      cells.push(c);
+      for (const q of [cx > 0 ? c - 1 : -1, cx < ZN - 1 ? c + 1 : -1, c - ZN, c + ZN])
+        if (q >= 0 && q < N && !lab[q] && built(q)) {
+          lab[q] = nb;
+          stack[sp++] = q;
+        }
+    }
+    // the long axis (principal axis of the cells), and the cuts across it
+    let mx = 0,
+      my = 0;
+    for (const c of cells) {
+      mx += c % ZN;
+      my += (c / ZN) | 0;
+    }
+    mx /= cells.length;
+    my /= cells.length;
+    let sxx = 0,
+      syy = 0,
+      sxy = 0;
+    for (const c of cells) {
+      const dx = (c % ZN) - mx,
+        dy = ((c / ZN) | 0) - my;
+      sxx += dx * dx;
+      syy += dy * dy;
+      sxy += dx * dy;
+    }
+    const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy),
+      ux = Math.cos(ang),
+      uy = Math.sin(ang);
+    let t0 = 1e9,
+      t1 = -1e9;
+    for (const c of cells) {
+      const t = ((c % ZN) - mx) * ux + (((c / ZN) | 0) - my) * uy;
+      if (t < t0) t0 = t;
+      if (t > t1) t1 = t;
+    }
+    const L = (t1 - t0 + 1) * ZC,
+      area = cells.length * ZC * ZC,
+      n = area < 7000 && L < 140 ? 1 : Math.max(2, Math.round(L / PIECE)),
+      base = pieces.length;
+    for (let i = 0; i < n; i++) pieces.push({ cells: [], votes: {}, fl: 0, sx: 0, sy: 0, block: nb });
+    for (const c of cells) {
+      const t = ((c % ZN) - mx) * ux + (((c / ZN) | 0) - my) * uy,
+        i = Math.min(n - 1, Math.floor(((t - t0) / (t1 - t0 + 1e-6)) * n)),
+        P = pieces[base + i],
+        z = S.zone[c],
+        ty = zoneType(z);
+      P.cells.push(c);
+      P.votes[ty] = (P.votes[ty] || 0) + 1;
+      P.fl += zoneFloors(z);
+      P.sx += c % ZN;
+      P.sy += (c / ZN) | 0;
+      pid[c] = base + i + 1;
+    }
+  }
+  // which pieces touch: in the same block across a cut, or across a street (up to 18 m of road between them)
+  const adj = pieces.map(() => new Set());
+  for (let k = 0; k < N; k++) {
+    const a = pid[k];
+    if (!a) continue;
+    const kx = k % ZN;
+    for (const [dx, dy] of [
+      [1, 0],
+      [0, 1]
+    ]) {
+      for (let d = 1; d <= 9; d++) {
+        const x = kx + dx * d,
+          y = ((k / ZN) | 0) + dy * d;
+        if (x >= ZN || y >= ZN) break;
+        const b = pid[y * ZN + x];
+        if (b === a) break;
+        if (b) {
+          adj[a - 1].add(b - 1);
+          adj[b - 1].add(a - 1);
+          break;
+        }
+        if (d === 1 && M.open[y * ZN + x]) break; // open but unbuilt (a park, a square): not a street
+      }
+    }
+  }
+  const ALT = {
+    [ZT.SETBACK]: [ZT.OLD, ZT.TOWERS, ZT.MARKET],
+    [ZT.OLD]: [ZT.SETBACK, ZT.TOWERS, ZT.MARKET],
+    [ZT.TOWERS]: [ZT.SKY, ZT.SETBACK, ZT.OLD],
+    [ZT.SKY]: [ZT.TOWERS, ZT.SETBACK, ZT.OLD],
+    [ZT.HOUSES]: [ZT.OLD, ZT.SETBACK],
+    [ZT.WORKS]: [ZT.OLD, ZT.MARKET],
+    [ZT.MARKET]: [ZT.OLD, ZT.SETBACK],
+    [ZT.ACADEMY]: [ZT.TOWERS, ZT.SETBACK]
+  };
+  // union-find over pieces of the same shade, to know how big a patch would grow
+  const par = pieces.map((_, i) => i),
+    size = pieces.map(P => P.cells.length * ZC * ZC),
+    type = pieces.map(() => -1),
+    find = i => (par[i] === i ? i : (par[i] = find(par[i])));
+  const order = pieces.map((_, i) => i);
+  for (const P of pieces) {
+    P.cx = (P.sx / P.cells.length + 0.5) * ZC;
+    P.cy = (P.sy / P.cells.length + 0.5) * ZC;
+  }
+  order.sort(
+    (a, b) =>
+      hash2(pieces[a].cx * 0.13 + salt, pieces[a].cy * 0.17) - hash2(pieces[b].cx * 0.13 + salt, pieces[b].cy * 0.17)
+  );
+  for (const i of order) {
+    const P = pieces[i],
+      area = size[i];
+    let t0 = ZT.SETBACK,
+      best = -1;
+    for (const k in P.votes)
+      if (P.votes[k] > best) {
+        best = P.votes[k];
+        t0 = +k;
+      }
+    P.f0 = P.fl / P.cells.length;
+    const r = hash2(P.cx * 0.31 + salt * 7, P.cy * 0.29 + 5),
+      alts = (ALT[t0] || []).filter(t => t !== ZT.MARKET || area < 4500),
+      // keep 55 %, then the related shades in falling shares: 30, 10, 5 % (a market is the last and rarest)
+      pick = r < 0.55 || !alts.length ? t0 : alts[Math.min(alts.length - 1, r < 0.85 ? 0 : r < 0.95 ? 1 : 2)],
+      cand = [pick, t0, ...alts].filter((t, j, a) => a.indexOf(t) === j);
+    const grow = t => {
+      const roots = new Set();
+      for (const j of adj[i]) if (type[j] === t) roots.add(find(j));
+      let g = area;
+      for (const q of roots) g += size[q];
+      return g;
+    };
+    let ch = cand[0],
+      gmin = Infinity;
+    for (const t of cand) {
+      const g = grow(t);
+      if (g <= CAP) {
+        ch = t;
+        gmin = -1;
+        break;
+      }
+      if (g < gmin) {
+        gmin = g;
+        ch = t;
+      }
+    }
+    type[i] = ch;
+    for (const j of adj[i])
+      if (type[j] === ch) {
+        const a = find(i),
+          b = find(j);
+        if (a !== b) {
+          par[a] = b;
+          size[b] += size[a];
+        }
+      }
+    const Z = ZONES[ch],
+      f = clamp(P.f0, Z.min, Z.max),
+      zb = zoneByte(ch, f);
+    for (const c of P.cells) S.zone[c] = zb;
+  }
 }
