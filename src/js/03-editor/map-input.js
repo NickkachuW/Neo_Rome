@@ -198,7 +198,16 @@ cv.addEventListener('pointerdown', e => {
     } else if (w.x >= 0 && w.y >= 0 && w.x <= WORLD && w.y <= WORLD) {
       const m = { x: w.x, y: w.y, t: ED.markType, a: 0 };
       if (m.t === 'mega') m.n = ED.megaLevels;
+      else if (MARK_FLOORS[m.t]) m.n = ED.markFloors[m.t];
+      else if (ED.markSize && ED.markSize[m.t]) m.n = ED.markSize[m.t];
       if (m.t === 'shrine') shrineSnap(m);
+      // the footprint must be clear (Nicolas, 16 Dec 2026): a landmark that would stand on a road, a rail line or
+      // another landmark is not placed. Shrines snap to a road on purpose and are exempt.
+      if (m.t !== 'shrine' && markFootprint(m, px).hit) {
+        setHint('Not placed: the footprint overlaps a road or landmark. Move it until it shows green.', 3500);
+        requestDraw();
+        return;
+      }
       if (MARK_FLOORS[m.t]) {
         m.n = ED.markFloors[m.t];
         ED.selMark = m;

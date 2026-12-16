@@ -558,6 +558,16 @@ the Roman city builder; the visuals above can be built now.
   instanced piece).
 - Neon is now sunset-only by material colour (neonC warm white-gold, neonV deep red, neonK apricot); the aqueduct
   glow (aquaFall/aquaGlow) is still cyan, and the Colossus note in constants.js still says the torch burns cyan.
+- Lift towers on roads steeper than 45 % (91-level-roads-processional.js, 16 Dec 2026): the showcase city gets 172.
+  Open: (1) about half stand on the 50 % ramps by which alleys leave a junction (JUNC_STEPS in roads.js), 4 to 6 m
+  up; at 44 % those ramps would get zigzag steps and the lifts would be left to the steep land (about 95). (2) Tower
+  and bridge stand in the road's own strip: in an alley they take 2.5 m of its 6 m, and balconies, blade signs,
+  street-name posts and lamps of that side can stick through them; nothing keeps the lots or the street furniture
+  away. (3) The long ones in the gorge are viaducts of up to 55 m on brick arches, one in almost every alley down
+  to the river: a strong new motif there, worth a look from the river before publishing. (4) The lift does not
+  move and the tower is one solid: you walk the bridge to a door you cannot enter. (5) No real retaining wall as in
+  the sketch: the tower stands on the ramp, its back in the slope, and the bridge wall is solid only where the ramp
+  comes within 2.4 m of the deck.
 
 ## Ideas not started
 - Joined tops for turned tiers (upper tiers at an angle that meet across a block).

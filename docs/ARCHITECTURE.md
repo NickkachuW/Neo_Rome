@@ -53,7 +53,7 @@ A first map of the code. Each section names the files to open for a kind of chan
 | `94-state-eyes` | zoning item 66: `emperorOfLight` and `censusHall` (the hand-placed `emperor` and `census`, via `stateMark`), `eagleStandard` (pairs along avenues and the via triumphalis; at gates through the global `eagleAtGate`, which queues until a build); materials, `emperorDims` and `eagleAtGate` in `04-world/state-mats.js`; the still solid light `holoE` (holo-shader.js `still`) |
 | `95-kerb-bays` | the kerb bays on the avenues, planned by `kerbBays` in sky-craft.js (`W3.skyPlan.bays`): dark field, bronze inlay and slot rings, warm edge light, posts with lamps |
 | `80-blocks` | `romeBlock`, and the main loop over all blocks that decides what each block becomes (one branch per shade; Market quarter and Works share a marked placeholder branch) |
-| `90-...` to `99-...` | towers over stations, excavated streets (and the garden avenue, `gardenVia`: three stepped levels of arcades with hanging gardens, footbridges, stairs and a vault under every street that crosses or meets it; `excCross` in constants.js finds those), level roads with retaining walls, processional ways and aqueduct water, street life (fountains, stalls, plaques, holograms), deck shops, station stoas, hand-placed landmarks |
+| `90-...` to `99-...` | towers over stations, excavated streets (and the garden avenue, `gardenVia`: three stepped levels of arcades with hanging gardens, footbridges, stairs and a vault under every street that crosses or meets it; `excCross` in constants.js finds those), level roads with retaining walls, steps and lift towers on steep roads (`zig`, `liftTower`), processional ways and aqueduct water, street life (fountains, stalls, plaques, holograms), deck shops, station stoas, hand-placed landmarks |
 
 ## Conventions that matter
 
@@ -91,6 +91,8 @@ leave the grid with it. `W3.tileSync = true` (set by the test tools) builds ever
   with the game's collision (in at the portico, up the stair, round the gallery); `--type poolhall` does the same for
   the pool hall; `W3.baths` holds each one's type and floor.
 
+- `W3.liftLog = []` set before a build collects `[x, z, foot height, climb, bridge length]` for every lift tower on
+  the roads too steep for steps (`liftTower` in 91-level-roads-processional.js).
 - `W3.towerLog = []` set before a build collects `[shade, height, plot width, plot depth]` for every tower of the
   Temple quarter, Academy plaza and Imperial skyline (tallest tower per shade without rendering).
 - `W3.testRegion = { x, z, r }` set before a build keeps only the blocks within r metres (used by `spot.py`).
