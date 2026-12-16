@@ -373,27 +373,8 @@ function drawMarks(px) {
     if (g.t === 'mega') g.n = ED.megaLevels;
     else if (MARK_FLOORS[g.t]) g.n = ED.markFloors[g.t];
     else if (ED.markSize[g.t]) g.n = ED.markSize[g.t];
-    const sh = markShape(g);
-    let rr = 0;
-    for (const q of sh) rr = Math.max(rr, Math.hypot(q[0] - g.x, q[1] - g.y));
-    const over = S.marks.some(
-      m => Math.hypot(m.x - g.x, m.y - g.y) < Math.max(MARKS[m.t] ? MARKS[m.t].r * 0.6 : 8, 10 * px)
-    );
+    const { sh, rr, over, hit } = markFootprint(g, px);
     if (!over && sh.length >= 3) {
-      let hit = S.marks.some(m => MARKS[m.t] && Math.hypot(m.x - g.x, m.y - g.y) < rr + MARKS[m.t].r * 0.8);
-      for (let pi = 0; pi < S.paths.length && !hit; pi++) {
-        const p = S.paths[pi],
-          K = KINDS[p.kind],
-          half = K.road / 2 + K.walk,
-          sm2 = samplePath(p);
-        for (let i = 0; i < sm2.n; i += 2) {
-          if (Math.abs(sm2.x[i] - g.x) > rr + half || Math.abs(sm2.y[i] - g.y) > rr + half) continue;
-          if (pointInPoly(sm2.x[i], sm2.y[i], sh) || distToPoly(sm2.x[i], sm2.y[i], sh) < half) {
-            hit = true;
-            break;
-          }
-        }
-      }
       ctx.beginPath();
       sh.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
       ctx.closePath();
@@ -410,6 +391,31 @@ function drawMarks(px) {
       ctx.fillText(hit ? 'Overlaps a road or landmark' : MARKS[g.t].label + ': clear', g.x, g.y - rr - 8 * px);
     }
   }
+}
+/* Where a landmark g would stand: its footprint, its reach, whether the point is on a landmark already (a click there
+   selects it) and whether the footprint overlaps a road, rail line or another landmark (then it is refused). */
+function markFootprint(g, px) {
+  const sh = markShape(g);
+  let rr = 0;
+  for (const q of sh) rr = Math.max(rr, Math.hypot(q[0] - g.x, q[1] - g.y));
+  const over = S.marks.some(
+    m => Math.hypot(m.x - g.x, m.y - g.y) < Math.max(MARKS[m.t] ? MARKS[m.t].r * 0.6 : 8, 10 * px)
+  );
+  let hit = S.marks.some(m => MARKS[m.t] && Math.hypot(m.x - g.x, m.y - g.y) < rr + MARKS[m.t].r * 0.8);
+  for (let pi = 0; pi < S.paths.length && !hit && sh.length >= 3; pi++) {
+    const p = S.paths[pi],
+      K = KINDS[p.kind],
+      half = K.road / 2 + K.walk,
+      sm2 = samplePath(p);
+    for (let i = 0; i < sm2.n; i += 2) {
+      if (Math.abs(sm2.x[i] - g.x) > rr + half || Math.abs(sm2.y[i] - g.y) > rr + half) continue;
+      if (pointInPoly(sm2.x[i], sm2.y[i], sh) || distToPoly(sm2.x[i], sm2.y[i], sh) < half) {
+        hit = true;
+        break;
+      }
+    }
+  }
+  return { sh, rr, over, hit };
 }
 function drawHandles(p, px, active) {
   p.pts.forEach((q, i) => {
