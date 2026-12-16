@@ -189,6 +189,107 @@ function touchPath(p) {
   dirty.roads = true;
 }
 
+/* Dead ends: the open ends of ground streets, alleys and walkways that stop in nothing (16 Dec 2026; the street details
+   give each an ending, 82-dead-ends.js). An end is dead when no other road (rail apart) comes within 10 m of its tip.
+   Left out: ends within 30 m of the map's edge, tips less than 6 m from another road's kerb (a near miss that reads as
+   a junction), and ends that open onto paving, a garden or unzoned ground such as the beach (nothing closes them).
+   Each: { p, end (0 or 1), x, y, dx, dy (unit, out of the tip), kind, half (kerb to middle), leg (metres back to the
+   last junction: another road's line within 3 m, or another road's end within 10 m), d (to the nearest other road),
+   ahead and beside (the shade 6 to 18 m past the tip, and either side of the last 12 m) }. all: the left-out ones
+   too, each with why (skip: 'edge', 'kerb' or 'open'). */
+function deadEnds(all) {
+  const CAND = { street: 1, alley: 1, foot: 1 },
+    G = 12,
+    grid = new Map(),
+    sms = S.paths.map(p => (p.kind === 'rail' ? null : samplePath(p))),
+    half = p => KINDS[p.kind].road / 2 + KINDS[p.kind].walk;
+  sms.forEach((sm, j) => {
+    if (!sm) return;
+    for (let a = 0; a < sm.n; a++) {
+      const k = ((sm.x[a] / G) | 0) * 4096 + ((sm.y[a] / G) | 0);
+      let l = grid.get(k);
+      if (!l) grid.set(k, (l = []));
+      l.push(j, a);
+    }
+  });
+  // every sample of another road within r of (x, y): fn(road index, sample index, distance)
+  const around = (x, y, r, fn) => {
+    for (let cx = ((x - r) / G) | 0; (cx <= (x + r) / G) | 0; cx++)
+      for (let cy = ((y - r) / G) | 0; (cy <= (y + r) / G) | 0; cy++) {
+        const l = grid.get(cx * 4096 + cy);
+        if (!l) continue;
+        for (let q = 0; q < l.length; q += 2) {
+          const sq = sms[l[q]],
+            d = Math.hypot(sq.x[l[q + 1]] - x, sq.y[l[q + 1]] - y);
+          if (d < r) fn(l[q], l[q + 1], d);
+        }
+      }
+  };
+  const zAt = (x, y) =>
+    x < 0 || y < 0 || x >= WORLD || y >= WORLD
+      ? 0
+      : zoneType(S.zone[Math.min(ZN - 1, (y / ZC) | 0) * ZN + Math.min(ZN - 1, (x / ZC) | 0)]);
+  const most = c => {
+    let b = 0;
+    for (const z in c) if (c[z] > (c[b] || 0)) b = +z;
+    return b;
+  };
+  const out = [];
+  S.paths.forEach((p, i) => {
+    if (!CAND[p.kind] || p.closed || p.level !== 'ground') return;
+    const sm = sms[i];
+    if (sm.n < 3) return;
+    for (const e of [0, 1]) {
+      const k = e ? sm.n - 1 : 0,
+        x = sm.x[k],
+        y = sm.y[k];
+      let d = 30,
+        dK = 30;
+      around(x, y, 30, (j, a, dd) => {
+        if (j === i && Math.abs(sm.s[a] - sm.s[k]) < 25) return;
+        if (dd < d) d = dd;
+        dK = Math.min(dK, dd - half(S.paths[j]));
+      });
+      if (d <= 10) continue;
+      const k2 = e ? Math.max(0, sm.n - 4) : Math.min(sm.n - 1, 3),
+        L = Math.hypot(x - sm.x[k2], y - sm.y[k2]) || 1,
+        dx = (x - sm.x[k2]) / L,
+        dy = (y - sm.y[k2]) / L;
+      let leg = sm.len;
+      for (let a = k; a >= 0 && a < sm.n && leg === sm.len; a += e ? -1 : 1)
+        around(sm.x[a], sm.y[a], 10, (j, b, dd) => {
+          if (j === i) return;
+          const sq = sms[j];
+          if (dd < 3 || (!S.paths[j].closed && (b === 0 || b === sq.n - 1))) leg = Math.abs(sm.s[a] - sm.s[k]);
+        });
+      const za = {},
+        zb = {};
+      for (let a = 6; a <= 18; a += 3)
+        for (let b = -8; b <= 8; b += 4) {
+          const z = zAt(x + dx * a - dy * b, y + dy * a + dx * b);
+          za[z] = (za[z] || 0) + 1;
+        }
+      for (let a = -12; a <= -2; a += 2)
+        for (const b of [-9, 9]) {
+          const z = zAt(x + dx * a - dy * b, y + dy * a + dx * b);
+          zb[z] = (zb[z] || 0) + 1;
+        }
+      const ahead = most(za),
+        skip =
+          Math.min(x, y, WORLD - x, WORLD - y) < 30
+            ? 'edge'
+            : dK < 6
+              ? 'kerb'
+              : ahead === 0 || ahead === ZT.PLAZA || ahead === ZT.PARK
+                ? 'open'
+                : '';
+      if (skip && !all) continue;
+      out.push({ p, end: e, x, y, dx, dy, kind: p.kind, half: half(p), leg, d, ahead, beside: most(zb), skip });
+    }
+  });
+  return out;
+}
+
 /* position along a sampled path at arc length s */
 function pathAt(sm, s, out) {
   s = clamp(s, 0, sm.len);

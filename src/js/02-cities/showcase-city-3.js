@@ -561,7 +561,8 @@ function showcaseCity3() {
      alley climbs from the last cross streets straight into the pines every 215 to 265 m; above the street grid short
      ribs leave it left and right in turn, turned a little uphill, and end in the trees. The zones put dense Stacked
      insulae along all of it (FISH) and leave the pines between. Spines keep clear of the zigzag roads. */
-  const FISH = new Uint8Array(HV * HV);
+  const FISH = new Uint8Array(HV * HV),
+    FISHSEG = []; // every spine and rib: { p, a, b, ux, uy, len, spine, dead }; dead (its far end stops in nothing) is set once all roads exist
   {
     const cell = (x, y) => clamp(Math.round(y / HC), 0, HN) * HV + clamp(Math.round(x / HC), 0, HN),
       okAt = (x, y) =>
@@ -580,9 +581,10 @@ function showcaseCity3() {
         }
         return true;
       },
-      lay = (a, b) => {
-        RM('alley', [a, b]);
-        const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6);
+      lay = (a, b, spine) => {
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        FISHSEG.push({ p: RM('alley', [a, b]), a, b, ux: (b[0] - a[0]) / len, uy: (b[1] - a[1]) / len, len, spine });
+        const n = Math.ceil(len / 6);
         for (let q = 0; q <= n; q++) {
           const x = lerp(a[0], b[0], q / n),
             y = lerp(a[1], b[1], q / n),
@@ -602,7 +604,7 @@ function showcaseCity3() {
           len = 380,
           B = [A[0] + ux * len, A[1] + uy * len];
         if (!clear(A, B)) continue;
-        lay(A, B);
+        lay(A, B, true);
         for (let t = 236, r = 0; t <= len - 8; t += 24, r++) {
           const sd = r % 2 ? 1 : -1,
             L = 70 + 60 * hash2(k * 7 + r, 11 + dir),
@@ -1835,6 +1837,78 @@ function showcaseCity3() {
     }
     const N2 = nearRoad(66);
     farRoad = (x, y) => !at(N2, x, y);
+    /* The fishbone's ends, now that every road exists (16 Dec 2026).
+       - A spine's foot stood 10 to 27 m short of the next cross street, a dead end pointing into the city: it runs on
+         along its own line to the first road it meets (up to 70 m, and only where reach allows).
+       - A rib or spine whose far end has no other road within 10 m is a dead end (dead): the zones stop the insulae at
+         its tip, so that it ends in the pines and not against a last house. */
+    const sms = S.paths.map(p => (p.kind === 'rail' ? null : samplePath(p)));
+    showcaseCity3.spineFeet = [];
+    for (const f of FISHSEG) {
+      if (f.spine) {
+        // its foot: on a road already (leave it), else on to the first road ahead if that is near, else back to the last
+        // road the spine crossed (the stub below that crossing goes)
+        const c = { a: f.a, ux: -f.ux, uy: -f.uy },
+          k = { a: f.a, ux: f.ux, uy: f.uy };
+        let on = 1e9,
+          fwd = null,
+          back = null;
+        S.paths.forEach((q, j) => {
+          if (q === f.p || !sms[j]) return;
+          const sq = sms[j];
+          for (let a = 0; a < sq.n; a++) on = Math.min(on, Math.hypot(sq.x[a] - f.a[0], sq.y[a] - f.a[1]));
+        });
+        for (const g of segs) {
+          if (Math.min(Math.hypot(g[0] - f.a[0], g[1] - f.a[1]), Math.hypot(g[2] - f.a[0], g[3] - f.a[1])) > 90)
+            continue;
+          const t = hit(c, g[0], g[1], g[2], g[3]),
+            u = hit(k, g[0], g[1], g[2], g[3]);
+          if (t !== null && t > 0.5 && t <= 70 && (fwd === null || t < fwd)) fwd = t;
+          if (u !== null && u > 0.5 && u <= 70 && (back === null || u < back)) back = u;
+        }
+        if (fwd !== null && reach(f.a[0], f.a[1], c.ux, c.uy, fwd) < 0) fwd = null;
+        const move = on < 3 ? 0 : fwd !== null && (fwd <= 30 || back === null) ? -fwd : back !== null ? back : 0;
+        showcaseCity3.spineFeet.push([
+          Math.round(f.a[0]),
+          Math.round(f.a[1]),
+          +on.toFixed(1),
+          fwd && +fwd.toFixed(1),
+          back && +back.toFixed(1),
+          +move.toFixed(1)
+        ]);
+        if (move) {
+          f.p.pts[0].x = f.a[0] + f.ux * move;
+          f.p.pts[0].y = f.a[1] + f.uy * move;
+          touchPath(f.p);
+        }
+      }
+      // its far end: the nearest other road. Within 10 m it is as good as joined; a rib 10 to 16 m short of one (two
+      // ribs of neighbouring spines nearly meeting) runs on to it; anything else ends in the pines
+      let d = 1e9,
+        near = null;
+      for (const q of S.paths) {
+        if (q === f.p || q.kind === 'rail') continue;
+        const sq = samplePath(q);
+        for (let a = 0; a < sq.n; a++) {
+          const dd = Math.hypot(sq.x[a] - f.b[0], sq.y[a] - f.b[1]);
+          if (dd < d) {
+            d = dd;
+            near = [sq.x[a], sq.y[a]];
+          }
+        }
+      }
+      if (!f.spine && d > 10 && d <= 16) {
+        f.b = near;
+        f.len = Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]);
+        f.ux = (f.b[0] - f.a[0]) / f.len;
+        f.uy = (f.b[1] - f.a[1]) / f.len;
+        f.p.pts[1].x = near[0];
+        f.p.pts[1].y = near[1];
+        touchPath(f.p);
+        d = 0;
+      }
+      f.dead = d > 10;
+    }
     showcaseCity3.sideStreets = [nSide, nGap];
   }
 
@@ -2057,8 +2131,28 @@ function showcaseCity3() {
     if (gf > 0.3 && r.d < RIM(r.s, r.side)) return Z(ZT.OLD, r.side > 0 ? 9 + 9 * n1 : 4 + 7 * n2); // the old core's side steps down from the cluster above it
     // the hills: villas on the first rise, palazzi at the foot and walled estates higher up, pines above
     const rise = Math.max(FN - y, y - FS);
-    if (rise > 120 && FISH[clamp(Math.round(y / HC), 0, HN) * HV + clamp(Math.round(x / HC), 0, HN)])
-      return Z(ZT.OLD, 5 + 6 * n1);
+    if (rise > 120 && FISH[clamp(Math.round(y / HC), 0, HN) * HV + clamp(Math.round(x / HC), 0, HN)]) {
+      // insulae 30 m either side of a spine or rib, but not past the tip of one that ends in nothing: there the pines
+      // come up to the last house (a pocket of them 22 m deep even where villas would stand)
+      let built = false,
+        pocket = false;
+      for (const f of FISHSEG) {
+        const dx = x - f.a[0],
+          dy = y - f.a[1],
+          t = dx * f.ux + dy * f.uy;
+        if (t < -30 || t > f.len + 30 || Math.abs(dy * f.ux - dx * f.uy) > 30) continue;
+        if (f.dead && t > f.len) {
+          if (Math.hypot(x - f.b[0], y - f.b[1]) < 22) pocket = true;
+        } else if (
+          t >= 0 && t <= f.len ? true : Math.hypot(x - (t < 0 ? f.a : f.b)[0], y - (t < 0 ? f.a : f.b)[1]) < 30
+        ) {
+          built = true;
+          break;
+        }
+      }
+      if (built) return Z(ZT.OLD, 5 + 6 * n1);
+      if (pocket) return Z(ZT.FOREST);
+    }
     if (rise > 215)
       return HILLM[clamp(Math.round(y / HC), 0, HN) * HV + clamp(Math.round(x / HC), 0, HN)]
         ? Z(ZT.HOUSES, 1 + 2.4 * n1)
