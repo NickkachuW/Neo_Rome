@@ -1786,12 +1786,31 @@ function showcaseCity3() {
           touchPath(f.p);
         }
       }
-      let d = 1e9;
-      S.paths.forEach((q, j) => {
-        if (q === f.p || !sms[j]) return;
-        const sq = sms[j];
-        for (let a = 0; a < sq.n; a++) d = Math.min(d, Math.hypot(sq.x[a] - f.b[0], sq.y[a] - f.b[1]));
-      });
+      // its far end: the nearest other road. Within 10 m it is as good as joined; a rib 10 to 16 m short of one (two
+      // ribs of neighbouring spines nearly meeting) runs on to it; anything else ends in the pines
+      let d = 1e9,
+        near = null;
+      for (const q of S.paths) {
+        if (q === f.p || q.kind === 'rail') continue;
+        const sq = samplePath(q);
+        for (let a = 0; a < sq.n; a++) {
+          const dd = Math.hypot(sq.x[a] - f.b[0], sq.y[a] - f.b[1]);
+          if (dd < d) {
+            d = dd;
+            near = [sq.x[a], sq.y[a]];
+          }
+        }
+      }
+      if (!f.spine && d > 10 && d <= 16) {
+        f.b = near;
+        f.len = Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]);
+        f.ux = (f.b[0] - f.a[0]) / f.len;
+        f.uy = (f.b[1] - f.a[1]) / f.len;
+        f.p.pts[1].x = near[0];
+        f.p.pts[1].y = near[1];
+        touchPath(f.p);
+        d = 0;
+      }
       f.dead = d > 10;
     }
     showcaseCity3.sideStreets = [nSide, nGap];
