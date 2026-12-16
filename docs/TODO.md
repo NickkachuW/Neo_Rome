@@ -1,6 +1,20 @@
 # Open work
 
 ## Next up
+- **The Embankment is a road** (16 Dec 2026, Nicolas: "the embankment itself should count as a road"). Its paved top
+  now covers the whole land side of its corridor (QUAY_CAP, 10 m, and 2 m on under the house fronts), the bend's zoning
+  lets the houses start at that edge, and the extra alley I had laid 13.5 m behind the quay wall is gone. Blocks
+  along the river front the quay with shops and doors. Open: some river fronts are blind walls with adverts or
+  frescoes rather than shop fronts (the lot type decides, as on any street); under the porticos of the south bank a
+  strip of bare ground still shows; the quay is still not drawn by the viaduct and level-road code (roads.js skips it),
+  so a street meeting it gets no level junction place.
+- **Arched crossings for boats** (16 Dec 2026, Nicolas: the coast avenue at the river mouth "should have an arch so
+  that boats can pass under it"). A path option `arch` (clearance in metres over the water, saved as `a`) keeps the
+  deck that high over every water span of the road; its approaches climb at the kind's slope and the viaduct spans
+  the channel with one great arch (greatArch). The bend's coast avenue has arch 10 (deck 12.4 m, about 10 m clear at
+  the crown, 100 m span); the quays now run on under it. Open: the arch is a flat ellipse whose ends spring just over
+  the water, so a boat only clears it near the middle; it has no abutment piers or voussoirs and reads thin from the
+  side; the editor has no control for `arch` yet (only cities set it).
 - **The zoning plan** (decided item by item with Nicolas on 12 Dec 2026; nothing built yet). The record is
   `docs/ZONING.md`; the full instruction per item is in the sheet it links to; the pictures he saw are in
   `docs/zoning/`. Start with the block cutting fix (item 76) and save version 3 (item 19).

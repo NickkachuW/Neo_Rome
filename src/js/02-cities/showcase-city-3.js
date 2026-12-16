@@ -492,14 +492,15 @@ function showcaseCity3() {
   const graded = (pts, o) => RM('avenue', bench(fillet(pts, 20), 0.066, 15, 34), o);
   const cross = []; // the straight lines across the zigzags: [foot, top]
 
-  // the coast avenue, 7 sketch units inland, over the river mouth on a low bridge
+  // the coast avenue, 7 sketch units inland, over the river mouth on one great arch that boats pass under (Nicolas,
+  // 16 Dec 2026): its deck is kept 10 m over the water and its approaches climb to it at the avenue's 8 %
   {
     const q = [];
     for (const y of [
       118, 130, 142, 152, 160, 168, 178, 190, 202, 214, 222, 230, 238, 250, 268, 285, 302, 322, 345, 368, 392
     ])
       q.push([coastPx(y) + 7, y]);
-    C('avenue', q);
+    C('avenue', q, { arch: 10 });
   }
   const CA = y => coastPx(y) + 7; // the coast avenue's x, in sketch units
   // the megastructure's avenue: over the water on a bridge, across the coast avenue, on to the foot of the escarpment
@@ -1204,16 +1205,8 @@ function showcaseCity3() {
     // embankments at the water, on the low ground and in the open valley
     runs(
       along(side, s => HW(s)),
-      p => inWorld(p[0], p[1], 20) && seaside(p[0], p[1]) > 60 && trueOff(p),
+      p => inWorld(p[0], p[1], 20) && seaside(p[0], p[1]) > 25 && trueOff(p), // on under the coast avenue's arch
       'quay',
-      60
-    );
-    // the embankment is a street too (Nicolas, 15 Dec 2026: buildings have their entrances on it): a lane runs along
-    // it just behind the quay's paving, so the houses front a real road and the stairs down the slopes end on one
-    runs(
-      along(side, s => HW(s) + 13.5),
-      p => inWorld(p[0], p[1], 20) && seaside(p[0], p[1]) > 60 && trueOff(p),
-      'alley',
       60
     );
   }
@@ -2163,7 +2156,7 @@ function showcaseCity3() {
     const r = RF(x, y),
       hw = HW(r.s),
       gf = gorgeF(r.s);
-    if (r.d < hw + 12) return 0;
+    if (r.d < hw + QUAY_CAP) return 0; // the river and its embankment; the houses start at the embankment's paving
     if (Math.abs(x - BX) < 20 && y > yN && y < yS) return 0;
     if (s < 60) return Z(ZT.PARK); // the seafront
     for (const p of PIAZZAS) if (dist(x, y, p) < 34) return Z(ZT.PLAZA);

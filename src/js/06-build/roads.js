@@ -208,8 +208,12 @@ function pathProfile(p) {
       while (iL > 0 && sm.s[a] - sm.s[iL] < 90 && t[iL - 1] - t[iL] > 0.05 * (sm.s[iL] - sm.s[iL - 1])) iL--;
       let iR = b + 1;
       while (iR < n - 1 && sm.s[iR] - sm.s[b] < 90 && t[iR + 1] - t[iR] > 0.05 * (sm.s[iR + 1] - sm.s[iR])) iR++;
-      const hL = iL >= 0 ? Math.max(t[iL], DECK_CLEAR) : DECK_CLEAR,
-        hR = iR < n ? Math.max(t[iR], DECK_CLEAR) : DECK_CLEAR;
+      /* a road asked to let boats through (p.arch, the clearance in metres) keeps its deck that high over the water:
+         its approaches climb to it at the kind's own slope (gentle, below) and the viaduct gives the channel one great
+         arch (Nicolas, 16 Dec 2026, the coast avenue at the river mouth: "an arch so that boats can pass under it") */
+      const top = p.arch ? WATER + p.arch + 2.4 : DECK_CLEAR,
+        hL = iL >= 0 ? Math.max(t[iL], top) : top,
+        hR = iR < n ? Math.max(t[iR], top) : top;
       const kL = Math.max(iL, 0),
         kR = Math.min(iR, n - 1),
         sL = sm.s[kL],
@@ -1101,6 +1105,8 @@ function buildPaths(city, profiles) {
            openings, so that no pier, arch leg or abutment stands in a road. */
         const blk = new Uint8Array(m);
         for (let i = 0; i < m; i++) blk[i] = somethingBelow(pi, sm, ra + i, dw + 0.9, pr.d[ra + i]) ? 1 : 0;
+        // a deck raised for boats (p.arch) spans the water in one great arch, with no pier in the channel
+        if (p.arch) for (let i = 0; i < m; i++) if (pr.t[ra + i] < SHORE) blk[i] = 2;
         // too little room for an arch between two openings: one opening
         for (let i = 0; i < m;) {
           if (blk[i]) {
