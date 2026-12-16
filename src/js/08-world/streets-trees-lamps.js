@@ -213,7 +213,7 @@ function buildTrees(city, profiles) {
       let ok = false,
         conifer = false;
       if (zt === ZT.FOREST) {
-        ok = r < 0.8;
+        ok = r < 0.8 && !(W3.clearings && W3.clearings.some(c => Math.hypot(x - c[0], z - c[1]) < c[2])); // a dead end's terrace and footpath stay clear (82-dead-ends.js)
         conifer = hash2(i, j * 7) < 0.55;
       } else if (zt === ZT.PARK) ok = r < 0.2;
       else if (zt === ZT.HOUSES) ok = r < (isRome() ? 0.17 : 0.09) && !solidAt(x, z, () => true);
@@ -266,6 +266,9 @@ function buildTrees(city, profiles) {
   }
   // the academy courts' pine groves (79-academy-ground.js), planted by the build that laid them out
   if (W3.groveTrees) trees.push(...W3.groveTrees.splice(0));
+  // trees planted once by the build of what is not a block (a pocket park's pine, 82-dead-ends.js): each grows with the
+  // tile it stands in
+  if (W3.restTrees) for (const t of W3.restTrees) if (inR(t.x, t.z)) trees.push(t);
   if (trees.length > 26000) trees.length = 26000;
   if (!trees.length) return;
   if (isRome()) {
