@@ -531,6 +531,19 @@ the Roman city builder; the visuals above can be built now.
   variables (power, heat, light, season, time of day), forcing diversified preparedness rather than one stockpile.
 
 ## Known issues
+- **The sunken arena** (the `amph` landmark, `67-sunken-arena.js`, 16 Dec 2026; sketch B of three, chosen by Nicolas).
+  Built and probed (every stair walks down to the sand and back in 0.3 m steps, the podium cannot be climbed, the
+  walkway runs all the way round), looked at on Low graphics only, not walked by hand. Open:
+  - the level is taken from the middle of the site as before (`hAt` is unchanged under the dig), so the site must be
+    level; on a slope the walk and the passages will not meet the ground;
+  - nobody sits on the rows: the crowd is only the ring on the sand round the fight; no lanes lead down the stairs;
+  - the fight is two standing figures (gladiator, Mars) facing each other, not a posed fight;
+  - the dig is seen from the air only through the ring of houses, and at night from above it is dim (thin lines and a
+    faint glow on the sand; no bloom on Low);
+  - the stair wedges narrow toward the sand (about 8 m at the walk, 4 m at the podium), because their sides are lines
+    of one `t`; the oval's "rows" are not true offsets of one another for the same reason (0.9 m only along those lines);
+  - the map in the editor still draws the old oval piazza;
+  - High graphics (bloom, AO, reflections) not looked at.
 - Overlap at 1079.8 1020.4 30.9 -2.17 0.45 24 (overlap-1079 view): small solids at 6-10 m inside a stacked insula,
   a roof shack against a neighbour.
 - Level hillside streets: uphill retaining walls stand in front of shop doors.
