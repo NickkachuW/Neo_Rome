@@ -1,6 +1,13 @@
 # Open work
 
 ## Next up
+- **Arched crossings for boats** (16 Dec 2026, Nicolas: the coast avenue at the river mouth "should have an arch so
+  that boats can pass under it"). A path option `arch` (clearance in metres over the water, saved as `a`) keeps the
+  deck that high over every water span of the road; its approaches climb at the kind's slope and the viaduct spans
+  the channel with one great arch (greatArch). The bend's coast avenue has arch 10 (deck 12.4 m, about 10 m clear at
+  the crown, 100 m span); the quays now run on under it. Open: the arch is a flat ellipse whose ends spring just over
+  the water, so a boat only clears it near the middle; it has no abutment piers or voussoirs and reads thin from the
+  side; the editor has no control for `arch` yet (only cities set it).
 - **The zoning plan** (decided item by item with Nicolas on 12 Dec 2026; nothing built yet). The record is
   `docs/ZONING.md`; the full instruction per item is in the sheet it links to; the pictures he saw are in
   `docs/zoning/`. Start with the block cutting fix (item 76) and save version 3 (item 19).
