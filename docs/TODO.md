@@ -197,6 +197,33 @@
     canal garden 45 by 90 m, front toward the drag; podium at the highest ground plus 0.4 m, front stair. Open: fixed
     size (no size setting), the canal's long axis follows the drag, statue count (20 in the garden, about 6,000
     triangles each).
+- **Dead ends** (built 16 Dec 2026 on branch `dead-ends`, chosen by Nicolas from the sketches in `docs/dead-ends/`:
+  "mix" for the ends between buildings, D for the fishbone's rib tips; not yet walked by him). `deadEnds()`
+  (`01-map/heights-paths.js`) finds them, `07-buildings/82-dead-ends.js` builds an ending on each: in the showcase
+  city 77 (3 fountain niches, 2 pocket parks, 3 walls of neon adverts; 63 terraces in the pines: 28 with bench and
+  spring, 24 with bench and shrine, 11 with a lamp only; 6 quiet fountains at villa street ends and on the two hill
+  footpaths). In the city file the 8 spine feet that stopped short now join the next street, three pairs of ribs
+  that nearly met are joined, and the insulae stop at a dead rib tip so the pines reach it. Open:
+  - The endings stand on the way's own strip and know nothing of the lots: the walls either side of a screen run
+    0.9 m into the house fronts; signs, balconies and street-name posts of the neighbours are not kept away.
+  - The pocket park's pine has a crown 8 to 9 m across in a 6 m alley: it runs into both houses above the fourth
+    floor (it reads as wedged between them, as drawn, but it is not clipped).
+  - The fountain niche's figure is always the same statue; its water and the spring's are flat strips.
+  - The advert wall uses the existing boards (three screens, THERMAE, CAVPONA, a painted trade); the sketch's GARVM
+    and VINVM boards were not drawn. Its light does not wash the walls (no real lights in the game), only glows.
+  - The terrace's footpath is nine quads of gravel laid on the ground as it lies (57 of the 63 terraces have one);
+    it is left out where the ground at the terrace's side is more than 1.1 m above or below it. No steps, and it
+    leads nowhere. On a spine's steep upper end the terrace is cut into the hill behind a retaining wall up to
+    several metres tall.
+  - The quiet ending on the two hill footpaths stands on a stone drum that sticks 2 to 3 m out of the slope on its
+    downhill side.
+  - You can step over the rim into every basin (a solid under 1.2 m is a step), as with the game's other fountains.
+  - The crowd keeps off the last metres of an urban dead end (`W3.deadTrim`), but nobody sits on the benches or
+    stands at the bar; `crowd-places.js` could gather people at the fountains as it does at nymphaea.
+  - The urban mix is by hash2 of the tip with a salt tuned so this city's eight come out 3, 2, 3; another city gets
+    whatever the hash gives.
+  - A dead end that opens onto paving, a garden or the beach, one within 6 m of another road's kerb, and one at the
+    map's edge get nothing (5, 3 and 4 in this city).
 - **Glass reflections, a trial** (11 Dec 2026; Nicolas asked to try screen-space reflection after asking whether real
   reflection of the surroundings was really too heavy). Off by default; the Reflections slider in the walk panel sets
   `GFX.cfg.ssr` (remembered in localStorage `neo-rome-ssr`), High graphics only.

@@ -370,14 +370,15 @@ function crowdBuildNet(profiles) {
       if (road && C.half < 1.5) continue;
       const off = road ? 0 : sgn * (C.half + K.walk / 2),
         pts = [],
-        free = [];
+        free = [],
+        trim = W3.deadTrim && W3.deadTrim.get(o.p); // what stands on the last metres of a dead end (82-dead-ends.js)
       for (let j = 0; j < n; j++) {
         const i = j % sm.n,
           ms = Math.min(sm.ms[i] || 1, 2),
           x = sm.x[i] + sm.nx[i] * off * ms,
           z = sm.y[i] + sm.ny[i] * off * ms;
         pts.push([x, pr.d[i] + (road ? 0.16 : 0.1), z]);
-        free.push(road || !blocked(x, z, C.wi));
+        free.push((road || !blocked(x, z, C.wi)) && !(trim && (sm.s[i] < trim[0] || sm.s[i] > sm.len - trim[1])));
       }
       // closed and never cut: one ring, its two ends joined
       if (sm.closed && free.every(Boolean)) {
