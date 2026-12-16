@@ -162,10 +162,57 @@ function showcaseCity3() {
   ].map(q => M(q[0], q[1]));
   const escW = y => lerp(300, 190, smooth01((y - U(245)) / 230)),
     lowF = (x, y) => (pointInPoly(x, y, LOWP) ? 1 : 1 - smooth01(distToPoly(x, y, LOWP) / escW(y)));
-  const FN = U(128), // the foot of the north hills
+  /* How far the river swings north or south of its mean at each x (smoothed over 300 m each way): the hills follow it */
+  const RYD = (() => {
+    const n = 81,
+      ys = new Float32Array(n),
+      cnt = new Float32Array(n);
+    for (const q of RV) {
+      const i = Math.round((q[0] / W) * (n - 1));
+      if (i >= 0 && i < n) {
+        ys[i] += q[1];
+        cnt[i]++;
+      }
+    }
+    let last = 0;
+    for (let i = 0; i < n; i++) if (cnt[i]) last = ys[i] /= cnt[i];
+    for (let i = n - 1; i >= 0; i--)
+      if (cnt[i]) last = ys[i];
+      else ys[i] = last; // beyond the river's ends: the nearest end
+    for (let i = 0; i < n; i++)
+      if (!cnt[i])
+        for (let j = i; j >= 0; j--)
+          if (cnt[j]) {
+            ys[i] = ys[j];
+            break;
+          }
+    const sm = new Float32Array(n),
+      R = Math.round((300 / W) * (n - 1));
+    let mean = 0;
+    for (let i = 0; i < n; i++) {
+      let t = 0,
+        c = 0;
+      for (let j = Math.max(0, i - R); j <= Math.min(n - 1, i + R); j++) ((t += ys[j]), c++);
+      sm[i] = t / c;
+      mean += sm[i] / n;
+    }
+    return x => {
+      const f = clamp((x / W) * (n - 1), 0, n - 1.001),
+        i = Math.floor(f);
+      return lerp(sm[i], sm[i + 1], f - i) - mean;
+    };
+  })();
+  /* The foot of the hills winds like the river (Nicolas, 16 Dec 2026: "Can the range have bends like the river does?";
+     "The hills should meander in the same direction as the river"): both feet swing north and south with the river, spurs of hill pushing into the city and bays where the city climbs into the hills. The
+     spurs stop short of the rail loop and the plateau avenues (north at most 820 m, south no nearer than 2640 m); the bays go back less
+     (to 520 and 2850 m), so above them there is still room for the fishbone and the pines. */
+  const FN = U(128), // the mean foot of the north hills
     FS = U(399), // and of the south hills
+    footN = x => clamp(670 + 0.42 * RYD(x) + 25 * Math.sin(x / 170), 520, 820),
+    footS = x => clamp(FS + 0.42 * RYD(x) + 25 * Math.sin(x / 190), 2640, 2850),
+    RISE = (x, y) => Math.max(footN(x) - y, y - footS(x)), // how far up the hills, from the nearer foot
     prof = (r, k) => (r <= 0 ? 0 : r < 160 ? 0.07 * r : 11.2 + k * (r - 160)),
-    hillAt = (x, y) => (prof(FN - y, 0.26) + prof(y - FS, 0.3)) * (1 + 0.15 * Math.sin(x / 260));
+    hillAt = (x, y) => (prof(footN(x) - y, 0.26) + prof(y - footS(x), 0.3)) * (1 + 0.15 * Math.sin(x / 260));
   const land = (x, y) => {
     const pl = 56 + 2 * Math.sin(x / 410) * Math.cos(y / 370),
       low = 4 + 3 * smooth01((x - coast(y)) / 500);
@@ -534,17 +581,33 @@ function showcaseCity3() {
      upwards with some buildings"): four streets leave the last cross street, climb into the pines in zigzags, and
      carry villas along them (HILLM, read by the zones). The two hilltop avenues carry villas the same way. */
   const HILLR = [];
-  for (const [ax, y0, yF, yT] of [
-    [225, 135.2, 104, 72],
-    [410, 139, 104, 72],
-    [320, 382.8, 424, 450],
-    [400, 382, 424, 450]
+  /* they climb in the bays, where the foot lies furthest back; each starts 54 m (north) or 131 m (south) inside the
+     city, as before, so it meets the grid */
+  const bays = [];
+  for (const [foot, dir] of [
+    [footN, -1],
+    [footS, 1]
   ]) {
-    const q = fillet([M(ax, y0), ...climb(M(ax, yF), M(ax, yT), 4, 0, ax > 300)], 13);
+    const back = x => (foot(x) - (dir < 0 ? FN : FS)) * dir; // > 0: the foot lies back from its mean, a bay
+    let lastX = -1e9;
+    for (let x = 700; x < W - 250; x += 40)
+      if (back(x) > 10 && x - lastX > 600 && back(x) >= back(x - 40) && back(x) >= back(x + 40) - 2) {
+        bays.push([x, dir, foot]);
+        lastX = x;
+      }
+    // where the foot runs in front of its mean, still one zigzag about every 600 m
+    for (let x = 900; x < W - 250; x += 600)
+      if (!bays.some(b => b[1] === dir && Math.abs(b[0] - x) < 420)) bays.push([x, dir, foot]);
+  }
+  for (const [ax, dir, foot] of bays) {
+    const y0 = foot(ax) - dir * (dir < 0 ? 54 : 131),
+      yF = foot(ax) + dir * (dir < 0 ? 183 : 191),
+      yT = foot(ax) + dir * (dir < 0 ? 426 : 389);
+    const q = fillet([[ax, y0], ...climb([ax, yF], [ax, yT], 4, 0, hash2(ax, dir) < 0.5)], 13);
     CLIMBS.pop(); // side streets may cross these
     HILLR.push(RM('street', bench(q, 0.08, 8, 22)));
   }
-  for (const p of S.paths) if (p.kind === 'avenue' && Math.max(FN - p.pts[0].y, p.pts[0].y - FS) > -80) HILLR.push(p);
+  for (const p of S.paths) if (p.kind === 'avenue' && RISE(p.pts[0].x, p.pts[0].y) > -80) HILLR.push(p);
   const HILLM = new Uint8Array(HV * HV);
   for (const p of HILLR) {
     const sm = samplePath(p);
@@ -597,10 +660,15 @@ function showcaseCity3() {
       };
     for (const dir of [-1, 1])
       for (let k = 0, x = 190 + 60 * hash2(dir, 5); x < W - 120; x += 215 + 50 * hash2(k, dir + 9), k++) {
-        const tilt = (hash2(k, 3 + dir) - 0.5) * 0.4,
-          ux = Math.sin(tilt),
-          uy = dir * Math.cos(tilt),
-          A = [x, (dir < 0 ? FN : FS) - dir * 20],
+        const foot = dir < 0 ? footN : footS,
+          fp = (foot(x + 20) - foot(x - 20)) / 40, // the foot's slope: the spine climbs square to it
+          nl = Math.hypot(fp, 1),
+          tilt = (hash2(k, 3 + dir) - 0.5) * 0.3,
+          gx = (dir < 0 ? fp : -fp) / nl,
+          gy = dir / nl,
+          ux = gx * Math.cos(tilt) - gy * Math.sin(tilt),
+          uy = gx * Math.sin(tilt) + gy * Math.cos(tilt),
+          A = [x, foot(x) - dir * 20],
           len = 380,
           B = [A[0] + ux * len, A[1] + uy * len];
         if (!clear(A, B)) continue;
@@ -1609,10 +1677,7 @@ function showcaseCity3() {
         if (!inWorld(x, y, 20) || hAt(x, y) < -2 || seaside(x, y) < 40) return -1;
         const r = RF(x, y);
         if (r.d < HW(r.s) - 1 || Math.hypot(x - MEGA[0], y - MEGA[1]) < MR + 40 || onMark(x, y, 6)) return -1;
-        if (
-          Math.max(FN - y, y - FS) > 215 &&
-          !HILLM[clamp(Math.round(y / HC), 0, HN) * HV + clamp(Math.round(x / HC), 0, HN)]
-        )
+        if (RISE(x, y) > 215 && !HILLM[clamp(Math.round(y / HC), 0, HN) * HV + clamp(Math.round(x / HC), 0, HN)])
           return -1;
         if (t > 30 && t < len - 30 && alongside(x, y, ux, uy)) return -1;
         const g = Math.abs(hAt(x + ux * 6, y + uy * 6) - hAt(x - ux * 6, y - uy * 6)) / 12;
@@ -1818,14 +1883,14 @@ function showcaseCity3() {
       [0.85, 97, 32]
     ]) {
       const N1 = nearRoad(far);
-      families([0, 0, W, W], ang, 86, 78, salt, (x, y) => !at(N1, x, y) && Math.max(FN - y, y - FS) < 215, 260);
+      families([0, 0, W, W], ang, 86, 78, salt, (x, y) => !at(N1, x, y) && RISE(x, y) < 215, 260);
       nGap += settle();
     }
     // long blocks: any ordinary block still more than 115 m long gets alleys across it about every 75 m (twice, so a
     // block that is long both ways is cut both ways). The catch-all cannot do this: a long thin block has no middle
     // far enough from a road for a line to start in.
     const buildable = (x, y) => {
-      if (hAt(x, y) < 1.5 || seaside(x, y) < 70 || Math.max(FN - y, y - FS) > 215) return false;
+      if (hAt(x, y) < 1.5 || seaside(x, y) < 70 || RISE(x, y) > 215) return false;
       if (Math.hypot(x - MEGA[0], y - MEGA[1]) < MR + 60 || Math.hypot(x - FC[0], y - FC[1]) < FR + 12) return false;
       const r = RF(x, y);
       return r.d > HW(r.s) + 12 && !onMark(x, y, 10);
@@ -2129,8 +2194,8 @@ function showcaseCity3() {
     if (gf < 0.05 && r.s < sE && r.side < 0 && r.d < hw + QW(r.s) + 30) return Z(ZT.WORKS, 1 + 2 * n1);
     // the gorge's walls: Stacked insulae on both (the terraced-hill blocks read as one long mass there), taller on the old core's side
     if (gf > 0.3 && r.d < RIM(r.s, r.side)) return Z(ZT.OLD, r.side > 0 ? 9 + 9 * n1 : 4 + 7 * n2); // the old core's side steps down from the cluster above it
-    // the hills: villas on the first rise, palazzi at the foot and walled estates higher up, pines above
-    const rise = Math.max(FN - y, y - FS);
+    // the hills
+    const rise = RISE(x, y);
     if (rise > 120 && FISH[clamp(Math.round(y / HC), 0, HN) * HV + clamp(Math.round(x / HC), 0, HN)]) {
       // insulae 30 m either side of a spine or rib, but not past the tip of one that ends in nothing: there the pines
       // come up to the last house (a pocket of them 22 m deep even where villas would stand)
@@ -2150,14 +2215,17 @@ function showcaseCity3() {
           break;
         }
       }
-      if (built) return Z(ZT.OLD, 5 + 6 * n1);
+      if (built) return Z(ZT.OLD, 12 + 18 * n1);
       if (pocket) return Z(ZT.FOREST);
     }
+    /* the slopes are favelas of tall Stacked insulae, one over the next (Nicolas, 16 Dec 2026: "Insulas like very tall
+       favelas") wherever the street grid reaches (215 m up from the foot); above it only along the fishbone (FISH,
+       above) and the zigzag roads, with pines between, so the fishbone shows */
     if (rise > 215)
       return HILLM[clamp(Math.round(y / HC), 0, HN) * HV + clamp(Math.round(x / HC), 0, HN)]
-        ? Z(ZT.HOUSES, 1 + 2.4 * n1)
+        ? Z(ZT.OLD, 12 + 18 * n1)
         : Z(ZT.FOREST);
-    if (rise > 0) return Z(ZT.HOUSES, 7 - 6 * smooth01(rise / 215));
+    if (rise > 0) return Z(ZT.OLD, 12 + 18 * n2);
     if (inP(x, y, VILLA_E)) return Z(ZT.HOUSES, 2 + 3 * n1);
     // a landmark stands on its own paved square: the whole-block Stepped insula otherwise builds straight over it (the
     // Capitol and the forum were buried under one each; found by Nicolas on 16 Dec 2026)
@@ -2180,11 +2248,11 @@ function showcaseCity3() {
       let z = zoneAt(x, y);
       // on the hills only: what lies more than 66 m from every road stays pine grove. In the city nothing is thinned out
       // (Nicolas, 15 Dec 2026: it should be chaotic, cramped, crowded; smaller blocks come from more roads, not from gaps)
-      if (z && zoneType(z) >= ZT.HOUSES && Math.max(FN - y, y - FS) > 0 && farRoad(x, y)) z = Z(ZT.FOREST);
+      if (z && zoneType(z) >= ZT.HOUSES && RISE(x, y) > 0 && farRoad(x, y)) z = Z(ZT.FOREST);
       S.zone[k] = z;
     }
   S.marks = marks;
-  blockZones(37);
+  blockZones(37, (x, y) => RISE(x, y) > 0);
   // the boundary of light round the old core: gates where its streets cross it
   {
     const pts = [];
@@ -2335,7 +2403,7 @@ function longBlockCuts(ok) {
    district's shade 55 % of the time and otherwise takes a related one (ALT), and no shade may grow, across the
    streets, into one patch of more than CAP. Heights stay those of the plan (clamped to the new shade's range), so
    the skyline clusters keep their shape. Parks, pines, paving and water are left as the plan drew them. */
-function blockZones(salt) {
+function blockZones(salt, fixed) {
   dirty.roads = true;
   ensureMasks();
   const N = ZN * ZN,
@@ -2472,7 +2540,7 @@ function blockZones(salt) {
         t0 = +k;
       }
     P.f0 = P.fl / P.cells.length;
-    const r = hash2(P.cx * 0.31 + salt * 7, P.cy * 0.29 + 5),
+    const r = fixed && fixed(P.cx, P.cy) ? 0 : hash2(P.cx * 0.31 + salt * 7, P.cy * 0.29 + 5),
       alts = (ALT[t0] || []).filter(t => t !== ZT.MARKET || area < 4500),
       // keep 55 %, then the related shades in falling shares: 30, 10, 5 % (a market is the last and rarest)
       pick = r < 0.55 || !alts.length ? t0 : alts[Math.min(alts.length - 1, r < 0.85 ? 0 : r < 0.95 ? 1 : 2)],
