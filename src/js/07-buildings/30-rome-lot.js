@@ -331,7 +331,7 @@
         const ya = yG + 0.5;
         decal('trades', pt, uc - hw, uc + hw, -0.06, ya, ya + hw, 0, R2SIGNS.cell('trades', ti));
       }
-    if (!o.inner && !sunk && len > 5 && o.rome === 'step' && !narrow) {
+    if (!o.inner && !sunk && len > 5 && o.rome === 'step' && !narrow && !bayFront(pt, u0, u1)) {
       // portico: a colonnade over the pavement, tiled roof, ivy and jasmine hanging from the beam (not on alleys)
       const pv = -2.3,
         yb2 = yG - 0.55;

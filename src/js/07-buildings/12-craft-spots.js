@@ -142,6 +142,15 @@
     if (W3.spotLog) W3.spotLog[q.type] = (W3.spotLog[q.type] || 0) + 1;
     return true;
   };
+  // does a stretch of street front (u0..u1 on the front line v = 0 of frame pt) stand by a kerb bay? Then no portico
+  // over the pavement there: the craft set down where it would stand (kerbBayAt, sky-craft.js)
+  const bayFront = (pt, u0, u1) => {
+    for (let u = u0; u <= u1 + 0.01; u += 2) {
+      const q = pt(Math.min(u, u1), -1.2);
+      if (kerbBayAt(q[0], q[1], 2)) return true;
+    }
+    return false;
+  };
   /* ===== the bays of a works yard (option D): where haulers lower and lift containers =====
      Up to three bays of 13 by 7 m in a row on the flat ground of a yard, each edged with a bronze inlay and a thin warm
      strip of light, numbered in Roman numerals on the ground. Called from worksYard with its claim; a bay starts

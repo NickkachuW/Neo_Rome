@@ -32,6 +32,7 @@ A first map of the code. Each section names the files to open for a kind of chan
 |---|---|
 | `00-kit` | geometry kit: `quad`, `wall`, `flat`, `solid`, `box`, `door`, `frame`, roofs, `frescoWall` |
 | `10-lots` | `frontLots` (a block cut into lots along its streets), `infill` (deep blocks) |
+| `12-craft-spots` | landing spots for the flying craft (sky-craft.js): `craftRoof` (a roof deck on brick piers or a skiff perch, offered by `romeLot` and `steppedHill`, which leave out their own roof dressing when it builds), `yardBays` (bays of a works yard, from `worksYard`), `bayFront` (no portico over a kerb bay). Each spot goes into `W3.pads` with its way in (`padAccess`, `padAir`) |
 | `20-towers` | modern towers: `loft`, `strandTower`, `tower` |
 | `30-rome-lot` | `romeLot`: one Roman lot, arcaded ground floor, then the later ages stacked on top |
 | `32-villa` | the villa quarter (the Villas shade): `villaAttr`, `villaLot` and its garden kit, `vStreetWall`; see docs/VILLAS.md |
@@ -50,6 +51,7 @@ A first map of the code. Each section names the files to open for a kind of chan
 | `70-infra-bridges` | pipes and conduits, `clash` tests, skybridges between towers |
 | `75-street-details`, `76-automata-hall` | zoning items 40, 67, 35: `crossShrine` and `autoShrine` (crossroads shrines at block corners of the insulae), `doorNiche` (`lotNiche` beside insula doors, `gateNiche` in villa gate piers), `streetMark` (the hand-placed `shrine` and `stable`), `automataHall`; glows drawn by `streetFlush`. Materials and `automatonMaterial(zoneType)` (item 62) in `04-world/street-mats.js`; `streetCorner` in `01-map/street-corner.js` |
 | `94-state-eyes` | zoning item 66: `emperorOfLight` and `censusHall` (the hand-placed `emperor` and `census`, via `stateMark`), `eagleStandard` (pairs along avenues and the via triumphalis; at gates through the global `eagleAtGate`, which queues until a build); materials, `emperorDims` and `eagleAtGate` in `04-world/state-mats.js`; the still solid light `holoE` (holo-shader.js `still`) |
+| `95-kerb-bays` | the kerb bays on the avenues, planned by `kerbBays` in sky-craft.js (`W3.skyPlan.bays`): dark field, bronze inlay and slot rings, warm edge light, posts with lamps |
 | `80-blocks` | `romeBlock`, and the main loop over all blocks that decides what each block becomes (one branch per shade; Market quarter and Works share a marked placeholder branch) |
 | `90-...` to `99-...` | towers over stations, excavated streets (and the garden avenue, `gardenVia`: three stepped levels of arcades with hanging gardens, footbridges, stairs and a vault under every street that crosses or meets it; `excCross` in constants.js finds those), level roads with retaining walls, processional ways and aqueduct water, street life (fountains, stalls, plaques, holograms), deck shops, station stoas, hand-placed landmarks |
 

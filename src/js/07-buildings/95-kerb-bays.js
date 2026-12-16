@@ -16,9 +16,9 @@
         return [q.x - q.ty * off * b.sd, q.y + q.tx * off * b.sd];
       };
       const y = b.gy,
-        L = BAY.len / 2,
+        L = KERB_BAY.len / 2,
         o0 = half,
-        o1 = half + BAY.dep;
+        o1 = half + KERB_BAY.dep;
       for (let u = -L; u < L - 0.01; u += 1) {
         const u2 = Math.min(L, u + 1);
         flat('dark', [P(u, o0), P(u2, o0), P(u2, o1), P(u, o1)], y);
@@ -36,7 +36,7 @@
       neonQuad('neonC', P(-L, o0), P(-L, o1), y, y + 0.08);
       neonQuad('neonC', P(L, o0), P(L, o1), y, y + 0.08);
       // the slots' rings
-      for (const du of [-BAY.slot, BAY.slot]) {
+      for (const du of [-KERB_BAY.slot, KERB_BAY.slot]) {
         const c = P(du, (o0 + o1) / 2),
           ex = P(du + 1, (o0 + o1) / 2),
           ang = Math.atan2(ex[1] - c[1], ex[0] - c[0]),

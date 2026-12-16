@@ -1,32 +1,31 @@
-/* ================= flying craft: sky lanes, low lanes between the buildings, landing platforms =================
-   (life plan, Nicolas 12 Dec 2026: many more craft, several kinds, landing and taking off at tower platforms, lower ones
-   between the buildings; nothing blinks, sweeps or scans; light only red-orange or warm white-gold.)
+/* ================= flying craft: lanes over the streets, trips between landing spots, traffic =================
+   (life plan, Nicolas 12 Dec 2026: many more craft, several kinds, landing and taking off, lower ones between the
+   buildings; nothing blinks, sweeps or scans; light only red-orange or warm white-gold. 16 Dec 2026: craft land and
+   take off from places, some on the ground; looping craft stay as traffic, since the spots to set down are few.)
 
    skyPlan(profiles), made in buildWorld before the buildings (the skybridges and landing platforms keep clear of it):
-   - Sky lanes: racetrack loops over the ground streets, avenues and the via triumphalis, out on one side and back on
-     the other at two heights 12 m apart. Streets running roughly east-west use the heights 40/52, 76/88, 112/124 m,
-     the others 58/70, 94/106, 130/142 m, so lanes that cross do not meet. A street has two loops, a wide way three,
-     a street through villas and gardens one. The loops keep within the street (a street's loops 2.5 m either side of
-     its middle, a wide way's 7.5 m), stop short of the megastructure and the landmarks, and break where a raised
-     line, the high bridge or a station deck crosses at their height.
-   - Low lanes: 20 to 30 m over the same streets (above the pipes that bridge the Stacked streets, up to about 19 m), between the facades (1.6 m right of the middle, 3 m on a wide way),
-     broken the same way under raised lines and landmarks. They join at the junctions of the streets (where two
-     streets' middles meet), so a low craft follows its street, turns at junctions (by hash) and turns back at a
-     dead end.
-   - How many: each stretch takes craft by the shade on both sides of it (Stacked insulae, Imperial skyline 1.0,
-     Market and Temple quarter 0.9, Stepped 0.6, Works 0.55, Academy 0.5, squares 0.35, villas 0.12, gardens 0.15),
-     at most CRAFT_CAP in all.
+   - Sky lanes: racetrack loops over the streets, avenues and the via triumphalis (on the ground, and on the bridges and
+     level roads that carry them on), out on one side and back on the other at two heights 12 m apart. Streets running
+     roughly east-west use the heights 40/52, 76/88, 112/124 m, the others 58/70, 94/106, 130/142 m, so lanes that
+     cross do not meet. A street has two tiers, a wide way three, a street through villas and gardens one. They keep
+     within the street (2.5 m either side of a street's middle, 7.5 m on a wide way), stop short of the megastructure
+     and the landmarks, and break where a raised line or a station deck crosses at their height.
+   - Low lanes: 20 to 30 m over the same streets (above the pipes that bridge the Stacked streets, up to about 19 m),
+     between the facades (1.6 m right of the middle, 3 m on a wide way), broken the same way. They join at the
+     junctions of the streets (where two streets' middles meet): the network the trips are routed on (buildCraft).
+   - Kerb bays on the avenues (kerbBays), portals at the city's edge (edgePortals), and reserved air: a column at every
+     junction, every kerb slot and every portal, from the low lanes up, where craft go straight up or down.
+   The landing spots built with the tiles (W3.pads): tower platforms (11-sky-pads.js), roof decks and skiff perches on
+   the insulae and the bays of the works yards (12-craft-spots.js); each with its way in from a lane (padAccess, padAir).
    Kinds, each one instanced mesh per material, all moved by one CPU step a frame (W3.craftStep):
-   - taxi: bronze body, glazed cabin, a warm white-gold skirt strip; 22 m/s. Some taxis, skiffs and litters land.
-   - cargo hauler: a 14 m steel spine, bronze cab, verdigris lift pods, a container hung under it; 13 m/s; more over
-     Works and Market.
+   - taxi: bronze body, glazed cabin, a warm white-gold skirt strip; 22 m/s.
+   - cargo hauler: a 14 m steel spine, bronze cab, verdigris lift pods, a container hung on four cables (lowered onto a
+     works yard's bay and lifted from it); 13 m/s; more over Works and Market.
    - skiff: small and open, verdigris hull, two porphyry seats one behind the other, a low windscreen; 32 m/s.
    - luxury litter: a closed porphyry cabin on a bronze plinth with gilded pilasters, cornice and finial, carrying poles
-     with warm lanterns at their ends; 11 m/s; only over rich quarters (Temple, Imperial, villas, Academy).
-   Landing: W3.pads (07-buildings/11-sky-pads.js) lists the platforms of the tiles that stand. Now and then a lander
-   leaves its loop for a free platform within 450 m, hovers 10 m above it, settles, waits 10 to 30 s, rises and flies
-   back into its own slot in the loop. Counts in W3.craftLog. */
-const CRAFT_CAP = { sky: 3000, low: 1400 }; // 5x (Nicolas, 12 Dec): the counts are filled to these caps
+     with warm lanterns at their ends; 11 m/s; only in rich quarters (Temple, Imperial, villas, Academy).
+   How many (CRAFT_N): about a third fly trips (buildCraft), the rest are traffic: loops along the sky lanes, and craft
+   wandering the low lanes from junction to junction. Counts and a long run in W3.craftLog. */
 const CRAFT_KIND = ['taxi', 'hauler', 'skiff', 'litter'];
 const CRAFT_SPEED = [22, 13, 32, 11];
 const CRAFT_REST = [0.75, 0, 0.5, 1.2]; // height of the craft's origin over a landing deck
@@ -321,7 +320,7 @@ const SKY_TOP = 142; // the top sky lane
    pavement, no station or landmark near, a shade beside it that makes traffic (not villas or gardens); about one every
    230 m on each side, staggered. The bays are drawn by 95-kerb-bays.js; the avenue trees and eagle standards leave
    them clear (kerbBayAt). ---- */
-const BAY = { len: 19, dep: 3.2, slot: 4.75, every: 230 };
+const KERB_BAY = { len: 19, dep: 3.2, slot: 4.75, every: 230 };
 function kerbBays(plan, profiles, markHit) {
   const out = [],
     K = KINDS.avenue,
@@ -333,14 +332,14 @@ function kerbBays(plan, profiles, markHit) {
       sm = pr.sm;
     if (p.kind !== 'avenue' || (p.level || 'ground') !== 'ground') continue;
     for (const sd of [-1, 1]) {
-      let s = 40 + BAY.every * hash2(L.pi * 1.7 + sd, 3.1) * (sd > 0 ? 0.5 : 1);
+      let s = 40 + KERB_BAY.every * hash2(L.pi * 1.7 + sd, 3.1) * (sd > 0 ? 0.5 : 1);
       while (s < sm.len - 40) {
         const v = L.iv.find(w => s - 22 > w.s0 && s + 22 < w.s1),
           ok =
             v &&
             !L.J.some(J => Math.abs(J.s - s) < 30) &&
             (() => {
-              for (let u = -BAY.len / 2 - 2; u <= BAY.len / 2 + 2; u += 2) {
+              for (let u = -KERB_BAY.len / 2 - 2; u <= KERB_BAY.len / 2 + 2; u += 2) {
                 pathAt(sm, s + u, _sp);
                 const i = sampleAt(sm, s + u);
                 if (pr.e[i] > 0.2) return false;
@@ -373,9 +372,9 @@ function kerbBays(plan, profiles, markHit) {
           fx = _sp.x - _sp.ty * 18 * sd,
           fz = _sp.y + _sp.tx * 18 * sd,
           bay = { pi: L.pi, s, sd, gy, rich: craftRich(zoneTypeAt(fx, fz)), slots: [] };
-        for (const du of [-BAY.slot, BAY.slot]) {
+        for (const du of [-KERB_BAY.slot, KERB_BAY.slot]) {
           pathAt(sm, s + du, _sp);
-          const off = K.road / 2 + BAY.dep / 2;
+          const off = K.road / 2 + KERB_BAY.dep / 2;
           bay.slots.push({
             type: 'kerb',
             bay,
@@ -391,7 +390,7 @@ function kerbBays(plan, profiles, markHit) {
           });
         }
         out.push(bay);
-        s += BAY.every * (0.8 + 0.4 * hash2(s * 0.13, L.pi + sd));
+        s += KERB_BAY.every * (0.8 + 0.4 * hash2(s * 0.13, L.pi + sd));
       }
     }
   }
@@ -421,7 +420,7 @@ function kerbBayAt(x, z, m) {
     const u = dx * _sp.tx + dz * _sp.ty,
       v = (-dx * _sp.ty + dz * _sp.tx) * b.sd, // across, positive out from the middle on the bay's side
       h = KINDS.avenue.road / 2;
-    if (Math.abs(u) < BAY.len / 2 + m && v > h - m && v < h + BAY.dep + m) return true;
+    if (Math.abs(u) < KERB_BAY.len / 2 + m && v > h - m && v < h + KERB_BAY.dep + m) return true;
   }
   return false;
 }
@@ -449,20 +448,28 @@ function edgePortals(plan, profiles) {
           z = _sp.y,
           hx = _sp.tx * dir,
           hz = _sp.ty * dir,
-          edge = Math.min(x, z, WORLD - x, WORLD - z) < 520;
-        let sea = false,
+          dE = Math.min(x, z, WORLD - x, WORLD - z),
+          // the map edge near, and the street pointing out through it
+          outward = dE < 520 && (dE === x ? -hx : dE === z ? -hz : dE === WORLD - x ? hx : hz) > 0.5;
+        let wet = 0,
+          n = 0,
           top = -Infinity,
           clear = true;
         for (let k = 30; k <= 900; k += 30) {
           const qx = x + hx * k,
             qz = z + hz * k,
-            g = qx > 0 && qz > 0 && qx < WORLD && qz < WORLD ? hAt(qx, qz) : -Infinity;
-          if (k <= 240 && g <= SHORE + 0.5 && g > -Infinity) sea = true;
+            inside = qx > 0 && qz > 0 && qx < WORLD && qz < WORLD,
+            g = inside ? hAt(qx, qz) : -Infinity;
+          // the sea: water (or the map's end) nearly all the way out, not the river
+          if (k >= 90) {
+            n++;
+            if (!inside || g <= SHORE + 0.5) wet++;
+          }
           top = Math.max(top, g);
           for (const mk of S.marks)
             if (Math.hypot(mk.x - qx, mk.y - qz) < ((MARKS[mk.t] || MARKS.gate).r || 40) + 40) clear = false;
         }
-        if (!(edge || sea) || !clear) continue;
+        if (!(outward || wet >= 0.85 * n) || !clear) continue;
         if (out.some(P => Math.hypot(P.x - x, P.z - z) < 60)) continue;
         const gy = profileY(pr, se);
         out.push({
@@ -1772,6 +1779,23 @@ function buildCraft(city, profiles) {
     }
     return { states: m, withDest: dest, laneLow: low, laneSky: sky, lost };
   };
+  // craft on a spot or on the way down to one within r of x, z (for the test tools: where to look)
+  log.near = (x, z, r) =>
+    crafts
+      .filter(
+        c =>
+          !c.hidden &&
+          Math.hypot(c.pos[0] - x, c.pos[2] - z) < r &&
+          (c.st === 3 || c.st === 4 || (c.st === 2 && c.after !== 'lane'))
+      )
+      .map(c => ({
+        k: CRAFT_KIND[c.k],
+        st: CRAFT_ST[c.st],
+        spot: (c.at || c.dest || {}).type,
+        x: +c.pos[0].toFixed(1),
+        y: +c.pos[1].toFixed(1),
+        z: +c.pos[2].toFixed(1)
+      }));
   log.sim = n => {
     for (let i = 0; i < n; i++) step(0.1);
     return Object.assign({ seconds: n / 10 }, JSON.parse(JSON.stringify(stat)), log.state());
