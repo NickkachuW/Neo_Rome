@@ -716,7 +716,11 @@
     const ht = hash2(tp.x * 0.31 + seed, tp.y * 0.47),
       ang = Math.atan2(top[1][1] - top[0][1], top[1][0] - top[0][0]),
       f = frame(tp.x, tp.y, ang);
-    if (tp.r > 6) {
+    // a roof deck in the middle of the top, about one hill in two (12-craft-spots.js)
+    const hd = tp.r > 7.5 && ht > 0.45 ? Math.min(7, tp.r - 1.2) : 0;
+    if (hd && craftRoof(f, -hd, hd, -hd, hd, yTop, 5.3)) {
+      // the deck takes the pavilion's place
+    } else if (tp.r > 6) {
       if (ht < 0.55) {
         const w = Math.min(4, tp.r - 2.5),
           d = Math.min(3, tp.r - 3);
