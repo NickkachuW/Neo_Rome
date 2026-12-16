@@ -7,7 +7,7 @@
    column   columns whose foot hangs in the air, or is sunk in the ground
    bare     ground in a built shade that nothing covers (no paving, no building): it shows as flat colour
    plain    paving at ground level in a material without any texture: it shows as a blank sheet
-   roadend  a road that ends above or below the road or ground it should meet
+   roadend  a road that ends above or below the road (or stairway, quay, walkway) or ground it should meet
    step     two road surfaces over the same spot at heights 0.3 to 1.5 m apart: a ledge where there should be one surface
    lowbridge  a road passing under another with less than a storey between the two surfaces
    guide    tram guide lines that float over, or sink under, the road they run on
@@ -512,19 +512,32 @@ async opts => {
       n = pr.n;
     if (EXC[p.kind] || SOFT[p.kind] || sm.closed) return;
     for (const i of [0, n - 1]) {
-      // the nearest point of another road within its own width: that is the road this end meets
+      // the nearest point of another road within its own width: that is the road this end meets. An end that meets no
+      // road may still stand on a stairway, an escalator, a quay or a walkway: then that is what it meets (an alley
+      // that ends on the embankment's deck, 3 m over the river bed, is not in the air)
       let best = null,
-        bd = 1e9;
+        bd = 1e9,
+        soft = null,
+        sd = 1e9;
       nearOthers(pi, sm.x[i], sm.y[i], 16, (q, j, d) => {
-        if (SOFT[q.p.kind] || EXC[q.p.kind] || d > hwOf(q.p) + 1 || d >= bd) return;
-        bd = d;
-        best = q.pr.d[j];
+        if (EXC[q.p.kind] || q.p.kind === 'rail' || d > hwOf(q.p) + 1) return;
+        if (SOFT[q.p.kind]) {
+          if (d < sd) {
+            sd = d;
+            soft = q.pr.d[j];
+          }
+        } else if (d < bd) {
+          bd = d;
+          best = q.pr.d[j];
+        }
       });
       const lift = pr.d[i] - Math.max(pr.t[i], WATER),
-        info = { kind: p.kind, level: p.level || 'ground' };
-      if (best !== null) {
-        const dy = pr.d[i] - best;
-        if (Math.abs(dy) > 0.5) note('roadend', sm.x[i], sm.y[i], Math.max(pr.d[i], best), Math.abs(dy), 1, Object.assign({ how: dy > 0 ? 'above the road it meets' : 'below the road it meets' }, info));
+        info = { kind: p.kind, level: p.level || 'ground' },
+        met = best !== null ? best : soft;
+      if (met !== null) {
+        const dy = pr.d[i] - met,
+          what = best !== null ? 'road' : 'stair, quay or walkway';
+        if (Math.abs(dy) > 0.5) note('roadend', sm.x[i], sm.y[i], Math.max(pr.d[i], met), Math.abs(dy), 1, Object.assign({ how: (dy > 0 ? 'above the ' : 'below the ') + what + ' it meets' }, info));
       } else if (lift > 0.5) note('roadend', sm.x[i], sm.y[i], pr.d[i], lift, 1, Object.assign({ how: 'above the ground, meeting nothing' }, info));
     }
   });
