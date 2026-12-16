@@ -1847,7 +1847,9 @@ function crossingSquares(profiles, strip, plates) {
           yAt = (x, z) => {
             const [ya, ca] = dAt(a, sa, x, z, i),
               [yb, cb] = dAt(b, sb, x, z, j),
-              yr = Math.max(ya, yb);
+              // a special road that follows the ground (a walkway, the deck of an excavated street) has none of its
+              // own inside the ordinary road's cut: there the square lies on that road
+              yr = cb && !cuts(a) ? yb : Math.max(ya, yb);
             return (ca || cb ? yr : Math.max(yr, Math.min(hAt(x, z), yr + 0.3))) + LIFT;
           },
           V = q => [q[0], yAt(q[0], q[1]), q[1], plain ? q[0] / kb : q[0] / 2, plain ? q[1] / 8 : q[1] / 2],
