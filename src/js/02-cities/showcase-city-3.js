@@ -211,8 +211,9 @@ function showcaseCity3() {
     footN = x => clamp(670 + 0.42 * RYD(x) + 25 * Math.sin(x / 170), 520, 820),
     footS = x => clamp(FS + 0.42 * RYD(x) + 25 * Math.sin(x / 190), 2640, 2850),
     RISE = (x, y) => Math.max(footN(x) - y, y - footS(x)), // how far up the hills, from the nearer foot
-    prof = (r, k) => (r <= 0 ? 0 : r < 160 ? 0.07 * r : 11.2 + k * (r - 160)),
-    hillAt = (x, y) => (prof(footN(x) - y, 0.26) + prof(y - footS(x), 0.3)) * (1 + 0.15 * Math.sin(x / 260));
+    // mountains (Nicolas, 16 Dec 2026: "steeper and higher like mountains"): 10 % for the first 120 m, then about 40 %
+    prof = (r, k) => (r <= 0 ? 0 : r < 120 ? 0.1 * r : 12 + k * (r - 120)),
+    hillAt = (x, y) => (prof(footN(x) - y, 0.4) + prof(y - footS(x), 0.42)) * (1 + 0.15 * Math.sin(x / 260));
   const land = (x, y) => {
     const pl = 56 + 2 * Math.sin(x / 410) * Math.cos(y / 370),
       low = 4 + 3 * smooth01((x - coast(y)) / 500);
@@ -573,7 +574,7 @@ function showcaseCity3() {
     ]);
     const F = M(ax, yF),
       T = [U(ax), ky];
-    graded(climb(F, T, 3, 0));
+    graded(climb(F, T, 5, 0));
     cross.push(['gstair', F, T]);
   }
 
@@ -602,8 +603,8 @@ function showcaseCity3() {
   for (const [ax, dir, foot] of bays) {
     const y0 = foot(ax) - dir * (dir < 0 ? 54 : 131),
       yF = foot(ax) + dir * (dir < 0 ? 183 : 191),
-      yT = foot(ax) + dir * (dir < 0 ? 426 : 389);
-    const q = fillet([[ax, y0], ...climb([ax, yF], [ax, yT], 4, 0, hash2(ax, dir) < 0.5)], 13);
+      yT = foot(ax) + dir * 300; // on the steep mountainside a higher top makes legs hundreds of metres long
+    const q = fillet([[ax, y0], ...climb([ax, yF], [ax, yT], 6, 0, hash2(ax, dir) < 0.5)], 13);
     CLIMBS.pop(); // side streets may cross these
     HILLR.push(RM('street', bench(q, 0.08, 8, 22)));
   }
@@ -669,11 +670,11 @@ function showcaseCity3() {
           ux = gx * Math.cos(tilt) - gy * Math.sin(tilt),
           uy = gx * Math.sin(tilt) + gy * Math.cos(tilt),
           A = [x, foot(x) - dir * 20],
-          len = 380,
+          len = 430,
           B = [A[0] + ux * len, A[1] + uy * len];
         if (!clear(A, B)) continue;
         lay(A, B, true);
-        for (let t = 236, r = 0; t <= len - 8; t += 24, r++) {
+        for (let t = 272, r = 0; t <= len - 8; t += 24, r++) {
           const sd = r % 2 ? 1 : -1,
             L = 70 + 60 * hash2(k * 7 + r, 11 + dir),
             vx = -uy * sd * Math.cos(0.22) + ux * Math.sin(0.22),
@@ -1677,7 +1678,7 @@ function showcaseCity3() {
         if (!inWorld(x, y, 20) || hAt(x, y) < -2 || seaside(x, y) < 40) return -1;
         const r = RF(x, y);
         if (r.d < HW(r.s) - 1 || Math.hypot(x - MEGA[0], y - MEGA[1]) < MR + 40 || onMark(x, y, 6)) return -1;
-        if (RISE(x, y) > 215 && !HILLM[clamp(Math.round(y / HC), 0, HN) * HV + clamp(Math.round(x / HC), 0, HN)])
+        if (RISE(x, y) > 150 && !HILLM[clamp(Math.round(y / HC), 0, HN) * HV + clamp(Math.round(x / HC), 0, HN)])
           return -1;
         if (t > 30 && t < len - 30 && alongside(x, y, ux, uy)) return -1;
         const g = Math.abs(hAt(x + ux * 6, y + uy * 6) - hAt(x - ux * 6, y - uy * 6)) / 12;
@@ -1883,14 +1884,14 @@ function showcaseCity3() {
       [0.85, 97, 32]
     ]) {
       const N1 = nearRoad(far);
-      families([0, 0, W, W], ang, 86, 78, salt, (x, y) => !at(N1, x, y) && RISE(x, y) < 215, 260);
+      families([0, 0, W, W], ang, 86, 78, salt, (x, y) => !at(N1, x, y) && RISE(x, y) < 150, 260);
       nGap += settle();
     }
     // long blocks: any ordinary block still more than 115 m long gets alleys across it about every 75 m (twice, so a
     // block that is long both ways is cut both ways). The catch-all cannot do this: a long thin block has no middle
     // far enough from a road for a line to start in.
     const buildable = (x, y) => {
-      if (hAt(x, y) < 1.5 || seaside(x, y) < 70 || RISE(x, y) > 215) return false;
+      if (hAt(x, y) < 1.5 || seaside(x, y) < 70 || RISE(x, y) > 150) return false;
       if (Math.hypot(x - MEGA[0], y - MEGA[1]) < MR + 60 || Math.hypot(x - FC[0], y - FC[1]) < FR + 12) return false;
       const r = RF(x, y);
       return r.d > HW(r.s) + 12 && !onMark(x, y, 10);
@@ -2196,7 +2197,7 @@ function showcaseCity3() {
     if (gf > 0.3 && r.d < RIM(r.s, r.side)) return Z(ZT.OLD, r.side > 0 ? 9 + 9 * n1 : 4 + 7 * n2); // the old core's side steps down from the cluster above it
     // the hills
     const rise = RISE(x, y);
-    if (rise > 120 && FISH[clamp(Math.round(y / HC), 0, HN) * HV + clamp(Math.round(x / HC), 0, HN)]) {
+    if (rise > 235 && FISH[clamp(Math.round(y / HC), 0, HN) * HV + clamp(Math.round(x / HC), 0, HN)]) {
       // insulae 30 m either side of a spine or rib, but not past the tip of one that ends in nothing: there the pines
       // come up to the last house (a pocket of them 22 m deep even where villas would stand)
       let built = false,
@@ -2219,9 +2220,10 @@ function showcaseCity3() {
       if (pocket) return Z(ZT.FOREST);
     }
     /* the slopes are favelas of tall Stacked insulae, one over the next (Nicolas, 16 Dec 2026: "Insulas like very tall
-       favelas") wherever the street grid reaches (215 m up from the foot); above it only along the fishbone (FISH,
-       above) and the zigzag roads, with pines between, so the fishbone shows */
-    if (rise > 215)
+       favelas") wherever the street grid reaches (150 m up from the foot); then a belt of pines (Nicolas: "Leave some
+       pines between the edge"), and from 235 m up only the fishbone (FISH, above) and the zigzag roads, pines between */
+    if (rise > 150 && rise < 235) return Z(ZT.FOREST);
+    if (rise > 150)
       return HILLM[clamp(Math.round(y / HC), 0, HN) * HV + clamp(Math.round(x / HC), 0, HN)]
         ? Z(ZT.OLD, 12 + 18 * n1)
         : Z(ZT.FOREST);
@@ -2414,6 +2416,76 @@ function blockZones(salt, fixed) {
     stack = new Int32Array(N),
     pid = new Int32Array(N),
     pieces = [];
+  /* First, pines or buildings by whole block (Nicolas, 16 Dec 2026: "The zoning or building shading should reach the
+     road. Now there are slivers of building with no access to the road"). A block (open ground between roads, built
+     or pine) that is mostly pines becomes all pines, otherwise all built, so that edge too runs along streets. The
+     pine forest the fishbone ribs run into is one huge open area; it is left as drawn. Then any built patch that
+     touches no road at all becomes pines. */
+  {
+    const wood = k => M.open[k] && S.zone[k] && zoneType(S.zone[k]) === ZT.FOREST,
+      blk = k => built(k) || wood(k),
+      seen = new Uint8Array(N);
+    for (let s0 = 0; s0 < N; s0++) {
+      if (seen[s0] || !blk(s0)) continue;
+      const cells = [];
+      let sp = 0,
+        nw = 0;
+      const votes = new Map();
+      stack[sp++] = s0;
+      seen[s0] = 1;
+      while (sp) {
+        const c = stack[--sp],
+          cx = c % ZN;
+        cells.push(c);
+        if (wood(c)) nw++;
+        else votes.set(S.zone[c], (votes.get(S.zone[c]) || 0) + 1);
+        for (const q of [cx > 0 ? c - 1 : -1, cx < ZN - 1 ? c + 1 : -1, c - ZN, c + ZN])
+          if (q >= 0 && q < N && !seen[q] && blk(q)) {
+            seen[q] = 1;
+            stack[sp++] = q;
+          }
+      }
+      if (cells.length * ZC * ZC > 80000) continue; // the forest round the fishbone, and the like
+      if (nw * 2 > cells.length) for (const c of cells) S.zone[c] = zoneByte(ZT.FOREST, 1);
+      else if (nw) {
+        let zb = 0,
+          best = -1;
+        for (const [z, n] of votes)
+          if (n > best) {
+            best = n;
+            zb = z;
+          }
+        for (const c of cells) if (wood(c)) S.zone[c] = zb;
+      }
+    }
+    const seen2 = new Uint8Array(N);
+    for (let s0 = 0; s0 < N; s0++) {
+      if (seen2[s0] || !built(s0)) continue;
+      const cells = [];
+      let sp = 0,
+        road = false;
+      stack[sp++] = s0;
+      seen2[s0] = 1;
+      while (sp) {
+        const c = stack[--sp],
+          cx = c % ZN;
+        cells.push(c);
+        for (const q of [cx > 0 ? c - 1 : -1, cx < ZN - 1 ? c + 1 : -1, c - ZN, c + ZN]) {
+          if (q < 0 || q >= N) continue;
+          if (!M.open[q] && !road) {
+            const qx = ((q % ZN) + 0.5) * ZC,
+              qy = (((q / ZN) | 0) + 0.5) * ZC;
+            if (hAt(qx, qy) > 0.3) road = true; // a road, not the river or the sea
+          }
+          if (!seen2[q] && built(q)) {
+            seen2[q] = 1;
+            stack[sp++] = q;
+          }
+        }
+      }
+      if (!road || cells.length * ZC * ZC < 150) for (const c of cells) S.zone[c] = zoneByte(ZT.FOREST, 1);
+    }
+  }
   let nb = 0;
   for (let s0 = 0; s0 < N; s0++) {
     if (lab[s0] || !built(s0)) continue;
