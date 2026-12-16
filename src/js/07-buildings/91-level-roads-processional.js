@@ -227,7 +227,7 @@
           }
         };
         /* Zigzag steps, 25 to 45 %: the road is taken in bays 4.5 m long. In each bay one half of the width is a flight
-           of six steps and the other half a terrace at the bay's upper height, on a retaining wall; the sides swap from
+           of six steps (more where it is steeper) and the other half a terrace at the bay's upper height, on a retaining wall; the sides swap from
            bay to bay, so the way up crosses from side to side. The terraces are solid, so you are walked round them. */
         const BAY = 4.5,
           zig = (s, y0, y1, sd) => {
@@ -255,12 +255,13 @@
               [B(0), A(0)]
             ])
               wall('marble', a, b, low, high, low);
-            for (let k = 0; k < 6; k++) {
+            const nSt = clamp(Math.ceil((high - low) / 0.34), 6, 16); // six steps, more where the bay is steeper
+            for (let k = 0; k < nSt; k++) {
               const mix = (v, t) => [A(v)[0] + (B(v)[0] - A(v)[0]) * t, A(v)[1] + (B(v)[1] - A(v)[1]) * t],
-                P0 = v => mix(v, k / 6),
-                P1 = v => mix(v, (k + 1) / 6),
-                yt = up ? low + ((high - low) * (k + 1)) / 6 : high - ((high - low) * k) / 6,
-                yr = yt - (high - low) / 6,
+                P0 = v => mix(v, k / nSt),
+                P1 = v => mix(v, (k + 1) / nSt),
+                yt = up ? low + ((high - low) * (k + 1)) / nSt : high - ((high - low) * k) / nSt,
+                yr = yt - (high - low) / nSt,
                 R = up ? P0 : P1;
               flat('travRoof', [P0(v0), P1(v0), P1(v1), P0(v1)], yt);
               wall('marble', R(v0), R(v1), yr, yt, yr);
@@ -274,16 +275,18 @@
            edge (on a street that is the pavement; an alley has houses on both edges and no other room, so there they
            take its side and leave the rest of the ramp open). One bay alone is too short for a lift. A single bay in
            the zigzag range between two too-steep ones does not end a stretch, and is left a ramp like its neighbours.
-           A climb over LIFT_MAX is shared between towers, one after the other up the road. About half of all lifts,
-           most of the low ones (two bays, 4 to 6 m up), stand on the ramps by which alleys leave a junction
-           (levelJunctions in roads.js, JUNC_STEPS 50 %), not on steep land.
+           A climb over LIFT_MAX is shared between towers, one after the other up the road. A lift is only built for
+           a climb of LIFT_MIN (8 m) or more: a shorter steep stretch, and a single steep bay, gets zigzag steps like
+           the 25 to 45 % range, with more and higher steps. The ramps by which alleys leave a junction
+           (levelJunctions in roads.js, JUNC_STEPS) are kept just under the lift limit for the same reason.
            W3.liftLog = [] set before a build collects [x, z, foot height, climb, bridge length] of every tower. */
         const LIFT = 0.45,
           LIFT_MAX = 40,
-          LIFT_MIN = 3.5, // no lift for a smaller climb than this
+          LIFT_MIN = 8, // no lift for a smaller climb than this: zigzag steps instead
           NB = Math.floor(sm.len / BAY),
           gB = [],
           lifts = [],
+          plan = [],
           lifted = new Set();
         for (let k = 0; k < NB; k++) gB.push((profileY(pr, (k + 1) * BAY) - profileY(pr, k * BAY)) / BAY);
         for (let k = 0; k < NB;) {
@@ -291,18 +294,40 @@
           let e = k;
           while (e < NB && (gB[e] * sg > LIFT || (e > k && gB[e] * sg >= 0.25 && e + 1 < NB && gB[e + 1] * sg > LIFT)))
             e++;
-          if (e - k >= 2) {
-            lifts.push([k, e, sg]);
-            for (let j = k; j < e; j++) lifted.add(j);
-          }
+          if (e - k >= 2) lifts.push([k, e, sg]);
           k = Math.max(e, k + 1);
+        }
+        for (const [k0, k1, sg] of lifts) {
+          let sLo = (sg > 0 ? k0 : k1) * BAY,
+            sHi = (sg > 0 ? k1 : k0) * BAY;
+          /* Out of the roads this one meets. Its ramp often begins a metre inside the strip of the road it has just
+             left, so the foot moves up the ramp until the tower stands clear of that road. The landing may lie on the
+             edge of the upper road (that is where the bridge should land); it moves down only from deep inside one. */
+          const cross = (s, r) => {
+            const i = near(s);
+            return onOtherRoad(F(i)(s - sm.s[i], 0), r, o);
+          };
+          for (let i = 0; i < 12 && (cross(sLo, 0) || cross(sLo + sg * 2.4, 0)); i++) sLo += sg;
+          for (let i = 0; i < 12 && cross(sHi, -3); i++) sHi -= sg;
+          const yLo = profileY(pr, sLo),
+            yHi = profileY(pr, sHi);
+          if (
+            (sHi - sLo) * sg < 6 ||
+            yHi - yLo < LIFT_MIN ||
+            cross(sLo, 0) ||
+            cross(sLo + sg * 2.4, 0) ||
+            cross(sHi, -3)
+          )
+            continue;
+          plan.push([sLo, sHi, yLo, yHi, sg]);
+          for (let j = k0; j < k1; j++) lifted.add(j);
         }
         let bay = 0;
         for (let s = 0, k = 0; s + BAY <= sm.len; s += BAY, k++) {
           const y0 = profileY(pr, s),
             y1 = profileY(pr, s + BAY),
             gb = Math.abs(y1 - y0) / BAY;
-          if (gb >= 0.25 && gb <= 0.45) {
+          if (gb >= 0.25 && (gb <= 0.45 || !lifted.has(k))) {
             const sd = bay++ % 2 ? 1 : -1; // counted also where a lift takes the bay, so the other bays keep their sides
             if (!lifted.has(k)) zig(s, y0, y1, sd);
           } else for (let k2 = 0; k2 < 3; k2++) tread(s + k2 * run);
@@ -425,7 +450,13 @@
           box('bronzeP', f, uW - 0.07, uW + 0.07, -W / 2 + 0.3, W / 2 - 0.3, yW - 0.07, yW + 0.07, 'bronzeR'); // the axle
           // the lights: a lamp in the winding house, a lantern over each door, a red one on the tip of the cap
           const lv = rs * (W / 2 - 0.55);
-          box('neonT', f, -0.6, -0.3, lv - 0.15, lv + 0.15, yM + 1.2, yM + 1.5, null);
+          box('neonT', f, -0.75, -0.2, lv - 0.25, lv + 0.25, yM + 1.0, yM + 1.5, null);
+          // a red-orange line round the head of the shaft and a tube up each corner of the front, so it reads at night
+          box('neonT', f, -D / 2 - 0.19, D / 2 + 0.19, -W / 2 - 0.19, W / 2 + 0.19, yT - 0.1, yT - 0.02, null);
+          for (const sv of [-1, 1]) {
+            const v = sv * (W / 2 - 0.16);
+            box('neonT', f, -D / 2 - 0.08, -D / 2 - 0.01, v - 0.04, v + 0.04, yF + 3.1, yT - 0.1, null);
+          }
           box('bronzeP', f, -0.04, 0.04, -0.04, 0.04, yR + 0.85, yR + 1.3, null);
           box('neonP', f, -0.12, 0.12, -0.12, 0.12, yR + 1.3, yR + 1.54, null);
           for (const [su, y] of [
@@ -434,7 +465,7 @@
           ]) {
             const u0 = su * (D / 2 + 0.2);
             box('bronzeP', f, u0 - 0.2, u0 + 0.2, -0.04, 0.04, y + 2.78, y + 2.85, null);
-            box('neonT', f, u0 - 0.13, u0 + 0.13, -0.13, 0.13, y + 2.5, y + 2.78, null);
+            box('neonT', f, u0 - 0.2, u0 + 0.2, -0.24, 0.24, y + 2.36, y + 2.78, null);
           }
           /* the cage: a bronze floor and roof, posts, bars between them, a lamp inside. It has stopped at one of the
              floors (which one differs from tower to tower), the counterweight hangs as far from the top as the cage is
@@ -499,7 +530,8 @@
             if (span < 0.1) continue;
             flat('travRoof', deck, yD);
             solid(deck, yt, yD);
-            wall('marble', Ai, Bi, yt, yD, yt);
+            wall('marble', Ai, Bi, yt + 0.07, yD, yt);
+            wall('neonT', Ai, Bi, yt, yt + 0.07, yt); // a line of light under the deck's edge to the road
             wall('marble', Bo, Ao, yt, yD, yt);
             if (yt - gLow < 2.4 || r < 0.8) {
               wall('wkBrick', Ai, Bi, base, yt, base);
@@ -531,40 +563,20 @@
             const tR = clamp(((sRail - s0) * dir) / (Math.abs(s1 - s0) || 1), 0, 1);
             if (tR > 0.05) rail(Ai, lerp2(Ai, Bi, tR), dn);
             if (j === n - 1) wall('marble', Bi, Bo, yt, yD, yt);
-            else if (j % 2 === 0) {
-              // a lamp on a bronze post at every second pier, on the side away from the road
+            else {
+              // a lamp on a bronze post at every pier, on the side away from the road
               const q = lerp2(Bo, Bi, 0.1),
                 at = (u, v) => [q[0] + u, q[1] + v];
               box('bronzeP', at, -0.04, 0.04, -0.04, 0.04, yD, yD + 2.3, null);
-              box('neonT', at, -0.12, 0.12, -0.12, 0.12, yD + 2.3, yD + 2.54, null);
+              box('neonT', at, -0.17, 0.17, -0.17, 0.17, yD + 2.3, yD + 2.66, null);
             }
           }
           if (W3.liftLog) W3.liftLog.push([c[0], c[1], yF, yD - yF, Lb].map(v => +v.toFixed(1)));
           return sLand;
         };
-        for (const [k0, k1, sg] of lifts) {
-          let sLo = (sg > 0 ? k0 : k1) * BAY,
-            sHi = (sg > 0 ? k1 : k0) * BAY;
-          /* Out of the roads this one meets. Its ramp often begins a metre inside the strip of the road it has just
-             left, so the foot moves up the ramp until the tower stands clear of that road. The landing may lie on the
-             edge of the upper road (that is where the bridge should land); it moves down only from deep inside one. */
-          const cross = (s, r) => {
-            const i = near(s);
-            return onOtherRoad(F(i)(s - sm.s[i], 0), r, o);
-          };
-          for (let i = 0; i < 12 && (cross(sLo, 0) || cross(sLo + sg * 2.4, 0)); i++) sLo += sg;
-          for (let i = 0; i < 12 && cross(sHi, -3); i++) sHi -= sg;
-          const yLo = profileY(pr, sLo),
-            yHi = profileY(pr, sHi),
-            nT = Math.ceil((yHi - yLo) / LIFT_MAX);
-          if (
-            (sHi - sLo) * sg < 6 ||
-            yHi - yLo < LIFT_MIN ||
-            cross(sLo, 0) ||
-            cross(sLo + sg * 2.4, 0) ||
-            cross(sHi, -3)
-          )
-            continue;
+        for (const [s0, sHi, yLo, yHi, sg] of plan) {
+          const nT = Math.ceil((yHi - yLo) / LIFT_MAX);
+          let sLo = s0;
           for (let t = 1; t <= nT; t++) sLo = liftTower(sLo, yLo + ((yHi - yLo) * t) / nT, sg, sHi);
         }
       }

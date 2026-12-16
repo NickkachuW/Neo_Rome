@@ -393,7 +393,7 @@ function gradeAvenues(profiles) {
    opens for it (pr.open: bit 1 the side of the normal, bit 2 the other). */
 const JUNC_MAX = 4.5,
   JUNC_SLOPE = 0.12,
-  JUNC_STEPS = 0.5;
+  JUNC_STEPS = 0.42; // under the 45 % above which a road gets a lift tower, so these ramps take zigzag steps
 function levelJunctions(profiles) {
   W3.juncLog = { level: 0, bridge: 0, far: 0 };
   if (!isRome()) return;
