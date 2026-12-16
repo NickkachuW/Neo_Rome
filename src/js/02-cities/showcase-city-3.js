@@ -1138,14 +1138,6 @@ function showcaseCity3() {
       'quay',
       60
     );
-    // the embankment is a street too (Nicolas, 15 Dec 2026: buildings have their entrances on it): a lane runs along
-    // it just behind the quay's paving, so the houses front a real road and the stairs down the slopes end on one
-    runs(
-      along(side, s => HW(s) + 13.5),
-      p => inWorld(p[0], p[1], 20) && seaside(p[0], p[1]) > 60 && trueOff(p),
-      'alley',
-      60
-    );
   }
   // the seafront walks, the footbridge over the lower river, paths on the hills
   C(
@@ -1928,7 +1920,7 @@ function showcaseCity3() {
     const r = RF(x, y),
       hw = HW(r.s),
       gf = gorgeF(r.s);
-    if (r.d < hw + 12) return 0;
+    if (r.d < hw + QUAY_CAP) return 0; // the river and its embankment; the houses start at the embankment's paving
     if (Math.abs(x - BX) < 20 && y > yN && y < yS) return 0;
     if (s < 60) return Z(ZT.PARK); // the seafront
     for (const p of PIAZZAS) if (dist(x, y, p) < 34) return Z(ZT.PLAZA);

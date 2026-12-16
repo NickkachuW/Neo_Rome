@@ -19,6 +19,9 @@ lift-bridge-landing | show | 2103 1531.5 42.6 0.164 -0.3 12
 # the coast avenue's great arch over the river mouth (16 Dec 2026): from the river, and from above
 coast-arch-river    | show | 545 1600 5 3.14159 0.18 11
 coast-arch-above    | show | 470 1500 40 1.45 -0.45 11
+# the Embankment as a road: the houses stand on its paving (16 Dec 2026)
+embankment-north    | show | 1960 2010 14 -0.42 -0.35 11
+embankment-south    | show | 1973 1990 6 1.5708 0.12 11
 # the showcase city with street plan v5 (show2): its own viewpoints (0-9 are the first city's that it shares)
 show2-diagonal      | show2 | saved 10
 show2-terraces      | show2 | saved 11

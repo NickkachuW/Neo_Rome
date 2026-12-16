@@ -683,7 +683,7 @@
         );
       } else if (p.kind === 'quay') {
         /* Embankment: the line is the top of the quay wall. The water side is found from the land; on the land side a paved cap
-         at street level, a balustrade along the edge, the wall face down to a lower walk by the water with lamps and benches,
+         at street level as wide as the road's corridor (QUAY_CAP), up to the house fronts, a balustrade along the edge, the wall face down to a lower walk by the water with lamps and benches,
          a stair down every 140 m. */
         const mid = near(sm.len / 2),
           w = hAt(...F(mid)(0, 12)) < hAt(...F(mid)(0, -12)) ? 1 : -1,
@@ -707,8 +707,10 @@
           const j = i + 1,
             Pp = (k, v) => F(k)(0, v),
             yT = (yTs[i] + yTs[j]) / 2;
-          flat('travRoof', Q([Pp(i, -w * 9), Pp(j, -w * 9), Pp(j, 0), Pp(i, 0)]), yT);
-          solid(Q([Pp(i, -w * 9), Pp(j, -w * 9), Pp(j, 0), Pp(i, 0)]), yT - 3, yT);
+          // the paving runs 2 m on under the house fronts, so no strip of bare ground is left between (the 2 m zone cells
+          // of the block behind end up to a cell short of the corridor's edge)
+          flat('travRoof', Q([Pp(i, -w * (QUAY_CAP + 2)), Pp(j, -w * (QUAY_CAP + 2)), Pp(j, 0), Pp(i, 0)]), yT);
+          solid(Q([Pp(i, -w * QUAY_CAP), Pp(j, -w * QUAY_CAP), Pp(j, 0), Pp(i, 0)]), yT - 3, yT);
           if (!inStair(sm.s[i])) {
             wall('marble', Pp(i, w * 0.05), Pp(j, w * 0.05), yT, yT + 1.0, yT);
             wall('marble', Pp(j, w * 0.25), Pp(i, w * 0.25), yT, yT + 1.0, yT);
