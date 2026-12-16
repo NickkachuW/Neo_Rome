@@ -1663,6 +1663,12 @@ function showcaseCity3() {
             }
       }
       if (!iv.length) return [[0, len]];
+      // the lines of this round that are still to be laid cross it too
+      for (const o of cands)
+        if (o !== c && o.live && !o.laid && Math.abs(o.ux * c.ux + o.uy * c.uy) < 0.94) {
+          const t = hit(c, o.a[0], o.a[1], o.b[0], o.b[1]);
+          if (t !== null && t > -1 && t < len + 1) cross.push(t);
+        }
       iv.sort((p, q) => p[0] - q[0]);
       // stretches alongside (gaps of under 10 m closed), each with where the line first and last lies on the road
       const runs = [];
@@ -1771,7 +1777,9 @@ function showcaseCity3() {
         if (c.live) {
           const len = Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]),
             kind = c.kind === 'street' && (c.steep || 0) > 0.25 * len ? 'alley' : c.kind;
-          for (const [t0, t1] of clearOf(c, len)) {
+          const pcs = clearOf(c, len);
+          c.laid = true;
+          for (const [t0, t1] of pcs) {
             addPath(RM(kind, [t0 > 0 ? onLine(c, t0) : c.a, t1 < len ? onLine(c, t1) : c.b]));
             n++;
           }

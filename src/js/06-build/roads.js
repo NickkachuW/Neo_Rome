@@ -1813,11 +1813,16 @@ function crossingSquares(profiles, strip, plates) {
         }
         if (round.length < 3) continue;
         /* height: every point takes the height of the two roads right there, so on a slope the square bends with
-           both and never stands off them. The ground does not count: the ordinary road is level across its width and
-           the ground is dug away wherever it stands higher (levelRoad), so nothing can come up through the square.
-           (It used to lift the square by up to 0.3 m more wherever the ground beside the road's middle line was
-           higher, which is the uphill half of every junction on a slope: a slab standing 0.4 to 0.6 m out of the
-           carriageway.) Edges are cut into 4 m pieces so the square can bend. */
+           both and never stands off them. The ground counts only where neither road has dug it away: a road that is
+           level across its width (levelRoad) cuts the ground out of its whole corridor wherever it stands higher, so
+           nothing can come up through the square there. (Counted everywhere, it lifted the square by up to 0.3 m
+           wherever the ground beside the road's middle line was higher, which is the uphill half of every junction
+           on a slope: a slab standing 0.4 to 0.6 m out of the carriageway.) Past the end of both roads, in the outer
+           corner where two of them end on each other, the ground is still there, and counts as far as it lies at the
+           roads' own level. Edges are cut into 4 m pieces so the square can bend. */
+        const cuts = o => PLAIN_KINDS.has(o.p.kind) || o.p.kind === 'triumph',
+          hit = [0, false];
+        // the road's height at its sample nearest to (x, z), and whether its own cut reaches the point
         const dAt = (o, sm, x, z, k0) => {
           let best = k0,
             bd = Infinity;
@@ -1828,12 +1833,23 @@ function crossingSquares(profiles, strip, plates) {
               best = k;
             }
           }
-          return o.pr.d[best];
+          // (forward along the road is (ny, -nx): past its first or last sample the road, and its cut, have ended)
+          const fwd = (x - sm.x[best]) * sm.ny[best] - (z - sm.y[best]) * sm.nx[best];
+          hit[0] = o.pr.d[best];
+          // (to its cut's edge and the rim of a square, 0.6 m, beyond it)
+          hit[1] =
+            cuts(o) && bd < (tot(o) + 0.9) ** 2 && !(best === 0 && fwd < -0.9) && !(best === sm.n - 1 && fwd > 0.9);
+          return hit;
         };
         const LIFT = plain ? 0.25 : 0.3,
           kb = KINDS[b.p.kind].road,
           out = plain ? plates[b.p.kind === 'triumph' ? 'avenue' : b.p.kind] : strip,
-          yAt = (x, z) => Math.max(dAt(a, sa, x, z, i), dAt(b, sb, x, z, j)) + LIFT,
+          yAt = (x, z) => {
+            const [ya, ca] = dAt(a, sa, x, z, i),
+              [yb, cb] = dAt(b, sb, x, z, j),
+              yr = Math.max(ya, yb);
+            return (ca || cb ? yr : Math.max(yr, Math.min(hAt(x, z), yr + 0.3))) + LIFT;
+          },
           V = q => [q[0], yAt(q[0], q[1]), q[1], plain ? q[0] / kb : q[0] / 2, plain ? q[1] / 8 : q[1] / 2],
           ring = [];
         for (let k = 0; k < round.length; k++) {
