@@ -13,6 +13,9 @@ core-night          | show | saved 9
 bridged-alleys      | show | saved 10
 city-from-sea       | show | saved 11
 megastructure       | show | saved 12
+# lift towers on roads steeper than 45 % (16 Dec 2026): a gorge alley from its foot and from the bridge's landing
+lift-alley-foot     | show | 2172 1543 19 -2.97 0.3 12
+lift-bridge-landing | show | 2103 1531.5 42.6 0.164 -0.3 12
 # the showcase city with street plan v5 (show2): its own viewpoints (0-9 are the first city's that it shares)
 show2-diagonal      | show2 | saved 10
 show2-terraces      | show2 | saved 11

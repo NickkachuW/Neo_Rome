@@ -136,6 +136,35 @@
     }
   }
   /* ----- Rome: processional ways, grand stairways, aqueducts that carry water ----- */
+  /* True where the point q, or anything within r metres of it, lies in the strip of another road on the ground than
+     `own` (a lift tower and its bridge keep out of the roads their own road meets). Every road's bounding box is made
+     once, when the first lift asks. */
+  let liftRoadBoxes = null;
+  const onOtherRoad = (q, r, own) => {
+    if (!liftRoadBoxes)
+      liftRoadBoxes = W3.profiles.map(o2 => {
+        const m = o2.pr.sm,
+          K2 = KINDS[o2.p.kind],
+          b = { o: o2, h: K2.road / 2 + (K2.walk || 0), x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
+        for (let i = 0; i < m.n; i++) {
+          b.x0 = Math.min(b.x0, m.x[i]);
+          b.x1 = Math.max(b.x1, m.x[i]);
+          b.z0 = Math.min(b.z0, m.y[i]);
+          b.z1 = Math.max(b.z1, m.y[i]);
+        }
+        return b;
+      });
+    for (const b of liftRoadBoxes) {
+      const lim = b.h + r;
+      if (b.o === own || q[0] < b.x0 - lim || q[0] > b.x1 + lim || q[1] < b.z0 - lim || q[1] > b.z1 + lim) continue;
+      const m = b.o.pr.sm,
+        e = b.o.pr.e;
+      // a deck more than 3 m up (a viaduct, the railway) is not in the way
+      for (let i = 0; i < m.n - 1; i++)
+        if (e[i] < 3 && distSeg(q[0], q[1], m.x[i], m.y[i], m.x[i + 1], m.y[i + 1]) < lim) return true;
+    }
+    return false;
+  };
   if (ROME && REST)
     for (const o of W3.profiles) {
       const p = o.p,
@@ -168,8 +197,8 @@
       /* Steps on steep roads (Nicolas, 16 Dec 2026). A street, alley or walkway on the ground is stepped wherever it climbs
          between 12 % and 45 %: low, deep steps (1.5 m treads) across its full width, with a smooth strip left down the
          middle for carts. Each tread lies at the height of its uphill edge, over the road's own ramp. Level places at
-         junctions have no slope, so they stay plain. From 25 to 45 % the steps zigzag (zig, below). Lift towers above 45 % are
-         still to come. */
+         junctions have no slope, so they stay plain. From 25 to 45 % the steps zigzag (zig, below). Above 45 % the road is
+         left a bare ramp and a lift tower takes people up (liftTower, below). */
       if ((p.kind === 'street' || p.kind === 'alley' || p.kind === 'foot') && p.level === 'ground') {
         const half = K.road / 2 + (K.walk || 0),
           run = 1.5,
@@ -198,7 +227,7 @@
           }
         };
         /* Zigzag steps, 25 to 45 %: the road is taken in bays 4.5 m long. In each bay one half of the width is a flight
-           of six steps and the other half a terrace at the bay's upper height, on a retaining wall; the sides swap from
+           of six steps (more where it is steeper) and the other half a terrace at the bay's upper height, on a retaining wall; the sides swap from
            bay to bay, so the way up crosses from side to side. The terraces are solid, so you are walked round them. */
         const BAY = 4.5,
           zig = (s, y0, y1, sd) => {
@@ -226,25 +255,329 @@
               [B(0), A(0)]
             ])
               wall('marble', a, b, low, high, low);
-            for (let k = 0; k < 6; k++) {
+            const nSt = clamp(Math.ceil((high - low) / 0.34), 6, 16); // six steps, more where the bay is steeper
+            for (let k = 0; k < nSt; k++) {
               const mix = (v, t) => [A(v)[0] + (B(v)[0] - A(v)[0]) * t, A(v)[1] + (B(v)[1] - A(v)[1]) * t],
-                P0 = v => mix(v, k / 6),
-                P1 = v => mix(v, (k + 1) / 6),
-                yt = up ? low + ((high - low) * (k + 1)) / 6 : high - ((high - low) * k) / 6,
-                yr = yt - (high - low) / 6,
+                P0 = v => mix(v, k / nSt),
+                P1 = v => mix(v, (k + 1) / nSt),
+                yt = up ? low + ((high - low) * (k + 1)) / nSt : high - ((high - low) * k) / nSt,
+                yr = yt - (high - low) / nSt,
                 R = up ? P0 : P1;
               flat('travRoof', [P0(v0), P1(v0), P1(v1), P0(v1)], yt);
               wall('marble', R(v0), R(v1), yr, yt, yr);
               wall('marble', R(v1), R(v0), yr, yt, yr);
             }
           };
+        /* Lift towers, above 45 % (Nicolas, 16 Dec 2026). No steps can take such a slope, so every continuous stretch of
+           bays steeper than 45 % gets a lift: a brick tower with arched openings and a bronze cage in it, at the foot
+           of the stretch and as tall as the stretch climbs, and from its top a footbridge on brick arches to the place
+           where the road has climbed to that height. Tower and bridge stand in the road's own strip, hard against one
+           edge (on a street that is the pavement; an alley has houses on both edges and no other room, so there they
+           take its side and leave the rest of the ramp open). One bay alone is too short for a lift. A single bay in
+           the zigzag range between two too-steep ones does not end a stretch, and is left a ramp like its neighbours.
+           A climb over LIFT_MAX is shared between towers, one after the other up the road. A lift is only built for
+           a climb of LIFT_MIN (8 m) or more: a shorter steep stretch, and a single steep bay, gets zigzag steps like
+           the 25 to 45 % range, with more and higher steps. The ramps by which alleys leave a junction
+           (levelJunctions in roads.js, JUNC_STEPS) are kept just under the lift limit for the same reason.
+           W3.liftLog = [] set before a build collects [x, z, foot height, climb, bridge length] of every tower. */
+        const LIFT = 0.45,
+          LIFT_MAX = 40,
+          LIFT_MIN = 8, // no lift for a smaller climb than this: zigzag steps instead
+          NB = Math.floor(sm.len / BAY),
+          gB = [],
+          lifts = [],
+          plan = [],
+          lifted = new Set();
+        for (let k = 0; k < NB; k++) gB.push((profileY(pr, (k + 1) * BAY) - profileY(pr, k * BAY)) / BAY);
+        for (let k = 0; k < NB;) {
+          const sg = Math.sign(gB[k]);
+          let e = k;
+          while (e < NB && (gB[e] * sg > LIFT || (e > k && gB[e] * sg >= 0.25 && e + 1 < NB && gB[e + 1] * sg > LIFT)))
+            e++;
+          if (e - k >= 2) lifts.push([k, e, sg]);
+          k = Math.max(e, k + 1);
+        }
+        for (const [k0, k1, sg] of lifts) {
+          let sLo = (sg > 0 ? k0 : k1) * BAY,
+            sHi = (sg > 0 ? k1 : k0) * BAY;
+          /* Out of the roads this one meets. Its ramp often begins a metre inside the strip of the road it has just
+             left, so the foot moves up the ramp until the tower stands clear of that road. The landing may lie on the
+             edge of the upper road (that is where the bridge should land); it moves down only from deep inside one. */
+          const cross = (s, r) => {
+            const i = near(s);
+            return onOtherRoad(F(i)(s - sm.s[i], 0), r, o);
+          };
+          for (let i = 0; i < 12 && (cross(sLo, 0) || cross(sLo + sg * 2.4, 0)); i++) sLo += sg;
+          for (let i = 0; i < 12 && cross(sHi, -3); i++) sHi -= sg;
+          const yLo = profileY(pr, sLo),
+            yHi = profileY(pr, sHi);
+          if (
+            (sHi - sLo) * sg < 6 ||
+            yHi - yLo < LIFT_MIN ||
+            cross(sLo, 0) ||
+            cross(sLo + sg * 2.4, 0) ||
+            cross(sHi, -3)
+          )
+            continue;
+          plan.push([sLo, sHi, yLo, yHi, sg]);
+          for (let j = k0; j < k1; j++) lifted.add(j);
+        }
         let bay = 0;
-        for (let s = 0; s + BAY <= sm.len; s += BAY) {
+        for (let s = 0, k = 0; s + BAY <= sm.len; s += BAY, k++) {
           const y0 = profileY(pr, s),
             y1 = profileY(pr, s + BAY),
             gb = Math.abs(y1 - y0) / BAY;
-          if (gb >= 0.25 && gb <= 0.45) zig(s, y0, y1, bay++ % 2 ? 1 : -1);
-          else for (let k = 0; k < 3; k++) tread(s + k * run);
+          if (gb >= 0.25 && (gb <= 0.45 || !lifted.has(k))) {
+            const sd = bay++ % 2 ? 1 : -1; // counted also where a lift takes the bay, so the other bays keep their sides
+            if (!lifted.has(k)) zig(s, y0, y1, sd);
+          } else for (let k2 = 0; k2 < 3; k2++) tread(s + k2 * run);
+        }
+        /* One lift: the tower at sLo (its foot), the bridge up the road (dir: +1 with the line, -1 against it) to where
+           the road reaches yTop, at the latest sEnd. Returns where the bridge lands. */
+        const liftTower = (sLo, yTop, dir, sEnd) => {
+          const P = (s, v) => {
+              const i = near(s);
+              return F(i)(s - sm.s[i], v);
+            },
+            D = 2.4,
+            W = half < 2.5 ? 1.9 : 2.4, // a walkway is only 3.6 m wide: a slimmer tower
+            sC = sLo + (dir * D) / 2,
+            iC = near(sC),
+            hL = hAt(...P(sC, half)),
+            hR = hAt(...P(sC, -half)),
+            q0 = P(sLo, 0),
+            // where the ground falls across the road the tower stands on the high side, into the hill; else either side
+            side = Math.abs(hL - hR) > 0.5 ? (hL > hR ? 1 : -1) : hash2(q0[0] * 3 + 11, q0[1] * 3 + 7) < 0.5 ? 1 : -1,
+            vF = side * (half - 0.1 - W / 2),
+            c = P(sC, vF);
+          if (nearMark(c) || hAt(c[0], c[1]) < SHORE) return sEnd;
+          const ang = Math.atan2(-sm.nx[iC] * dir, sm.ny[iC] * dir),
+            f = frame(c[0], c[1], ang), // u up the road, v across it
+            uD = [Math.cos(ang), Math.sin(ang)],
+            vD = [-uD[1], uD[0]],
+            rs = -side * dir, // the sign of v on the tower's face to the road
+            yF = profileY(pr, sLo),
+            yBk = profileY(pr, sLo + dir * D),
+            yD = yTop + 0.18, // the upper landing and the deck: one low step over the road the bridge lands on
+            cn = [f(-D / 2, -W / 2), f(D / 2, -W / 2), f(D / 2, W / 2), f(-D / 2, W / 2)],
+            yB = Math.min(yF, ...cn.map(q => hAt(q[0], q[1]))) - 0.6,
+            nS = Math.max(1, Math.round((yD - yF) / 4.4)),
+            hS = (yD - yF) / nS,
+            yT = yD + 3.0, // the head of the shaft is the upper landing's own storey
+            yM = yT + 0.3,
+            front = [cn[0], cn[3], uD],
+            back = [cn[1], cn[2], [-uD[0], -uD[1]]],
+            sides = [
+              [cn[0], cn[1], vD],
+              [cn[3], cn[2], [-vD[0], -vD[1]]]
+            ],
+            road = sides[rs > 0 ? 1 : 0],
+            outer = sides[rs > 0 ? 0 : 1];
+          // one storey of one face, y0 to y1: brick, with a round-arched opening ow wide, its foot `sill` over y0
+          const storey = (fc, y0, y1, ow, sill) => {
+            const jamb = Math.min(1.7, y1 - y0 - sill - ow / 2 - 0.45);
+            if (!ow || jamb < 0.6) return wall('wkBrick', fc[0], fc[1], y0, y1, yB);
+            if (sill > 0) wall('wkBrick', fc[0], fc[1], y0, y0 + sill, yB);
+            mkArchWall('wkBrick', fc[0], fc[1], y0 + sill, y1, ow, y0 + sill + jamb, null, fc[2], 0.3);
+          };
+          for (const fc of [front, back, road, outer]) wall('wkBrick', fc[0], fc[1], yB, yF, yB);
+          for (let k = 0; k < nS; k++) {
+            const y0 = yF + k * hS,
+              y1 = y0 + hS;
+            // the door at the foot faces down the road; a window in every storey over it and on the side to the road
+            // (in the lowest storey its sill clears the ramp, which climbs along that side)
+            storey(front, y0, y1, k ? 1.0 : 1.2, k ? 1.3 : 0);
+            storey(road, y0, y1, 1.0, k ? 1.3 : Math.max(1.3, yBk - yF + 0.4));
+            storey(back, y0, y1, 0, 0);
+            storey(outer, y0, y1, 0, 0);
+            // a travertine string course under every floor
+            box('marble', f, -D / 2 - 0.06, D / 2 + 0.06, -W / 2 - 0.06, W / 2 + 0.06, y1 - 0.22, y1, null);
+          }
+          storey(back, yD, yT, 1.2, 0); // the door to the bridge
+          storey(front, yD, yT, 1.0, 1.1);
+          storey(road, yD, yT, 1.0, 1.1);
+          storey(outer, yD, yT, 0, 0);
+          box('marble', f, -D / 2 - 0.15, D / 2 + 0.15, -W / 2 - 0.15, W / 2 + 0.15, yT, yM, 'travRoof');
+          solid(cn, yB, yM);
+          // the two blind walls are lined dark inside, so the openings across from them read as openings into a shaft
+          wall('wkIron', f(D / 2 - 0.04, -W / 2 + 0.04), f(D / 2 - 0.04, W / 2 - 0.04), yF, yD, yF);
+          wall('wkIron', f(-D / 2 + 0.04, -rs * (W / 2 - 0.04)), f(D / 2 - 0.04, -rs * (W / 2 - 0.04)), yF, yT, yF);
+          /* the winding house on the roof: four brick piers under a bronze cap, open, so the wheel shows. The wheel
+             stands on edge along the road; one cable drops from it to the cage, the other to the counterweight. */
+          const yR = yM + 1.68,
+            yW = yM + 0.8,
+            uW = 0.25,
+            wp = (a, rad, v) => {
+              const q = f(uW + Math.cos(a) * rad, v);
+              return [q[0], yW + Math.sin(a) * rad, q[1]];
+            };
+          for (const su of [-1, 1])
+            for (const sv of [-1, 1]) {
+              const u = su * (D / 2 - 0.22),
+                v = sv * (W / 2 - 0.22);
+              box('wkBrick', f, u - 0.2, u + 0.2, v - 0.2, v + 0.2, yM, yM + 1.5, null);
+            }
+          box('bronzeP', f, -D / 2 - 0.05, D / 2 + 0.05, -W / 2 - 0.05, W / 2 + 0.05, yM + 1.5, yR, null);
+          const ev = [
+            f(-D / 2 - 0.25, -W / 2 - 0.25),
+            f(D / 2 + 0.25, -W / 2 - 0.25),
+            f(D / 2 + 0.25, W / 2 + 0.25),
+            f(-D / 2 - 0.25, W / 2 + 0.25)
+          ];
+          flat('bronzeR', ev, yR);
+          for (let i = 0; i < 4; i++)
+            tri3(bk('R:bronzeR'), P3(ev[i], yR), P3(ev[(i + 1) % 4], yR), [c[0], yR + 0.95, c[1]], Z2, Z2, Z2);
+          for (let i = 0; i < 12; i++) {
+            const a0 = (i / 12) * 2 * Math.PI,
+              a1 = ((i + 1) / 12) * 2 * Math.PI;
+            for (const v of [-0.08, 0.08])
+              quad('W:bronzeP', wp(a0, 0.4, v), wp(a0, 0.55, v), wp(a1, 0.55, v), wp(a1, 0.4, v), Z2, Z2, Z2, Z2);
+            for (const rad of [0.4, 0.55])
+              quad(
+                'W:bronzeP',
+                wp(a0, rad, -0.08),
+                wp(a0, rad, 0.08),
+                wp(a1, rad, 0.08),
+                wp(a1, rad, -0.08),
+                Z2,
+                Z2,
+                Z2,
+                Z2
+              );
+          }
+          box('bronzeP', f, uW - 0.5, uW + 0.5, -0.05, 0.05, yW - 0.04, yW + 0.04, 'bronzeR'); // its spokes
+          box('bronzeP', f, uW - 0.04, uW + 0.04, -0.05, 0.05, yW - 0.5, yW + 0.5, null);
+          box('bronzeP', f, uW - 0.07, uW + 0.07, -W / 2 + 0.3, W / 2 - 0.3, yW - 0.07, yW + 0.07, 'bronzeR'); // the axle
+          // the lights: a lamp in the winding house, a lantern over each door, a red one on the tip of the cap
+          const lv = rs * (W / 2 - 0.55);
+          box('neonT', f, -0.75, -0.2, lv - 0.25, lv + 0.25, yM + 1.0, yM + 1.5, null);
+          // a red-orange line round the head of the shaft and a tube up each corner of the front, so it reads at night
+          box('neonT', f, -D / 2 - 0.19, D / 2 + 0.19, -W / 2 - 0.19, W / 2 + 0.19, yT - 0.1, yT - 0.02, null);
+          for (const sv of [-1, 1]) {
+            const v = sv * (W / 2 - 0.16);
+            box('neonT', f, -D / 2 - 0.08, -D / 2 - 0.01, v - 0.04, v + 0.04, yF + 3.1, yT - 0.1, null);
+          }
+          box('bronzeP', f, -0.04, 0.04, -0.04, 0.04, yR + 0.85, yR + 1.3, null);
+          box('neonP', f, -0.12, 0.12, -0.12, 0.12, yR + 1.3, yR + 1.54, null);
+          for (const [su, y] of [
+            [-1, yF],
+            [1, yD]
+          ]) {
+            const u0 = su * (D / 2 + 0.2);
+            box('bronzeP', f, u0 - 0.2, u0 + 0.2, -0.04, 0.04, y + 2.78, y + 2.85, null);
+            box('neonT', f, u0 - 0.2, u0 + 0.2, -0.24, 0.24, y + 2.36, y + 2.78, null);
+          }
+          /* the cage: a bronze floor and roof, posts, bars between them, a lamp inside. It has stopped at one of the
+             floors (which one differs from tower to tower), the counterweight hangs as far from the top as the cage is
+             from the foot. Two guide rails run the height of the shaft. */
+          const cu0 = -D / 2 + 0.25,
+            cu1 = 0.35,
+            cv = W / 2 - 0.4,
+            yc = yF + Math.floor(hash2(c[0] * 5 + 3, c[1] * 5 + 9) * (nS + 1)) * hS + 0.1,
+            ycw = yF + (yD + 0.1 - yc) + 0.4;
+          box('bronzeP', f, cu0, cu1, -cv, cv, yc, yc + 0.12, 'bronzeR');
+          box('bronzeP', f, cu0, cu1, -cv, cv, yc + 2.25, yc + 2.4, 'bronzeR');
+          box('wkGate', f, cu0 + 0.03, cu1 - 0.03, -cv + 0.03, cv - 0.03, yc + 0.12, yc + 2.25, null);
+          for (const u of [cu0, cu1 - 0.1])
+            for (const v of [-cv, cv - 0.1]) box('bronzeP', f, u, u + 0.1, v, v + 0.1, yc + 0.12, yc + 2.25, null);
+          box('neonT', f, -0.44, -0.16, -0.14, 0.14, yc + 2.0, yc + 2.25, null);
+          box('wkIron', f, 0.7, 0.9, -cv, cv, ycw, ycw + 1.4, 'wkIron');
+          box('wkIron', f, -0.32, -0.28, -0.02, 0.02, yc + 2.4, yW, null);
+          box('wkIron', f, 0.78, 0.82, -0.02, 0.02, ycw + 1.4, yW, null);
+          for (const sv of [-1, 1]) {
+            const v = sv * (W / 2 - 0.16);
+            box('wkIron', f, -0.35, -0.25, v - 0.05, v + 0.05, yF, yT, null);
+          }
+          /* The footbridge, from the door in the tower's back along the same edge of the road: a travertine deck on
+             brick arches in tiers, like an aqueduct, the piers standing on the ramp. Where the ramp has come too near
+             the deck for an arch the wall under it is solid. The rail to the road ends where the deck is a step above
+             the ramp, so you walk on and off there. */
+          let sLand = sLo + dir * D,
+            sRail = sLand;
+          while ((sEnd - sLand) * dir > 0 && profileY(pr, sLand) < yTop - 0.03) {
+            sLand += dir * 0.25;
+            if (profileY(pr, sLand) < yTop - 0.7) sRail = sLand;
+          }
+          const sA = sLo + dir * D,
+            sB = clamp(sLand + dir * 0.4, 0, sm.len),
+            Lb = Math.abs(sB - sA),
+            n = Math.max(1, Math.round(Lb / 4.2)),
+            wB = W - 0.5,
+            yt = yD - 0.3,
+            TIER = 7,
+            E = j => {
+              const s = sA + (dir * Lb * j) / n;
+              return j
+                ? [P(s, vF - (side * wB) / 2), P(s, vF + (side * wB) / 2), s]
+                : [f(D / 2 - 0.02, (rs * wB) / 2), f(D / 2 - 0.02, (-rs * wB) / 2), s];
+            },
+            rail = (p, q, inw) => {
+              const w = [inw[0] * 0.12, inw[1] * 0.12];
+              wall('wkGate', p, q, yD, yD + 1.0, yD);
+              wall('bronzeP', p, q, yD + 1.0, yD + 1.07, yD);
+              solid([p, q, [q[0] + w[0], q[1] + w[1]], [p[0] + w[0], p[1] + w[1]]], yD, yD + 1.3);
+            };
+          for (let j = 0; j < n; j++) {
+            const [Ai, Ao, s0] = E(j),
+              [Bi, Bo, s1] = E(j + 1),
+              span = Math.hypot(Bi[0] - Ai[0], Bi[1] - Ai[1]),
+              wd = Math.hypot(Ao[0] - Ai[0], Ao[1] - Ai[1]) || 1,
+              dn = [(Ao[0] - Ai[0]) / wd, (Ao[1] - Ai[1]) / wd],
+              gLow = Math.min(profileY(pr, s0), profileY(pr, s1)),
+              base = Math.min(gLow, ...[Ai, Ao, Bi, Bo].map(q => hAt(q[0], q[1]))) - 0.4,
+              r = (span - 1.0) / 2, // piers a metre thick
+              deck = [Ai, Bi, Bo, Ao];
+            if (span < 0.1) continue;
+            flat('travRoof', deck, yD);
+            solid(deck, yt, yD);
+            wall('marble', Ai, Bi, yt + 0.07, yD, yt);
+            wall('neonT', Ai, Bi, yt, yt + 0.07, yt); // a line of light under the deck's edge to the road
+            wall('marble', Bo, Ao, yt, yD, yt);
+            if (yt - gLow < 2.4 || r < 0.8) {
+              wall('wkBrick', Ai, Bi, base, yt, base);
+              wall('wkBrick', Bo, Ao, base, yt, base);
+              solid(deck, base, yt);
+            } else {
+              for (let y1 = yt; y1 > base;) {
+                let y0 = y1 - TIER;
+                if (y0 < gLow + 3) y0 = base;
+                else flat('wkBrick', deck, y0); // the top of the tier below, seen through the arch
+                const ow = 2 * Math.min(r, Math.max(0.8, y1 - y0 - 1.0));
+                mkArchWall('wkBrick', Ai, Bi, y0, y1, ow, y1 - 0.55 - ow / 2, null, dn, wd, true);
+                y1 = y0;
+              }
+              // the pier at the upper end of the span is one you cannot walk through
+              if (j < n - 1)
+                solid(
+                  [
+                    P(s1 - 0.5, vF - (side * wB) / 2),
+                    P(s1 + 0.5, vF - (side * wB) / 2),
+                    P(s1 + 0.5, vF + (side * wB) / 2),
+                    P(s1 - 0.5, vF + (side * wB) / 2)
+                  ],
+                  base,
+                  yt
+                );
+            }
+            rail(Ao, Bo, [-dn[0], -dn[1]]);
+            const tR = clamp(((sRail - s0) * dir) / (Math.abs(s1 - s0) || 1), 0, 1);
+            if (tR > 0.05) rail(Ai, lerp2(Ai, Bi, tR), dn);
+            if (j === n - 1) wall('marble', Bi, Bo, yt, yD, yt);
+            else {
+              // a lamp on a bronze post at every pier, on the side away from the road
+              const q = lerp2(Bo, Bi, 0.1),
+                at = (u, v) => [q[0] + u, q[1] + v];
+              box('bronzeP', at, -0.04, 0.04, -0.04, 0.04, yD, yD + 2.3, null);
+              box('neonT', at, -0.17, 0.17, -0.17, 0.17, yD + 2.3, yD + 2.66, null);
+            }
+          }
+          if (W3.liftLog) W3.liftLog.push([c[0], c[1], yF, yD - yF, Lb].map(v => +v.toFixed(1)));
+          return sLand;
+        };
+        for (const [s0, sHi, yLo, yHi, sg] of plan) {
+          const nT = Math.ceil((yHi - yLo) / LIFT_MAX);
+          let sLo = s0;
+          for (let t = 1; t <= nT; t++) sLo = liftTower(sLo, yLo + ((yHi - yLo) * t) / nT, sg, sHi);
         }
       }
       if (p.kind === 'triumph') {
