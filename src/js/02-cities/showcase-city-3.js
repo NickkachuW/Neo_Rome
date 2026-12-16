@@ -1620,6 +1620,83 @@ function showcaseCity3() {
       }
       return n ? steep / n : 0;
     };
+    /* No road on top of another. Two lines of one family are turned a little against each other, so far from the
+       middle of their box they close in and cross at a very small angle, and a stair straight up a slope can lie
+       along a side street: the two then ran in each other's corridor for 50 to 300 m. (Neither is a crossing the
+       engine can make a place of: it held the newer one at one height all the way, on a slope, or let the two lie
+       side by side at two heights.) So of a line that is about to be laid, every stretch of more than 24 m that runs
+       within SIDE metres of a road already there, the same way to within 8 degrees, is left out. Either side of it
+       the line is cut back to the last road it crosses; where it crosses none, it may run on for up to 30 m until it
+       lies on the road it closes in on (within its carriageway) and end there. What is left shorter than 30 m, or
+       would end on nothing, is dropped.
+       Returns the pieces to lay, as [from, to] in metres along the line. */
+    const SIDE = 9,
+      onLine = (c, t) => [c.a[0] + c.ux * t, c.a[1] + c.uy * t];
+    const clearOf = (c, len) => {
+      const iv = [],
+        cross = [],
+        seen = new Set(),
+        m = Math.max(1, Math.ceil(len / 30));
+      for (let k = 0; k <= m; k++) {
+        const q = onLine(c, (len * k) / m),
+          ci = clamp(Math.floor(q[0] / SG), 0, SNn - 1),
+          cj = clamp(Math.floor(q[1] / SG), 0, SNn - 1);
+        for (let b = Math.max(0, cj - 1); b <= Math.min(SNn - 1, cj + 1); b++)
+          for (let a = Math.max(0, ci - 1); a <= Math.min(SNn - 1, ci + 1); a++)
+            for (const g of grid[b * SNn + a]) {
+              if (seen.has(g)) continue;
+              seen.add(g);
+              const dot = Math.abs(g[4] * c.ux + g[5] * c.uy);
+              if (dot < 0.94) {
+                const t = hit(c, g[0], g[1], g[2], g[3]);
+                if (t !== null && t > -1 && t < len + 1) cross.push(t);
+              }
+              if (dot < 0.99) continue;
+              // the piece of road in the line's own frame: t along it, v to its side
+              let t0 = (g[0] - c.a[0]) * c.ux + (g[1] - c.a[1]) * c.uy,
+                t1 = (g[2] - c.a[0]) * c.ux + (g[3] - c.a[1]) * c.uy,
+                v0 = Math.abs((g[0] - c.a[0]) * c.uy - (g[1] - c.a[1]) * c.ux),
+                v1 = Math.abs((g[2] - c.a[0]) * c.uy - (g[3] - c.a[1]) * c.ux);
+              if (t0 > t1) [t0, t1, v0, v1] = [t1, t0, v1, v0];
+              if (t1 < 0 || t0 > len || Math.max(v0, v1) > SIDE) continue;
+              iv.push([t0, t1, Math.min(v0, v1) < 2.5]);
+            }
+      }
+      if (!iv.length) return [[0, len]];
+      iv.sort((p, q) => p[0] - q[0]);
+      // stretches alongside (gaps of under 10 m closed), each with where the line first and last lies on the road
+      const runs = [];
+      for (const [t0, t1, on] of iv) {
+        let r = runs[runs.length - 1];
+        if (r && t0 <= r[1] + 10) r[1] = Math.max(r[1], t1);
+        else runs.push((r = [t0, t1, null, null]));
+        if (on) {
+          if (r[2] === null) r[2] = t0;
+          r[3] = Math.max(r[3] === null ? t1 : r[3], t1);
+        }
+      }
+      const out = [];
+      let from = 0;
+      for (const r of runs) {
+        const a = Math.max(0, r[0]),
+          b = Math.min(len, r[1]);
+        if (b - a < 24) continue;
+        // an end of the line that lies in the stretch stays where it is: there the line starts or ends on that road
+        if (a > 1) {
+          let to = null;
+          for (const t of cross) if (t >= from + 30 && t <= a + 1 && (to === null || t > to)) to = t;
+          if (to === null && r[2] !== null && r[2] - from >= 30 && r[2] - a < 30) to = clamp(r[2], a, b);
+          if (to !== null) out.push([from, to]);
+        }
+        from = len;
+        if (b < len - 1) {
+          for (const t of cross) if (t >= b - 1 && t <= len - 30 && t < from) from = t;
+          if (from === len && r[3] !== null && b - r[3] < 30) from = clamp(r[3], a, b);
+        }
+      }
+      if (len - from >= 30) out.push([from, len]);
+      return out;
+    };
     /* Put every candidate's ends on a road: each end runs on to the next road ahead (up to its ext, and only where
        reach allows), or is cut back to the last road it crossed. What is left too short is dropped. A street that
        had to take a steep slope to get there becomes a stepped alley. */
@@ -1649,6 +1726,14 @@ function showcaseCity3() {
             if (o === c || !o.live) continue;
             const t = hit(c, o.a[0], o.a[1], o.b[0], o.b[1]);
             if (t !== null) ts.push(t);
+            /* Another piece of the same line (a line broken where it may not run gives several candidates): its ends
+               are places to stop at too, so the two meet end to end. A line through them is no crossing, so each
+               used to run on through the gap and through the other, to the next road beyond: two roads on top of
+               each other for up to 150 m, which the junctions then held at one height on a slope. */
+            if (Math.abs(c.ux * o.uy - c.uy * o.ux) < 0.02)
+              for (const e of [o.a, o.b])
+                if (Math.abs((e[0] - c.a[0]) * c.uy - (e[1] - c.a[1]) * c.ux) < 1.5)
+                  ts.push((e[0] - c.a[0]) * c.ux + (e[1] - c.a[1]) * c.uy);
           }
           const pick = fwd => {
             let best = null;
@@ -1684,9 +1769,12 @@ function showcaseCity3() {
       let n = 0;
       for (const c of cands)
         if (c.live) {
-          const len = Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]);
-          addPath(RM(c.kind === 'street' && (c.steep || 0) > 0.25 * len ? 'alley' : c.kind, [c.a, c.b]));
-          n++;
+          const len = Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]),
+            kind = c.kind === 'street' && (c.steep || 0) > 0.25 * len ? 'alley' : c.kind;
+          for (const [t0, t1] of clearOf(c, len)) {
+            addPath(RM(kind, [t0 > 0 ? onLine(c, t0) : c.a, t1 < len ? onLine(c, t1) : c.b]));
+            n++;
+          }
         }
       cands = [];
       return n;
