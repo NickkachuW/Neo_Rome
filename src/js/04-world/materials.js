@@ -2115,7 +2115,35 @@ function makeMaterials() {
     emissiveIntensity: 0
   });
   m.trainWin.userData.lit = 0.8;
+  // the paving of the streets, faintly lit by the city at night (setSun)
+  m.paving = [];
+  for (const [k, v] of [
+    ['streetR', 0.2],
+    ['avenueR', 0.2],
+    ['alleyR', 0.2],
+    ['walkR', 0.05]
+  ]) {
+    const mt = m[k];
+    mt.emissive = lin(0xe6ccb0);
+    mt.emissiveMap = mt.map;
+    mt.emissiveIntensity = 0;
+    mt.userData.paving = v;
+    m.paving.push(mt);
+  }
   m.lampPool = new THREE.MeshBasicMaterial({
+    map: (() => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 64;
+      const g = c.getContext('2d'),
+        r = g.createRadialGradient(32, 32, 0, 32, 32, 31);
+      r.addColorStop(0, 'rgba(255,255,255,1)');
+      r.addColorStop(0.35, 'rgba(255,255,255,.55)');
+      r.addColorStop(0.7, 'rgba(255,255,255,.14)');
+      r.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = r;
+      g.fillRect(0, 0, 64, 64);
+      return new THREE.CanvasTexture(c);
+    })(),
     color: 0xffb860,
     transparent: true,
     opacity: 0,

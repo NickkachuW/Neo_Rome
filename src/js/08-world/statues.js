@@ -1646,7 +1646,8 @@ function lightConeMat(color, k, on) {
       uCol: { value: new THREE.Color(color) },
       uK: { value: k },
       uOn: on || CONE_U.uOn,
-      uFogK: HOLO_SU.uFogK
+      uFogK: HOLO_SU.uFogK,
+      uSoft: { value: on ? 0 : 1 }
     },
     vertexShader: `attribute float hcone; varying float vT; varying vec3 vN; varying vec3 vV; varying float vD;
       void main() {
@@ -1658,10 +1659,12 @@ function lightConeMat(color, k, on) {
         vT = hcone; vN = normalize(normalMatrix * n); vV = normalize(-mv.xyz); vD = length(mv.xyz);
         gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: `uniform vec3 uCol; uniform float uK; uniform float uOn; uniform float uFogK; varying float vT; varying vec3 vN; varying vec3 vV; varying float vD;
+    fragmentShader: `uniform vec3 uCol; uniform float uK; uniform float uOn; uniform float uFogK; uniform float uSoft; varying float vT; varying vec3 vN; varying vec3 vV; varying float vD;
       void main() {
         float e = abs(dot(normalize(vN), normalize(vV)));
         float a = uK * uOn * pow(e, 1.25) * (1.0 - 0.5 * vT) * smoothstep(0.0, 0.06, vT) * (1.0 - smoothstep(0.97, 1.0, vT));
+        // a lamp's cone thins out well before the ground and fades away as you walk into it (a hologram's beam does not)
+        a *= mix(1.0, (1.0 - smoothstep(0.2, 0.95, vT)) * smoothstep(2.0, 11.0, vD), uSoft);
         // the haze takes the light away with distance, like everything else
         gl_FragColor = vec4(uCol * a * exp(-uFogK * vD), 1.0);
       }`,

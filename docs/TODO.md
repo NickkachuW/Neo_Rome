@@ -1,6 +1,13 @@
 # Open work
 
 ## Next up
+- **After the street walk of 17 Dec 2026** (branch `walk-fixes`). Done: shared street rules, street checks, draft walker,
+  GPU camera page; alley piers gone, colonnades and arcades reach the pavement, night paving and softer lamp light,
+  grand stair treads, street signs the right way round, sloped walking surface, a body 0.34 m wide. Open, from
+  `npm run streets -- --all`: 12 streets still blocked, several by landmarks placed on them (guild towers at 1112 1966 and
+  1829 2392, the pool hall at 1349 1105, the cavea at 1950 2240, the forum side of the emperor); blade signs at
+  head height on steep streets; small gardens in some alleys. From the walk: a tapped-pipe kit for the poor hills
+  (sketch first), people in the big structures, a working edge to sea and river, landmarks that arrive.
 - **The Embankment is a road** (16 Dec 2026, Nicolas: "the embankment itself should count as a road"). Its paved top
   now covers the whole land side of its corridor (QUAY_CAP, 10 m, and 2 m on under the house fronts), the bend's zoning
   lets the houses start at that edge, and the extra alley I had laid 13.5 m behind the quay wall is gone. Blocks

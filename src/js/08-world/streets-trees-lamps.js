@@ -168,7 +168,7 @@ function buildRomeStreets(city, profiles) {
   const rot = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2),
     sc = new THREE.Vector3(7, 7, 1);
   const pm = inst(pools, new THREE.CircleGeometry(1, 20), M3.lampPool, e =>
-    mx.compose(new THREE.Vector3(e[0], e[1] + 0.13, e[2]), rot, sc)
+    mx.compose(new THREE.Vector3(e[0], e[1] + 0.4, e[2]), rot, sc)
   );
   if (pm) pm.renderOrder = 4;
   lightCones(city, cones);
@@ -404,6 +404,20 @@ function romeTrees(city, trees) {
   im.receiveShadow = true;
   city.add(im);
 }
+/* the slope of the road under a lamp, as the turn that lays its pool of light on it */
+function lampTilt(pr, i) {
+  const sm = pr.sm,
+    a = Math.max(0, i - 2),
+    b = Math.min(sm.n - 1, i + 2),
+    L = sm.s[b] - sm.s[a] || 1,
+    g = clamp((pr.d[b] - pr.d[a]) / L, -0.7, 0.7),
+    tx = (sm.x[b] - sm.x[a]) / L,
+    tz = (sm.y[b] - sm.y[a]) / L;
+  return new THREE.Quaternion().setFromUnitVectors(
+    new THREE.Vector3(0, 0, 1),
+    new THREE.Vector3(-g * tx, 1, -g * tz).normalize()
+  );
+}
 function buildLamps(city, profiles) {
   const lamps = [];
   profiles.forEach(o => {
@@ -427,7 +441,8 @@ function buildLamps(city, profiles) {
       lamps.push({
         x,
         z,
-        y: lerp(hAt(x, z), o.pr.d[i], w),
+        y: lerp(levelYAt(x, z) ?? hAt(x, z), o.pr.d[i], w), // on a road cut into a slope, the road's own height
+        g: lampTilt(o.pr, i),
         hx: -sm.nx[i] * side,
         hz: -sm.ny[i] * side
       });
@@ -448,10 +463,9 @@ function buildLamps(city, profiles) {
   city.add(poles);
   city.add(heads);
   const pools = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 20), W3.mats.lampPool, lamps.length),
-    rot = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2),
-    sc = new THREE.Vector3(7.5, 7.5, 1);
+    sc = new THREE.Vector3(8.5, 8.5, 1);
   lamps.forEach((l, i) => {
-    mx.compose(new THREE.Vector3(l.x + l.hx * 1.2, l.y + 0.12, l.z + l.hz * 1.2), rot, sc);
+    mx.compose(new THREE.Vector3(l.x + l.hx * 1.2, l.y + 0.4, l.z + l.hz * 1.2), l.g, sc);
     pools.setMatrixAt(i, mx);
   });
   pools.renderOrder = 4;
