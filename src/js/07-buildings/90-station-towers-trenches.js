@@ -171,7 +171,7 @@
       const stairAt = i0 => {
         if (!atQuay(i0)) return null;
         const into = i0 === 0 ? 1 : -1;
-        /* where the end runs under the embankment's paved top (9 m on the land side of the quay wall), the stair comes
+        /* where the end runs under the embankment's paved top (QUAY_CAP on the land side of the quay wall), the stair comes
            up at the inner edge of that pavement instead, at its height */
         let i = i0,
           yTop = dS(i0),
@@ -197,8 +197,8 @@
             lz = -w * qs.ny[k],
             dLand = (sm.x[i0] - qs.x[k]) * lx + (sm.y[i0] - qs.y[k]) * lz,
             cosA = into * (sm.ny[i0] * lx - sm.nx[i0] * lz);
-          if (dLand > 9.3 || cosA < 0.3) continue;
-          i = near(sm.s[i0] + (into * (9.6 - dLand)) / cosA);
+          if (dLand > QUAY_CAP + 0.3 || cosA < 0.3) continue;
+          i = near(sm.s[i0] + (into * (QUAY_CAP + 0.6 - dLand)) / cosA);
           let a = 0,
             c = 0;
           for (let j = Math.max(0, k - 3); j <= Math.min(qs.n - 1, k + 3); j++) {

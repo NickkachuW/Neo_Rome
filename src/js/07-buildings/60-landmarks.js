@@ -776,7 +776,8 @@
       megaStructure(mk, g);
     } else if (mk.t === 'amph') {
       /* The absorbed amphitheatre: two storeys of the old arena's arcades still stand; houses have grown into the ring
-         above and behind them; the arena itself is an oval piazza with a fountain. */
+         above and behind them; the arena itself is dug out again, a steep bowl of seats round a sand floor three
+         storeys below the street (67-sunken-arena.js). */
       const A = 80,
         B = 66,
         Ai = 56,
@@ -815,7 +816,7 @@
         solid([Q0, Q1, I1, I0], g - 1, top);
         if (hh > 0.55) box('pot', frame(I0[0], I0[1], 0), -0.3, 0.3, -0.3, 0.3, top, top + 0.5, 'flowerR');
       }
-      // neon rings round the old arcades: cyan along the top, purple between the storeys
+      // rings of light round the old arcades: warm white-gold along the top, deep red between the storeys
       for (const [dd, y0n, y1n, nk] of [
         [0.25, g + 17.6, g + 18.05, 'neonC'],
         [0.25, g + 8.6, g + 8.9, 'neonV']
@@ -833,26 +834,29 @@
           quad('W:' + nk, rA[i], rA[i + 1], rB[i + 1], rB[i], Z2, Z2, Z2, Z2);
         }
       }
-      // a ring of holograms of the old games over the piazza
-      for (let k = 0; k < 6; k++) {
-        const t = (k / 6) * 2 * Math.PI + 0.26,
-          q = E(Ai - 8, Bi - 8, t),
-          f = frame(q[0], q[1], t + Math.PI / 2);
-        loft([ring(f, 0, 0, 1.6, 16, g), ring(f, 0, 0, 1.6, 16, g + 0.5)], 'marble', 'travRoof', g, true);
-        loft(
-          [ring(f, 0, 0, 1.3, 16, g + 0.52), ring(f, 0, 0, 1.3, 16, g + 0.6)],
-          k % 2 ? 'neonV' : 'neonC',
-          'travRoof',
-          g + 0.52,
-          true
-        );
-        statue(f, 0, 0, g + 0.6, 2.4, k % 2 ? 'holoV' : 'holoC', { wide: true });
+      if (W3.exCtx) sunkenArena(mk, g, pt, E, Ai, Bi, N);
+      else {
+        // (no dig mask to open the ground with: the old level piazza) a ring of holograms of the old games
+        for (let k = 0; k < 6; k++) {
+          const t = (k / 6) * 2 * Math.PI + 0.26,
+            q = E(Ai - 8, Bi - 8, t),
+            f = frame(q[0], q[1], t + Math.PI / 2);
+          loft([ring(f, 0, 0, 1.6, 16, g), ring(f, 0, 0, 1.6, 16, g + 0.5)], 'marble', 'travRoof', g, true);
+          loft(
+            [ring(f, 0, 0, 1.3, 16, g + 0.52), ring(f, 0, 0, 1.3, 16, g + 0.6)],
+            k % 2 ? 'neonV' : 'neonC',
+            'travRoof',
+            g + 0.52,
+            true
+          );
+          statue(f, 0, 0, g + 0.6, 2.4, k % 2 ? 'holoV' : 'holoC', { wide: true });
+        }
+        // the piazza fountain
+        const pq = frame(cx, cz, 0);
+        box('marble', pq, -4, 4, -4, 4, g - 0.5, g + 0.7, 'waterR');
+        box('marble', pq, -0.6, 0.6, -0.6, 0.6, g + 0.7, g + 3.6, 'travRoof');
+        box('bronzeP', pq, -0.3, 0.3, -0.3, 0.3, g + 3.6, g + 5.4, 'bronzeR');
       }
-      // the piazza fountain
-      const pq = frame(cx, cz, 0);
-      box('marble', pq, -4, 4, -4, 4, g - 0.5, g + 0.7, 'waterR');
-      box('marble', pq, -0.6, 0.6, -0.6, 0.6, g + 0.7, g + 3.6, 'travRoof');
-      box('bronzeP', pq, -0.3, 0.3, -0.3, 0.3, g + 3.6, g + 5.4, 'bronzeR');
     } else if (mk.t === 'thermae') {
       baths(mk, g, pt); // 62-baths.js
     } else if (mk.t === 'poolhall') {

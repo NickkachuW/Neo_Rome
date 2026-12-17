@@ -13,6 +13,7 @@ function buildWorld() {
   W3.solidGrid = new Map();
   W3.pitGrid = new Map();
   W3.pitHoles = [];
+  W3.arenas = []; // each sunken arena: middle, floor height, radius of the stone in it (67-sunken-arena.js)
   W3.formal = new Uint8Array(ZN * ZN);
   W3.deckGrid = new Map();
   W3.archFalls = [];

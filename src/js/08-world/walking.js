@@ -4,6 +4,11 @@ function pitAt(x, z, feet) {
   const l = W3.pitGrid && W3.pitGrid.get(((x / 12) | 0) * 1024 + ((z / 12) | 0));
   if (!l) return null;
   for (const e of l) {
+    if (e.poly) {
+      // a dug bowl with one floor height and a polygon for its outline (the sunken arena, 67-sunken-arena.js)
+      if (pointInPoly(x, z, e.poly)) return e[5];
+      continue;
+    }
     const dx = e[2] - e[0],
       dz = e[3] - e[1],
       L2 = dx * dx + dz * dz || 1,

@@ -208,8 +208,12 @@ function pathProfile(p) {
       while (iL > 0 && sm.s[a] - sm.s[iL] < 90 && t[iL - 1] - t[iL] > 0.05 * (sm.s[iL] - sm.s[iL - 1])) iL--;
       let iR = b + 1;
       while (iR < n - 1 && sm.s[iR] - sm.s[b] < 90 && t[iR + 1] - t[iR] > 0.05 * (sm.s[iR + 1] - sm.s[iR])) iR++;
-      const hL = iL >= 0 ? Math.max(t[iL], DECK_CLEAR) : DECK_CLEAR,
-        hR = iR < n ? Math.max(t[iR], DECK_CLEAR) : DECK_CLEAR;
+      /* a road asked to let boats through (p.arch, the clearance in metres) keeps its deck that high over the water:
+         its approaches climb to it at the kind's own slope (gentle, below) and the viaduct gives the channel one great
+         arch (Nicolas, 16 Dec 2026, the coast avenue at the river mouth: "an arch so that boats can pass under it") */
+      const top = p.arch ? WATER + p.arch + 2.4 : DECK_CLEAR,
+        hL = iL >= 0 ? Math.max(t[iL], top) : top,
+        hR = iR < n ? Math.max(t[iR], top) : top;
       const kL = Math.max(iL, 0),
         kR = Math.min(iR, n - 1),
         sL = sm.s[kL],
@@ -388,14 +392,26 @@ function gradeAvenues(profiles) {
    their corridors overlap. Either side each road returns to its own ground along a ramp (alleys and walkways, which
    may have steps, far more steeply); between two junctions too close for both ramps it runs straight from one height
    to the other. Where the two are more than JUNC_MAX apart they do not join: that is a bridge.
+   A road on a deck (level 'flat' or 'bridge') cannot move, so it counts as the bigger of any two: the ground road
+   comes to its height, whichever was drawn first. W3.juncLog counts the meetings (steep: where a road too steep to
+   be joined crosses another on the level; the cure is a gentler line).
+   Two roads that run along each other (a fork, a slip road, a lane drawn beside or over another: their lines within
+   JUNC_ALONG of each other's direction all the way) are no place. Held at one height for the length of their
+   overlap, the smaller lay as a level shelf of up to 90 m on a slope, or (longer, or climbing more than JUNC_MAX)
+   was left alone and lay beside the bigger at another height. It follows the bigger one instead: sample by sample
+   it takes the height that road has beside it, for as long as their corridors overlap and that is within JUNC_MAX
+   of its own ground, and the bigger road is not held at all.
    A ground road is drawn level across its width at pr.t (levelRoad), cut into higher ground and walled against lower
    ground, so the new height is written to both pr.t and pr.d. Where a road joins a raised deck, the deck's railing
    opens for it (pr.open: bit 1 the side of the normal, bit 2 the other). */
 const JUNC_MAX = 4.5,
   JUNC_SLOPE = 0.12,
-  JUNC_STEPS = 0.42; // under the 45 % above which a road gets a lift tower, so these ramps take zigzag steps
+  JUNC_STEPS = 0.42, // under the 45 % above which a road gets a lift tower, so these ramps take zigzag steps
+  JUNC_DEEP = 9,
+  JUNC_ALONG = 0.9; // cosine of 26 degrees
+
 function levelJunctions(profiles) {
-  W3.juncLog = { level: 0, bridge: 0, far: 0 };
+  W3.juncLog = { level: 0, bridge: 0, far: 0, along: 0, steep: [] };
   if (!isRome()) return;
   const lvl = p => p.level || 'ground',
     hw = p => KINDS[p.kind].road / 2 + KINDS[p.kind].walk,
@@ -403,7 +419,7 @@ function levelJunctions(profiles) {
   profiles.forEach((o, pi) => {
     const r = ROAD_RANK[o.p.kind] || 0;
     if (r && !EXC[o.p.kind] && ['ground', 'flat', 'bridge'].includes(lvl(o.p)))
-      cand.push({ o, pi, r, pins: [], nat: Float32Array.from(o.pr.d) });
+      cand.push({ o, pi, r, pins: [], nat: Float32Array.from(o.pr.d), at: Float32Array.from(o.pr.d) });
   });
   const G = new Map();
   for (const c of cand) {
@@ -415,7 +431,7 @@ function levelJunctions(profiles) {
       l.push(c, i);
     }
   }
-  cand.sort((a, b) => b.r - a.r || a.pi - b.pi);
+  cand.sort((a, b) => (lvl(b.o.p) !== 'ground') - (lvl(a.o.p) !== 'ground') || b.r - a.r || a.pi - b.pi);
   cand.forEach((c, k) => (c.ord = k));
   const meets = [];
   for (const m of cand) {
@@ -458,19 +474,17 @@ function levelJunctions(profiles) {
       const a = i,
         c = maj[i];
       while (i < n && maj[i] === c) i++;
-      const b = i - 1;
-      if (sm.s[b] - sm.s[a] > 90) {
-        W3.juncLog.far++; // side by side for a long way: not a junction
-        continue;
-      }
+      const b = i - 1,
+        P = c.o.pr,
+        S2 = P.sm;
       // the height of the place: the bigger road's own, where the two middle lines come closest
       let kc = a,
         dc = Infinity,
-        lifted = false;
-      const P = c.o.pr,
-        S2 = P.sm;
+        lifted = false,
+        cos = 0;
       for (let k = a; k <= b; k++) {
         if (pr.e[k] > 0.02) lifted = true;
+        cos += Math.abs(sm.nx[k] * S2.nx[mj[k]] + sm.ny[k] * S2.ny[mj[k]]);
         const d = Math.hypot(S2.x[mj[k]] - sm.x[k], S2.y[mj[k]] - sm.y[k]);
         if (d < dc) {
           dc = d;
@@ -478,7 +492,20 @@ function levelJunctions(profiles) {
         }
       }
       if (lifted) continue;
-      const H = c.nat[mj[kc]];
+      if (cos / (b - a + 1) > JUNC_ALONG && (sm.s[b] - sm.s[a] > hw(c.o.p) + hw(m.o.p) + 4 || (a > 0 && b < n - 1))) {
+        // side by side: this road follows the bigger one (its samples mj, read once that road has its final heights).
+        // (Not where it only ends on the other, or runs on from its end: that short overlap is a place like any.)
+        W3.juncLog.along++;
+        m.pins.push([a, b, { c, j: mj.slice(a, b + 1), g: -1 }]);
+        // what meets it there meets it at about that height (c.at: the height a road will have, as far as known)
+        for (let k = a; k <= b; k++) if (Math.abs(c.at[mj[k]] - m.nat[k]) <= JUNC_MAX) m.at[k] = c.at[mj[k]];
+        continue;
+      }
+      if (sm.s[b] - sm.s[a] > 90) {
+        W3.juncLog.far++; // in each other's corridor for a long way without running the same way: not a junction
+        continue;
+      }
+      const H = c.at[mj[kc]];
       let big = 0,
         j0 = Infinity,
         j1 = -1;
@@ -487,8 +514,13 @@ function levelJunctions(profiles) {
         j0 = Math.min(j0, mj[k]);
         j1 = Math.max(j1, mj[k]);
       }
-      if (big > JUNC_MAX) {
+      /* A bridge is where the two are apart at the crossing itself. A road that crosses on the level but is steep (a
+         stair straight up a slope, across a terrace street) leaves its own ground by more than JUNC_MAX towards the
+         edges of the overlap, and was taken for a bridge too: it then lay across the street's carriageway as a ramp
+         with walls. It is a junction; only past JUNC_DEEP (walls that high either side of it) is it left alone. */
+      if (Math.abs(H - m.nat[kc]) > JUNC_MAX || big > JUNC_DEEP) {
         W3.juncLog.bridge++;
+        if (Math.abs(H - m.nat[kc]) <= JUNC_MAX) W3.juncLog.steep.push([Math.round(sm.x[kc]), Math.round(sm.y[kc])]);
         continue;
       }
       W3.juncLog.level++;
@@ -502,7 +534,8 @@ function levelJunctions(profiles) {
         let p0 = -1,
           p1 = -1;
         for (let j = Math.max(0, j0 - 40); j <= Math.min(P.n - 1, j1 + 40); j++) {
-          if (P.e[j] > 0.02) continue;
+          // (not where the place lies further from the bigger road's own ground than a junction may)
+          if (P.e[j] > 0.02 || Math.abs(H - c.nat[j]) > JUNC_MAX) continue;
           for (let k = k0; k <= k1; k++) {
             const d = Math.hypot(S2.x[j] - sm.x[k], S2.y[j] - sm.y[k]),
               cos = Math.abs(sm.nx[k] * S2.nx[j] + sm.ny[k] * S2.ny[j]);
@@ -513,7 +546,7 @@ function levelJunctions(profiles) {
             }
           }
         }
-        if (p0 >= 0 && S2.s[p1] - S2.s[p0] <= 90) c.pins.push([p0, p1, rec]);
+        if (p0 >= 0 && S2.s[p1] - S2.s[p0] <= 90) c.pins.push([p0, p1, rec, m.pi]);
       }
     }
   }
@@ -527,6 +560,7 @@ function levelJunctions(profiles) {
     let end = -Infinity,
       head = -1;
     for (const pin of r.pins) {
+      if (pin[2].g < 0) continue; // following another road: no place
       if (head >= 0 && pin[0] <= end + 1) {
         root[find(pin[2].g)] = find(head);
         end = Math.max(end, pin[1]);
@@ -536,33 +570,74 @@ function levelJunctions(profiles) {
       }
     }
   }
+  // (a deck in the place cannot come to the mean: then the place has the deck's height)
   const sum = new Map();
   meets.forEach((q, k) => {
-    const e = sum.get(find(k)) || [0, 0];
+    const e = sum.get(find(k)) || [0, 0, 0, 0],
+      deck = lvl(q[1].o.p) !== 'ground' ? 2 : 0;
     e[0] += q[4].H;
     e[1]++;
+    e[deck] += deck ? q[4].H : 0;
+    e[deck + 1] += deck ? 1 : 0;
     sum.set(find(k), e);
   });
   meets.forEach((q, k) => {
     const e = sum.get(find(k));
-    q[4].H = e[0] / e[1];
+    q[4].H = e[3] ? e[2] / e[3] : e[0] / e[1];
   });
+  // for the test tools: every road's holds, [first sample, last, height or 'along' and the road followed]
+  if (W3.juncDebug)
+    W3.juncPins = new Map(
+      cand.map(r => [r.pi, r.pins.map(q => [q[0], q[1], q[2].g < 0 ? 'along ' + q[2].c.pi : +q[2].H.toFixed(2), q[3]])])
+    );
   // every road: held at each of its places, ramps between and beyond them
   for (const r of cand) {
     if (!r.pins.length) continue;
     const pr = r.o.pr,
       sm = pr.sm,
       n = pr.n,
-      st = [];
-    for (const pin of r.pins) {
-      const last = st[st.length - 1];
-      if (last && pin[0] <= last[1] + 1) last[1] = Math.max(last[1], pin[1]);
-      else st.push([pin[0], pin[1], pin[2].H]);
+      st = [],
+      to = new Float32Array(n).fill(NaN); // the height each held sample is held at
+    /* beside a bigger road: its height there (final by now: the bigger roads come first), where that is within
+       JUNC_MAX of this road's own ground; a place on the same samples overrules it */
+    for (const [a, b, rec] of r.pins)
+      if (rec.g < 0)
+        for (let k = a; k <= b; k++) {
+          const h = rec.c.o.pr.d[rec.j[k - a]];
+          if (Math.abs(h - r.nat[k]) <= JUNC_MAX) to[k] = h;
+        }
+    const g = r.o.p.kind === 'alley' || r.o.p.kind === 'foot' ? JUNC_STEPS : JUNC_SLOPE,
+      ramp = d => Math.max(g === JUNC_STEPS ? 6 : 12, Math.abs(d) / g),
+      place = new Uint8Array(n);
+    for (const [a, b, rec] of r.pins)
+      if (rec.g >= 0)
+        for (let k = a; k <= b; k++) {
+          to[k] = rec.H;
+          place[k] = 1;
+        }
+    // where it runs out of a place while still beside the other road, a ramp from the one height to the other
+    for (let k = 0; k < n; k++) {
+      if (!place[k]) continue;
+      for (const dir of [-1, 1]) {
+        const k1 = k + dir;
+        if (k1 < 0 || k1 >= n || place[k1] || to[k1] !== to[k1]) continue;
+        const L = ramp(to[k] - to[k1]);
+        for (let q = k1; q >= 0 && q < n && !place[q] && to[q] === to[q]; q += dir) {
+          const w = smooth01(Math.abs(sm.s[q] - sm.s[k]) / L);
+          if (w >= 1) break;
+          to[q] = lerp(to[k], to[q], w);
+        }
+      }
     }
-    const adj = new Float32Array(n),
-      g = r.o.p.kind === 'alley' || r.o.p.kind === 'foot' ? JUNC_STEPS : JUNC_SLOPE,
-      ramp = d => Math.max(g === JUNC_STEPS ? 6 : 12, Math.abs(d) / g);
-    for (const [a, b, H] of st) for (let k = a; k <= b; k++) adj[k] = H - pr.d[k];
+    for (let k = 0; k < n; k++) {
+      if (to[k] !== to[k]) continue;
+      const last = st[st.length - 1];
+      if (last && last[1] === k - 1) last[1] = k;
+      else st.push([k, k]);
+    }
+    if (!st.length) continue;
+    const adj = new Float32Array(n);
+    for (const [a, b] of st) for (let k = a; k <= b; k++) adj[k] = to[k] - pr.d[k];
     for (let q = 0; q <= st.length; q++) {
       // the gap before place q (after place q - 1): from i0 (rise d0, or the road's start) to i1 (rise d1, or its end)
       const i0 = q ? st[q - 1][1] : -1,
@@ -1030,6 +1105,8 @@ function buildPaths(city, profiles) {
            openings, so that no pier, arch leg or abutment stands in a road. */
         const blk = new Uint8Array(m);
         for (let i = 0; i < m; i++) blk[i] = somethingBelow(pi, sm, ra + i, dw + 0.9, pr.d[ra + i]) ? 1 : 0;
+        // a deck raised for boats (p.arch) spans the water in one great arch, with no pier in the channel
+        if (p.arch) for (let i = 0; i < m; i++) if (pr.t[ra + i] < SHORE) blk[i] = 2;
         // too little room for an arch between two openings: one opening
         for (let i = 0; i < m;) {
           if (blk[i]) {
@@ -1742,9 +1819,16 @@ function crossingSquares(profiles, strip, plates) {
         }
         if (round.length < 3) continue;
         /* height: every point takes the height of the two roads right there, so on a slope the square bends with
-           both and never stands off them. The ground counts only as far as it lies at the roads' own level: beside a
-           level road cut into a slope it stands metres higher, and must not lift a corner. Edges are cut into 4 m
-           pieces so the square can bend. */
+           both and never stands off them. The ground counts only where neither road has dug it away: a road that is
+           level across its width (levelRoad) cuts the ground out of its whole corridor wherever it stands higher, so
+           nothing can come up through the square there. (Counted everywhere, it lifted the square by up to 0.3 m
+           wherever the ground beside the road's middle line was higher, which is the uphill half of every junction
+           on a slope: a slab standing 0.4 to 0.6 m out of the carriageway.) Past the end of both roads, in the outer
+           corner where two of them end on each other, the ground is still there, and counts as far as it lies at the
+           roads' own level. Edges are cut into 4 m pieces so the square can bend. */
+        const cuts = o => PLAIN_KINDS.has(o.p.kind) || o.p.kind === 'triumph',
+          hit = [0, false];
+        // the road's height at its sample nearest to (x, z), and whether its own cut reaches the point
         const dAt = (o, sm, x, z, k0) => {
           let best = k0,
             bd = Infinity;
@@ -1755,14 +1839,24 @@ function crossingSquares(profiles, strip, plates) {
               best = k;
             }
           }
-          return o.pr.d[best];
+          // (forward along the road is (ny, -nx): past its first or last sample the road, and its cut, have ended)
+          const fwd = (x - sm.x[best]) * sm.ny[best] - (z - sm.y[best]) * sm.nx[best];
+          hit[0] = o.pr.d[best];
+          // (to its cut's edge and the rim of a square, 0.6 m, beyond it)
+          hit[1] =
+            cuts(o) && bd < (tot(o) + 0.9) ** 2 && !(best === 0 && fwd < -0.9) && !(best === sm.n - 1 && fwd > 0.9);
+          return hit;
         };
         const LIFT = plain ? 0.25 : 0.3,
           kb = KINDS[b.p.kind].road,
           out = plain ? plates[b.p.kind === 'triumph' ? 'avenue' : b.p.kind] : strip,
           yAt = (x, z) => {
-            const yr = Math.max(dAt(a, sa, x, z, i), dAt(b, sb, x, z, j));
-            return Math.max(yr, Math.min(hAt(x, z), yr + 0.3)) + LIFT;
+            const [ya, ca] = dAt(a, sa, x, z, i),
+              [yb, cb] = dAt(b, sb, x, z, j),
+              // a special road that follows the ground (a walkway, the deck of an excavated street) has none of its
+              // own inside the ordinary road's cut: there the square lies on that road
+              yr = cb && !cuts(a) ? yb : Math.max(ya, yb);
+            return (ca || cb ? yr : Math.max(yr, Math.min(hAt(x, z), yr + 0.3))) + LIFT;
           },
           V = q => [q[0], yAt(q[0], q[1]), q[1], plain ? q[0] / kb : q[0] / 2, plain ? q[1] / 8 : q[1] / 2],
           ring = [];

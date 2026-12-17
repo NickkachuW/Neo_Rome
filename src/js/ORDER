@@ -52,6 +52,7 @@
 07-buildings/64-market.js
 07-buildings/65-market-hall.js
 07-buildings/66-forum.js
+07-buildings/67-sunken-arena.js
 07-buildings/70-infra-bridges.js
 07-buildings/75-street-details.js
 07-buildings/76-automata-hall.js
@@ -60,6 +61,7 @@
 07-buildings/79-academy-ground.js
 07-buildings/80-blocks.js
 07-buildings/81-drawn-lines.js
+07-buildings/82-dead-ends.js
 07-buildings/90-station-towers-trenches.js
 07-buildings/91-level-roads-processional.js
 07-buildings/92-street-life.js

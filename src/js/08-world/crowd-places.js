@@ -886,7 +886,9 @@ function placesWorld(profiles) {
   // gathering at monuments: a ring round each, as wide as what stands there
   for (const m of S.marks) {
     if (!['obelisk', 'hcol', 'colossus', 'shrine', 'emperor', 'amph', 'nymph'].includes(m.t)) continue;
-    const g = Math.max(hAt(m.x, m.y), SHORE),
+    // the amphitheatre's arena is dug out (67-sunken-arena.js): its crowd stands down on the sand, round the fight
+    const ar = m.t === 'amph' ? (W3.arenas || []).find(a => a.x === m.x && a.z === m.y) : null,
+      g = ar ? ar.y : Math.max(hAt(m.x, m.y), SHORE),
       pt = plFrame(m.x, m.y, m.a || 0);
     if (m.t === 'nymph') {
       // in front of the basin: an arc facing the fountain wall
@@ -905,8 +907,8 @@ function placesWorld(profiles) {
       log.gather++;
       continue;
     }
-    // the amphitheatre's piazza fountain stands in its middle (60-landmarks: a basin 8 m square)
-    const r = plClearRadius(m.x, m.y, g, m.t === 'amph' ? 4.5 : 0);
+    // a level amphitheatre's piazza fountain stands in its middle (60-landmarks: a basin 8 m square)
+    const r = plClearRadius(m.x, m.y, g, ar ? ar.r : m.t === 'amph' ? 4.5 : 0);
     if (r === null || r > 16) continue;
     crowdAddSpot('gather', m.x, g + 0.05, m.y, { r: r + 1.2, n: clamp(Math.round((r + 1.2) * 1.5), 6, 14) });
     log.gather++;

@@ -532,6 +532,10 @@ function railNear(x, y, R) {
 }
 let MARKS = MARKS_R;
 const totalWidth = p => KINDS[p.kind].road + 2 * KINDS[p.kind].walk;
+/* The Embankment is a road like the others (Nicolas, 16 Dec 2026: "the embankment itself should count as a road"): its
+   paved top runs from the quay wall over the whole of its corridor on the land side, so the houses of the block behind
+   stand right on it and have their doors on it. */
+const QUAY_CAP = KINDS.quay.road / 2 + KINDS.quay.walk;
 // towers follow the painted height under them; every tower but a block's first takes TOWER_VAR0 to 1.0 of it
 // (Imperial, Temple and Academy towers; Nicolas, 12 Dec 2026: milder, was 0.5 to 0.95)
 const TOWER_VAR0 = 0.75;

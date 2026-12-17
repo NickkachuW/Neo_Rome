@@ -1,6 +1,20 @@
 # Open work
 
 ## Next up
+- **The Embankment is a road** (16 Dec 2026, Nicolas: "the embankment itself should count as a road"). Its paved top
+  now covers the whole land side of its corridor (QUAY_CAP, 10 m, and 2 m on under the house fronts), the bend's zoning
+  lets the houses start at that edge, and the extra alley I had laid 13.5 m behind the quay wall is gone. Blocks
+  along the river front the quay with shops and doors. Open: some river fronts are blind walls with adverts or
+  frescoes rather than shop fronts (the lot type decides, as on any street); under the porticos of the south bank a
+  strip of bare ground still shows; the quay is still not drawn by the viaduct and level-road code (roads.js skips it),
+  so a street meeting it gets no level junction place.
+- **Arched crossings for boats** (16 Dec 2026, Nicolas: the coast avenue at the river mouth "should have an arch so
+  that boats can pass under it"). A path option `arch` (clearance in metres over the water, saved as `a`) keeps the
+  deck that high over every water span of the road; its approaches climb at the kind's slope and the viaduct spans
+  the channel with one great arch (greatArch). The bend's coast avenue has arch 10 (deck 12.4 m, about 10 m clear at
+  the crown, 100 m span); the quays now run on under it. Open: the arch is a flat ellipse whose ends spring just over
+  the water, so a boat only clears it near the middle; it has no abutment piers or voussoirs and reads thin from the
+  side; the editor has no control for `arch` yet (only cities set it).
 - **The zoning plan** (decided item by item with Nicolas on 12 Dec 2026; nothing built yet). The record is
   `docs/ZONING.md`; the full instruction per item is in the sheet it links to; the pictures he saw are in
   `docs/zoning/`. Start with the block cutting fix (item 76) and save version 3 (item 19).
@@ -207,6 +221,33 @@
     canal garden 45 by 90 m, front toward the drag; podium at the highest ground plus 0.4 m, front stair. Open: fixed
     size (no size setting), the canal's long axis follows the drag, statue count (20 in the garden, about 6,000
     triangles each).
+- **Dead ends** (built 16 Dec 2026 on branch `dead-ends`, chosen by Nicolas from the sketches in `docs/dead-ends/`:
+  "mix" for the ends between buildings, D for the fishbone's rib tips; not yet walked by him). `deadEnds()`
+  (`01-map/heights-paths.js`) finds them, `07-buildings/82-dead-ends.js` builds an ending on each: in the showcase
+  city 77 (3 fountain niches, 2 pocket parks, 3 walls of neon adverts; 63 terraces in the pines: 28 with bench and
+  spring, 24 with bench and shrine, 11 with a lamp only; 6 quiet fountains at villa street ends and on the two hill
+  footpaths). In the city file the 8 spine feet that stopped short now join the next street, three pairs of ribs
+  that nearly met are joined, and the insulae stop at a dead rib tip so the pines reach it. Open:
+  - The endings stand on the way's own strip and know nothing of the lots: the walls either side of a screen run
+    0.9 m into the house fronts; signs, balconies and street-name posts of the neighbours are not kept away.
+  - The pocket park's pine has a crown 8 to 9 m across in a 6 m alley: it runs into both houses above the fourth
+    floor (it reads as wedged between them, as drawn, but it is not clipped).
+  - The fountain niche's figure is always the same statue; its water and the spring's are flat strips.
+  - The advert wall uses the existing boards (three screens, THERMAE, CAVPONA, a painted trade); the sketch's GARVM
+    and VINVM boards were not drawn. Its light does not wash the walls (no real lights in the game), only glows.
+  - The terrace's footpath is nine quads of gravel laid on the ground as it lies (57 of the 63 terraces have one);
+    it is left out where the ground at the terrace's side is more than 1.1 m above or below it. No steps, and it
+    leads nowhere. On a spine's steep upper end the terrace is cut into the hill behind a retaining wall up to
+    several metres tall.
+  - The quiet ending on the two hill footpaths stands on a stone drum that sticks 2 to 3 m out of the slope on its
+    downhill side.
+  - You can step over the rim into every basin (a solid under 1.2 m is a step), as with the game's other fountains.
+  - The crowd keeps off the last metres of an urban dead end (`W3.deadTrim`), but nobody sits on the benches or
+    stands at the bar; `crowd-places.js` could gather people at the fountains as it does at nymphaea.
+  - The urban mix is by hash2 of the tip with a salt tuned so this city's eight come out 3, 2, 3; another city gets
+    whatever the hash gives.
+  - A dead end that opens onto paving, a garden or the beach, one within 6 m of another road's kerb, and one at the
+    map's edge get nothing (5, 3 and 4 in this city).
 - **Glass reflections, a trial** (11 Dec 2026; Nicolas asked to try screen-space reflection after asking whether real
   reflection of the surroundings was really too heavy). Off by default; the Reflections slider in the walk panel sets
   `GFX.cfg.ssr` (remembered in localStorage `neo-rome-ssr`), High graphics only.
@@ -541,6 +582,19 @@ the Roman city builder; the visuals above can be built now.
   variables (power, heat, light, season, time of day), forcing diversified preparedness rather than one stockpile.
 
 ## Known issues
+- **The sunken arena** (the `amph` landmark, `67-sunken-arena.js`, 16 Dec 2026; sketch B of three, chosen by Nicolas).
+  Built and probed (every stair walks down to the sand and back in 0.3 m steps, the podium cannot be climbed, the
+  walkway runs all the way round), looked at on Low graphics only, not walked by hand. Open:
+  - the level is taken from the middle of the site as before (`hAt` is unchanged under the dig), so the site must be
+    level; on a slope the walk and the passages will not meet the ground;
+  - nobody sits on the rows: the crowd is only the ring on the sand round the fight; no lanes lead down the stairs;
+  - the fight is two standing figures (gladiator, Mars) facing each other, not a posed fight;
+  - the dig is seen from the air only through the ring of houses, and at night from above it is dim (thin lines and a
+    faint glow on the sand; no bloom on Low);
+  - the stair wedges narrow toward the sand (about 8 m at the walk, 4 m at the podium), because their sides are lines
+    of one `t`; the oval's "rows" are not true offsets of one another for the same reason (0.9 m only along those lines);
+  - the map in the editor still draws the old oval piazza;
+  - High graphics (bloom, AO, reflections) not looked at.
 - Overlap at 1079.8 1020.4 30.9 -2.17 0.45 24 (overlap-1079 view): small solids at 6-10 m inside a stacked insula,
   a roof shack against a neighbour.
 - Level hillside streets: uphill retaining walls stand in front of shop doors.
