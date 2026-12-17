@@ -214,6 +214,7 @@ function showcaseCity3() {
     // mountains (Nicolas, 16 Dec 2026: "steeper and higher like mountains"): 10 % for the first 120 m, then about 40 %
     prof = (r, k) => (r <= 0 ? 0 : r < 120 ? 0.1 * r : 12 + k * (r - 120)),
     hillAt = (x, y) => (prof(footN(x) - y, 0.4) + prof(y - footS(x), 0.42)) * (1 + 0.15 * Math.sin(x / 260));
+  showcaseCity3.rise = RISE; // for the test tools
   const land = (x, y) => {
     const pl = 56 + 2 * Math.sin(x / 410) * Math.cos(y / 370),
       low = 4 + 3 * smooth01((x - coast(y)) / 500);
@@ -608,6 +609,31 @@ function showcaseCity3() {
     const q = fillet([[ax, y0], ...climb([ax, yF], [ax, yT], 6, 0, hash2(ax, dir) < 0.5)], 13);
     CLIMBS.pop(); // side streets may cross these
     HILLR.push(RM('street', bench(q, 0.08, 8, 22)));
+  }
+  /* The city's edge is a street (Nicolas, 17 Dec 2026: building shade must end on a road, not against the pines). It
+     follows the mountain 150 m up from each foot, where the street grid stops; the wedges below it become blocks it
+     bounds. It breaks where it would cross water, the sea front or a landmark's ground. */
+  for (const [foot, dir] of [
+    [footN, -1],
+    [footS, 1]
+  ]) {
+    let run = [];
+    const flush = () => {
+      if (run.length > 3) RM('street', run).edge = true;
+      run = [];
+    };
+    for (let x = 300; x <= W - 20; x += 30) {
+      const y = foot(x) + dir * 150,
+        ok =
+          y > 30 &&
+          y < W - 30 &&
+          hAt(x, y) > 1 &&
+          x - coast(y) > 40 &&
+          !marks.some(m => Math.hypot(x - m.x, y - m.y) < (MARKS[m.t] ? MARKS[m.t].r : 10) + 14);
+      if (ok) run.push([x, y]);
+      else flush();
+    }
+    flush();
   }
   for (const p of S.paths) if (p.kind === 'avenue' && RISE(p.pts[0].x, p.pts[0].y) > -80) HILLR.push(p);
   const HILLM = new Uint8Array(HV * HV);
@@ -2148,6 +2174,7 @@ function showcaseCity3() {
       ].includes(k.t)
     )
     .map(k => [k.x, k.y, MARKS[k.t].r + 12]);
+  const STRIP = new Uint8Array(ZN * ZN); // filled just before the zones are drawn
   const zoneAt = (x, y) => {
     const g = hAt(x, y),
       s = seaside(x, y);
@@ -2162,7 +2189,8 @@ function showcaseCity3() {
     for (const p of PIAZZAS) if (dist(x, y, p) < 34) return Z(ZT.PLAZA);
     // only the steepest ground carries pines; the slopes are built on, on terraces
     if (Math.hypot(hAt(x + 10, y) - hAt(x - 10, y), hAt(x, y + 10) - hAt(x, y - 10)) > 0.5 * 20)
-      if (!(gf > 0.3 && r.d < RIM(r.s, r.side))) return Z(ZT.FOREST); // not in the gorge: its walls are all city
+      // not in the gorge (its walls are all city), and not on the mountains: the favelas climb the steep sides too
+      if (!(gf > 0.3 && r.d < RIM(r.s, r.side)) && RISE(x, y) <= 0) return Z(ZT.FOREST);
     const n1 = vnoise(x, y, 90, 3),
       n2 = vnoise(x, y, 130, 11);
     for (const m of MARKETS) if (Math.abs(x - m[0]) < 40 && Math.abs(y - m[1]) < 35) return Z(ZT.MARKET, 2 + 2 * n1);
@@ -2190,36 +2218,13 @@ function showcaseCity3() {
     if (gf > 0.3 && r.d < RIM(r.s, r.side)) return Z(ZT.OLD, r.side > 0 ? 9 + 9 * n1 : 4 + 7 * n2); // the old core's side steps down from the cluster above it
     // the hills
     const rise = RISE(x, y);
-    if (rise > 235 && FISH[clamp(Math.round(y / HC), 0, HN) * HV + clamp(Math.round(x / HC), 0, HN)]) {
-      // insulae 30 m either side of a spine or rib, but not past the tip of one that ends in nothing: there the pines
-      // come up to the last house (a pocket of them 22 m deep even where villas would stand)
-      let built = false,
-        pocket = false;
-      for (const f of FISHSEG) {
-        const dx = x - f.a[0],
-          dy = y - f.a[1],
-          t = dx * f.ux + dy * f.uy;
-        if (t < -30 || t > f.len + 30 || Math.abs(dy * f.ux - dx * f.uy) > 30) continue;
-        if (f.dead && t > f.len) {
-          if (Math.hypot(x - f.b[0], y - f.b[1]) < 22) pocket = true;
-        } else if (
-          t >= 0 && t <= f.len ? true : Math.hypot(x - (t < 0 ? f.a : f.b)[0], y - (t < 0 ? f.a : f.b)[1]) < 30
-        ) {
-          built = true;
-          break;
-        }
-      }
-      if (built) return Z(ZT.OLD, 12 + 18 * n1);
-      if (pocket) return Z(ZT.FOREST);
-    }
-    /* the slopes are favelas of tall Stacked insulae, one over the next (Nicolas, 16 Dec 2026: "Insulas like very tall
-       favelas") wherever the street grid reaches (150 m up from the foot); then a belt of pines (Nicolas: "Leave some
-       pines between the edge"), and from 235 m up only the fishbone (FISH, above) and the zigzag roads, pines between */
-    if (rise > 150 && rise < 235) return Z(ZT.FOREST);
-    if (rise > 150)
-      return HILLM[clamp(Math.round(y / HC), 0, HN) * HV + clamp(Math.round(x / HC), 0, HN)]
+    /* beyond the edge road: insulae only in straight strips 30 m either side of a road (the fishbone, the zigzags),
+       pines between them and past every road's end, so the pines come up to the terrace at a rib tip */
+    if (rise > 150) {
+      return STRIP[clamp(Math.floor(y / ZC), 0, ZN - 1) * ZN + clamp(Math.floor(x / ZC), 0, ZN - 1)]
         ? Z(ZT.OLD, 12 + 18 * n1)
         : Z(ZT.FOREST);
+    }
     if (rise > 0) return Z(ZT.OLD, 12 + 18 * n2);
     if (inP(x, y, VILLA_E)) return Z(ZT.HOUSES, 2 + 3 * n1);
     // a landmark stands on its own paved square: the whole-block Stepped insula otherwise builds straight over it (the
@@ -2236,6 +2241,45 @@ function showcaseCity3() {
     if (lowF(x, y) > 0.9) return Z(ZT.SETBACK, 5 + 6 * n1);
     return Z(ZT.SETBACK, 6 + 9 * n2);
   };
+  // the strips: every stretch of ground road beyond the edge road, 30 m either side, cut square at the road's ends
+  for (const p of S.paths) {
+    if (p.kind === 'rail' || p.edge || (p.level && p.level !== 'ground')) continue;
+    const sm = samplePath(p);
+    for (let i = 1; i < sm.n; i++) {
+      const ax = sm.x[i - 1],
+        ay = sm.y[i - 1],
+        bx = sm.x[i],
+        by = sm.y[i],
+        L = Math.hypot(bx - ax, by - ay);
+      if (L < 0.01 || RISE((ax + bx) / 2, (ay + by) / 2) < 150) continue;
+      const ux = (bx - ax) / L,
+        uy = (by - ay) / L,
+        x0 = Math.floor((Math.min(ax, bx) - 31) / ZC),
+        x1 = Math.ceil((Math.max(ax, bx) + 31) / ZC),
+        y0 = Math.floor((Math.min(ay, by) - 31) / ZC),
+        y1 = Math.ceil((Math.max(ay, by) + 31) / ZC);
+      for (let Y = Math.max(0, y0); Y <= Math.min(ZN - 1, y1); Y++)
+        for (let X = Math.max(0, x0); X <= Math.min(ZN - 1, x1); X++) {
+          const dx = (X + 0.5) * ZC - ax,
+            dy = (Y + 0.5) * ZC - ay,
+            t = dx * ux + dy * uy;
+          if (t >= -1 && t <= L + 1 && Math.abs(dx * uy - dy * ux) <= 30) STRIP[Y * ZN + X] = 1;
+        }
+      // and a disc where the road turns (not at its ends), to fill the outside of the hairpins
+      const turn =
+        i < sm.n - 1 &&
+        Math.abs(
+          Math.atan2(
+            Math.sin(Math.atan2(sm.y[i + 1] - by, sm.x[i + 1] - bx) - Math.atan2(uy, ux)),
+            Math.cos(Math.atan2(sm.y[i + 1] - by, sm.x[i + 1] - bx) - Math.atan2(uy, ux))
+          )
+        ) > 0.25;
+      if (turn)
+        for (let Y = Math.max(0, Math.floor(by / ZC) - 15); Y <= Math.min(ZN - 1, Math.floor(by / ZC) + 15); Y++)
+          for (let X = Math.max(0, Math.floor(bx / ZC) - 15); X <= Math.min(ZN - 1, Math.floor(bx / ZC) + 15); X++)
+            if (Math.hypot((X + 0.5) * ZC - bx, (Y + 0.5) * ZC - by) <= 30) STRIP[Y * ZN + X] = 1;
+    }
+  }
   for (let j = 0, k = 0; j < ZN; j++)
     for (let i = 0; i < ZN; i++, k++) {
       const x = (i + 0.5) * ZC,
@@ -2247,7 +2291,11 @@ function showcaseCity3() {
       S.zone[k] = z;
     }
   S.marks = marks;
-  blockZones(37, (x, y) => RISE(x, y) > 0);
+  blockZones(
+    37,
+    (x, y) => RISE(x, y) > 0,
+    (x, y) => RISE(x, y) > 150
+  );
   // the boundary of light round the old core: gates where its streets cross it
   {
     const pts = [];
@@ -2398,7 +2446,7 @@ function longBlockCuts(ok) {
    district's shade 55 % of the time and otherwise takes a related one (ALT), and no shade may grow, across the
    streets, into one patch of more than CAP. Heights stay those of the plan (clamped to the new shade's range), so
    the skyline clusters keep their shape. Parks, pines, paving and water are left as the plan drew them. */
-function blockZones(salt, fixed) {
+function blockZones(salt, fixed, asDrawn) {
   dirty.roads = true;
   ensureMasks();
   const N = ZN * ZN,
@@ -2439,6 +2487,16 @@ function blockZones(salt, fixed) {
           }
       }
       if (cells.length * ZC * ZC > 80000) continue; // the forest round the fishbone, and the like
+      if (asDrawn) {
+        // beyond the city's edge road the strips along the roads are drawn exactly; a block there is not voted on
+        let sx = 0,
+          sy = 0;
+        for (const c of cells) {
+          sx += c % ZN;
+          sy += (c / ZN) | 0;
+        }
+        if (asDrawn((sx / cells.length + 0.5) * ZC, (sy / cells.length + 0.5) * ZC)) continue;
+      }
       if (nw * 2 > cells.length) for (const c of cells) S.zone[c] = zoneByte(ZT.FOREST, 1);
       else if (nw) {
         let zb = 0,
