@@ -368,17 +368,30 @@ function crowdBuildNet(profiles) {
     for (const sgn of [-1, 0, 1]) {
       const road = sgn === 0;
       if (road && C.half < 1.5) continue;
-      const off = road ? 0 : sgn * (C.half + K.walk / 2),
+      const off0 = road ? 0 : sgn * (C.half + K.walk / 2),
         pts = [],
         free = [],
         trim = W3.deadTrim && W3.deadTrim.get(o.p); // what stands on the last metres of a dead end (82-dead-ends.js)
       for (let j = 0; j < n; j++) {
         const i = j % sm.n,
           ms = Math.min(sm.ms[i] || 1, 2),
+          // beside the small buildings of a hill stair (hill-stairs.js): nobody on their side, and on an alley the
+          // people in the middle keep over to the other
+          hv = C.half + K.walk - HSTAIR.wide / 2,
+          strip =
+            hillStripAt(sm.x[i] + sm.nx[i] * hv, sm.y[i] + sm.ny[i] * hv, 0.8) ||
+            hillStripAt(sm.x[i] - sm.nx[i] * hv, sm.y[i] - sm.ny[i] * hv, 0.8),
+          off = road && C.half + K.walk < 4 ? -strip * 0.7 : off0,
           x = sm.x[i] + sm.nx[i] * off * ms,
           z = sm.y[i] + sm.ny[i] * off * ms;
-        pts.push([x, pr.d[i] + (road ? 0.16 : 0.1), z]);
-        free.push((road || !blocked(x, z, C.wi)) && !(trim && (sm.s[i] < trim[0] || sm.s[i] > sm.len - trim[1])));
+        const i0 = Math.max(0, i - 2),
+          i1 = Math.min(sm.n - 1, i + 2),
+          steep = Math.abs(pr.d[i1] - pr.d[i0]) > HSTAIR.min * (sm.s[i1] - sm.s[i0]); // on the treads of a stair
+        pts.push([x, pr.d[i] + (steep ? 0.3 : road ? 0.16 : 0.1), z]);
+        free.push(
+          (road || (!blocked(x, z, C.wi) && strip !== sgn)) &&
+            !(trim && (sm.s[i] < trim[0] || sm.s[i] > sm.len - trim[1]))
+        );
       }
       // closed and never cut: one ring, its two ends joined
       if (sm.closed && free.every(Boolean)) {

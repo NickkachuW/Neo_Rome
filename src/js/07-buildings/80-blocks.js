@@ -757,5 +757,6 @@
   }
   if (ROME && PART !== 'rest') {
     skybridges();
+    hillRooms(); // the small buildings and the pipes along the hill stairs (71-hill-rooms.js)
     infra();
   }

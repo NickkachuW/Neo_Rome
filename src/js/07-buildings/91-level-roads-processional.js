@@ -1,5 +1,7 @@
   /* ----- Rome: level roads on slopes: retaining walls where the ground rises, terrace walls and balustrades where it falls ----- */
+  let closeWedges = null; // set below, run once onOtherRoad exists
   if (ROME && REST) {
+    const wallEnds = [];
     /* What lies just outside a level road: another level road (its height), or else the ground. A wall at the side of a
        cut goes from the road to that surface, so where two level roads meet at different heights the step between them
        is closed, and no wall stands up to the height of ground that a neighbouring road has dug away. */
@@ -119,6 +121,7 @@
         Yb1 = Math.max(r.yb, gb) + top;
       stoneQuad(r.a, r.b, Ya0, Yb0, Ya1, Yb1);
       if (up && !road) {
+        wallEnds.push([r.a, Ya0, Ya1, r.p], [r.b, Yb0, Yb1, r.p]);
         // the coping: a band of travertine over the top of the wall and on over the ragged edge of the cut
         const t = 0.6 / Math.hypot(r.oa[0] - r.a[0], r.oa[1] - r.a[1]),
           Ao = lerpP(r.a, r.oa, t),
@@ -134,6 +137,44 @@
         quad('W:marble', P3(r.b, r.yb), P3(r.a, r.ya), P3(r.a, r.ya + 1.0), P3(r.b, r.yb + 1.0), Z2, Z2, Z2, Z2);
       }
     }
+    /* Where two roads part uphill, the ground between them begins as a wedge, and each road's wall starts only where its
+       side is clear of the other road: between the two starts the bank stood open, and the sky showed through under the
+       ground (a blue V at the foot of the stairs near 2552, 2905). A stone face joins the two ends. */
+    closeWedges = () => {
+      const G = new Map(),
+        key = (x, z) => ((x / 6) | 0) * 4096 + ((z / 6) | 0);
+      for (const e of wallEnds) {
+        const k = key(e[0][0], e[0][1]);
+        if (!G.has(k)) G.set(k, []);
+        G.get(k).push(e);
+      }
+      const around = e => {
+        const l = [];
+        for (let a = -6; a <= 6; a += 6)
+          for (let b = -6; b <= 6; b += 6) l.push(...(G.get(key(e[0][0] + a, e[0][1] + b)) || []));
+        return l.filter(q => q !== e).map(q => [Math.hypot(q[0][0] - e[0][0], q[0][1] - e[0][1]), q]);
+      };
+      // an end is free when no other wall of its own road carries on from it
+      const free = new Set(wallEnds.filter(e => !around(e).some(([d, q]) => q[3] === e[3] && d < 0.4)));
+      const mate = e => {
+        let best = null,
+          bd = 4.5;
+        for (const [d, q] of around(e)) if (q[3] !== e[3] && free.has(q) && d < bd) [bd, best] = [d, q];
+        return best;
+      };
+      let n = 0;
+      for (const e of free) {
+        const q = mate(e);
+        if (!q || mate(q) !== e || !(wallEnds.indexOf(e) < wallEnds.indexOf(q))) continue;
+        const m = [(e[0][0] + q[0][0]) / 2, (e[0][1] + q[0][1]) / 2],
+          d = Math.hypot(e[0][0] - q[0][0], e[0][1] - q[0][1]);
+        if (d < 0.15 || Math.max(e[2] - e[1], q[2] - q[1]) < 0.4 || onOtherRoad(m, -0.5, null)) continue;
+        const low = Math.min(e[1], q[1]) - 1.6;
+        stoneQuad(e[0], q[0], low, low, e[2], q[2]);
+        n++;
+      }
+      W3.wedgeLog = [wallEnds.length, free.size, n];
+    };
   }
   /* ----- Rome: processional ways, grand stairways, aqueducts that carry water ----- */
   /* True where the point q, or anything within r metres of it, lies in the strip of another road on the ground than
@@ -165,6 +206,7 @@
     }
     return false;
   };
+  if (closeWedges) closeWedges();
   if (ROME && REST)
     for (const o of W3.profiles) {
       const p = o.p,
@@ -197,7 +239,7 @@
       /* Steps on steep roads (Nicolas, 16 Dec 2026). A street, alley or walkway on the ground is stepped wherever it climbs
          between 12 % and 45 %: low, deep steps (1.5 m treads) across its full width, with a smooth strip left down the
          middle for carts. Each tread lies at the height of its uphill edge, over the road's own ramp. Level places at
-         junctions have no slope, so they stay plain. From 25 to 45 % the steps zigzag (zig, below). Above 45 % the road is
+         junctions have no slope, so they stay plain. From 25 to 45 % it is a straight flight of real steps (flight, below). Above 45 % the road is
          left a bare ramp and a lift tower takes people up (liftTower, below). */
       if ((p.kind === 'street' || p.kind === 'alley' || p.kind === 'foot') && p.level === 'ground') {
         const half = K.road / 2 + (K.walk || 0),
@@ -226,46 +268,28 @@
             wall('marble', E(v1), E(v0), low, top, low);
           }
         };
-        /* Zigzag steps, 25 to 45 %: the road is taken in bays 4.5 m long. In each bay one half of the width is a flight
-           of six steps (more where it is steeper) and the other half a terrace at the bay's upper height, on a retaining wall; the sides swap from
-           bay to bay, so the way up crosses from side to side. The terraces are solid, so you are walked round them. */
-        const BAY = 4.5,
-          zig = (s, y0, y1, sd) => {
+        /* Stairs, 25 to 45 % (and the short steeper stretches that get no lift): one straight flight over the whole width,
+           steps 17 cm high. Until 17 Dec 2026 these bays zigzagged round solid terraces; from above it was plain that
+           nobody could walk up (docs/pipe-kit/hill-stairs-from-above.jpg). What stands along one side on the poor
+           hills: 01-map/hill-stairs.js and 71-hill-rooms.js. */
+        const BAY = HSTAIR.bay,
+          flight = (s, y0, y1) => {
             const i = near(s),
               j = near(s + BAY),
               u0 = s - sm.s[i],
               u1 = s + BAY - sm.s[j],
-              A = v => F(i)(u0, v),
-              B = v => F(j)(u1, v),
               up = y1 >= y0,
-              low = Math.min(y0, y1),
-              high = Math.max(y0, y1) + 0.04,
-              v0 = sd > 0 ? 0 : -half,
-              v1 = sd > 0 ? half : 0,
-              w0 = sd > 0 ? -half : 0,
-              w1 = sd > 0 ? 0 : half,
-              T = [A(w0), B(w0), B(w1), A(w1)],
-              D = up ? A : B;
-            flat('travRoof', T, high);
-            solid(T, low - 0.6, high);
-            for (const [a, b] of [
-              [D(w0), D(w1)],
-              [D(w1), D(w0)],
-              [A(0), B(0)],
-              [B(0), A(0)]
-            ])
-              wall('marble', a, b, low, high, low);
-            const nSt = clamp(Math.ceil((high - low) / 0.34), 6, 16); // six steps, more where the bay is steeper
-            for (let k = 0; k < nSt; k++) {
-              const mix = (v, t) => [A(v)[0] + (B(v)[0] - A(v)[0]) * t, A(v)[1] + (B(v)[1] - A(v)[1]) * t],
-                P0 = v => mix(v, k / nSt),
-                P1 = v => mix(v, (k + 1) / nSt),
-                yt = up ? low + ((high - low) * (k + 1)) / nSt : high - ((high - low) * k) / nSt,
-                yr = yt - (high - low) / nSt,
-                R = up ? P0 : P1;
-              flat('travRoof', [P0(v0), P1(v0), P1(v1), P0(v1)], yt);
-              wall('marble', R(v0), R(v1), yr, yt, yr);
-              wall('marble', R(v1), R(v0), yr, yt, yr);
+              dy = Math.abs(y1 - y0),
+              n = Math.max(3, Math.round(dy / 0.17)),
+              at = (v, t) => lerp2(F(i)(u0, v), F(j)(u1, v), t);
+            // a tread lies at the height the road has at its uphill edge, clear of its paving (0.14 to 0.22 m over the profile)
+            const yAt = t => profileY(pr, s + BAY * t) + 0.24;
+            for (let k = 0; k < n; k++) {
+              const yt = yAt(up ? (k + 1) / n : k / n),
+                yb = yAt(up ? k / n : (k + 1) / n),
+                r = up ? k / n : (k + 1) / n;
+              flat('travRoof', [at(-half, k / n), at(-half, (k + 1) / n), at(half, (k + 1) / n), at(half, k / n)], yt);
+              wall('blockStone', at(-half, r), at(half, r), yb - 0.04, yt, yt);
             }
           };
         /* Lift towers, above 45 % (Nicolas, 16 Dec 2026). No steps can take such a slope, so every continuous stretch of
@@ -280,7 +304,7 @@
            the 25 to 45 % range, with more and higher steps. The ramps by which alleys leave a junction
            (levelJunctions in roads.js, JUNC_STEPS) are kept just under the lift limit for the same reason.
            W3.liftLog = [] set before a build collects [x, z, foot height, climb, bridge length] of every tower. */
-        const LIFT = 0.45,
+        const LIFT = HSTAIR.max,
           LIFT_MAX = 40,
           LIFT_MIN = 8, // no lift for a smaller climb than this: zigzag steps instead
           NB = Math.floor(sm.len / BAY),
@@ -322,14 +346,12 @@
           plan.push([sLo, sHi, yLo, yHi, sg]);
           for (let j = k0; j < k1; j++) lifted.add(j);
         }
-        let bay = 0;
         for (let s = 0, k = 0; s + BAY <= sm.len; s += BAY, k++) {
           const y0 = profileY(pr, s),
             y1 = profileY(pr, s + BAY),
             gb = Math.abs(y1 - y0) / BAY;
           if (gb >= 0.25 && (gb <= 0.45 || !lifted.has(k))) {
-            const sd = bay++ % 2 ? 1 : -1; // counted also where a lift takes the bay, so the other bays keep their sides
-            if (!lifted.has(k)) zig(s, y0, y1, sd);
+            if (!lifted.has(k)) flight(s, y0, y1);
           } else for (let k2 = 0; k2 < 3; k2++) tread(s + k2 * run);
         }
         /* One lift: the tower at sLo (its foot), the bridge up the road (dir: +1 with the line, -1 against it) to where

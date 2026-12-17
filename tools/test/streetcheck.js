@@ -5,6 +5,8 @@
    passable  every street, alley and walkway on the ground can be walked from one end to the other (a lift tower's
              stretch counts as climbed: its ramp is open)
    jolt      and without being thrown up more than 0.9 m at once
+   straight  a stair (25 to 45 %, straight flights) can be climbed by simply holding W: some line along the road, a
+             body wide, is free from one end of the piece to the other
    inroad    nothing built stands in the carriageway of an alley, walkway or street
    floating  no column starts in the air, or is buried to more than half its height
 */
@@ -137,6 +139,7 @@ window.streetChecks = opt => {
           if (y < yr + 0.5 || y > yr + 2.2) continue;
           const s = m.s[i] + u * Math.sqrt(L2);
           if (s < 3 || s > m.len - 3) continue; // a junction's own corner
+          if (hillStripAt(x, z, 0.5)) continue; // the small buildings beside a hill stair; 'straight' guards the rest
           if (ends.some(q => (q.x - x) ** 2 + (q.y - z) ** 2 < 256)) continue;
           const k = o.p.id + ':' + Math.round(s / 12);
           const h = hits.get(k) || { o, s, x, z, n: 0, names: {} };
@@ -206,6 +209,33 @@ window.streetChecks = opt => {
     const K = KINDS[sg.o.p.kind],
       half = K.road / 2 + (K.walk || 0);
     stats.metres += sg.e - sg.s;
+    {
+      const pts = [];
+      for (let s = sg.s; s < sg.e; s += STEP) {
+        const g = Math.abs(at(sg.o, Math.min(sg.e, s + 2)).y - at(sg.o, Math.max(sg.s, s - 2)).y) / (Math.min(sg.e, s + 2) - Math.max(sg.s, s - 2));
+        if (g >= 0.26 && g <= 0.44) pts.push(at(sg.o, s));
+      }
+      if (pts.length * STEP >= 9) {
+        stats.stairs = (stats.stairs || 0) + Math.round(pts.length * STEP);
+        let best = null;
+        for (let v = 0; v <= half - 0.5 && (!best || best.n); v += 0.5)
+          for (const q of v ? [v, -v] : [0]) {
+            let n = 0,
+              p0 = null;
+            for (const p of pts) {
+              const x = p.x + p.nx * q,
+                z = p.z + p.nz * q;
+              if (bodyHit(x, z, surfaceAt(x, z, p.y + 1))[0]) {
+                n++;
+                p0 = p0 || [x, z, p];
+              }
+            }
+            if (!best || n < best.n) best = { n, p0 };
+          }
+        if (best.n)
+          faults.push({ rule: 'straight', id: sg.o.p.id, x: best.p0[0], z: best.p0[1], y: best.p0[2].y, yaw: 0, note: `${sg.o.p.kind}, no straight way up at ${Math.round(sg.s)} m (${(best.n * STEP).toFixed(1)} m in the way)` });
+      }
+    }
     // the game lifts you to the ground however high it jumps; a rise of more than 0.9 m in a quarter of a metre is a jolt
     let r = flood(sg.o, sg.s, sg.e, half, 0.9);
     if (r.ok) continue;

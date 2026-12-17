@@ -1,6 +1,7 @@
 00-core/constants.js
 00-core/state.js
 01-map/heights-paths.js
+01-map/hill-stairs.js
 01-map/polygons.js
 01-map/blocks.js
 01-map/street-corner.js
@@ -16,6 +17,7 @@
 04-world/facades-r2.js
 04-world/villa-mats.js
 04-world/works-mats.js
+04-world/hill-mats.js
 04-world/light-rule.js
 04-world/guild-mats.js
 04-world/state-mats.js
@@ -55,6 +57,7 @@
 07-buildings/66-forum.js
 07-buildings/67-sunken-arena.js
 07-buildings/70-infra-bridges.js
+07-buildings/71-hill-rooms.js
 07-buildings/75-street-details.js
 07-buildings/76-automata-hall.js
 07-buildings/77-stable-wiring.js

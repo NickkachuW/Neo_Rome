@@ -152,6 +152,7 @@ function tileBuild(t) {
   const arcs0 = W3.megaArcs.length;
   W3.buildPart = 'blocks';
   W3.markOk = m => t.marks.includes(m);
+  W3.tileCell = t.cell || { x0: 1, z0: 1, x1: 0, z1: 0 };
   try {
     buildBuildings(g, t.blocks);
     buildColumns(g);
@@ -161,6 +162,7 @@ function tileBuild(t) {
     W3.buildPart = null;
     W3.markOk = null;
     W3.treeRect = null;
+    W3.tileCell = null;
     W3.tileId = 0;
   }
   g.traverse(o => {

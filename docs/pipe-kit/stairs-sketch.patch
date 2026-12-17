@@ -1,0 +1,42 @@
+diff --git a/src/js/07-buildings/91-level-roads-processional.js b/src/js/07-buildings/91-level-roads-processional.js
+index cbe7858..83b242c 100644
+--- a/src/js/07-buildings/91-level-roads-processional.js
++++ b/src/js/07-buildings/91-level-roads-processional.js
+@@ -246,6 +246,37 @@
+               w1 = sd > 0 ? 0 : half,
+               T = [A(w0), B(w0), B(w1), A(w1)],
+               D = up ? A : B;
++            if (window.ZIGMODE) {
++              // SKETCH (not for main): straight flights. 1: the whole width; 2: a flight 4 m wide, blocks 2 m along one side
++              const bw = window.ZIGMODE >= 2 ? 2 : 0,
++                f0 = -half,
++                f1 = half - bw,
++                n = Math.max(3, Math.round((high - low) / 0.17)),
++                mx = (v, t) => [A(v)[0] + (B(v)[0] - A(v)[0]) * t, A(v)[1] + (B(v)[1] - A(v)[1]) * t];
++              for (let k = 0; k < n; k++) {
++                const yt = up ? low + ((high - low) * (k + 1)) / n : high - ((high - low) * k) / n,
++                  yr = yt - (high - low) / n,
++                  q = v => mx(v, k / n),
++                  r = v => mx(v, (k + 1) / n),
++                  R = up ? q : r;
++                flat('travRoof', [q(f0), r(f0), r(f1), q(f1)], yt + 0.1);
++                wall('blockStone', R(f0), R(f1), yr + 0.1, yt + 0.1, yr);
++                wall('blockStone', R(f1), R(f0), yr + 0.1, yt + 0.1, yr);
++              }
++              if (bw && window.ZIGMODE === 2) {
++                const K = [A(f1), B(f1), B(half), A(half)];
++                flat('travRoof', K, high);
++                solid(K, low - 0.6, high);
++                for (const [a, b] of [
++                  [D(f1), D(half)],
++                  [D(half), D(f1)],
++                  [A(f1), B(f1)],
++                  [B(f1), A(f1)]
++                ])
++                  wall('wkBrick', a, b, low - 0.3, high, low);
++              }
++              return;
++            }
+             flat('travRoof', T, high);
+             solid(T, low - 0.6, high);
+             for (const [a, b] of [

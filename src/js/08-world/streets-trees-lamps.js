@@ -433,7 +433,10 @@ function buildLamps(city, profiles) {
       if (sm.s[i] < next) continue;
       next = sm.s[i] + (o.p.kind === 'alley' ? 18 : R ? 24 : 30);
       side = -side;
-      const off = side * (K.road / 2 + 0.8),
+      const w0 = K.road / 2 + 0.8;
+      // beside the small buildings of a hill stair (71-hill-rooms.js): across from them
+      if (R && hillStripAt(sm.x[i] + sm.nx[i] * side * w0, sm.y[i] + sm.ny[i] * side * w0, 0.4)) side = -side;
+      const off = side * w0,
         x = sm.x[i] + sm.nx[i] * off,
         z = sm.y[i] + sm.ny[i] * off;
       if (x < 0 || z < 0 || x >= WORLD || z >= WORLD) continue;

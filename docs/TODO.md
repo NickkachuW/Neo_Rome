@@ -1,5 +1,9 @@
 # Open work
 
+- Hill stairs (17 Dec 2026, branch `hill-stairs`, waiting for Nicolas's walk): 25 to 45 % streets are one straight flight;
+  594 places for small buildings on the poor hills. Sketches in `docs/pipe-kit/`. The street check has a new rule, `straight`.
+  Known: one portico column starts 0.9 m up near 2069, 697.
+
 ## Next up
 - **After the street walk of 17 Dec 2026** (branch `walk-fixes`). Done: shared street rules, street checks, draft walker,
   GPU camera page; alley piers gone, colonnades and arcades reach the pavement, night paving and softer lamp light,
