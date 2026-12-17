@@ -618,13 +618,14 @@
         const half = K.road / 2,
           ch = 1.3,
           run = 0.75;
-        let prev = null,
+        let prev = pr.d[0] <= pr.d[sm.n - 1] ? profileY(pr, 0) : null,
           kk = 0;
         const lo = pr.d[0] <= pr.d[sm.n - 1] ? 0 : sm.n - 1;
         for (let s = 0; s + run <= sm.len; s += run, kk++) {
           const i = near(s),
             j = near(s + run),
-            y = profileY(pr, s),
+            yS = profileY(pr, s),
+            y = Math.max(yS, profileY(pr, s + run)), // a tread lies at its uphill edge, clear of the ramp under it
             u0 = s - sm.s[i],
             u1 = s + run - sm.s[j],
             A = (u, v) => F(i)(u0 + u, v),
@@ -640,8 +641,8 @@
           const yN = profileY(pr, s + run);
           quad(
             'W:aquaFall',
-            P3(A(0, -ch), y + 0.15),
-            P3(A(0, ch), y + 0.15),
+            P3(A(0, -ch), yS + 0.15),
+            P3(A(0, ch), yS + 0.15),
             P3(Bq(ch), yN + 0.15),
             P3(Bq(-ch), yN + 0.15),
             Z2,
@@ -649,7 +650,7 @@
             Z2,
             Z2
           );
-          flat('aquaGlow', [A(0, -ch), A(0, ch), Bq(ch), Bq(-ch)], Math.min(y, yN) - 0.05);
+          flat('aquaGlow', [A(0, -ch), A(0, ch), Bq(ch), Bq(-ch)], Math.min(yS, yN) - 0.05);
           for (const v of [-ch - 0.3, ch]) wall('marble', A(0, v), Bq(v), y + 0.05, y + 0.6, y);
           if (kk % 4 === 0)
             for (const v of [-half, half - 0.25]) {

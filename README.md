@@ -41,6 +41,9 @@ The test tools use `/usr/bin/google-chrome`; set `CHROME=/path/to/chrome` to use
 | `npm run check` | builds the showcase city without drawing it (the parts that are not blocks, and the tiles round its spawn point); compares errors, triangles per material, draw calls, collision solids and a geometry hash with `tests/baseline/` | ~25 s |
 | `npm run check -- --accept` | accepts the current numbers as the new baseline, after a change you meant to make | ~25 s |
 | `npm run spot -- "x z y yaw pitch time"` | renders one or more views, building only the area around the first one | ~25 s |
+| `npm run streets` | walks all 909 streets with the game's collision, without drawing: blocked streets, sudden jumps, things standing in the road, columns in the air; lists the ones not yet known (`tests/baseline/streets.json`) | ~3 min |
+| `npm run walk -- <who> '<steps>'` | pictures from a walk, through one shared city (start `python3 tools/test/walk_server.py` once); a draft by default, `--full` for the whole view with shadows | ~5 s a picture, `--full` ~15 s |
+| `node tools/gpu/build.mjs` | `dist/neo-rome-camera.html`: the same walker as one file for a computer with a graphics card. Open it in Chrome or Edge, choose a folder; jobs go in `jobs/`, pictures come out in `shots/` | |
 | `npm run views` | renders every view in `tests/viewpoints.txt` into a contact sheet, with views that changed since the last run framed in red | ~5 min |
 | `npm run views -- tram arcade` | only the views whose names contain these words | |
 

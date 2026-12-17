@@ -732,12 +732,50 @@ function stepTrain(t, dt, vmax) {
   });
 }
 
+/* the walking height at (x, z) of a level road's record o: sloped to the next sample, so a steep road is a ramp under
+   your feet and not a row of half-metre steps */
+function levelYOf(o, x, z) {
+  const dx = x - o.x,
+    dz = z - o.z;
+  for (const s of [o.a, o.b]) {
+    if (!s || !s[2]) continue;
+    const t = (dx * s[0] + dz * s[1]) / (s[2] * s[2]);
+    if (t > 0) return o.y + s[3] * Math.min(1, t);
+  }
+  return o.y;
+}
+/* the level road's surface at (x, z), or null where there is none */
+function levelYAt(x, z) {
+  const l = W3.levelGrid && W3.levelGrid.get(((x / 12) | 0) * 1024 + ((z / 12) | 0));
+  let best = null,
+    bd = Infinity;
+  if (l)
+    for (const o of l) {
+      const d2 = (o.x - x) ** 2 + (o.z - z) ** 2;
+      if (d2 < o.r * o.r && d2 < bd) {
+        bd = d2;
+        best = o;
+      }
+    }
+  return best && levelYOf(best, x, z);
+}
+
 /* a road that keeps level across its width: remember where to cut the ground, where to build walls, and the height to walk on */
 function levelRoad(p, pr, sm, n, tot) {
   const E = (i, v) => [sm.x[i] + sm.nx[i] * v * sm.ms[i], sm.y[i] + sm.ny[i] * v * sm.ms[i]];
   for (let i = 0; i < n; i++) {
     if (pr.e[i] > 0.3) continue;
-    const o = { x: sm.x[i], z: sm.y[i], y: pr.t[i], r: tot + 0.25, p },
+    // the way along the road, and how far and how high the next sample lies either way (levelYOf slopes between them)
+    const side = j =>
+        j < 0 || j >= n || pr.e[j] > 0.3
+          ? [0, 0, 0, 0]
+          : [
+              sm.x[j] - sm.x[i],
+              sm.y[j] - sm.y[i],
+              Math.hypot(sm.x[j] - sm.x[i], sm.y[j] - sm.y[i]) || 1,
+              pr.t[j] - pr.t[i]
+            ],
+      o = { x: sm.x[i], z: sm.y[i], y: pr.t[i], r: tot + 0.25, p, a: side(i + 1), b: side(i - 1) },
       cx = (o.x / 12) | 0,
       cz = (o.z / 12) | 0;
     for (let a = -1; a <= 1; a++)

@@ -40,12 +40,12 @@ function surfaceAt(x, z, feet) {
         const dx = o.x - x,
           dz = o.z - z,
           d2 = dx * dx + dz * dz;
-        if (d2 < o.r * o.r && d2 < bd && (feet > 1e5 || o.y <= feet + 1.2)) {
+        if (d2 < o.r * o.r && d2 < bd && (feet > 1e5 || levelYOf(o, x, z) <= feet + 1.2)) {
           bd = d2;
           best = o;
         }
       }
-      if (best) g = Math.max(best.y, WATER - 0.7);
+      if (best) g = Math.max(levelYOf(best, x, z), WATER - 0.7);
     }
   }
   const cx = (x / 12) | 0,
@@ -81,6 +81,45 @@ function surfaceAt(x, z, feet) {
 }
 function wallAt(x, z, feet) {
   return solidAt(x, z, q => feet < q.y1 - 1.2 && feet + 1.7 > q.y0);
+}
+/* Your body: 0.34 m wide each way, so the camera never gets close enough to a wall to look through it. bodyHit: how
+   many points round you would be in a wall at (x, z), and which way they lie. A step is allowed if it brings no more of
+   them into a wall than there are now (so you can always walk out of a tight place); otherwise you slide along. */
+const BODY = 0.34,
+  BODY_DIRS = Array.from({ length: 12 }, (_, k) => [Math.cos((k * Math.PI) / 6), Math.sin((k * Math.PI) / 6)]);
+function bodyHit(x, z, y) {
+  if (wallAt(x, z, y)) return [99, 0, 0];
+  let n = 0,
+    a = 0,
+    b = 0;
+  for (const [c, s] of BODY_DIRS)
+    if (wallAt(x + c * BODY, z + s * BODY, y)) {
+      n++;
+      a += c;
+      b += s;
+    }
+  return [n, a, b];
+}
+function bodyMove(P, nx, nz) {
+  const now = bodyHit(P.x, P.z, P.y)[0],
+    h = bodyHit(nx, nz, P.y);
+  if (h[0] <= now) return [nx, nz];
+  const dx = nx - P.x,
+    dz = nz - P.z,
+    l = Math.hypot(h[1], h[2]);
+  if (l > 0.01) {
+    // take out the part of the step that goes into the wall, and a hair more
+    const ux = h[1] / l,
+      uz = h[2] / l,
+      into = Math.max(0, dx * ux + dz * uz) * 1.02,
+      sx = dx - ux * into,
+      sz = dz - uz * into;
+    for (const k of [1, 0.5])
+      if (bodyHit(P.x + sx * k, P.z + sz * k, P.y)[0] <= now) return [P.x + sx * k, P.z + sz * k];
+  }
+  if (bodyHit(nx, P.z, P.y)[0] <= now) return [nx, P.z];
+  if (bodyHit(P.x, nz, P.y)[0] <= now) return [P.x, nz];
+  return [P.x, P.z];
 }
 function placePlayer() {
   const P = W3.player;
@@ -124,7 +163,8 @@ function stepWalk(dt) {
         nz = P.z;
       }
     }
-    if (!wallAt(P.x, P.z, P.y)) {
+    if (!P.flying && !wallAt(P.x, P.z, P.y)) [nx, nz] = bodyMove(P, nx, nz);
+    else if (!wallAt(P.x, P.z, P.y)) {
       if (wallAt(nx, nz, P.y)) {
         if (!wallAt(nx, P.z, P.y)) nz = P.z;
         else if (!wallAt(P.x, nz, P.y)) nx = P.x;

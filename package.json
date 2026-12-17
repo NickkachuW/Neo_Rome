@@ -7,7 +7,9 @@
     "format": "node tools/format.mjs",
     "check": "python3 tools/test/check.py",
     "views": "python3 tools/test/views.py",
-    "spot": "python3 tools/test/spot.py"
+    "spot": "python3 tools/test/spot.py",
+    "streets": "python3 tools/test/streets.py",
+    "walk": "python3 tools/test/walk.py"
   },
   "author": "",
   "license": "UNLICENSED",

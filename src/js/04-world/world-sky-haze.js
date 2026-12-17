@@ -20,7 +20,7 @@ function initWorld() {
     return false;
   }
   const sc = (W3.scene = new THREE.Scene());
-  W3.camera = new THREE.PerspectiveCamera(68, 1, 0.3, 14000);
+  W3.camera = new THREE.PerspectiveCamera(68, 1, 0.18, 14000);
   W3.hemi = new THREE.HemisphereLight(0xffffff, 0x7d8072, 0.6);
   sc.add(W3.hemi);
   const sun = (W3.sun = new THREE.DirectionalLight(0xffffff, 1));
@@ -305,7 +305,10 @@ function setSun(t) {
   M3.steam.color.setHex(nf > 0.3 ? 0xffb070 : 0xf2f2ee);
   M3.steam.opacity = 0.22 + 0.08 * nf;
   for (const mt of [M3.trainWin, M3.mDark, ...(M3.trainLit || [])]) mt.emissiveIntensity = mt.userData.lit * nf;
-  M3.lampPool.opacity = 0.32 * nf;
+  // the city's own glow on its paving, so the stones can be seen between the lamps
+  for (const mt of [...M3.paving, ...(W3.dsMats ? W3.dsMats.values() : [])])
+    if (mt.userData.paving) mt.emissiveIntensity = mt.userData.paving * nf;
+  M3.lampPool.opacity = 0.6 * nf;
   CONE_U.uOn.value = nf;
   HOLO_SU.uNight.value = nf;
   // the emitter's beam shows only as the haze thickens, and mostly at night

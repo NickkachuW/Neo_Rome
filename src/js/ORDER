@@ -31,6 +31,7 @@
 06-build/building-helpers.js
 07-buildings/00-kit.js
 07-buildings/05-bound-keep.js
+07-buildings/05-street-rules.js
 07-buildings/10-lots.js
 07-buildings/11-sky-pads.js
 07-buildings/12-craft-spots.js

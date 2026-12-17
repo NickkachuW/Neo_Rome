@@ -1997,6 +1997,203 @@ function showcaseCity3() {
     showcaseCity3.sideStreets = [nSide, nGap];
   }
 
+  /* ---------- streets give way to landmarks ----------
+     Nicolas, 17 Dec 2026: "adjust streets for landmarks". The street plan and the side streets ran through some of them.
+     A street bends round a landmark where cutting it would leave one very large block, and is cut where the streets
+     around already close the block. Gates and the fountains' forecourts are meant to be walked over and stay. */
+  {
+    const mark = (t, x) => marks.find(m => m.t === t && Math.abs(m.x - x) < 30),
+      // the road of a kind that passes nearest to a place
+      road = (kind, x, y) => {
+        let best = null,
+          bd = 25;
+        for (const p of S.paths) {
+          if (p.kind !== kind) continue;
+          const sm = samplePath(p);
+          for (let i = 0; i < sm.n; i++) {
+            const d = Math.hypot(sm.x[i] - x, sm.y[i] - y);
+            if (d < bd) {
+              bd = d;
+              best = p;
+            }
+          }
+        }
+        return best;
+      },
+      half = p => KINDS[p.kind].road / 2 + KINDS[p.kind].walk,
+      near = (p, x, y) => {
+        const sm = samplePath(p);
+        let b = 0,
+          bd = 1e9;
+        for (let i = 0; i < sm.n; i++) {
+          const d = Math.hypot(sm.x[i] - x, sm.y[i] - y);
+          if (d < bd) {
+            bd = d;
+            b = i;
+          }
+        }
+        return { i: b, d: bd, x: sm.x[b], y: sm.y[b] };
+      },
+      // where two roads come closest, as a sample of p
+      cross = (p, q) => {
+        const sm = samplePath(p);
+        let b = null;
+        for (let i = 0; i < sm.n; i++) {
+          const c = near(q, sm.x[i], sm.y[i]);
+          if (!b || c.d < b.d) b = { i, d: c.d, x: c.x, y: c.y };
+        }
+        return b;
+      },
+      // the path's own points before and after sample i
+      parts = (p, i0, i1) => {
+        const at = p.pts.map(q => near(p, q.x, q.y).i);
+        return [p.pts.filter((_, k) => at[k] < i0), p.pts.filter((_, k) => at[k] > i1)];
+      },
+      set = (p, pts) => {
+        p.pts = pts;
+        touchPath(p);
+      },
+      blocked = (m, sh, x, y, pad) => pointInPoly(x, y, sh) || distToPoly(x, y, sh) < pad;
+    // round the landmark m on the side [sx, sy]
+    const bend = (p, m, sx, sy) => {
+      const sh = markShape(m),
+        pad = half(p) + 2.5,
+        sm = samplePath(p);
+      let i0 = -1,
+        i1 = -1;
+      for (let i = 0; i < sm.n; i++)
+        if (blocked(m, sh, sm.x[i], sm.y[i], pad)) {
+          if (i0 < 0) i0 = i;
+          i1 = i;
+        }
+      if (i0 < 0) return;
+      const cx = sh.reduce((t, q) => t + q[0], 0) / sh.length,
+        cy = sh.reduce((t, q) => t + q[1], 0) / sh.length,
+        ring = a => {
+          let r = 2;
+          while (r < 160 && blocked(m, sh, cx + Math.cos(a) * r, cy + Math.sin(a) * r, pad + 1)) r += 0.5;
+          return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, c: 0 };
+        },
+        a0 = Math.atan2(sm.y[i0] - cy, sm.x[i0] - cx),
+        turn = (((Math.atan2(sm.y[i1] - cy, sm.x[i1] - cx) - a0) % (2 * PI)) + 2 * PI) % (2 * PI),
+        mid = a0 + turn / 2,
+        da = Math.cos(mid) * sx + Math.sin(mid) * sy > 0 ? turn : turn - 2 * PI,
+        n = Math.max(2, Math.ceil(Math.abs(da) / 0.3)),
+        arc = [];
+      for (let k = i0 ? 1 : 0; k <= n - (i1 < sm.n - 1 ? 1 : 0); k++) arc.push(ring(a0 + (da * k) / n));
+      const run = 14; // the bend starts this far before the landmark
+      let j0 = i0,
+        j1 = i1;
+      while (j0 > 0 && sm.s[i0] - sm.s[j0] < run) j0--;
+      while (j1 < sm.n - 1 && sm.s[j1] - sm.s[i1] < run) j1++;
+      const [pre, post] = parts(p, j0, j1);
+      if (i0) pre.push({ x: sm.x[j0], y: sm.y[j0], c: 1 });
+      if (i1 < sm.n - 1) post.unshift({ x: sm.x[j1], y: sm.y[j1], c: 1 });
+      set(p, pre.concat(arc, post));
+    };
+    // p ends on the road q: what lies past it on the side of (x, y) goes
+    const endAt = (p, q, x, y) => {
+      const c = cross(p, q),
+        far = near(p, x, y).i,
+        [pre, post] = parts(p, c.i, c.i),
+        e = { x: c.x, y: c.y, c: 1 };
+      set(p, far > c.i ? [...pre, e] : [e, ...post]);
+    };
+    // p goes from the road a to the road b no more
+    const gap = (p, a, b) => {
+      const ca = cross(p, a),
+        cb = cross(p, b),
+        [lo, hi] = ca.i < cb.i ? [ca, cb] : [cb, ca],
+        pre = parts(p, lo.i, lo.i)[0],
+        post = parts(p, hi.i, hi.i)[1],
+        kind = p.kind;
+      const q0 = [...pre, { x: lo.x, y: lo.y, c: 1 }],
+        q1 = [{ x: hi.x, y: hi.y, c: 1 }, ...post],
+        len = q => q.reduce((t, v, i) => (i ? t + Math.hypot(v.x - q[i - 1].x, v.y - q[i - 1].y) : 0), 0);
+      const keep = [q0, q1].filter(q => q.length > 1 && len(q) > 12);
+      if (!keep.length) return S.paths.splice(S.paths.indexOf(p), 1);
+      set(p, keep[0]);
+      if (keep[1])
+        P(
+          kind,
+          keep[1].map(q => [q.x, q.y, q.c])
+        );
+    };
+    // an end that lay inside a landmark goes on to the road that now passes it
+    const rejoin = (p, m, q) => {
+      const sh = markShape(m),
+        sm = samplePath(p),
+        atStart = blocked(m, sh, sm.x[0], sm.y[0], half(p) + 2);
+      let i = atStart ? 0 : sm.n - 1;
+      while (i > 0 || atStart) {
+        if (!blocked(m, sh, sm.x[i], sm.y[i], half(p) + 2)) break;
+        i += atStart ? 1 : -1;
+        if (i <= 0 || i >= sm.n - 1) break;
+      }
+      const c = near(q, sm.x[i], sm.y[i]),
+        e = { x: c.x, y: c.y, c: 1 },
+        [pre, post] = parts(p, i, i);
+      set(p, atStart ? [e, ...post] : [...pre, e]);
+    };
+    const island = mark('island', 1387),
+      strand = mark('strand', 1570),
+      temple = mark('temple', 2362),
+      pool = mark('poolhall', 1349),
+      towerS = mark('pagoda', 1829),
+      towerW = mark('pagoda', 1112),
+      cavea = mark('cavea', 1950),
+      amph = mark('amph', 2583),
+      emperor = mark('emperor', 1691);
+    // found first, while every road still lies where the plan put it
+    const rib = road('alley', 1322, 557),
+      hill = road('alley', 1397, 674),
+      diag = road('street', 1462, 1147),
+      byTemple = road('street', 2338, 863),
+      pool0 = road('alley', 1354, 1002),
+      poolN = road('alley', 1381, 1053),
+      byTowerS = road('alley', 1840, 2449),
+      rim = road('street', 1831, 2266),
+      rimS = road('street', 1954, 2308),
+      rimN = road('alley', 1953, 2162),
+      slope = road('street', 1961, 2200),
+      quayS = road('street', 1182, 2025),
+      quayX = road('alley', 1182, 1967),
+      byTowerW = road('street', 1050, 1918),
+      byAmph = road('street', 2510, 1796),
+      toEmperor = road('foot', 1691, 1672);
+    showcaseCity3.gaveWay = [
+      rib,
+      hill,
+      diag,
+      byTemple,
+      pool0,
+      poolN,
+      byTowerS,
+      rim,
+      rimS,
+      rimN,
+      slope,
+      quayS,
+      quayX,
+      byTowerW,
+      byAmph,
+      toEmperor
+    ].map(p => p && p.id);
+    bend(hill, island, -1, 0);
+    if (rib !== hill) rejoin(rib, island, hill);
+    gap(pool0, poolN, diag);
+    bend(diag, strand, 0, 1);
+    bend(byTemple, temple, -1, 0);
+    bend(byTowerS, towerS, 1, 0);
+    bend(rim, cavea, 0, 1);
+    rejoin(rimS, cavea, rim);
+    endAt(rimN, slope, cavea.x, cavea.y);
+    endAt(quayS, quayX, towerW.x, towerW.y);
+    bend(byTowerW, towerW, -1, 1);
+    bend(byAmph, amph, -1, 0);
+    bend(toEmperor, emperor, -1, 0);
+  }
+
   /* ---------- zones: what each place is, and how tall ---------- */
   const SKY_A = poly([
       [266, 152],
