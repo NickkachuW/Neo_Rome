@@ -34,6 +34,7 @@
 07-buildings/05-street-rules.js
 07-buildings/10-lots.js
 07-buildings/11-sky-pads.js
+07-buildings/12-craft-spots.js
 07-buildings/20-towers.js
 07-buildings/30-rome-lot.js
 07-buildings/32-villa.js
@@ -67,6 +68,7 @@
 07-buildings/92-street-life.js
 07-buildings/93-stoas.js
 07-buildings/94-state-eyes.js
+07-buildings/95-kerb-bays.js
 07-buildings/96-water-landmarks.js
 07-buildings/99-hand-landmarks.js
 08-world/streets-trees-lamps.js

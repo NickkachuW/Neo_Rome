@@ -113,18 +113,25 @@
     box('bronzeP', pt, uc - PW, uc - PW + 0.12, vOut + 2.5, vIn, y, y + 1.0);
     box('bronzeP', pt, uc + PW - 0.12, uc + PW, vOut + 2.5, vIn, y, y + 1.0);
     solid([pt(uc - PW, vOut), pt(uc + PW, vOut), pt(uc + PW, vIn), pt(uc - PW, vIn)], y - 0.7, y);
-    const c = pt(uc, vOut + 2.6);
-    W3.pads.push({
-      x: c[0],
-      y,
-      z: c[1],
-      tx,
-      tz,
-      ox: -nx, // out from the facade
-      oz: -nz,
-      zt,
-      t: W3.tileId || 0,
-      busy: null,
-      dead: false
-    });
+    const c = pt(uc, vOut + 2.6),
+      q = {
+        type: 'tower',
+        x: c[0],
+        y,
+        z: c[1],
+        tx,
+        tz,
+        hx: tx, // a craft on it faces along the front
+        hz: tz,
+        ox: -nx, // out from the facade
+        oz: -nz,
+        zt,
+        t: W3.tileId || 0,
+        busy: null,
+        dead: false
+      };
+    // the way in from the street in front (sky-craft.js): up or down the street to 10 m over the deck, across, down
+    q.acc = padAccess(q);
+    q.air = padAir(q, q.acc, y + 10);
+    W3.pads.push(q);
   };

@@ -50,13 +50,23 @@
     (`08-world/crowd-carts.js`). `W3.lifeLog`, `W3.cartLog`, `python3 tools/test/life.py`. Open: the small forum's
     -u side lane is blocked by the temple (no way round at 1.2 m), doors still unlinked (8 of 42 working doors in the
     show city, walls or no lane within 35 m) are doorways; a hall placed over another building (show2 hand-placed halls) has nobody walking inside.
-  - Flying craft (life plan) on branch `life/flying` (12 Dec, not yet walked; baselines not accepted): about 860 craft
-    in four kinds (taxi, cargo hauler with a hung container, open two-seat skiff, porphyry luxury litter), instanced, one
-    CPU step a frame (about 0.45 ms headless); sky lanes 40 to 142 m over most streets, denser over Stacked, Market,
-    Imperial and Temple, sparse over villas; low lanes 20 to 30 m turning at junctions; landing platforms on some
-    Imperial and Temple towers (11-sky-pads.js) where landers settle, wait and rejoin their lane; skybridges keep clear
-    of the lanes. `08-world/sky-craft.js`, counts with `python3 tools/test/craft.py`, sketch docs/flying/craft-kinds.png.
-    Open: low lanes start at 20 m (pipes across Stacked streets reach 19 m), riders in skiffs, rooftop pads.
+  - Flying craft: trips between landing spots, on branch `traffic/trips` (16 Dec, not yet walked by Nicolas). Of
+    about 4,400 craft, 800 fly trips (taxis, skiffs, litters, haulers): take off from a spot, along the low lanes and
+    sky tiers routed by the shortest way over the junctions, change height only in a junction (reserved air columns
+    from 20 m up), leave the lane at the spot's access, set down, wait. The rest are traffic: 2,600 on the sky-lane
+    loops as before, 1,000 wandering the low lanes (Nicolas: some looping is fine, the spots are few). Spots, chosen
+    from docs/flying/landing-spots.png (A, C, D): kerb bays on the avenues (45, two slots each; trees, eagle
+    standards and porticos keep clear), roof decks and skiff perches on Stepped and Stacked insulae (12-craft-spots.js,
+    from romeLot and steppedHill), works-yard bays where haulers lower and lift containers on cables, and the tower
+    platforms. Through traffic leaves and comes back at portals: street ends pointing out of the map, or at the sea.
+    `python3 tools/test/craft.py`; `W3.craftLog.near(x, z, r)` lists craft on or coming down to spots; `.net()` the
+    network's connected parts.
+    Open: the network is in 14 parts (some districts are joined only by stretches without lanes: landmarks, station
+    decks); craft keep to destinations in their own part. Spots are reserved from the start of a trip, so with about
+    300 spots near the player many trips end at a portal instead. Via triumphalis has no kerb bays (columns and
+    statues on its pavements); villa courts (option E) and square pads (B) not built. Haulers sometimes hover over a
+    yard bay at 12 m with their body overhanging the bay by about a metre. Height changes at junctions are eased but
+    can take several seconds (7 m/s).
   - Stepped hill going uphill done on branch `zoning/hill-uphill` (12 Dec, not yet walked; baselines not accepted):
     `steppedHill` cuts a block on a slope (outline drop over 1.5 m) into bands square to the fall of the ground, a cut
     each time the street front has risen 3 m (bands at least 9 m wide); each band's whole stepped mass stands on the

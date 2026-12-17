@@ -253,6 +253,7 @@ function buildTrees(city, profiles) {
           z = sm.y[i] + sm.ny[i] * off;
         if (x < 0 || z < 0 || x >= WORLD || z >= WORLD || !inR(x, z)) continue;
         if (M.carA[Math.min(ZN - 1, (z / ZC) | 0) * ZN + Math.min(ZN - 1, (x / ZC) | 0)] > 30) continue;
+        if (kerbBayAt(x, z, 2.5)) continue; // a kerb bay for the flying craft (sky-craft.js)
         trees.push({
           x,
           z,

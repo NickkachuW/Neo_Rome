@@ -3,6 +3,7 @@
      here first, so a rule is made once and holds for every shade and every part:
        narrowFront(x, z)              is this place on an alley or a walkway?
        mayBuildOut(pt, u0, u1, reach) may this front be built out `reach` metres over the pavement?
+                                      (not on an alley, not into a carriageway, not at a kerb bay of the flying craft)
        pavementY(pt, u, v, yF)        the height to stand something on the pavement at (u, v), never above the floor yF
      Nicolas's rule: no columns or piers in alleys. A portico each side would leave a 4 m alley 1.4 m wide.
      `npm run streets` walks the whole city and lists every place where something stands in the road all the same. */
@@ -38,6 +39,7 @@
   const mayBuildOut = (pt, u0, u1, reach) => {
     if (GROUND_OVR !== null) return true;
     for (const t of [0.5, 0.25, 0.75]) if (narrowFront(...pt(u0 + (u1 - u0) * t, -1))) return false;
+    if (bayFront(pt, u0, u1)) return false; // the flying craft set down there (12-craft-spots.js)
     const n = Math.max(2, Math.ceil((u1 - u0) / 3));
     for (let i = 0; i <= n; i++) if (inCarriageway(...pt(u0 + ((u1 - u0) * i) / n, -reach))) return false;
     return true;

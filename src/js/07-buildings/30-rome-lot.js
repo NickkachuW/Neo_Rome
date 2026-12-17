@@ -556,7 +556,8 @@
         solid([A, Bq, T1, T0], yb, yt);
         if (last && a1 - a0 > 5 && D - v > 5) {
           const hk = hash2(a0 * 1.3 + F0[0], D * 2.1 + F0[1]),
-            c = 0.35;
+            c = 0.35,
+            pad = craftRoof(pt, a0 + 0.6, a1 - 0.6, v + 0.6, D - 0.6, yt, 3.7); // a roof deck or a perch (12-craft-spots.js)
           for (const [p0, p1, q0, q1] of [
             [a0 - c, a1 + c, v - c, v + 0.4],
             [a0 - c, a1 + c, D - 0.4, D + c],
@@ -574,7 +575,9 @@
           }
           const W = a1 - a0,
             Dd = D - v;
-          if (hk < 0.38) {
+          if (pad) {
+            // the roof holds a landing deck or a skiff perch instead
+          } else if (hk < 0.38) {
             // a little pavilion at the back: a room on the roof with a tiled top
             const w = Math.min(5.5, W * 0.4),
               d = Math.min(4.2, Dd * 0.45),
@@ -672,7 +675,10 @@
       }
       solid([A, Bq, K1, K0], yb, yt);
       reliefCrown(pt, u0 + (trim0 ? v0 : 0), u1 - (trim1 ? v0 : 0), v0, yt, u0 * 1.3 + F0[0], o);
-      const roofed = roofTop(pt, u0 + (trim0 ? v0 : 0), u1 - (trim1 ? v0 : 0), v0, D, yt, at, [A, Bq, K1, K0], nOut);
+      // a roof deck or a skiff perch (12-craft-spots.js), or else the roof's own dressing
+      const roofed =
+        craftRoof(pt, u0 + (trim0 ? v0 : 0) + 0.5, u1 - (trim1 ? v0 : 0) - 0.5, v0 + 0.5, D - 0.5, yt, 1.9, true) ||
+        roofTop(pt, u0 + (trim0 ? v0 : 0), u1 - (trim1 ? v0 : 0), v0, D, yt, at, [A, Bq, K1, K0], nOut);
       if (!roofed) flat('grey', [A, Bq, K1, K0], yt);
       const gallery = innerGallery(pt, u0, u1, yb, rem, FH, o, F0);
       for (let f = 1; f < rem && !gallery; f += 2) {

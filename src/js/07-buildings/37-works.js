@@ -666,6 +666,8 @@
         if (r && !worksHooks.stableHall(G, r[0], r[1], r[2], r[3], gy(G((r[0] + r[1]) / 2, (r[2] + r[3]) / 2)), band))
           taken.pop();
       }
+      // bays where the cargo haulers lower and lift their containers (12-craft-spots.js), in a flat yard with room
+      if (level && area > 700) yardBays(G, claim, yY, cx * 0.13 + cy * 0.07);
       // a row of vaulted halls standing free in a big yard (one, two in the biggest)
       const bw = hi ? 13.5 : 10,
         hd = hi ? 26 : 20;
