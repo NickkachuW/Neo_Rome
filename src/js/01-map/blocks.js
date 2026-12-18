@@ -201,7 +201,7 @@ function extractBlocks() {
       zb,
       type,
       floors: zoneFloors(zb),
-      outer: loops[oi],
+      outer: type === ZT.PARK || type === ZT.PLAZA ? loops[oi] : snapToRoads(loops[oi]), // gardens and squares keep their paths at the edge
       holes,
       area: oa,
       seed: wseed[whole[first[L]]]
@@ -293,4 +293,106 @@ function bytesFromB64(b) {
     u = new Uint8Array(s.length);
   for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
   return u;
+}
+
+/* The outline traced from the 2 m cells wanders up to a cell either side of the kerb line, in and out: from above, a
+   block's roofs had a saw edge beside a straight road (Nicolas, 18 Dec 2026: "I just want the building footprint to
+   match the shape of the roads around it"). Each point of the outline (one every 4 m at most) that lies within 2.6 m
+   of a ground road's back of pavement is moved to SNAP_BACK behind it; a point near two roads goes to where their lines cross, so
+   corners stay corners. An outline that would come out tangled, or much bigger or smaller, stays as it was. */
+function snapToRoads(loop) {
+  if (!S.paths.length || loop.length < 3) return loop;
+  const R = snapRoadGrid(),
+    pts = [];
+  for (let i = 0; i < loop.length; i++) {
+    const a = loop[i],
+      b = loop[(i + 1) % loop.length],
+      n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4));
+    for (let k = 0; k < n; k++) pts.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+  }
+  // the back of the pavement of road j nearest to p: [x, y, how far p is from it]
+  const kerb = (p, cand) => {
+    let best = null;
+    for (const c of cand) {
+      const sm = c.sm;
+      let bi = -1,
+        bd = Infinity;
+      for (let i = 0; i < sm.n - 1; i++) {
+        const ax = sm.x[i],
+          ay = sm.y[i],
+          dx = sm.x[i + 1] - ax,
+          dy = sm.y[i + 1] - ay,
+          L2 = dx * dx + dy * dy || 1,
+          t = clamp(((p[0] - ax) * dx + (p[1] - ay) * dy) / L2, 0, 1),
+          d = (p[0] - ax - dx * t) ** 2 + (p[1] - ay - dy * t) ** 2;
+        if (d < bd) [bd, bi] = [d, i + t];
+      }
+      if (bi < 0) continue;
+      const i = Math.min(sm.n - 2, Math.floor(bi)),
+        t = bi - i,
+        cx = sm.x[i] + (sm.x[i + 1] - sm.x[i]) * t,
+        cy = sm.y[i] + (sm.y[i + 1] - sm.y[i]) * t,
+        tx = sm.x[i + 1] - sm.x[i],
+        ty = sm.y[i + 1] - sm.y[i],
+        tl = Math.hypot(tx, ty) || 1,
+        nx = -ty / tl,
+        ny = tx / tl,
+        sd = (p[0] - cx) * nx + (p[1] - cy) * ny >= 0 ? 1 : -1,
+        q = [cx + nx * sd * c.half, cy + ny * sd * c.half],
+        off = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      // the end of a road is no line to snap to
+      if ((bi < 0.02 || bi > sm.n - 1.02) && !c.closed) continue;
+      if (off < 2.6) (best = best || []).push([q, off, c]);
+    }
+    return best ? best.sort((u, v) => u[1] - v[1]) : null;
+  };
+  const near = p => {
+    const s = new Set();
+    for (let a = -1; a <= 1; a++)
+      for (let b = -1; b <= 1; b++)
+        for (const c of R.get((((p[0] / 32) | 0) + a) * 4096 + ((p[1] / 32) | 0) + b) || []) s.add(c);
+    return [...s];
+  };
+  const out = pts.map(p => {
+    const k = kerb(p, near(p));
+    if (!k) return p;
+    let q = k[0][0];
+    if (k.length > 1) {
+      // two kerbs: go back and forth between their lines until it settles where they cross
+      const two = [k[0][2], k[1][2]];
+      for (let it = 0; it < 12; it++) {
+        const a = kerb(q, [two[it % 2]]);
+        if (!a) break;
+        q = a[0][0];
+      }
+      if (Math.hypot(q[0] - p[0], q[1] - p[1]) > 3.2) q = k[0][0];
+    }
+    return q;
+  });
+  const res = simplifyClosed(out, 0.25),
+    A0 = Math.abs(polyArea(loop)),
+    A1 = Math.abs(polyArea(res));
+  if (res.length < 3 || A1 < A0 * 0.8 || A1 > A0 * 1.2 || selfIntersects(res)) return loop;
+  return res;
+}
+// how far behind the back of the pavement a snapped outline stands: about where the traced cells kept it on average,
+// so porches, steps and front gardens that reach out from the wall line still end on the pavement
+const SNAP_BACK = 0.8;
+function snapRoadGrid() {
+  if (snapRoadGrid.for === S.paths && snapRoadGrid.n === S.paths.length) return snapRoadGrid.g;
+  const g = new Map();
+  for (const p of S.paths) {
+    const K = KINDS[p.kind];
+    if (!K || p.kind === 'rail' || (p.level || 'ground') !== 'ground') continue;
+    const sm = samplePath(p),
+      c = { sm, half: K.road / 2 + (K.walk || 0) + SNAP_BACK, closed: p.closed };
+    for (let i = 0; i < sm.n; i += 4) {
+      const k = ((sm.x[i] / 32) | 0) * 4096 + ((sm.y[i] / 32) | 0);
+      let l = g.get(k);
+      if (!l) g.set(k, (l = []));
+      if (!l.includes(c)) l.push(c);
+    }
+  }
+  Object.assign(snapRoadGrid, { for: S.paths, n: S.paths.length, g });
+  return g;
 }
