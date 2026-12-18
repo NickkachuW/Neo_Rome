@@ -546,6 +546,24 @@
           oc.push([nd.p[0] + Math.cos((m / 8) * 2 * Math.PI) * 6.5, nd.p[1] + Math.sin((m / 8) * 2 * Math.PI) * 6.5]);
         flat('streetRV', oc, yR - 0.01);
       }
+      // the crowd walks these streets too (crowd-places.js, plMega): the walks' tops, the crossings, the plaza on level 0
+      placesMega({
+        streets: plan.streets.map(([p, q, per]) => [
+          p,
+          q,
+          per,
+          !per && rOf(p) < plan.rS - 1,
+          !per && rOf(q) < plan.rS - 1
+        ]),
+        nodes: plan.nodes,
+        y: yR + 0.12,
+        zone: plan.zone,
+        cx,
+        cz,
+        a0,
+        rS: plan.rS,
+        core: k === 0
+      });
       /* Heights vary the way they do in the city: each level has two to four dense quarters, where the blocks are older
          (thicker Roman bases), taller, and grow towers; between them the street wall drops to five or six floors.
          Nothing rises higher than a few metres under the deck above; the top level is open to the sky. */
@@ -782,4 +800,7 @@
     const yDome = Yp + 1.2 + 22 * 0.95 + 1.5 + 22 * 0.75 + 0.5 + 22 * 0.45;
     box('bronzeP', cpt, -0.35, 0.35, -0.35, 0.35, yDome + 1.4, yDome + 16, 'bronzeR');
     W3.megaCores.push({ x: cx, z: cz });
+    // its floors, for the crowd's height above the ground (crowds.js, crowdGround)
+    W3.megaFloors = (W3.megaFloors || []).filter(f => f.x !== cx || f.z !== cz);
+    W3.megaFloors.push({ x: cx, z: cz, lv: plans.map((pl, k) => [pl.ri, k ? yb + k * LH : g]) });
   };

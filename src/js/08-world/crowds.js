@@ -1119,6 +1119,13 @@ function crowdUpload() {
     T.hi = -1;
   }
 }
+// the ground under the camera: the terrain, or the floor of the megastructure's level it is on (61-megastructure.js)
+function crowdGround(x, y, z) {
+  let g = Math.max(hAt(clamp(x, 0, WORLD), clamp(z, 0, WORLD)), SHORE);
+  for (const f of W3.megaFloors || [])
+    for (const [ri, fy] of f.lv) if (fy > g && fy <= y && Math.hypot(x - f.x, z - f.z) < ri) g = fy;
+  return g;
+}
 function crowdStep(dt) {
   if (!CROWD.ready) return;
   const off = W3.crowdOff || (W3.moving && !W3.moving.visible);
@@ -1156,7 +1163,7 @@ function crowdStep(dt) {
   const jump = !prev || Math.hypot(cam.x - prev.x, cam.y - prev.y, cam.z - prev.z) > 60;
   if (jump || T - (CROWD.lastBal || -9) >= 0.5) {
     // high above the ground the figures are a few pixels tall: fewer of them, none above 250 m
-    const above = cam.y - Math.max(hAt(clamp(cam.x, 0, WORLD), clamp(cam.z, 0, WORLD)), SHORE),
+    const above = cam.y - crowdGround(cam.x, cam.y, cam.z),
       bud = Math.round(CROWD.budget * clamp((250 - above) / 190, 0, 1)),
       la = CROWD.lastAct;
     if (
@@ -1326,6 +1333,7 @@ function crowdSplit(M, s) {
     for (const X of [A, B]) if (X) X.dead = true;
     return null;
   }
+  if (M.src) A.src = B.src = M.src; // where it comes from, for the tests (crowd-places.js)
   // the old lane's ends become theirs, in every link that named them
   A.links[0] = M.links[0];
   B.links[1] = M.links[1];

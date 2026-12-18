@@ -42,6 +42,7 @@ function buildWorld() {
   const R = W3.testRegion,
     near = b => !R || b.outer.some(q => Math.hypot(q[0] - R.x, q[1] - R.z) < R.r);
   W3.megaCores = [];
+  W3.megaFloors = [];
   W3.scrPos = new Map();
   W3.sunkLots = [];
   W3.megaArcs = [];
