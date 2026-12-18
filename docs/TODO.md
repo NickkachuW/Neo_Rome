@@ -5,11 +5,19 @@
   Known: one portico column starts 0.9 m up near 2069, 697.
 
 ## Next up
-
-- **Transport: boats built, metro next** (18 Dec 2026, Nicolas: "boats first, then M1"; sketches and notes in
-  docs/transport.md, docs/transport/). Boats are in (water buses with 8 pontoon stops, taxis, barges, the harbour
-  ferry to the megastructure island). Next: metro line M1 north-south (track at 45 m, a gallery inside the triumphal
-  bridge over the gorge), then M2. Open boat items are listed in docs/transport.md.
+- **Transport: boats and metro M1 built, M2 next** (18 Dec 2026, Nicolas: "boats first, then M1"; sketches and notes
+  in docs/transport.md, docs/transport/). Boats: water buses with 8 pontoon stops, taxis, barges, the harbour ferry to
+  the megastructure island. M1: north-south under the via triumphalis at 45 m, five stations with stairs and kiosks,
+  out through two portals onto its own viaduct over the gorge (not the gallery in the triumphal bridge from the
+  sketch), two three-car trains. Next: M2 west-east. Open items in docs/transport.md.
+- **Working sea and river edge** (18 Dec 2026, street walk item 4d, drawings approved by Nicolas: `docs/sea-river-edge/`).
+  Built: the Embankment's lower walk now 0.6 m over the water; brick vaults with tenants in groups, cranes with cargo,
+  fish stalls, moored barges and skiffs, bollards, amber fire bowls instead of the cyan cubes, on every river quay; the
+  seafront lawn replaced by the same quay (`seaQ` in showcase-city-3.js raises the land behind it) with boat sheds, fry
+  stalls and net lofts, 7 pocket beaches with slipways and 8 Roman moles; the old seafront foot paths are gone.
+  Open: the harbour landmark's own quay is still lawn and blank paving (A1); the smoked-glass railing on raised roads and
+  bridges (C2) is unchanged; the quays look empty of people (no crowd code reads kind `quay`, not confirmed); `p.sea`/`p.beach` are not
+  saved by city-io; the long grey ashlar band of the upper quay wall is plain; sheds can sit under trees of the park strip.
 - **After the street walk of 17 Dec 2026** (branch `walk-fixes`). Done: shared street rules, street checks, draft walker,
   GPU camera page; alley piers gone, colonnades and arcades reach the pavement, night paving and softer lamp light,
   grand stair treads, street signs the right way round, sloped walking surface, a body 0.34 m wide. Open, from
