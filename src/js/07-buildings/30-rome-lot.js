@@ -229,7 +229,7 @@
     const e0 = trim0 ? 0.25 : 0,
       e1 = trim1 ? 0.25 : 0,
       inLot = pt((u0 + u1) / 2, D / 2); // party walls face away from it
-    const plK = stairFront ? 'blockStone' : 'plinth'; // on the stairs the base is the steps' own stone
+    const plK = stairFront ? 'stepRiser' : 'plinth'; // on the stairs the base is the steps' own stone
     wall(plK, F0, F1, y0, yS, yS);
     const gKey = at.ground === 'thermG' && len < 6 ? 'tabG' : at.ground; // the bar wants a wide front
     if (sunk) {

@@ -294,13 +294,13 @@
               T = q => (up ? q : 1 - q), // the steps' measure, from their foot, to the bay's
               slab = (q0, q1, y) => {
                 if (Math.abs(q1 - q0) < 0.004) return;
-                flat('travRoof', [at(-half, T(q0)), at(-half, T(q1)), at(half, T(q1)), at(half, T(q0))], y);
+                flat('stepTread', [at(-half, T(q0)), at(-half, T(q1)), at(half, T(q1)), at(half, T(q0))], y);
               };
             const mine = [];
             for (let k = 0; k < n; k++) {
               const yt = L[k + 1] + 0.24;
               slab(t[k], t[k + 1], yt);
-              wall('blockStone', at(-half, T(t[k])), at(half, T(t[k])), L[k] + 0.2, yt, yt);
+              wall('stepRiser', at(-half, T(t[k])), at(half, T(t[k])), L[k] + 0.2, yt, yt, at(0, T(t[k + 1]))); // facing down the stairs
               // for the crowd: one record per tread, in order along the road
               const sa = s + BAY * T(t[k]),
                 sb = s + BAY * T(t[k + 1]);
@@ -341,7 +341,7 @@
             const q1 = Math.min(Ln, q + 0.5);
             for (const sg of [1, -1])
               quad(
-                'R:travRoof',
+                'R:stepTread',
                 P3(P(q, -half * sg), Y(q)),
                 P3(P(q1, -half * sg), Y(q1)),
                 P3(P(q1, half * sg), Y(q1)),
@@ -352,8 +352,8 @@
                 Z2
               );
           }
-          wall('blockStone', P(Ln, -half), P(Ln, half), Y(Ln) - 0.2, Y(Ln), Y(Ln) - 0.2);
-          wall('blockStone', P(Ln, half), P(Ln, -half), Y(Ln) - 0.2, Y(Ln), Y(Ln) - 0.2);
+          wall('stepRiser', P(Ln, -half), P(Ln, half), Y(Ln) - 0.2, Y(Ln), Y(Ln) - 0.2);
+          wall('stepRiser', P(Ln, half), P(Ln, -half), Y(Ln) - 0.2, Y(Ln), Y(Ln) - 0.2);
         };
         /* Lift towers, above 45 % (Nicolas, 16 Dec 2026). No steps can take such a slope, so every continuous stretch of
            bays steeper than 45 % gets a lift: a brick tower with arched openings and a bronze cage in it, at the foot
