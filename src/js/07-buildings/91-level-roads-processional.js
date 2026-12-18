@@ -611,7 +611,7 @@
           for (const sg of [-1, 1]) {
             const v = sg * (K.road / 2 + K.walk * 0.45),
               q = F(i)(s - sm.s[i], v);
-            if (car(q) || nearMark(q)) continue;
+            if (car(q) || nearMark(q) || keptOff(q[0], q[1])) continue;
             const y = pr.d[i] + 0.1,
               f = frame(q[0], q[1], Math.atan2(sm.ny[i], sm.nx[i]));
             if (k % 2 === 0) {

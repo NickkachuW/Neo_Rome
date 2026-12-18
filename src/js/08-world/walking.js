@@ -27,11 +27,16 @@ function pitAt(x, z, feet) {
 }
 function surfaceAt(x, z, feet) {
   let g = Math.max(hAt(x, z), WATER - 0.7);
+  // in a stairwell (a hole in a pit's lid: metro stairs, the crypto station's) no street or road deck covers the steps
+  let well = false;
   {
     const pf = pitAt(x, z, feet);
-    if (pf !== null) g = pf;
+    if (pf !== null) {
+      g = pf;
+      well = pf < hAt(x, z) - 0.5 && (W3.pitHoles || []).some(h => pointInPoly(x, z, h));
+    }
   }
-  {
+  if (!well) {
     const lg = W3.levelGrid && W3.levelGrid.get(((x / 12) | 0) * 1024 + ((z / 12) | 0));
     if (lg) {
       let best = null,
@@ -52,7 +57,7 @@ function surfaceAt(x, z, feet) {
     cz = (z / 12) | 0;
   for (let a = -1; a <= 1; a++)
     for (let b = -1; b <= 1; b++) {
-      const l = W3.deckGrid.get((cx + a) * 1024 + cz + b);
+      const l = !well && W3.deckGrid.get((cx + a) * 1024 + cz + b);
       if (!l) continue;
       for (const o of l) {
         if (o.y > g && o.y <= feet + 1.2) {
@@ -250,7 +255,7 @@ function rideBoard() {
 }
 // the vehicles you can get on
 function rideVehicles() {
-  return W3.trains.concat(W3.trams || [], W3.boats || []);
+  return W3.trains.concat(W3.trams || [], W3.boats || [], W3.metro || []);
 }
 // is the door at x open on the side of z?
 function rideDoorAt(t, tp, x, z) {

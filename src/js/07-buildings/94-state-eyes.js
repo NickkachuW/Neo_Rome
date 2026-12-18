@@ -313,7 +313,7 @@
           const off = sg * (K.road / 2 + 1.2), // on the pavement, clear of the carriageway's 2 m cells
             q = [x + sm.nx[i] * off, z + sm.ny[i] * off];
           if (q[0] < 0 || q[1] < 0 || q[0] > WORLD || q[1] > WORLD) continue;
-          if (car(q) || nearMark(q) || nearStation(q) || kerbBayAt(q[0], q[1], 2.5)) continue;
+          if (car(q) || nearMark(q) || nearStation(q) || kerbBayAt(q[0], q[1], 2.5) || keptOff(q[0], q[1])) continue;
           // facing the road: toward the other side
           eagleStandard(q[0], q[1], Math.atan2(-sm.ny[i] * sg, -sm.nx[i] * sg), pr.d[i] + 0.1, calm);
           STE.street++;

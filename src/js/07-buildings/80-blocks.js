@@ -82,7 +82,9 @@
   const romeBlock = (b, yF, y0, pole) => {
     const age = AGE_OVR !== null ? AGE_OVR : ageAt(pole.x, pole.y),
       rb = 2 + Math.round(3 * age),
-      t = b.type;
+      // a market block the metro viaduct flies over is built as old lots, which keep off its strip (05-bound-keep.js);
+      // the bazaar's roof domes would stand through the deck
+      t = b.type === ZT.MARKET && metroOverBlock(b.outer) ? ZT.OLD : b.type;
     LIGHT.z = t; // the light rule: neon, cables and signs by shade (04-world/light-rule.js)
     if (W3.towerLog) {
       W3.logT = t;

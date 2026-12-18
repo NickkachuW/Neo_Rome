@@ -895,6 +895,8 @@ function buildMovers(city, profiles) {
   buildCraft(city, profiles);
   // boats on the river (boats.js)
   buildBoats(city);
+  // the metro's trains (metro.js)
+  buildMetro(city);
   // airships: long envelopes with neon bands and screens on the flanks, a gondola underneath, circling slowly
   const scr = k => M3.wall['scr' + k] || M3.mDark;
   [
