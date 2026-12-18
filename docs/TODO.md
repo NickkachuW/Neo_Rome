@@ -5,6 +5,14 @@
   Known: one portico column starts 0.9 m up near 2069, 697.
 
 ## Next up
+- **Working sea and river edge** (18 Dec 2026, street walk item 4d, drawings approved by Nicolas: `docs/sea-river-edge/`).
+  Built: the Embankment's lower walk now 0.6 m over the water; brick vaults with tenants in groups, cranes with cargo,
+  fish stalls, moored barges and skiffs, bollards, amber fire bowls instead of the cyan cubes, on every river quay; the
+  seafront lawn replaced by the same quay (`seaQ` in showcase-city-3.js raises the land behind it) with boat sheds, fry
+  stalls and net lofts, 7 pocket beaches with slipways and 8 Roman moles; the old seafront foot paths are gone.
+  Open: the harbour landmark's own quay is still lawn and blank paving (A1); the smoked-glass railing on raised roads and
+  bridges (C2) is unchanged; the quays look empty of people (no crowd code reads kind `quay`, not confirmed); `p.sea`/`p.beach` are not
+  saved by city-io; the long grey ashlar band of the upper quay wall is plain; sheds can sit under trees of the park strip.
 - **After the street walk of 17 Dec 2026** (branch `walk-fixes`). Done: shared street rules, street checks, draft walker,
   GPU camera page; alley piers gone, colonnades and arcades reach the pavement, night paving and softer lamp light,
   grand stair treads, street signs the right way round, sloped walking surface, a body 0.34 m wide. Open, from
