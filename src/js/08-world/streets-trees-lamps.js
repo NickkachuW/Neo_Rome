@@ -226,6 +226,8 @@ function buildTrees(city, profiles) {
       else if (zt === ZT.PLAZA) ok = r < 0.025;
       else if (zt === ZT.ACADEMY || zt === ZT.SKY) ok = r < 0.03 && !solidAt(x, z, () => true);
       else if (zt === ZT.OLD) ok = r < 0.05 && !solidAt(x, z, () => true);
+      // none on a stair, its landings or its edges (stair walk, 18 Dec 2026: a tree at the foot of stair 7)
+      if (ok && isRome() && stairBayAt(x, z, 2.5)) ok = false;
       if (ok)
         trees.push({
           x,
@@ -441,11 +443,12 @@ function buildLamps(city, profiles) {
         z = sm.y[i] + sm.ny[i] * off;
       if (x < 0 || z < 0 || x >= WORLD || z >= WORLD) continue;
       if (M.carA[Math.min(ZN - 1, (z / ZC) | 0) * ZN + Math.min(ZN - 1, (x / ZC) | 0)] > 30) continue;
-      const w = clamp(o.pr.e[i] / 0.6, 0, 1);
+      const w = clamp(o.pr.e[i] / 0.6, 0, 1),
+        sb = R ? stairBayAt(x, z, 0.3) : null; // beside a stair: on its steps
       lamps.push({
         x,
         z,
-        y: lerp(levelYAt(x, z) ?? hAt(x, z), o.pr.d[i], w), // on a road cut into a slope, the road's own height
+        y: Math.max(lerp(levelYAt(x, z) ?? hAt(x, z), o.pr.d[i], w), sb ? sb.y : -Infinity), // on a road cut into a slope, the road's own height
         g: lampTilt(o.pr, i),
         hx: -sm.nx[i] * side,
         hz: -sm.ny[i] * side

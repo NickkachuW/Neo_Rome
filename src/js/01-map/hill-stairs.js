@@ -107,20 +107,23 @@ function hillPlan() {
             else if (ends.some(d => (d.x - w[0]) ** 2 + (d.y - w[1]) ** 2 < 324)) bad = true;
           }
         if (bad) continue;
-        // what it is: bars low on the flight and beside its landings, homes higher up, the rest between
+        /* what it is: bars low on the flight and beside its landings, homes higher up, workshops and shrines between.
+           After the stair walk of 18 Dec 2026 (bars everywhere, few workshops or shrines) bars are fewer and the share
+           after the homes goes half to workshops, a third to shrines: of 594 about 175 bars, 160 homes, 130 workshops,
+           85 shrines, 45 bare terraces. */
         const h = hash2(c[0] * 0.37 + q * 5.1, c[1] * 0.53 - q * 3.7),
           edge = q === 0 || q === n - 1,
           low = q / Math.max(1, n - 1) < 0.5,
-          bar = edge ? 0.55 : low ? 0.36 : 0.22,
-          home = bar + (edge ? 0.2 : low ? 0.3 : 0.46),
+          bar = edge ? 0.4 : low ? 0.26 : 0.15,
+          home = bar + (edge ? 0.18 : low ? 0.24 : 0.34),
           kind =
             h < bar
               ? 'bar'
               : h < home
                 ? 'home'
-                : h < home + (1 - home) * 0.45
+                : h < home + (1 - home) * 0.5
                   ? 'shop'
-                  : h < home + (1 - home) * 0.75
+                  : h < home + (1 - home) * 0.83
                     ? 'shrine'
                     : 'rest';
         plan.mods.push({
@@ -175,4 +178,138 @@ function hillStripAt(x, z, pad) {
       for (const q of P.grid.get((((x / 8) | 0) + a) * 1024 + ((z / 8) | 0) + b) || [])
         if ((q[0] - x) ** 2 + (q[1] - z) ** 2 < r * r) return q[2];
   return 0;
+}
+/* How a stepped road is laid, bay by bay (HSTAIR.bay, 4.5 m), shared by the builder (91-level-roads-processional.js)
+   and what stands beside the stairs (stairBayAt, below).
+   stairKinds(pr, lifted): per bay 2 a flight of 17 cm steps (25 % and up), 1 the deep cart treads (12 to 25 %), 0 neither,
+     3 a bay a lift tower takes (lifted: a Set of bay numbers, or none). A flight runs on through up to two cart-tread
+     bays of 15 % or more at either end, and then through one more bay where any part of it climbs 12 % (the slope out
+     of a junction's level place): the steps go on to where the road levels out (stair walk, 18 Dec 2026: at the top of
+     stair 1 a last bay of 24 % had cart treads with their smooth middle strip, white slabs either side of dark paving).
+   flightSteps(pr, s, B): the steps of the flight on the bay from s to s + B: { n, up, L, t }, L[0..n] the heights of the
+     step edges from the foot up, t[0..n] where the road climbs through each (0 to 1 from the foot; t[0] is where the
+     slope begins, t[n] where it ends); null on a bay too level for a step. The tread from t[k] to t[k + 1] lies at
+     L[k + 1] + 0.24, clear of the road's paving. */
+function stairKinds(pr, lifted) {
+  const B = HSTAIR.bay,
+    NB = Math.floor(pr.sm.len / B),
+    y = q => profileY(pr, q),
+    g = [],
+    sub = [];
+  for (let k = 0; k < NB; k++) {
+    g.push(Math.abs(y((k + 1) * B) - y(k * B)) / B);
+    let m = 0;
+    for (let q = 0; q < 3; q++) m = Math.max(m, Math.abs(y(k * B + (q + 1) * 1.5) - y(k * B + q * 1.5)) / 1.5);
+    sub.push(m);
+  }
+  const kd = g.map((a, k) => (lifted && lifted.has(k) ? 3 : a >= 0.25 ? 2 : a >= 0.12 ? 1 : 0));
+  for (let pass = 0; pass < 3; pass++) {
+    const was = kd.slice();
+    for (let k = 0; k < NB; k++)
+      if (
+        was[k] < 2 &&
+        (was[k - 1] === 2 || was[k + 1] === 2) &&
+        (pass < 2 ? was[k] === 1 && g[k] >= 0.15 : sub[k] >= 0.12)
+      )
+        kd[k] = 2;
+  }
+  return kd;
+}
+function flightSteps(pr, s, B) {
+  const y0 = profileY(pr, s),
+    y1 = profileY(pr, s + B),
+    up = y1 >= y0,
+    dy = Math.abs(y1 - y0),
+    n = Math.max(1, Math.round(dy / 0.17));
+  if (dy < 0.1) return null;
+  const M = 90,
+    f = [];
+  for (let i = 0; i <= M; i++) f.push(profileY(pr, s + B * (up ? i / M : 1 - i / M)));
+  const lo = f[0],
+    hi = f[M],
+    L = [],
+    t = [];
+  for (let k = 0; k <= n; k++) L.push(lo + ((hi - lo) * k) / n);
+  // where the climb begins and ends: the level parts at either end
+  let a = 0,
+    b = M;
+  while (a < M && f[a + 1] <= lo + 0.02) a++;
+  while (b > a && f[b - 1] >= hi - 0.02) b--;
+  t.push(a / M);
+  for (let k = 1; k < n; k++) {
+    let i = a;
+    while (i < b && f[i + 1] < L[k]) i++;
+    const d = f[i + 1] - f[i];
+    t.push(Math.max(t[k - 1], (i + (d > 1e-6 ? clamp((L[k] - f[i]) / d, 0, 1) : 0)) / M));
+  }
+  t.push(Math.max(t[n - 1], b / M));
+  return { n, up, L, t };
+}
+/* stairBayAt(x, z, pad): the stepped bay of a street, alley or walkway on the ground that (x, z) lies on, or within pad
+   metres beyond its edges: { o, s, v, k, y }, or null. k is 2 on a flight (25 to 45 %, and the cart-tread bays a flight
+   runs on through, as 91-level-roads-processional.js builds them), 1 on the deep cart treads (12 to 25 %), 0 on the level
+   bay at a flight's foot or head (its landing); y the height of the step's top there (the landing: the road's profile + 0.2). For whatever stands beside the stairs: a drainpipe ends on the steps, not in them, and no
+   tree or lamp stands on a flight or its landings. Made once per build, from the roads alone. */
+function stairBayAt(x, z, pad) {
+  if (!W3.stairBays || W3.stairBays.for !== W3.profiles) {
+    const G = new Map();
+    W3.stairBays = { for: W3.profiles, G };
+    (W3.profiles || []).forEach(o => {
+      const p = o.p;
+      if ((p.kind !== 'street' && p.kind !== 'alley' && p.kind !== 'foot') || (p.level || 'ground') !== 'ground')
+        return;
+      const pr = o.pr,
+        sm = pr.sm,
+        B = HSTAIR.bay,
+        NB = Math.floor(sm.len / B),
+        kd = stairKinds(pr).map((q, k, l) => (q === 2 || q === 1 ? q : l[k - 1] === 2 || l[k + 1] === 2 ? 0 : -1));
+      if (!kd.some(q => q >= 0)) return;
+      const half = KINDS[p.kind].road / 2 + (KINDS[p.kind].walk || 0);
+      for (let i = 0; i < sm.n; i++) {
+        const k = Math.min(NB - 1, Math.floor(sm.s[i] / B));
+        if (k < 0 || kd[k] < 0) continue;
+        const c = ((sm.x[i] / 8) | 0) * 4096 + ((sm.y[i] / 8) | 0);
+        let l = G.get(c);
+        if (!l) G.set(c, (l = []));
+        l.push([o, i, kd[k], half]);
+      }
+    });
+  }
+  const G = W3.stairBays.G;
+  let best = null,
+    bd = Infinity;
+  for (let a = -1; a <= 1; a++)
+    for (let b = -1; b <= 1; b++)
+      for (const [o, i, k, half] of G.get((((x / 8) | 0) + a) * 4096 + ((z / 8) | 0) + b) || []) {
+        const sm = o.pr.sm,
+          dx = x - sm.x[i],
+          dz = z - sm.y[i],
+          u = dx * sm.ny[i] - dz * sm.nx[i],
+          v = dx * sm.nx[i] + dz * sm.ny[i],
+          d = u * u + v * v;
+        if (Math.abs(u) > 1.6 || Math.abs(v) > half + (pad || 0) || d >= bd) continue;
+        bd = d;
+        best = { o, s: sm.s[i] + u, v, k, y: 0 };
+      }
+  if (best) {
+    // the top of the step there, as 91-level-roads-processional.js lays it
+    const pr = best.o.pr,
+      B = HSTAIR.bay,
+      s0 = Math.floor(best.s / B) * B,
+      y = q => profileY(pr, q);
+    if (best.k === 2) {
+      const fs = flightSteps(pr, s0, B);
+      best.y = y(best.s) + 0.24;
+      if (fs) {
+        const q = fs.up ? (best.s - s0) / B : 1 - (best.s - s0) / B;
+        let k = 0;
+        while (k < fs.n && fs.t[k] <= q) k++;
+        best.y = fs.L[Math.max(0, Math.min(fs.n, k))] + 0.24;
+      }
+    } else if (best.k === 1) {
+      const t = s0 + Math.floor((best.s - s0) / 1.5) * 1.5;
+      best.y = Math.max(y(t), y(t + 1.5)) + 0.04;
+    } else best.y = y(best.s) + 0.2;
+  }
+  return best;
 }

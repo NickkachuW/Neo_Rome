@@ -746,7 +746,12 @@
         B = pt(us, sv1),
         A2 = pt(us + 0.14, sv0),
         B2 = pt(us + 0.14, sv1);
-      const [c0, c1, c2, c3] = R2SIGNS.cell('blades', ti);
+      // the letters read the right way from both sides; a lot whose frame is turned the other way (v toward the left of
+      // u: about one lot in twelve) had them mirrored (stair walk, 18 Dec 2026, the top of stair 4)
+      const mir = (B[0] - A[0]) * (A2[1] - A[1]) - (B[1] - A[1]) * (A2[0] - A[0]) < 0,
+        [cl, c1, cr, c3] = R2SIGNS.cell('blades', ti),
+        c0 = mir ? cr : cl,
+        c2 = mir ? cl : cr;
       quad('W:blades', P3(A, ys0), P3(B, ys0), P3(B, ys1), P3(A, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
       quad('W:blades', P3(B2, ys0), P3(A2, ys0), P3(A2, ys1), P3(B2, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
       wall('metal', B, B2, ys0, ys1, ys0);

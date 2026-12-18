@@ -234,8 +234,12 @@
           }
           const w = wallV(t1, sd);
           if (w) tube('iron', b, at(t1, sd * (w + 0.1), h + 0.04), 0.045, 5);
-          else if (Math.round(t) % 9 === 0)
-            tube('iron', at(t, sd * (half - 0.12), -0.4), at(t, vM(t, off), h), 0.07, 6);
+          else if (Math.round(t) % 9 === 0) {
+            // a post up to it where no wall is near; never through a terrace or a room (stair walk, 18 Dec 2026: an
+            // iron pole stood in the middle of a terrace, by its rail)
+            const f = at(t, sd * (half - 0.12), -0.4);
+            if (!hillStripAt(f[0], f[2], 0.4)) tube('iron', f, at(t, vM(t, off), h), 0.07, 6);
+          }
         }
       };
       main('bronze', H0, 0.2, 0.45);
@@ -497,6 +501,27 @@
           pipe('copper', [q, [q[0], (q[1] + r5[1]) / 2 + 0.1, q[2]], hi(r5, 0.45), r5], 0.05);
           hoop('red', [q[0], (q[1] + r5[1]) / 2 + 0.35, q[2]], 0.14, 0.02, up, 10);
         }
+        /* the back, where it stands clear over the steps behind (no room of the next module hides it): a window and its
+           sill (stair walk, 18 Dec 2026: a blank back wall over the stairs) */
+        {
+          const yS = profileY(o.pr, s0 + dir * (HSTAIR.terr + L)) + 0.24 - F,
+            hid = L > 5.9 && P.mods.some(m => m.o === o && Math.abs(m.s0 - (s0 + dir * HSTAIR.mod)) < 0.5),
+            wb = Math.max(yS + 0.4, 1.15),
+            wv = j(2, 4) < 0.5 ? -0.25 : 0.3;
+          if (!hid && wb + 0.6 < TH - 0.15) {
+            face(
+              'window',
+              G(L + 0.02, wv - 0.3, wb),
+              G(L + 0.02, wv + 0.3, wb),
+              G(L + 0.02, wv + 0.3, wb + 0.6),
+              G(L + 0.02, wv - 0.3, wb + 0.6),
+              eu
+            );
+            bx('wood', L, L + 0.12, wv - 0.34, wv + 0.34, wb - 0.07, wb - 0.01);
+            glow(G(L + 0.05, wv, wb + 0.3), eu, 1.1);
+            tag3('backWindow', 1);
+          }
+        }
         if (j(2, 2) < 0.8) {
           face(
             'window',
@@ -606,9 +631,10 @@
         pot(-0.36, wv - 0.12);
         pot(-0.36, wv + 0.24);
         if (j(4, 3) < 0.5) {
-          const a = G(-2.75, -0.8, 1.95),
-            b = G(0, -0.8, 2.1);
-          tube('iron', G(-2.75, -0.8, 0.05), hi(a, 0.05), 0.028, 5);
+          // the washing line hangs from the rail's corner post, carried on up (a pole of its own stood loose on the terrace)
+          const a = G(-HSTAIR.terr + 0.06, -W + 0.06, 1.95),
+            b = G(0, -W + 0.06, 2.1);
+          tube('old', G(-HSTAIR.terr + 0.06, -W + 0.06, 0.9), hi(a, 0.05), 0.028, 6);
           cable(a, b, 0.08);
           for (let k = 0; k < 5; k++)
             cloth(
