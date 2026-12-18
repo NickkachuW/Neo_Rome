@@ -2,7 +2,7 @@
 
 Nicolas asked for more transport, specifically boats and an underground metro ("some underground parts, and above
 ground parts, given the elevation differences"). Concept sketches in `docs/transport/` (scripts that drew them in
-`docs/transport/tools/`, reading a dump of the showcase city). Nothing built yet; waiting for his call.
+`docs/transport/tools/`, reading a dump of the showcase city). Nicolas chose boats first, then M1 (18 Dec 2026). Boats are built (below); the metro is not.
 
 ## Metro
 - M1 north-south along the via triumphalis axis (x 1691), 1.8 km, track level at 45 m the whole way: tunnel under the
@@ -22,3 +22,16 @@ ground parts, given the elevation differences"). Concept sketches in `docs/trans
   `{ q, s0, s1, x, y, ang }`). Cabin 3 m high: four bridges near x 870-1380 and the island causeway clear only 3.2 m.
 - Barges and water taxis on the river; a harbour ferry from inside the moles to the megastructure island; moored
   ships could sail out and back.
+
+## Built: boats (18 Dec 2026)
+- `01-map/boats.js`: `boatPlan()` (the two river quays, the open stretch between low crossings, stops, lane loops
+  `bus` 12.6 m, `taxi` 18.5 m, `mid` 24 m out from the wall line), `boatStops()`, `ferryPlan()`.
+- `07-buildings/97-boat-stops.js`: the pontoons (deck 0.85, solid) and the ferry's two jetties (rest pass).
+- `08-world/boats.js`: `buildBoats` (water buses: a tram cabin `BUS_DIMS` on a hull, in `W3.boats` so walking.js lets
+  you board; taxis; barges; all in `W3.boatFleet`, loops in `W3.boatLoops`, counts in `W3.boatLog`) and `buildFerry`.
+- `06-build/roads.js` records `W3.waterBays` (each arch opening over the river); `steer` moves each lane through the
+  middle of a free opening it fits (height and width), a different one per lane.
+- Test: `python3 tools/test/board.py --boat` (walks onto the ferry or a bus and off again).
+- Open: the river west of the low bridges (x < 1440) has no boats (the four low crossings have their arch openings
+  under water); seafront stops on the new sea quays; no wake or bow wave; the ferry's hull reads small under its cabin;
+  boats do not avoid each other across lanes at the turns; no crowd on the pontoons.

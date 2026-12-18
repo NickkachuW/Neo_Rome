@@ -1,6 +1,6 @@
 """Trains and trams you can get on: runs the vehicles until one stands with its doors open, then photographs it from
 the platform (or street), walks the player in through the door and out again, and checks both worked.
-  python3 tools/test/board.py [city] [--tram] [--high]
+  python3 tools/test/board.py [city] [--tram | --boat] [--high]
 Images: test-out/board_*.png"""
 import asyncio, os, sys, argparse, json
 sys.path.insert(0, os.path.dirname(__file__))
@@ -8,7 +8,7 @@ from common import build_page, open_page, load_city, draw_now, capture, OUT
 from playwright.async_api import async_playwright
 
 async def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('city', nargs='?', default='show'); ap.add_argument('--tram', action='store_true')
+    ap = argparse.ArgumentParser(); ap.add_argument('city', nargs='?', default='show'); ap.add_argument('--tram', action='store_true'); ap.add_argument('--boat', action='store_true', help='a water bus or the ferry')
     ap.add_argument('--high', action='store_true'); ap.add_argument('--sun', type=float, default=16.5)
     ap.add_argument('--region', default='', help='x,z,r: build only the blocks near there ("none" builds no blocks)')
     a = ap.parse_args()
@@ -20,15 +20,15 @@ async def main():
         await pg.evaluate('() => { W3.tileSync = true; }')
         await pg.evaluate("() => document.getElementById('view-walk').click()")
         await pg.wait_for_function('() => W3.builtVersion === cityVersion', timeout=900000, polling=1000)
-        kind = 'tram' if a.tram else 'train'
+        kind = 'tram' if a.tram else 'boat' if a.boat else 'train'
         # run everything until a vehicle of this kind stands with its doors open
         found = await pg.evaluate(f'''() => {{
             S.sun = {a.sun}; setSun({a.sun}); syncSun();
-            const list = '{kind}' === 'tram' ? (W3.trams || []) : W3.trains;
+            const list = '{kind}' === 'tram' ? (W3.trams || []) : '{kind}' === 'boat' ? (W3.boats || []) : W3.trains;
             for (let i = 0; i < 3000; i++) {{
                 for (const t of W3.trains) stepTrain(t, 0.1, W3.ride.kmh / 3.6);
                 for (const m of W3.movers) m(0.1);
-                const t = list.find(t => t.doors > 0.95 && t.cars.length > 1);
+                const t = list.find(t => t.doors > 0.95 && (t.cars.length > 1 || '{kind}' === 'boat'));
                 if (t) {{ W3.testVeh = t; return [i, list.indexOf(t), t.cars.length, t.doorSide]; }}
             }}
             return null;
@@ -54,8 +54,8 @@ async def main():
         await pg.evaluate('''() => {
             const t = W3.testVeh, g = t.cars[Math.floor(t.cars.length / 2)], D = g.userData.tpl.D, sd = t.doorSide || 1;
             g.updateMatrixWorld();
-            const p = new THREE.Vector3(-t.pitch * 1.2, D.FY + 1.2, sd * (D.OW + 7)); g.localToWorld(p);
-            const q = new THREE.Vector3(t.pitch * 0.6, D.FY + 0.8, 0); g.localToWorld(q);
+            const p = new THREE.Vector3(-(t.pitch || 8) * 1.2, D.FY + 1.2, sd * (D.OW + 7)); g.localToWorld(p);
+            const q = new THREE.Vector3((t.pitch || 8) * 0.6, D.FY + 0.8, 0); g.localToWorld(q);
             const P = W3.player; P.x = p.x; P.z = p.z; P.y = p.y; P.flying = true; P.vy = 0;
             P.yaw = Math.atan2(q.z - p.z, q.x - p.x); P.pitch = -0.08;
         }''')

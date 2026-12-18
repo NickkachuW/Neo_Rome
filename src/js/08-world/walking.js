@@ -250,7 +250,7 @@ function rideBoard() {
 }
 // the vehicles you can get on
 function rideVehicles() {
-  return W3.trams ? W3.trains.concat(W3.trams) : W3.trains;
+  return W3.trains.concat(W3.trams || [], W3.boats || []);
 }
 // is the door at x open on the side of z?
 function rideDoorAt(t, tp, x, z) {
@@ -299,7 +299,7 @@ function rideAlight(R, t) {
     for (const k of ['map', 'walk', 'train']) $('view-' + k).classList.toggle('on', APP.view === k);
     setHudHelp();
   }
-  setHint(t.kind === 'tram' ? 'Off the tram.' : 'Off the train.', 1600);
+  setHint(t.kind === 'boat' ? 'Off the boat.' : t.kind === 'tram' ? 'Off the tram.' : 'Off the train.', 1600);
 }
 /* on foot: walking into an open door gets you on; elsewhere a standing car is in your way. Returns true if you got on. */
 const _vl = new THREE.Vector3(),
@@ -332,9 +332,11 @@ function rideCheck(x, z, feet, yaw, pitch) {
         R.seat = -1;
         R.aboard = true;
         setHint(
-          t.kind === 'tram'
-            ? 'On the tram. Walk out at an open door to get off.'
-            : 'On the train. Walk out at an open door to get off.',
+          t.kind === 'boat'
+            ? 'On the boat. Walk out at an open door to get off.'
+            : t.kind === 'tram'
+              ? 'On the tram. Walk out at an open door to get off.'
+              : 'On the train. Walk out at an open door to get off.',
           3000
         );
         return 'on';

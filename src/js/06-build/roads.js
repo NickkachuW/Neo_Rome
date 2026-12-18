@@ -1172,6 +1172,17 @@ function buildPaths(city, profiles) {
               ua = geo.attributes.uv.array;
             const ex = (Bp[0] - A[0]) / w,
               ez = (Bp[1] - A[1]) / w;
+            // an arch over the river: the boats steer through its opening (08-world/boats.js)
+            if (g < SHORE)
+              W3.waterBays.push({
+                x: mx,
+                z: mz,
+                ex,
+                ez,
+                half: ow / 2,
+                top: gb + (Hh > 26 ? Hh * 0.56 - 1.6 : Hh - 1.8),
+                d: dep / 2
+              });
             for (let k = 0; k < pa.length; k += 3) {
               const lz = pa[k + 2] - dep / 2;
               arcA.pos.push(A[0] + ex * pa[k] - ez * lz, gb + pa[k + 1], A[1] + ez * pa[k] + ex * lz);
@@ -1242,6 +1253,16 @@ function buildPaths(city, profiles) {
             ua = geo.attributes.uv.array,
             ex = (Bp[0] - A[0]) / w,
             ez = (Bp[1] - A[1]) / w;
+          if (g < SHORE)
+            W3.waterBays.push({
+              x: (A[0] + Bp[0]) / 2,
+              z: (A[1] + Bp[1]) / 2,
+              ex,
+              ez,
+              half: (x1 - x0) / 2,
+              top: gb + ys,
+              d: dep / 2
+            });
           for (let k = 0; k < pa.length; k += 3) {
             const lz = pa[k + 2] - dep / 2;
             arcA.pos.push(A[0] + ex * pa[k] - ez * lz, gb + pa[k + 1], A[1] + ez * pa[k] + ex * lz);
@@ -1259,8 +1280,20 @@ function buildPaths(city, profiles) {
             while (b < rb && blk[b - ra]) b++;
             const g = Math.min(pr.t[a], pr.t[b], pr.t[(a + b) >> 1]);
             // a great arch over what passes below; the steel span only where no arch fits
-            if (!greatArch(a, b) && Math.min(pr.d[a], pr.d[b]) - TH - (Math.max(g, -6) - 1) > 3.5)
+            if (!greatArch(a, b) && Math.min(pr.d[a], pr.d[b]) - TH - (Math.max(g, -6) - 1) > 3.5) {
               bridgeSpan(sm, pr, a, b, dw, TH, isRail);
+              const w = Math.hypot(sm.x[b] - sm.x[a], sm.y[b] - sm.y[a]) || 1;
+              if (g < SHORE)
+                W3.waterBays.push({
+                  x: (sm.x[a] + sm.x[b]) / 2,
+                  z: (sm.y[a] + sm.y[b]) / 2,
+                  ex: (sm.x[b] - sm.x[a]) / w,
+                  ez: (sm.y[b] - sm.y[a]) / w,
+                  half: w / 2 - 1,
+                  top: Math.min(pr.d[a], pr.d[b]) - TH,
+                  d: dw
+                });
+            }
             for (let k = a; k < b;) {
               let j = k + 1;
               while (j < b && sm.s[j] - sm.s[k] < 12) j++;

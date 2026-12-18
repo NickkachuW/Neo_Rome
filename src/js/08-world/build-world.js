@@ -17,6 +17,7 @@ function buildWorld() {
   W3.formal = new Uint8Array(ZN * ZN);
   W3.deckGrid = new Map();
   W3.archFalls = [];
+  W3.waterBays = []; // the openings of arches over the river, for the boats (roads.js, boats.js)
   W3.dbgUsed = [];
   W3.levelGrid = new Map();
   W3.cutQuads = [];

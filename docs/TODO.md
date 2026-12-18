@@ -5,6 +5,11 @@
   Known: one portico column starts 0.9 m up near 2069, 697.
 
 ## Next up
+
+- **Transport: boats built, metro next** (18 Dec 2026, Nicolas: "boats first, then M1"; sketches and notes in
+  docs/transport.md, docs/transport/). Boats are in (water buses with 8 pontoon stops, taxis, barges, the harbour
+  ferry to the megastructure island). Next: metro line M1 north-south (track at 45 m, a gallery inside the triumphal
+  bridge over the gorge), then M2. Open boat items are listed in docs/transport.md.
 - **After the street walk of 17 Dec 2026** (branch `walk-fixes`). Done: shared street rules, street checks, draft walker,
   GPU camera page; alley piers gone, colonnades and arcades reach the pavement, night paving and softer lamp light,
   grand stair treads, street signs the right way round, sloped walking surface, a body 0.34 m wide. Open, from
