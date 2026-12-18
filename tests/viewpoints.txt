@@ -44,3 +44,8 @@ column-diagonal     | show | 1740 2522 56.5 -2.48 0.12 15
 capitol-back        | show | 1479.0 1396.0 56.8 0.44 0.00 15
 colossus-pedestal   | show | 478 1720 6.2 -2.1 0.35 11
 arena-passage       | show | 2582.0 1914.0 56.0 -1.74 0.00 15
+# the working water edge (89-water-edge.js, 18 Dec 2026): river vaults from the lower walk, the seafront quay and its sheds
+river-vaults        | show | 2783.7 1230.3 2.4 1.14 -0.05 15
+river-vaults-night  | show | 2783.7 1230.3 2.4 1.14 -0.05 21.5
+seafront-quay       | show | 470 1880 30 1.57 -0.5 11
+seafront-sheds      | show | 430 1900 12 -0.6 -0.25 11

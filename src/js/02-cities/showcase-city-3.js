@@ -141,6 +141,27 @@ function showcaseCity3() {
     FR = 120, // the forum's ring avenue: every road that reaches the forum joins it (no dead ends at the square)
     KN = M(330, 87), // the north knoll: the imperial palace
     KS = M(242, 432); // the south knoll: the terraced sanctuary
+  /* The working seafront (street walk item 4d, drawings approved by Nicolas, 18 Dec 2026): a quay along the shore, its
+     wall on the waterline, where the shore is free; a pocket beach every 270 m or so (46 m of the old sandy shore), and
+     the old shore round the harbour, the megastructure's bridge, the colossus and the river mouth. seaQ(y): 1 on a quay,
+     0 on the old shore, blended over 8 m; the ground (below) and the quays (with the river's embankments) both read it. */
+  const SEA_GAPS = [
+      [U(136), 95], // the harbour (its own quay)
+      [U(190), 32], // the megastructure's bridge
+      [U(262), 40] // the colossus, on its strip of shore
+    ],
+    SEA_BEACH = [150, 270, 46], // first beach, spacing, width (m along the shore)
+    seaQ = y => {
+      let k = smooth01((y - 60) / 8) * smooth01((W - 60 - y) / 8);
+      for (const [g, r] of SEA_GAPS) k *= smooth01((Math.abs(y - g) - r) / 8);
+      const m = (((y - SEA_BEACH[0]) % SEA_BEACH[1]) + SEA_BEACH[1]) % SEA_BEACH[1];
+      k *= 1 - smooth01(m / 8) * smooth01((SEA_BEACH[2] - m) / 8);
+      if (k > 0) {
+        const r = riverAt(coast(y), y);
+        k *= smooth01((r.d - HW(r.s) - 50) / 10);
+      }
+      return k;
+    };
   // the low ground by the sea: inside this outline the land is low, and it rises to the plateaus over an
   // escarpment outside it (300 m wide north of the river, 190 m south of it)
   const LOWP = [
@@ -233,6 +254,11 @@ function showcaseCity3() {
           : s < 40
             ? 0.8 + (2 * s) / 40
             : lerp(2.8, L0, smooth01((s - 40) / 120));
+    // the seafront quay: deep water at its wall, the land behind it level with its paving (just under it)
+    if (s < 80) {
+      const k = seaQ(y);
+      if (k > 0) L = lerp(L, s < 0 ? Math.min(-3.5, L) : s < 6 ? lerp(-3.5, 3.1, s / 6) : Math.max(3.1, L), k);
+    }
     const r = riverAt(x, y);
     let g = L;
     if (r.d < 470) {
@@ -1238,15 +1264,29 @@ function showcaseCity3() {
       60
     );
   }
-  // the seafront walks, the footbridge over the lower river, paths on the hills
-  C(
-    'foot',
-    [118, 126, 134, 142, 150].map(y => [coastPx(y) + 2.2, y])
-  );
-  C(
-    'foot',
-    [266, 285, 305, 330, 355, 380, 392].map(y => [coastPx(y) + 2.2, y])
-  );
+  // the seafront quays (seaQ): pieces between the pocket beaches; each piece knows the beach after it (p.beach, metres)
+  {
+    const pieces = [];
+    let cur = [];
+    for (let y = 40; y <= W - 40; y += 8) {
+      if (seaQ(y) > 0.999) cur.push([coast(y), y]);
+      else {
+        if (cur.length > 8) pieces.push(cur);
+        cur = [];
+      }
+    }
+    if (cur.length > 8) pieces.push(cur);
+    pieces.forEach((q, i) => {
+      const nx = pieces[i + 1],
+        gap = nx ? nx[0][1] - q[q.length - 1][1] : 0;
+      P(
+        'quay',
+        q.filter((_, k) => k % 2 === 0 || k === q.length - 1),
+        Object.assign({ sea: 1 }, gap > 30 && gap < 80 ? { beach: gap } : {})
+      );
+    });
+  }
+  // the footbridge over the lower river, paths on the hills
   R('foot', [
     [154, 239],
     [155, 264]

@@ -1527,6 +1527,25 @@ function makeMaterials() {
   ].forEach(([k, c]) => {
     m.wall[k] = m.roof[k] = new L({ color: lin(c), side: THREE.DoubleSide });
   });
+  // the working water edge (89-water-edge.js): weathered timber, old sailcloth, tarred and red hulls, nets, dark brick
+  [
+    ['weWood', 0x7a5636],
+    ['weSail', 0xd6c7a2],
+    ['weHull', 0x4a2e1e],
+    ['weHullR', 0x8a2c1c],
+    ['weNet', 0x3a423c],
+    ['weBrickD', 0x5e3326]
+  ].forEach(([k, c]) => {
+    m.wall[k] = m.roof[k] = new L({ color: lin(c), side: THREE.DoubleSide });
+  });
+  // a lit back wall (vaults, fry stalls, net lofts): dark by day, a warm lamp-lit room at night
+  m.wall.weLit = m.roof.weLit = new L({
+    color: lin(0x5a3a26),
+    side: THREE.DoubleSide,
+    emissive: 0xff8a3a,
+    emissiveIntensity: 0
+  });
+  m.wall.weLit.userData.lit = 0.55;
   m.wall.aquaFall = new L({
     color: lin(0xd6f6ff),
     transparent: true,
