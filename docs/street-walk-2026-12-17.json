@@ -1,0 +1,2210 @@
+[
+ {
+  "section": "A1",
+  "character": "A flat brick works quarter at the water's foot that suddenly climbs 80 m into a wall of stacked towers along one very steep street and a zigzag. The climb is dense, crowded and Roman-looking with deep views; the coast avenue and harbour quay below it feel empty and unfinished.",
+  "scores": {
+   "street_room": [
+    4,
+    "The zigzag (11) and the climb street at night (12) are real rooms, closed by towers at the bend; the works street (03) ends on the hill town and 02 ends on the station bridge. The coast avenue (01) and quay (09) have no closure."
+   ],
+   "ground_life": [
+    3,
+    "Hill streets have shops, signs and a constant crowd (06, 11). The works streets have crowds but long blank brick (03, 08). The quay shows two or three people, the avenue in 01 nobody at all."
+   ],
+   "layers_of_time": [
+    3,
+    "Arcade, plaster storeys, brick or louvred tower on top reads well in 05 and 11. In the works quarter and on the quay everything is one age and equally clean."
+   ],
+   "punk": [
+    2,
+    "Pipes, blade signs, hoists and a few cables exist, but the poorest and steepest streets look tidy: white cornices, whole vines, straight signs. Very little looks patched, tapped or improvised."
+   ],
+   "variety": [
+    3,
+    "Widths, levels and bends vary well on the hill. Repeated: the same torn poster wall (02, 04, 11), the same green barrel-vault sheds (03, 07), the same SARTOR shop (06, 10, 11, 14), the same round tree down the avenue (01)."
+   ],
+   "identity": [
+    4,
+    "The megastructure across the water (01, 09) and the tower favela piled over green vaulted sheds (03, 07) could not be another part of the city. From inside the zigzag alone (11) it could be any Stacked/Stepped hill."
+   ],
+   "light": [
+    2,
+    "Day is clear and readable. At night the warm arches and the lamp cones in 12 work, but road surfaces go to pure black outside the cones (12, 13, 14), and the avenue by the harbour (18) and the Works alley (14) show no street lamp near the camera."
+   ],
+   "finish": [
+    2,
+    "Arcade piers stand in alleys, terrain breaks through retaining walls, one lamp pole floats, hillside plots are bare untextured grey, blank white slabs line the steps, and the harbour hall stands on the avenue's kerb."
+   ]
+  },
+  "best": {
+   "shot": "03.jpg",
+   "pos": "596.3 717.0 4.7 -1.53 0.00 10.5",
+   "why": "Low brick works street as a canyon, automata carrying crates through the crowd, and the tower favela rising straight up as the end of the view: work below, home above, in one look. 12.jpg is the best night view.",
+   "img": "A1-03.jpg"
+  },
+  "works": [
+   "A low industrial street aimed at a steep wall of homes (03): use a hill as the end of the view elsewhere too",
+   "Bends of the zigzag (11): the turn closes the room, and shops on both sides at different levels keep it alive",
+   "Bronze carriers with crates mixed into the crowd near the works (02, 03): they say what the district does"
+  ],
+  "faults": [
+   {
+    "title": "Gallery arcades built in the middle of alleys",
+    "severity": "high",
+    "pos": "520.0 645.0 3.5 0.02 0.00 21.5",
+    "shot": "14.jpg",
+    "what": "A row of heavy red piers stands in the alley paving itself and takes about half the width; same at the foot of the hill alley (04.jpg, 668.0 717.0 5.4 -1.13 0.00 10.5). Breaks the no-columns-in-alleys decision.",
+    "cause": "07-buildings/30-rome-lot.js: confirmed in source, the 'step' portico tests !narrow but the 'stack'/'twin' gallery arcade (gv = -2.4) has no such test",
+    "fix": "Add && !narrow to the gallery arcade condition; on alleys use a bracketed balcony or nothing",
+    "img": "A1-14.jpg"
+   },
+   {
+    "title": "Hillside plots are bare grey ground behind ragged walls",
+    "severity": "high",
+    "pos": "676.0 716.0 5.4 -1.22 0.00 15",
+    "shot": "17.jpg",
+    "what": "Between the alley and the stepped street the hill is a smooth untextured grey slope with one tree stuck in it; the wall edge is jagged with a gap at the corner, and a large blank white slab stands beside the steps. At night the same kind of slope is a black mound on the zigzag (13.jpg).",
+    "cause": "unknown; likely leftover wedge between two level roads (91-level-roads-processional.js) with plain terrain (06-build/terrain.js)",
+    "fix": "Give leftover wedges rock, tufa or terraces with sheds and cisterns; clad the white slabs in the retaining wall stone",
+    "img": "A1-17.jpg"
+   },
+   {
+    "title": "Terrain pokes through the retaining wall",
+    "severity": "high",
+    "pos": "650.0 450.0 53.9 -0.66 0.00 15",
+    "shot": "16.jpg",
+    "what": "At the first bend of the zigzag a long grey sheet of ground comes out through the masonry and runs some 30 m to the house corner (also 10.jpg).",
+    "cause": "likely the terrain mesh not cut back behind the wall of a level road (91-level-roads-processional.js)",
+    "fix": "Push terrain vertices near a retaining wall behind and below its coping",
+    "img": "A1-16.jpg"
+   },
+   {
+    "title": "Harbour hall sits on the avenue, tram brushes its facade",
+    "severity": "medium",
+    "pos": "484.0 700.0 2.8 -1.62 0.00 21.5",
+    "shot": "18.jpg",
+    "what": "The warehouse wall meets the kerb line with no pavement, and the tram runs against its windows. On the sea side the same hall has fifteen-odd identical shut gold doors opening onto plain lawn (09.jpg).",
+    "cause": "likely the harbour mark's position or size in 02-cities/showcase-city-3.js against the avenue; not confirmed",
+    "fix": "Move the hall about 6 m seaward so a pavement fits, and pave its quay side",
+    "img": "A1-18.jpg"
+   },
+   {
+    "title": "Working harbour is a clean lawn and an empty path",
+    "severity": "medium",
+    "pos": "452.0 690.0 2.3 1.51 0.00 16",
+    "shot": "09.jpg",
+    "what": "Smooth green lawn, blank pale paving, red boats and small bollards, two or three people. No crane, cargo, nets, rails or stalls in view, with the megastructure as a backdrop.",
+    "cause": "PARK shade beside a foot path, so no quay dressing",
+    "fix": "Pave from hall to water and fill it: amphora stacks, bronze cranes, fish stalls, carriers",
+    "img": "A1-09.jpg"
+   },
+   {
+    "title": "Night: avenue and alley floors are solid black",
+    "severity": "medium",
+    "pos": "484.0 700.0 2.8 -1.62 0.00 21.5",
+    "shot": "18.jpg",
+    "what": "The paving has no visible stone or reflection outside a lamp cone; the avenue by the harbour and the Works alley (14.jpg) are lit only by windows and the tram.",
+    "cause": "buildLamps in 08-world/streets-trees-lamps.js skips ground avenues in Rome, whose centre colonnade is also left out within range of landmarks (confirmed in source); the colonnade gap as cause here is likely",
+    "fix": "Put lamps where the colonnade is left out, and let lit arches throw a warm pool on the paving",
+    "img": "A1-18.jpg"
+   },
+   {
+    "title": "Lamp pole floats over the zigzag pavement",
+    "severity": "low",
+    "pos": "640.0 448.5 54.9 0.13 0.00 16",
+    "shot": "10.jpg",
+    "what": "The left lamp's foot ends in front of the retaining wall, clearly above the pavement.",
+    "cause": "likely buildLamps: pole height blends natural terrain hAt with the road deck, wrong where a road is cut into the slope",
+    "fix": "Use the pavement height whenever the road is levelled",
+    "img": "A1-10.jpg"
+   }
+  ],
+  "ideas": [
+   {
+    "title": "The hill lives off the works",
+    "what": "Run fat steam and hot-water mains from the shed chimneys up the retaining walls of the climb, with every house tapping them by crooked bronze branches, valves, patched joints and small red-orange meters. It makes the poor hill the most wired place and explains why it is here.",
+    "where": "x 700, z 690 up to 460, then along the zigzag walls (650.0 450.0 53.9)"
+   },
+   {
+    "title": "Retaining walls as inhabited walls",
+    "what": "Cut small arched workshops, shrines, bunks and tap-houses into the tall blank retaining walls, with ladders and crate hoists up to the next bend. One wall fixes the bare masonry and gives life on both sides of the road.",
+    "where": "The inner walls of every zigzag bend, 10.jpg and 16.jpg"
+   },
+   {
+    "title": "A harbour under the giant",
+    "what": "Turn the sea side of the harbour hall into a fish and salvage market: doors open, awnings made of old sails, reused marble blocks as counters, bronze cranes unloading the boats, cargo hung on a cable line to the hill.",
+    "where": "452.0 690.0 2.3 1.51 0.00 16, the whole quay z 600-800"
+   }
+  ]
+ },
+ {
+  "section": "A2",
+  "character": "Steep, narrow lava-stone lanes fishbone up a mountainside between red arcades, brick lift towers and very tall insulae, and stop dead at the pine forest. Grand and dense from above; on foot the crowd and the squeeze are right, but the stair-lanes that should be the best thing here keep stopping you with your face in a blind step.",
+  "scores": {
+   "street_room": [
+    4,
+    "The hill lanes (06, 12) are tight, tall rooms, and the hairpin street (18) closes well on a bend. The straight lanes end in a random tower, not in something made for the view."
+   ],
+   "ground_life": [
+    3,
+    "People, bronze automata, taverna and shop signs on 12, 18 and 19. But most doors are the same closed orange shutter, there is hardly any clutter on the steps, and 14 and 16 have long blank walls at eye height."
+   ],
+   "layers_of_time": [
+    3,
+    "Arcade base, plaster and brick floors, then shafts and a glass block reads from outside (07, 18). At eye height all of it is equally clean and looks one age."
+   ],
+   "punk": [
+    2,
+    "The brick lift towers with a winding house (06) are the right idea, and pipes cross the lanes. Otherwise this is tidy Roman below and ordinary residential towers above; night view 15 has almost no red-orange light in what should be a hard, poor hill."
+   ],
+   "variety": [
+    3,
+    "Fronts differ well lane by lane. Repeated: the mosaic advert panels (helmet, wheel, eagle, wheat) stacked down tower sides in 10 and 15, the same orange shutter door, and the same grey flat roof with three water tanks (07, 10)."
+   ],
+   "identity": [
+    3,
+    "The lift towers, the steep lanes and the villa drum in 10 are specific. An ordinary lane (12, 14) or the hairpin (18) could be several other hill sections."
+   ],
+   "light": [
+    2,
+    "Day is readable but white steps burn out and the undersides of arcade decks are pure black in daylight (11). At night the lit doors, niches and signs on 13 are good, but the lamp cones look like solid cream shapes and wash out whole lanes (13, 14)."
+   ],
+   "finish": [
+    2,
+    "Camera cuts through stair terraces (02, 05, 17), walkers pass through them, a pale spike stands in the cobbles and sky shows in slits beside a retaining wall (16), black decks and a smooth bare grey bank (11)."
+   ]
+  },
+  "best": {
+   "shot": "18.jpg",
+   "pos": "1472.0 632.0 91.0 0.67 0.20 14",
+   "why": "The hairpin street: red arches with shops behind them, hanging green, a stair of terraces climbing on the left, a crowd with bronze automata among it, and towers closing the bend. It has depth, use and height in one view. Best view from above: 10.jpg, the island villa sunk among the towers.",
+   "img": "A2-18.jpg"
+  },
+  "works": [
+   "A bending steep street with arcade, terrace above and crowd below (18): the bend does what the straight lanes fail to do, it closes the view.",
+   "Brick lift towers with footbridges in the lanes (06): technology made of the old fabric, and it answers a real need of the hill.",
+   "Night ground floors with lit shutters, small glowing niches and vertical painted shop signs on both sides (13): warm light with a reason."
+  ],
+  "faults": [
+   {
+    "title": "Stair-lanes stop you and the camera goes inside the steps",
+    "severity": "high",
+    "pos": "956.1 613.4 27.2 -1.23 0.00 10.5",
+    "shot": "02.jpg",
+    "what": "Walking straight up a lane you are blocked at a terrace and see its hollow inside: a stone lid at eye height and bare legs below it. Same at 1058.9 320.4 159.8 -1.23 0.00 10.5 (05) and on the lane to the villa at 1393.3 646.9 85.1 -1.68 0.20 14 (17): all three climbs that ended blocked ended this way. From above (16) the way round is visible, but at eye height nothing shows it.",
+    "cause": "The zigzag bays: zig() in 07-buildings/91-level-roads-processional.js makes half the lane a solid terrace up to 2 m high, more than the 1.2 m step limit. wallAt() in 08-world/walking.js tests a point with no body radius while the camera near plane is 0.3 m (world-sky-haze.js), so the camera cuts through the riser. Read in the code; the near-plane link is likely.",
+    "fix": "Give the walker a 0.4 m radius in wallAt (helps every wall in the city), and steer or slide the walker to the open flight; or make the flight run on one side for several bays.",
+    "img": "A2-02.jpg"
+   },
+   {
+    "title": "Crowd walks through the stair terraces",
+    "severity": "high",
+    "pos": "1393.3 646.9 85.1 -1.68 0.20 14",
+    "shot": "17.jpg",
+    "what": "Citizens and automata are cut in half by the stone terrace: only skirts and legs show below the lid. Also in 02 and 04.",
+    "cause": "Likely the crowd lanes follow the road's own ramp and do not know the zigzag bays.",
+    "fix": "Route pavement lanes over the flights and terraces, or lift each figure to the surface height at its feet.",
+    "img": "A2-17.jpg"
+   },
+   {
+    "title": "Lamp cones look solid and flood the lane",
+    "severity": "medium",
+    "pos": "1225.0 434.0 142.7 0.63 0.00 21.5",
+    "shot": "14.jpg",
+    "what": "Inside the cone the whole lane becomes flat cream and the paving disappears. In 13 the lamp draws a hard-edged pale ellipse hanging across the street, beside a near-black blue pavement.",
+    "cause": "Likely the additive double-sided cone (lightConeMat, 08-world/statues.js) plus its pool and bloom; made for a flat street, so on a slope the foot disc cuts the ground.",
+    "fix": "Much weaker, narrower cones that fade out near the camera and toward the foot; tilt the pool to the slope; spill a little light from shop doors onto the paving instead.",
+    "img": "A2-14.jpg"
+   },
+   {
+    "title": "Pure black undersides in daylight",
+    "severity": "medium",
+    "pos": "1498.0 643.0 88.5 -2.68 0.00 15",
+    "shot": "11.jpg",
+    "what": "At 15:00 the decks over the arcade (left) and behind the white columns (right) are flat black, like holes in the sky.",
+    "cause": "Likely the terrace deck underside gets no ambient or bounced light, or uses a black material.",
+    "fix": "Give decks a plaster or timber soffit with beams and some bounce light; a lamp under each bay.",
+    "img": "A2-11.jpg"
+   },
+   {
+    "title": "Broken ground at the foot of the hill lane",
+    "severity": "medium",
+    "pos": "951.0 628.0 36.0 -1.24 -0.65 14",
+    "shot": "16.jpg",
+    "what": "Where the lane leaves the cobbled street a pale spike sticks out of the cobbles, thin slits of sky show beside the stair wall, and a bare grey wedge lies against the house. A two-metre blank white block is the first thing the stair shows you.",
+    "cause": "Likely the cut between two level roads that meet at a sharp angle (levelRoad / cutRoadOverlaps in 06-build/roads.js).",
+    "fix": "Close the wedge with a small stepped landing (well, bench, shrine) and drop slivers narrower than 0.5 m.",
+    "img": "A2-16.jpg"
+   },
+   {
+    "title": "White slabs on black paving read as zebra crossings",
+    "severity": "low",
+    "pos": "1476.0 421.3 168.0 2.85 0.00 15",
+    "shot": "12.jpg",
+    "what": "Short cream slabs alternate with black lava down the whole lane. It looks like a pedestrian crossing or piano keys, not worn steps.",
+    "cause": "tread() in 91-level-roads-processional.js lays travertine treads over the dark road and leaves a centre strip; on gentle slopes only some bays qualify.",
+    "fix": "Make treads of the same dark basalt with a thin pale worn nosing, and run them in unbroken groups.",
+    "img": "A2-12.jpg"
+   },
+   {
+    "title": "Bare smooth bank above a retaining wall",
+    "severity": "low",
+    "pos": "1498.0 643.0 88.5 -2.68 0.00 15",
+    "shot": "11.jpg",
+    "what": "A plain grey slope without texture or planting sits between the stone wall and the arcade in the middle of the best street.",
+    "cause": "Likely bare terrain left over between the hairpin road and the block.",
+    "fix": "Fill with terraced vegetable beds, sheds, cisterns or a rubble wall with house doors in it.",
+    "img": "A2-11.jpg"
+   }
+  ],
+  "ideas": [
+   {
+    "title": "Make the lift towers work",
+    "what": "Let the player step into the bronze cage and ride up to the footbridge. The cage, counterweight and wheel are already modelled but stand still. Add a queue, a keeper's hut, a painted fare and cables tapped off to the houses beside it, so the lift becomes the social knot of each lane.",
+    "where": "Every lift tower, first the one by 1058.9 320.4 159.8 1.91 0.00 10.5 (06)"
+   },
+   {
+    "title": "The hill lives off the lift and the water",
+    "what": "Run patched bronze pipes and a counterweight rail down one side of each stair-lane, with taps, small boilers and steam, red-orange tubes over the doors they feed and repairs in brick and lead. This is the poor, hard-climbing quarter, so at night it should be the most lit part of the view; in 15 it is only ordinary lit windows.",
+    "where": "The two long hill lanes (935 673 to 1073 280, and 1162 773 to 1330 377)"
+   },
+   {
+    "title": "Finish each lane with an end at the forest",
+    "what": "The lanes simply run into pines, seen in 19 as a green blur between two arcades. Close them with a piece of old city wall reused as housing, a gate shrine or a cistern with a lookout, one different thing per lane, so you climb toward something and can look back over the city.",
+    "where": "Lane ends at the pine edge, e.g. 1005 254, 1073 280, 1254 339"
+   }
+  ]
+ },
+ {
+  "section": "A3",
+  "character": "A steep hillside city: cobbled street at the foot, then stepped alleys about 4-6 m wide climbing between arcaded shops under 60 m+ brick and travertine towers, with a planted zigzag avenue and a water stair cutting up to the palace hill. On foot it is cramped and convincing in the alleys, but the climb itself (steps, terraces, cliff) is the least finished thing you look at, and it fills half of every view.",
+  "scores": {
+   "street_room": [
+    4,
+    "Alley 1018 (21, 16) and the foot street (20, 01) are tight, tall rooms with towers closing the end. The top of the avenue (12) has no room at all: kerb, lawn, cliff."
+   ],
+   "ground_life": [
+    3,
+    "The foot street is busy, with shops, signs and thresholds (20), and the stairs have people (10). But most alley doors are the same closed orange shutter, thresholds are bare white, and I saw no goods, washing or carts on the steps."
+   ],
+   "layers_of_time": [
+    3,
+    "Arcade base, plain flats, then brick towers does read as ages stacked (21, 08). The surfaces are equally clean at every level, so nothing looks old; shot 21 could have been finished yesterday."
+   ],
+   "punk": [
+    2,
+    "Pipes span the avenue (09), there are red light strips, an R sign and flying barges, but almost nothing is patched in or improvised at eye height. By day the poor quarter (21) reads as clean white Roman with one orange strip."
+   ],
+   "variety": [
+    3,
+    "Red arcade, white portico, brick podium and stepped hill alternate well at street level. Higher up the same mosaic panels (owl, lyre, forge, wheat, cornucopia) repeat down tower after tower (08, 15, 19)."
+   ],
+   "identity": [
+    3,
+    "The long climb and the water stair are unique and place you at once (10, 15). An ordinary alley or the avenue (11, 17) could be anywhere in the city, and the palace is not recognisable from its own foot (12)."
+   ],
+   "light": [
+    3,
+    "Night alley (16) and lamp gates (17) are good and the light has sources. The cascade at night (15) is a flat, even pale-cyan sheet that throws no light on the steps beside it. By day the white stone steps burn out and lose their edges (03)."
+   ],
+   "finish": [
+    2,
+    "Hanging column bases, buried stair treads, ground cutting through the stairway, blank white terrace blocks, a smooth cliff, black undersides of porticos."
+   ]
+  },
+  "best": {
+   "shot": "16.jpg",
+   "pos": "1640.0 602.0 107.2 1.46 0.00 21.5",
+   "why": "Night alley looking downhill: lit arches both sides, hand-painted shop signs, one lamp cone, the lit towers closing the gap below. Enclosed, steep and unmistakably this kind of Rome.",
+   "img": "A3-16.jpg"
+  },
+  "works": [
+   "Looking DOWN a steep stepped alley to lit towers below (16, 21): the slope gives depth and a closed view for free. Aim more alleys down the slope at a tower or landmark.",
+   "Different street walls facing each other across one street: vine-hung red arcade against brick podium (09), raised portico against shops at street level (20).",
+   "The grand stair and cascade on the axis of the avenue (10, 15), with people actually climbing it: one clear line that organises the whole hill."
+  ],
+  "faults": [
+   {
+    "title": "Grand stair treads sink into a grey ramp",
+    "severity": "high",
+    "pos": "2210.0 599.9 92.5 -1.57 0.00 15",
+    "shot": "10.jpg",
+    "what": "On the section's centrepiece most steps show only as thin white wedges sticking out of a smooth grey slope; the left half has almost no steps at all and people walk on bare grey.",
+    "cause": "91-level-roads-processional.js, p.kind === 'gstair': each tread lies at y = profileY(pr, s) + 0.05, its DOWNHILL height when the line starts at the foot, so the ground covers the rest of it. The ordinary 'tread' function uses Math.max(y0, y1). Read in the code; fix not tested.",
+    "fix": "Put each tread at max(profileY(s), profileY(s + run)) + 0.05, with the riser on the downhill edge, and clear the ground to the full stair width.",
+    "img": "A3-10.jpg"
+   },
+   {
+    "title": "A whole colonnade hangs in the air",
+    "severity": "high",
+    "pos": "1880.0 699.5 68.3 0.29 0.00 11",
+    "shot": "20.jpg",
+    "what": "Along the north side of the foot street the column bases end 1 to 2 m over the pavement, at head height, in front of a retaining wall, with nothing under them. The row runs on for many bays (also 01.jpg).",
+    "cause": "30-rome-lot.js (~line 340) and the same line in 38-stepped-hill.js: column(..., yF, ...) starts at the house floor yF while the row stands 1.9 m out over the pavement, which is lower on a slope.",
+    "fix": "Where the pavement lies below yF, carry the row on a stone podium with steps, or on piers down to the pavement; an undercroft of small shops in it would be better still.",
+    "img": "A3-20.jpg"
+   },
+   {
+    "title": "Zigzag terraces are blank white blocks across the alley",
+    "severity": "high",
+    "pos": "1828.1 644.1 93.9 -1.85 0.00 10",
+    "shot": "03.jpg",
+    "what": "Going up alley 1025 you face smooth white blocks, waist to head high, that take half the width; going down (21) a bare white box fills the bottom left. Walking straight up stopped me here, and again 12 m after a restart at 1821,620; you must sidestep round each one, as designed, but nothing shows the way.",
+    "cause": "zig() in 91-level-roads-processional.js: solid terraces on alternating sides, 'marble' risers and 'travRoof' tops without detail.",
+    "fix": "Face them in worn ashlar or brick, put something in each terrace front (niche, cellar door, drain, basin, meter box), and a rail with a small lamp at each turn.",
+    "img": "A3-03.jpg"
+   },
+   {
+    "title": "Palace cannot be read from its own foot",
+    "severity": "medium",
+    "pos": "2200.0 426.0 130.7 -1.42 0.30 15",
+    "shot": "12.jpg",
+    "what": "The avenue and the stair end at a road bend, a flat lawn, one ball tree and a smooth pale cliff with large dark smears. The palace is only a blank wall cut off at the top of the view. No gate, no stair onward, no arrival.",
+    "cause": "The gstair and avenue end at z 424 to 426, about 130 m up, and the palace ground is about 180 m, with nothing joining them (02-cities/showcase-city-3.js places both). Cliff look: likely terrain texturing.",
+    "fix": "Continue the cascade as a cut stair or lift up the cliff to a gate, and build the cliff up with buttresses and cave dwellings.",
+    "img": "A3-12.jpg"
+   },
+   {
+    "title": "Ground pokes through the top of the stairway",
+    "severity": "medium",
+    "pos": "2210.0 432.0 131.3 1.59 0.00 21.5",
+    "shot": "15.jpg",
+    "what": "At the head of the stairs dark green ground covers much of the left flight with a jagged edge, and patches appear on the right; a dark triangle cuts into the cascade.",
+    "cause": "Likely the same downhill tread height as the first fault, where the garden ground lies over the steps.",
+    "fix": "Fix with the tread height, then cut or flatten the ground under the stair strip.",
+    "img": "A3-15.jpg"
+   },
+   {
+    "title": "Census hall never shows itself",
+    "severity": "medium",
+    "pos": "1905.0 820.0 95.0 -1.57 0.00 11",
+    "shot": "19.jpg",
+    "what": "I looked for it twice, from the north street side (13) and from 58 m south, 9 m up: both views are filled by ordinary white flats with ribbon windows. I did not find a street that presents it. The flats themselves are the most modern and bland front in the section.",
+    "cause": "Likely placement: mark 1905,762 inside a dense Temple quarter block, hidden by later lots. Not confirmed; I did not see its front.",
+    "fix": "Open one short axis or small forecourt from street 1118 so its podium closes that view.",
+    "img": "A3-19.jpg"
+   },
+   {
+    "title": "Same mosaic panels on every tower",
+    "severity": "low",
+    "pos": "1830.0 700.0 185.0 -1.72 -0.35 10",
+    "shot": "08.jpg",
+    "what": "Stacks of framed panels (lyre, forge, wheat, owl, fig) repeat down neighbouring gable walls; the same few pictures return at night in 15.jpg. They read as a sticker sheet rather than murals.",
+    "cause": "Likely a small shared picture set stacked per storey on blank gables (04-world/wallart.js).",
+    "fix": "One big picture per gable, half lost or painted over, no repeat within about 150 m; leave other gables to pipes, patches and bricked-up windows.",
+    "img": "A3-08.jpg"
+   }
+  ],
+  "ideas": [
+   {
+    "title": "The stair as a machine",
+    "what": "Make the cascade work for its living: bronze penstocks beside it, a small water wheel and pump house at each crossing of the avenue, illegal taps and hoses running off into the alley houses, and red-orange lamps fed by the wheels. Water in visible motion, with nothing blinking.",
+    "where": "Grand stair, x 2210, z 424 to 686, at each avenue crossing"
+   },
+   {
+    "title": "Undercrofts where the hill leaves a gap",
+    "what": "Turn each retaining wall under a raised portico into a lower street: barrel-vaulted holes 2 to 3 m wide with a repair shop, a bar, a shrine or a sleeping niche, stovepipes and cables coming out through the old ashlar.",
+    "where": "North side of street 1118, x 1850 to 1920, z 701"
+   },
+   {
+    "title": "Hauling lines for a steep poor quarter",
+    "what": "Goods need to get uphill: a narrow bronze rail set in one side of the steps with a counterweight basket, pulleys bolted to the old arches, rope-worn stone, crates and washing on the terraces. The slope then explains the technology.",
+    "where": "Alleys 1018 and 1025, x 1617 to 1660 and 1757 to 1845, z 420 to 690"
+   }
+  ]
+ },
+ {
+  "section": "A4",
+  "character": "A dense brick-and-marble grid runs uphill until the road becomes a narrow stair climbing between tower blocks into the pines; crowded, steep and truly vertical. The bones are the best kind of Roman hill town, but the 'favela' is dressed in the same clean shopfronts, arcades and 20-storey slabs as the flat city below, with a resort-like pool garden beside it.",
+  "scores": {
+   "street_room": [
+    4,
+    "Streets and stair alleys are tight and tall, and the terrace alley ends on a curved yellow block that closes the view (18). The grid streets run dead straight and simply fade into distant slabs (02, 16)."
+   ],
+   "ground_life": [
+    3,
+    "Crowds, shop counters, awnings, shutters and doors on most fronts (02, 03, 14, 18). But long blank mural walls and bare white stair cheeks take whole stretches (04, 05, 09), and the canal garden has nobody in it (13, 20)."
+   ],
+   "layers_of_time": [
+    3,
+    "The base arcade, then brick floors, then water tanks and roof huts reads from above (08). On foot you see a clean Roman base and clean slabs; nothing old is worn, cut through or reused."
+   ],
+   "punk": [
+    2,
+    "Tech is a few drainpipes, pipe bridges, sign boxes, clocks and patched bronze automata. The hillside, where it should be thickest, has no visible wiring, pumps, bolted-on rooms or home-made light in 05, 11, 15 and 18."
+   ],
+   "variety": [
+    3,
+    "Heights and roofs vary a lot. Repeated: the red slab with paired slit windows, the brick strip-window slab, one framed animal mural per storey up whole blank walls (08, 19), and red arcade plus hanging ivy at street level (03, 11, 12)."
+   ],
+   "identity": [
+    3,
+    "The stair alleys and the canal garden are recognisable at once. The grid below (01, 02, 03, 16) could be any insula quarter."
+   ],
+   "light": [
+    3,
+    "Day is clear and readable. At night arched shop doors, signs and lamps make warm pools, but the carriageway is pure black over the lower half of the frame (16), the stairs have no light of their own (15), and the pool glows evenly like a panel (20)."
+   ],
+   "finish": [
+    2,
+    "Raw white stair blocks, walls that vanish when you stand against them (10, 17), paving that stops at a grey smooth slope (05, 12), doors stranded above the alley (10)."
+   ]
+  },
+  "best": {
+   "shot": "19.jpg",
+   "pos": "2890.0 440.0 215.0 -1.54 -0.40 16",
+   "why": "The stair street splits the hill city in two and the mass climbs to a broken skyline. It is the section's idea in one picture. Best on foot: 18.jpg (2890.0 197.5 136.3 -0.11 0.00 16), a crowded terrace alley with a closed end.",
+   "img": "A4-19.jpg"
+  },
+  "works": [
+   "Terrace alley off the stair (18): narrow, crowded, retaining wall on the uphill side, drop on the other, a curved building closing the view. Repeat this section for hillside streets elsewhere.",
+   "Stair rising between buildings, with the crowd stacked up it (04, 15): the height change gives a view that flat streets lack.",
+   "Canal garden (13): a grand calm space fully walled in by housing, with the apse ending the axis. The sudden contrast with the crowded streets works."
+  ],
+  "faults": [
+   {
+    "title": "Stair streets are raw white blocks",
+    "severity": "high",
+    "pos": "2866.1 390.2 70.5 -1.48 0.15 10",
+    "shot": "05.jpg",
+    "what": "The zigzag stair is built of smooth, untextured white blocks up to about head height, with no rail, coping, joints or wear. In 09 one fills half the view. At night they are the brightest plain surfaces in the alley (15). This is the main way up the hill, so you see it all the time.",
+    "cause": "91-level-roads-processional.js, zig(): terrace walls and risers use the flat 'marble' wall key (confirmed in source)",
+    "fix": "Use blockStone or patched brick for the cheeks, add a coping and iron rail, and set doors, niches, pipes or stalls into each cheek.",
+    "img": "A4-05.jpg"
+   },
+   {
+    "title": "Climbing the hill on foot is a fight",
+    "severity": "high",
+    "pos": "2865.5 390.1 70.5 -1.45 0.00 15",
+    "shot": "09.jpg",
+    "what": "Walking straight up the main hill alley stopped at a terrace in all three places tried (z 390, 359 and 234). Weaving from side to side got about 6 m higher, then stopped too at z 189. My weave may have been out of step with the stair, so it is not proven impassable, but holding 'forward' never works.",
+    "cause": "91-level-roads-processional.js, zig(): every 4.5 m bay has a solid half-width terrace and the sides swap, by design",
+    "fix": "Leave a continuous narrow flight along one side, or use longer bays with a clear landing so the player slides round; then test the whole climb from z 430 to z 115.",
+    "img": "A4-09.jpg"
+   },
+   {
+    "title": "The favela is the same city, only steeper",
+    "severity": "high",
+    "pos": "2890.0 440.0 215.0 -1.54 -0.40 16",
+    "shot": "19.jpg",
+    "what": "The hill is covered in flat-sided slabs of some 15 to 25 storeys with regular windows. On the alleys the fronts are the same clean arcades and shops as on the plain (11, 18). No self-built rooms, patched walls, stacked huts or visible supply lines, so the poor quarter does not read as poor or improvised.",
+    "cause": "showcase-city-3.js zoneAt(): hill ground gets the ordinary Stacked insula shade at 12 + 18*noise, so 12 to 30 floors (confirmed)",
+    "fix": "Give the hill its own low, small-lot look: 3 to 7 floors, rooms piled on rooms, mixed salvaged materials, with only a few tall slabs standing out.",
+    "img": "A4-19.jpg"
+   },
+   {
+    "title": "Walls disappear when you touch them",
+    "severity": "medium",
+    "pos": "2885.9 188.6 138.9 -1.46 0.00 16",
+    "shot": "17.jpg",
+    "what": "Standing against a stair terrace, its side wall is gone and you look into a hollow block from below. In 10 only a thin slab is left floating across a passer-by's body. It happens just where the stairs stop you.",
+    "cause": "likely the camera's 0.3 m near plane (world-sky-haze.js) being larger than the clearance to these solids",
+    "fix": "Keep the player further from stair solids, or bring the near plane to about 0.1 m.",
+    "img": "A4-17.jpg"
+   },
+   {
+    "title": "Night streets go pure black",
+    "severity": "medium",
+    "pos": "2734.0 600.0 56.0 -1.43 0.00 21.5",
+    "shot": "16.jpg",
+    "what": "The whole carriageway is black with no paving visible, while lamp light hangs as pale triangles with hard edges. On the hill stair (15) there is no lamp on the steps at all in view, only light from shop doors. The hardest-life quarter is dark instead of brightest.",
+    "cause": "likely buildLamps()/lightCones() in streets-trees-lamps.js plus very low night ambient light on dark paving",
+    "fix": "Let shop doors and signs spill warm light on the paving, soften the cones, and hang a lamp at every stair landing.",
+    "img": "A4-16.jpg"
+   },
+   {
+    "title": "Bare grey slopes beside hill roads",
+    "severity": "medium",
+    "pos": "2618.0 342.0 91.6 -2.88 0.00 15",
+    "shot": "12.jpg",
+    "what": "Beside the hairpin road a smooth blue-grey bank with no texture lies between wall and paving; the same grey strip runs beside the stair in 05. From above (19) the ground under the hill pines is the same bare grey. (The pine strips between the hill roads are deliberate in the source, so only the ground is the fault.)",
+    "cause": "likely the terrain mesh left visible between level road and house fronts",
+    "fix": "Cover leftover banks with rubble wall, steps or vegetable terraces; give the pine ground needles, scrub and rock.",
+    "img": "A4-12.jpg"
+   },
+   {
+    "title": "Canal garden is empty and its water is a light panel",
+    "severity": "medium",
+    "pos": "2686.0 622.0 56.5 -1.62 0.00 21.5",
+    "shot": "20.jpg",
+    "what": "Not one person in the garden by day (13) or night (20), though the streets around are packed. The pool is flat blue by day and an evenly glowing pale sheet at night, with no reflection of the columns or lamps. It looks like a hotel pool.",
+    "cause": "water: materials.js waterR has a night glow of 0.45 (confirmed); people: no crowd place for the canal found in 08-world (likely)",
+    "fix": "Dark green reflective water with the lamps mirrored in it, and 20 to 30 people sitting on the edge, washing, fishing, sleeping under the colonnade.",
+    "img": "A4-20.jpg"
+   }
+  ],
+  "ideas": [
+   {
+    "title": "The stolen aqueduct",
+    "what": "Run one leaking main pipe up the stair street. Every house taps it with its own patched bronze or lead branch, valve and tank, and the overflow runs down a gutter in the steps. It ties old Roman water to improvised tech and gives the alley a spine you can follow.",
+    "where": "2866.1 390.2 70.5 -1.48 0.15 10, up the whole alley to z 115"
+   },
+   {
+    "title": "Live inside the stair",
+    "what": "Open the blank terrace cheeks: a cook's hatch, a shrine, a battery or charging niche with steady red-orange light, a workshop with a bronze automaton under repair. Each landing becomes a tiny lit square, which also lights the steps at night.",
+    "where": "2886.0 200.0 136.2 -1.47 0.10 21.5 and every zigzag bay"
+   },
+   {
+    "title": "Let the hill take over the garden",
+    "what": "Keep the marble pool as the old imperial layer, but have the hill people use it: washing lines and cloth between the columns, pump hoses from the pool up to the houses, stalls against the exedra, one bronze statue turned into a water seller. Grand below, improvised on top.",
+    "where": "2686.0 622.0 56.5 -1.62 0.00 15"
+   }
+  ]
+ },
+ {
+  "section": "B1",
+  "character": "A 480 m wide, six-level brick drum of 80 m arches stands on its own island, with whole city blocks visible through the arches; you reach it over a bridge from a green coast avenue. The mainland strip is narrow and lively (crowds, painted party walls, orange-lit shop arches), but the town inside the megastructure is empty of people and its ground is bare.",
+  "scores": {
+   "street_room": [
+    3,
+    "Alley 1400 and the inner alley walls close well (04, 05) and streets inside the drum get a real ceiling (17). But street 1401 runs dead straight to a far vanishing point (01, 02), the coast street opens into a loose park (03), and the avenue to the drum has nothing along it (09, 16)."
+   ],
+   "ground_life": [
+    3,
+    "A split average. Mainland is a 4: dozens of walkers, automata, shop arches, signs (02, 04, 05, 07). Inside the megastructure it is a 1: not one person, cart, stall or lamp post in any of the interior shots (12, 13, 14, 17, 18, 20)."
+   ],
+   "layers_of_time": [
+    3,
+    "The drum itself reads well: old red brick, newer brick rings, pale buttresses, steel decks and neon core inside (06, 09). Street buildings read as one age: clean white arches, clean brick; only the painted brick patches hint at repair (05, 13)."
+   ],
+   "punk": [
+    3,
+    "The idea is the strongest in the section: towers under a steel sky, around a neon mast (18). But the technology hangs 70 m overhead as thin lines and nothing is tapped, patched or plugged in at street height. Mainland: a few pipes and signs across the alley (05)."
+   ],
+   "variety": [
+    3,
+    "Mainland fronts vary in height, colour and material. Inside, the same three things repeat: white three-storey arcade with orange doors, beige party wall with framed paintings, and the black eagle SPQR poster (4 copies in 17, 4 in 13)."
+   ],
+   "identity": [
+    4,
+    "Any shot with the drum in it could only be here (03, 06, 09, 16). Inside, at eye level on a deck, 12 and 14 could be any street in the city."
+   ],
+   "light": [
+    2,
+    "Day is clear and readable. Night fails at ground level: inside the drum the road is pure black although a giant neon core stands 100 m away (14, 20), and the alley lamp draws a hard-edged pale polygon with a black hole in it (15)."
+   ],
+   "finish": [
+    2,
+    "Open trench behind every arch sill on the decks (19), avenue ending on a buttress (09), bare beige plaza (18), hollow building you can walk into (10, 11), mirrored street sign (02), column bases hanging in the air (01)."
+   ]
+  },
+  "best": {
+   "shot": "18.jpg",
+   "pos": "344.9 1156.3 3.0 -2.93 0.45 16",
+   "why": "The one view that no other city has: a Roman street front, steel columns and deck overhead, the round opening and the neon core going up through it. 09 is the best approach shot.",
+   "img": "B1-18.jpg"
+  },
+  "works": [
+   "A city seen THROUGH huge Roman arches (06, 09): one big old frame with dense small life inside; use it at smaller scale elsewhere, such as viaduct arches filled with houses.",
+   "The alley recipe on the mainland (04, 05): crooked paving, painted party walls, vertical signs, a pipe crossing above, hanging plants over brick arches, dense crowd.",
+   "A ceiling over the street (17, 18): steel deck, girders and columns make the street a room in a way the open streets do not."
+  ],
+  "faults": [
+   {
+    "title": "Nobody lives in the megastructure",
+    "severity": "high",
+    "pos": "477.8 1150.9 3.0 2.23 0.00 16",
+    "shot": "17.jpg",
+    "what": "Empty streets, plaza and decks at 16:00 and 21:30: no walkers, automata, carts, stalls, street lamps, name signs, railings or benches, while the coast two minutes away is crowded.",
+    "cause": "Likely the crowd, street-life and lamp code works from the map's roads (S.paths); the drum's streets exist only in W3.megaPlans, which nothing outside 61-megastructure.js reads.",
+    "fix": "Feed megaPlans[k].streets and nodes, with their deck height, to crowds, lamps, stalls and street life; level 0 and one deck first.",
+    "img": "B1-17.jpg"
+   },
+   {
+    "title": "Open trench behind every deck arch",
+    "severity": "high",
+    "pos": "496.1 1130.0 162.0 0.16 0.00 16",
+    "shot": "19.jpg",
+    "what": "At the edge of deck 2, the best lookout in the city, the floor stops: a trench the thickness of the wall, then a loose pale ledge with a slit of city visible under it. No railing or threshold.",
+    "cause": "61-megastructure.js: deck ends at ri, and the ledge is drawn only from max(ri, next level's r) outward, so about 15 m between ri and the next level's face has no floor (read in the code, matches the shot).",
+    "fix": "Floor every arch opening from ri to the outer face and add a parapet; it becomes 24 balconies per level.",
+    "img": "B1-19.jpg"
+   },
+   {
+    "title": "The grand avenue ends on a buttress",
+    "severity": "high",
+    "pos": "599.7 1143.0 3.8 3.14 0.15 16",
+    "shot": "09.jpg",
+    "what": "The bridge avenue is aimed exactly at a blank pier between two arches. No gate and no road through; on foot you leave the road and cross open paving to find the arch to the side, and the buildings behind do not line up with it either.",
+    "cause": "showcase-city-3.js places the mega with a: 0; in 61-megastructure.js arch centres are at a0 + (i + 0.5) * 15 degrees, so a pier faces due east.",
+    "fix": "Turn the landmark 7.5 degrees (a = PI/24) so an arch faces the bridge, then run the avenue through it to the core plaza.",
+    "img": "B1-09.jpg"
+   },
+   {
+    "title": "Night streets inside the drum are black",
+    "severity": "high",
+    "pos": "371.0 1103.0 3.0 2.72 0.25 21.5",
+    "shot": "20.jpg",
+    "what": "The core glows as a flat pale peach tube but throws no light: plaza, road and walls beside it are black or navy. It does not read as red-orange neon either. In 14 the road surface is invisible between two lit shop rows.",
+    "cause": "The core is a mesh with neonCore/megaGlow materials and no light or ground glow (61-megastructure.js); deck lamps likely only glow themselves.",
+    "fix": "Bake a red-orange falloff round the core into paving and facades (by distance to the core), a deeper core colour, and lamp pools on the streets.",
+    "img": "B1-20.jpg"
+   },
+   {
+    "title": "Bare plaza round the core",
+    "severity": "medium",
+    "pos": "344.9 1156.3 3.0 -2.93 0.45 16",
+    "shot": "18.jpg",
+    "what": "The holiest place in the structure is a flat beige disc of about 100 m with one low bronze step in it. Same bare beige strips between pavement and house walls on every level (13, 17).",
+    "cause": "61-megastructure.js leaves the four centre cells empty (megaDeck floor only); yards between lot fronts and walks are the same untextured deck.",
+    "fix": "Fill it: a ring precinct with shrine, transformer yard, markets and pipes to the core; pave the leftover strips or push fronts to the walk.",
+    "img": "B1-18.jpg"
+   },
+   {
+    "title": "Alley lamp light is a cut-out",
+    "severity": "medium",
+    "pos": "729.0 1425.0 2.8 1.61 0.00 21.5",
+    "shot": "15.jpg",
+    "what": "The lamp's beam and floor pool are hard-edged cream shapes: the pool is cut straight where pavement meets road, with a black strip through it, and it hides the paving instead of lighting it. The beam is searchlight white, not warm.",
+    "cause": "Unknown; likely the pool and cone meshes cutting into surfaces at different heights (pavement over road).",
+    "fix": "Soft radial falloff that multiplies the paving texture, projected on all surfaces; much weaker beam, warmer colour.",
+    "img": "B1-15.jpg"
+   },
+   {
+    "title": "Mirrored sign, hollow house, hanging column bases",
+    "severity": "medium",
+    "pos": "788.0 1358.3 4.0 1.62 0.00 10",
+    "shot": "02.jpg",
+    "what": "The VIA SACRA sign reads backwards from this side. In 10/11 (488.2 1161.1 3.0 -2.84 0.00 16) walking in from the perimeter street put me inside a house shell, stuck, looking at the backs of its posters and door. In 01 (799.0 1155.0 6.8 1.62 0.00 10) the porch column blocks stop short of the pavement.",
+    "cause": "Sign: 92-street-life.js gives both faces of the plaque the same left-right texture direction, so one side is always mirrored. House shell: likely missing collision on a mega lot corner. Columns: likely lot floor height on a sloping street.",
+    "fix": "Swap u on one of the two sign quads; make mega lot walls solid on all sides; run column bases down to the pavement.",
+    "img": "B1-02.jpg"
+   }
+  ],
+  "ideas": [
+   {
+    "title": "Plug the drum into the core",
+    "what": "Run fat bronze and porcelain-insulated mains from the core socket along the streets at 5 to 9 m height, with every house tapping them by its own home-made branch, meter box and drip tray; shrine niches to the lightning god at each junction. Big and dense on levels 0 and 1, thin and tidy at the top.",
+    "where": "Megastructure levels 0 to 2, from the core plaza outward (345 1156 3)"
+   },
+   {
+    "title": "Squat the arches",
+    "what": "Fill about a third of the 80 m arch openings and buttress tops with stacked houses, balconies, hoists, washing and red-orange signs, wedged between old piers; leave the others open as lookouts. From the coast the drum then reads as inhabited ruin instead of a clean model, and at night the old brick gets its own lights.",
+    "where": "Outer ring wall, levels 0 to 2, strongest beside the bridge gate (516 1172 3)"
+   },
+   {
+    "title": "A working waterfront instead of lawn",
+    "what": "The shore is smooth lawn, round trees and a blurred grey edge with an empty bay (03, 06). Replace it along the bridge head with a stone quay, barge moorings, fish stalls, cranes and cooling-water outfalls steaming from the drum, plus small shrines and shacks on the bridge itself.",
+    "where": "Coast avenue from 738 1050 to 720 1390, the bridge 519-738 at z 1143, and the island's rim"
+   }
+  ]
+ },
+ {
+  "section": "B2",
+  "character": "A steep, crowded hillside of insulae where a zigzag avenue is cut through by a straight water stair and every long view ends on a colossal arcaded tower. The alleys and streets are strong rooms full of signs and people; the landmarks (capitol, automata stable) are weaker than the ordinary houses, because they turn a plain back to the street on empty paving.",
+  "scores": {
+   "street_room": [
+    4,
+    "Avenue (01, 13) is tightly walled and closed by the arcaded tower; the diagonal alley (04, 12) drops away between tall fronts. It falls apart at the capitol (15), stable (10) and the water stair crossing (03), where the space leaks out."
+   ],
+   "ground_life": [
+    3,
+    "Plenty of walkers, shop signs, stepping stones and awnings (02, 04, 06). But the main ground-floor unit is a closed amber arch with bars, repeated everywhere, some ground-floor house walls are only windows with no door (04, 09), and the pool hall shows nobody at all in two shots (08, 17)."
+   ],
+   "layers_of_time": [
+    3,
+    "Travertine arches below, brick and plaster above, teal glass boxes on the roofs (04, 07), and patched brick walls (10). The ages are stacked neatly, though: you rarely see an old piece reused or cut into."
+   ],
+   "punk": [
+    3,
+    "Bundled pipes across the avenue (13), enamel signs on plastered brick (05), patinated automata carrying loads (05), flying carriers. Mostly hung on clean facades; little looks repaired or improvised by the people living there."
+   ],
+   "variety": [
+    4,
+    "Heights, colours, roofs and street widths change constantly (07), and the zigzag plus stair gives real change of level. Repeated: barred amber arches, ball trees, the same owl mural twice side by side (10), 13 equal bays on the capitol podium (15)."
+   ],
+   "identity": [
+    3,
+    "The arcaded tower framed by the avenue and the water stair are recognisable (01, 03). The streets without those two views could be any insula quarter."
+   ],
+   "light": [
+    3,
+    "Night avenue is lovely: lamp arches, neon, lit tram (13). But the lamp cones are too solid and wipe out the whole screen when you walk into one (12), while the pavement between lamps is nearly black (13, 18)."
+   ],
+   "finish": [
+    2,
+    "Water running across the avenue half covered by paving (03), a mural hanging in the air (09, 16), bare blurry grey and cream ground (09, 15), people standing in a fountain (02)."
+   ]
+  },
+  "best": {
+   "shot": "13.jpg",
+   "pos": "1215.0 1035.7 53.8 3.02 0.00 21.5",
+   "why": "Night on the avenue: lamp arches in a row, pipes bundled overhead, a lit tram, small neon, and the arcaded tower with a glowing city inside it closing the street. Old fabric, new machinery and a destination in one frame.",
+   "img": "B2-13.jpg"
+  },
+  "works": [
+   "End a long street on one enormous thing, with pipes and bridges crossing in front of it (01, 13).",
+   "A straight water stair cutting across a zigzag avenue: a fast steep way for feet, a slow one for vehicles, with changing views (03).",
+   "Walls thick with rusted enamel signs, plus patinated automata hauling crates at eye height (05): the densest story per square metre here."
+  ],
+  "faults": [
+   {
+    "title": "Lamp light cones white out the screen",
+    "severity": "high",
+    "pos": "1112.4 1157.9 42.9 2.45 0.00 21.5",
+    "shot": "12.jpg",
+    "what": "Ten metres before the lamp the alley is dark and readable (18.jpg). Standing under it, the whole view turns milky beige: sky, walls and people lose contrast, and the edge of the cone draws a hard curve over the ground. It will happen at every street lamp of this kind.",
+    "cause": "Likely lightConeMat in 08-world/statues.js: additive, double-sided, with no fade when the camera is near or inside the cone.",
+    "fix": "Fade the cone out when the camera is within about 5 m or inside it, and lower its strength (k 0.7) by about half.",
+    "img": "B2-12.jpg"
+   },
+   {
+    "title": "Capitol is a plain podium on an empty square",
+    "severity": "high",
+    "pos": "1479.0 1396.0 56.8 0.44 0.00 15",
+    "shot": "15.jpg",
+    "what": "From the street on its west side the capitol is a low white box with 13 identical window bays and no door, then a wide band of bare cream ground with no people, steps, statues or stalls. Columns stand in front of an ordinary office-like block. The grandest thing here has the dullest edge.",
+    "cause": "Likely the capitol in 07-buildings/60-landmarks.js, and paving around marks; not confirmed.",
+    "fix": "Give the sides stairs, niches and shops built into the podium, and fill the bare ring with stalls, statues, steps and lean-tos.",
+    "img": "B2-15.jpg"
+   },
+   {
+    "title": "Cascade and avenue paving cut through each other",
+    "severity": "high",
+    "pos": "999.8 1092.1 28.3 2.82 0.00 10",
+    "shot": "03.jpg",
+    "what": "Where the water stair crosses the zigzag avenue, dark paving covers half the channel along a wavy edge, the white kerb runs straight over the road, and the yellow road line crosses the water.",
+    "cause": "Likely: the gstair branch in 07-buildings/91-level-roads-processional.js lays its cascade over the full length and does not stop at crossing roads.",
+    "fix": "Stop the stair at each avenue edge: end it in a basin, take the water under the road, start again from a lion's-head spout below.",
+    "img": "B2-03.jpg"
+   },
+   {
+    "title": "Mural hanging in mid air over bare grey ground",
+    "severity": "high",
+    "pos": "1510.9 1342.8 56.9 1.39 0.00 15",
+    "shot": "09.jpg",
+    "what": "North of the capitol you walk into a block interior of blurry grey ground. A red fresco panel with broken plaster floats clear of the ground with no wall behind it, beside a blank house (closer in 16.jpg).",
+    "cause": "Unknown. Possibly a fresco face from a wall kit (07-buildings/00-kit.js or 04-world/wallart.js) placed on a lot whose house was trimmed back.",
+    "fix": "Drop frescoes that have no wall behind them; close this gap or make it a yard with laundry, wells and workshops.",
+    "img": "B2-09.jpg"
+   },
+   {
+    "title": "Automata stable turns its blank back to the street",
+    "severity": "medium",
+    "pos": "868.0 1417.0 5.1 0.00 0.00 15",
+    "shot": "10.jpg",
+    "what": "From the street to its west the stable is a long blank brick box with a green roof behind empty paving. No statue, arch, pipe or door tells you what it is. In front stands a plain grey block on a plinth that looks unfinished.",
+    "cause": "07-buildings/76-automata-hall.js describes arches only on the front; it is placed with angle 0 in showcase-city-3.js, so likely the front faces another way.",
+    "fix": "Turn the arches to the busiest street, or add a service side: barred windows, oil stains, spare bronze limbs, a loading door.",
+    "img": "B2-10.jpg"
+   },
+   {
+    "title": "People standing in the fountain, and it blocks the avenue",
+    "severity": "medium",
+    "pos": "1149.9 1044.0 49.6 2.84 0.00 10",
+    "shot": "02.jpg",
+    "what": "At the top of the stair two or three robed people stand inside or behind the falling water of the basin. The water is four flat translucent slabs, which looks like glass from this close.",
+    "cause": "Likely the crowd lanes do not go round this basin; source not confirmed.",
+    "fix": "Keep walkers out of the basin ring, seat some on its rim, and break the slabs into narrow ragged streams with foam.",
+    "img": "B2-02.jpg"
+   },
+   {
+    "title": "Pool hall is grand but deserted",
+    "severity": "medium",
+    "pos": "1385.0 1105.0 56.7 3.14 0.00 15",
+    "shot": "17.jpg",
+    "what": "Fine tiled columns, vaults and waterfalls, but no bather, towel, bench or steam in either view (also 08.jpg) at 15:00. The floor, vaults and decks share one blotchy brown texture, so the room looks muddy.",
+    "cause": "Likely crowd-interiors.js lifePlan('poolhall') placing too few or drawing them only elsewhere; texture likely a shared caustic stone.",
+    "fix": "Put bathers in the pools, on the rims and at the shop, add steam, and make the floor, vault and decks three different materials.",
+    "img": "B2-17.jpg"
+   }
+  ],
+  "ideas": [
+   {
+    "title": "Make the water stair a working machine",
+    "what": "Along the water stair, let people tap the cascade: small bronze waterwheels on the side walls, each driving a belt into a ground-floor workshop (laundry, forge, printer), with patched pipes and a red-orange lamp lit by each wheel. The poor live off the public monument.",
+    "where": "The stair from 1142,1045 down to 850,1142, seen from 999.8 1092.1 28.3 2.82 0.00 10; also the stair at z 1525"
+   },
+   {
+    "title": "Colonise the capitol podium",
+    "what": "Let the city climb on it: tiny shops and letter-writers in the 13 podium bays, lean-tos between buttresses, telegraph cables in thick bronze conduits going in through a broken arch, and crowded steps. Keep it without adverts; use carved and painted lettering only.",
+    "where": "1479 1396, all four sides of the capitol"
+   },
+   {
+    "title": "Open one amber arch in three",
+    "what": "Replace part of the repeated barred amber arches with open, lived-in ones: a cook's counter, a repair bench with a half-taken-apart automaton, a stair going up into the dark, a bricked-up arch with a small new door cut in it.",
+    "where": "Ground floors along the avenue (1255 1031) and the diagonal alley (1170 1110)"
+   }
+  ]
+ },
+ {
+  "section": "B3",
+  "character": "A dense, crowded core where straight cobbled streets run between arcades and stacked blocks, with white towers rising behind. It is grand and busy, but clean: Roman fronts and 1920s-looking office blocks side by side, with little technology patched onto either at eye height.",
+  "scores": {
+   "street_room": [
+    4,
+    "Streets are well enclosed by 5-10 floors each side and distant towers close the view (02, 18); the arch over the street in 03 is the best closure. Lower for the straight grid in the skyline quarter, and for the via triumphalis, whose south end closes on a fountain and flats instead of the forum (09)."
+   ],
+   "ground_life": [
+    3,
+    "02 and 04 have shops, doors, arcades and many people. Against that, 08 and 10 have long brick fronts with plain windows at pavement level and no door or shop, and 03, 06 and 11 have blank side walls behind bare grey strips."
+   ],
+   "layers_of_time": [
+    3,
+    "Arcade, then palazzo, then brick or glass reads well from the air (07) and over the street in 02. On the avenue the ages stand next to each other rather than on top of each other (10), and the plain brick blocks have no Roman base at all."
+   ],
+   "punk": [
+    2,
+    "At eye height the technology is a neon line in the arches, blade signs, a few pipes overhead and flying craft (02, 05, 18). Nothing looks repaired, tapped or improvised; the skyline alley (11) is close to a tidy historic street."
+   ],
+   "variety": [
+    3,
+    "Heights and roofs vary a lot from above (07). On foot the same parts return: the bronze arched shutter bays (01, 05, 11, 12), the plain red brick block with paired windows (08, 10, 12), the Mercury mural (04, 11) and the shield-and-helmet mural (11, 18)."
+   ],
+   "identity": [
+    3,
+    "The gate with golden Victories (08), the temple front (12) and the terraced river bank (16) are unmistakable. The streets in 01-05 and the skyline alley in 11 could be in several districts; from the skyline street the towers are mostly hidden or cropped."
+   ],
+   "light": [
+    3,
+    "Day is clear but flat. Night is atmospheric, with warm shopfronts and lit haze (18, 19), but the carriageway outside the lamp cones is nearly black, the light pools have hard polygon edges (15), and the lamp haze in 19 wipes out the end of the alley."
+   ],
+   "finish": [
+    2,
+    "Bare grey strips beside buildings (01, 03, 05, 11), green terrain showing through the quay paving (16), a post in the middle of the via (09), featureless balloon tree crowns in the foreground (09, 10, 12)."
+   ]
+  },
+  "best": {
+   "shot": "16.jpg",
+   "pos": "2262.0 1470.0 34.0 -1.34 0.00 15",
+   "why": "The terraced, planted blocks climbing from the curved river to brick and white towers: the one view that shows the whole idea of a Rome that kept building. It is a flying view; on foot the best is 02 (1904.9 1330.1 57.8 2.31 0.00 10.5).",
+   "img": "B3-16.jpg"
+  },
+  "works": [
+   "The street at 1905,1330 (02 by day, 18 at night): deep arcade with hanging vines on one side, small shops on the other, blade signs, a pipe crossing above, and a crowd. Use it as the model for ordinary streets.",
+   "An arch spanning the street with life visible through it (03), and the gate framing the long row of columns (08): both give the walker something to walk towards.",
+   "Terraced planted blocks stepping up from the river with the towers behind (16)."
+  ],
+  "faults": [
+   {
+    "title": "The triumphal way does not arrive at the forum",
+    "severity": "high",
+    "pos": "1691.0 1421.1 57.1 1.57 0.00 12",
+    "shot": "09.jpg",
+    "what": "Walking south on the axis, the view ends on a fountain statue and two brick apartment blocks with ordinary shops. The only opening behind them is a slit a few metres wide. Nothing of the forum can be seen, though its basilica starts about 100 m ahead (a glimpse of its patterned floor and coffered ceiling in 17).",
+    "cause": "The street plan: ring avenue 1092 at z 1442, then building blocks between it and the forum at z 1515, pierced only by walkway 1100 (3.6 m wide)",
+    "fix": "Clear the axis: replace the slit with an opening as wide as the via (14 m or more), or a grand stair and gate, so the basilica front closes the view.",
+    "img": "B3-09.jpg"
+   },
+   {
+    "title": "Plain brick office blocks on the grandest streets",
+    "severity": "high",
+    "pos": "1691.0 1285.0 57.6 -1.57 0.00 12",
+    "shot": "08.jpg",
+    "what": "A flat red brick block with the same paired window on every floor starts straight from the pavement: no base, shop or visible door, right beside the gate and the golden Victories. The same block lines the avenue in 10 (left) and 12 (right).",
+    "cause": "Likely the fallback plain(..., 'brickR') in romeBlock, 80-blocks.js, used where frontLots fails; not confirmed for these blocks",
+    "fix": "Give the fallback an arcaded Roman ground floor with shops and a cornice, or retry these blocks with shallower lots; never use it on avenue or triumph frontages.",
+    "img": "B3-08.jpg"
+   },
+   {
+    "title": "Green ground breaks through the quay paving",
+    "severity": "medium",
+    "pos": "2262.0 1470.0 34.0 -1.34 0.00 15",
+    "shot": "16.jpg",
+    "what": "Comb-shaped green patches show through the pale embankment paving along the house fronts, on both banks, for most of the visible length.",
+    "cause": "Likely the terrain mesh standing higher than the flat quay cap (quay branch, 91-level-roads-processional.js)",
+    "fix": "Lower the terrain under the quay cap, or raise the cap to the highest ground across its width.",
+    "img": "B3-16.jpg"
+   },
+   {
+    "title": "Bare grey strips and blank side walls between lots",
+    "severity": "medium",
+    "pos": "1829.8 1415.2 57.5 2.28 0.00 10.5",
+    "shot": "03.jpg",
+    "what": "Where a lot stands back or is missing, smooth grey untextured ground lies between pavement and wall, with no door or object on it: both sides of 03, left of 01, 05 and 11, and the dead corner in 06.",
+    "cause": "Ground likely the bare terrain material (06-build/terrain.js) left where frontLots cuts a lot back or leaves a gap (10-lots.js)",
+    "fix": "Pave every leftover and fill it: a lean-to stall, stacked amphorae, a cistern, a pipe manifold, a shrine or a stair.",
+    "img": "B3-03.jpg"
+   },
+   {
+    "title": "Post in the middle of the via triumphalis",
+    "severity": "medium",
+    "pos": "1691.0 1421.1 57.1 1.57 0.00 12",
+    "shot": "09.jpg",
+    "what": "A square brown post with a lantern bracket at head height stands on the centre line of the road, and the walk stops there (the tool reported blocked).",
+    "cause": "Looks like an eagle standard with its lamp bracket (94-state-eyes.js); why it stands on the carriageway is unknown, and that the post itself is what blocks is likely, not confirmed",
+    "fix": "Reject standards whose foot falls on any carriageway.",
+    "img": "B3-09.jpg"
+   },
+   {
+    "title": "Balloon trees in the foreground",
+    "severity": "medium",
+    "pos": "1830.2 998.0 57.7 0.00 0.00 12",
+    "shot": "10.jpg",
+    "what": "Avenue trees have one smooth green ball as a crown. At eye height they cover the towers and fronts, and look unfinished beside the detailed columns and capitals.",
+    "cause": "Crown in streets-trees-lamps.js: a single stretched icosahedron per plane tree",
+    "fix": "Use 4-6 smaller leaf clumps per crown with gaps, raise the crown, and plant fewer on the skyline avenue.",
+    "img": "B3-10.jpg"
+   },
+   {
+    "title": "Night road surface almost black, hard-edged light pools",
+    "severity": "low",
+    "pos": "1830.0 998.0 57.7 0.00 0.00 21.5",
+    "shot": "15.jpg",
+    "what": "On the skyline avenue the light pools end in a visible polygon edge and the road beyond is plain black, so the paving disappears.",
+    "cause": "Likely the lamp pool mesh in streets-trees-lamps.js",
+    "fix": "Fade the pool edge to zero and add a little warm ambient light from lit windows and arches to the paving.",
+    "img": "B3-15.jpg"
+   }
+  ],
+  "ideas": [
+   {
+    "title": "The forum as the end of the procession",
+    "what": "Open the axis from the gate to the basilica and let the city's newer layers squeeze it: a pierced ancient wall with the 14 m opening, service galleries and conduits running through the old vaults, and the basilica front lit at its end at night. No adverts on it.",
+    "where": "1691 1421 57 1.57 (the last 100 m of the via, z 1442-1515)"
+   },
+   {
+    "title": "Towers that stand in old Rome",
+    "what": "Bring the tower feet down to the alley: every second block shows a massive steel or bronze pier punched through an older arcade, with ducts, a service lift cage and repair scaffolding around the joint. Keep it sober and advert-free, in bronze and travertine.",
+    "where": "skyline quarter alleys, e.g. 1868.5 1035.2 57.8 1.52"
+   },
+   {
+    "title": "Use the blank side walls as the city's machine room",
+    "what": "On party walls facing a leftover strip, replace about half the murals with growth: water pipes feeding a street tap, heat exchangers, a hung workshop on brackets with a lit window, an outside stair. At night its work light fills the dark strip.",
+    "where": "ordinary stepped and stacked streets, e.g. 1829.8 1415.2 57.5 2.28"
+   }
+  ]
+ },
+ {
+  "section": "B4",
+  "character": "A steep river valley: red plastered insulae and shop streets with pipes overhead drop to a broad river that a huge two-tier brick viaduct strides across. The setting is spectacular, but the big pieces (viaduct, quays, north river front, villa stairs) are dead masonry with nobody living in them.",
+  "scores": {
+   "street_room": [
+    4,
+    "The z 1457 insula street drops between arcades, signs and pipe bridges and is closed by the viaduct arch (01, 02, 13). The villa street opens out into a wide paved gap (18)."
+   ],
+   "ground_life": [
+    3,
+    "Shop arcades and a dense crowd on z 1375 and z 1457 (02, 04). But no one on either quay (16), no doors in the viaduct tunnel (05), and plinth walls at eye height in the villas (10, 11)."
+   ],
+   "layers_of_time": [
+    3,
+    "Brick viaduct, then insulae, then pipes and flyers read well from the quay and from above (07, 16). On single buildings the ages seldom stack: the viaduct looks newly built, with no repairs or additions."
+   ],
+   "punk": [
+    2,
+    "Only pipes across the street, downpipes and neon signs (01, 13). The viaduct, the obvious place for parasite building, carries nothing (09, 16). The teal glass towers in 07 are just modern."
+   ],
+   "variety": [
+    3,
+    "Good mix of heights and widths from above (07). Against that: one red brick front with the same window on the north river bank (16), and PISTOR and TONSTRINA signs repeated within one street (01, 13)."
+   ],
+   "identity": [
+    4,
+    "The double-arched viaduct over the river is unmistakable (16). Away from it, the streets in 04 and 06 could be anywhere in the city."
+   ],
+   "light": [
+    3,
+    "Day is clear. At night the insula street has warm doors and red neon (13), but paving is almost black (13, 14), the viaduct is a dark unlit mass (19) and the villa stair is unlit (14)."
+   ],
+   "finish": [
+    3,
+    "Streets are mostly sound. Faults: raw terrace blocks in the villa street (10, 18), pale missing floor in a villa courtyard (09), grass and grey bare ground at the viaduct foot (09), stretched paving steps (01)."
+   ]
+  },
+  "best": {
+   "shot": "16.jpg",
+   "pos": "2745.0 1238.0 7.0 -0.35 0.00 15",
+   "why": "River, two tiers of brick arches with one great arch over the quay, a second viaduct behind it, city climbing on the left. Grand, readable and specific to this place. (Camera raised above the quay, not at walking height.)",
+   "img": "B4-16.jpg"
+  },
+  "works": [
+   "Great arches closing the view: a street or quay that runs through one gets an end and a threshold (02, 16).",
+   "Steep insula streets with pipe bridges, hanging signs and planted arcades at different heights (01, 13).",
+   "Downhill alleys that frame the opposite hill, forest and towers (03)."
+  ],
+  "faults": [
+   {
+    "title": "Viaduct is dead masonry",
+    "severity": "high",
+    "pos": "2873.0 1400.0 21.5 -1.57 0.00 15",
+    "shot": "09.jpg",
+    "what": "Clean brick wall many storeys high along the houses; blank tunnel side at walking height (05); nothing in, on or against its arches, beside bare grey ground and grass.",
+    "cause": "likely by design: 06-build/roads.js (arcade and greatArch) makes only masonry and openings; no fill step seen",
+    "fix": "Fill lower arches with workshops and dwellings, add stairs, patched brick, pipes and a channel; line the tunnel with stalls.",
+    "img": "B4-09.jpg"
+   },
+   {
+    "title": "Blank terrace blocks stop the villa street",
+    "severity": "high",
+    "pos": "3017.0 1470.3 35.7 1.57 0.00 15",
+    "shot": "10.jpg",
+    "what": "Bare pale walls taller than a person fill half the street, then the other half. Walking straight on was blocked after 4 m on one side and 9 m on the other; the way through is a zigzag that the view does not show. Same at night (14).",
+    "cause": "07-buildings/91-level-roads-processional.js, zig(): each bay is half steps, half solid terrace in plain marble",
+    "fix": "On wide streets make one full-width flight with landings, or cut the terraces into low ones with fountains, planters, benches and doors.",
+    "img": "B4-10.jpg"
+   },
+   {
+    "title": "Endless red front on the north bank",
+    "severity": "high",
+    "pos": "2745.0 1238.0 7.0 -0.35 0.00 15",
+    "shot": "16.jpg",
+    "what": "One brick front of equal height with about five identical window rows runs along the river to the viaduct, almost no doors or shops. Breaks the no endless facades rule in the best view.",
+    "cause": "unknown (river-front lots)",
+    "fix": "Split it into houses 8-20 m wide with different heights and colours, with water gates, arcades and hoists.",
+    "img": "B4-16.jpg"
+   },
+   {
+    "title": "Empty quays",
+    "severity": "medium",
+    "pos": "2745.0 1238.0 7.0 -0.35 0.00 15",
+    "shot": "16.jpg",
+    "what": "No people, boats, stalls, cargo or mooring gear on this reach; the water is one flat blue sheet, two streets away from a dense crowd.",
+    "cause": "unknown",
+    "fix": "Send people along the quays; moor barges, add cranes, nets, washing steps and fish stalls.",
+    "img": "B4-16.jpg"
+   },
+   {
+    "title": "Night ground goes black, viaduct unlit",
+    "severity": "medium",
+    "pos": "3017.0 1470.0 35.7 1.57 0.00 21.5",
+    "shot": "14.jpg",
+    "what": "Steps and paving cannot be read, although lit doors stand right beside them; in 19 the viaduct, the landmark, is only a dark shape without any lamp on it.",
+    "cause": "likely lit windows and lamps throw little light onto paving",
+    "fix": "Warm light pools below doors and lamps, a lamp on every landing, fires inside the viaduct arches.",
+    "img": "B4-14.jpg"
+   },
+   {
+    "title": "Villa courtyard without a floor",
+    "severity": "medium",
+    "pos": "2873.0 1400.0 21.5 -1.57 0.00 15",
+    "shot": "09.jpg",
+    "what": "Behind the low red wall a flat pale blue-white patch shows where the courtyard floor should be, below the door; it is partly visible again in 17. Could be a pool or a hole, but it reads as a hole.",
+    "cause": "unknown; possibly 07-buildings/32-villa.js",
+    "fix": "Check the courtyard floor there; pave it, or give the pool an edge and dark water.",
+    "img": "B4-09.jpg"
+   },
+   {
+    "title": "Cyan quay lamps",
+    "severity": "low",
+    "pos": "2745.0 1238.0 7.0 -0.35 0.00 21.5",
+    "shot": "19.jpg",
+    "what": "The river lamps are plain cubes glowing pale cyan on brown posts, against the red-orange light palette (no teal).",
+    "cause": "likely the quay lamps in 07-buildings/91-level-roads-processional.js",
+    "fix": "Bronze fire bowls or amber lanterns.",
+    "img": "B4-19.jpg"
+   }
+  ],
+  "ideas": [
+   {
+    "title": "People live in the viaduct",
+    "what": "Turn the lower arches into a vertical poor quarter: brick infill, timber galleries, mismatched windows, stovepipes, hoists to the deck, pipes tapped from the road above, red-orange light densest here. Keep the great arches open.",
+    "where": "Viaduct foot, 2873 1400 north to the south quay"
+   },
+   {
+    "title": "River works",
+    "what": "Waterwheels and bronze turbines wedged between the viaduct piers, with belts, pipes and patched cables feeding the quay workshops, and barges moored under them.",
+    "where": "Piers at about 2850 1210"
+   },
+   {
+    "title": "Stair street with a water spine",
+    "what": "Replace the villa street's blank terraces by a full-width stair with a stepped water channel, house doors on every landing, and one old hand-cranked bronze lift that neighbours keep patched.",
+    "where": "2 blocks from 3017 1470 south"
+   }
+  ]
+ },
+ {
+  "section": "C1",
+  "character": "A busy, shop-lined flat town of brick and stucco insulae behind a tree-lined coast avenue, with the megastructure always filling the north end of the view. Ten steps past the avenue it empties into a smooth green lawn with one path: the city stops instead of meeting the sea.",
+  "scores": {
+   "street_room": [
+    3,
+    "The north street is closed at its end by a tall brick and glazed front and tied over by pipes (01, 02); the seafront (11, 19) has no edge at all and the garden crossing (12) is a wide sheet of road."
+   ],
+   "ground_life": [
+    3,
+    "Arcades, awnings, counters, people and automata in 02, 03, 15 and the hall (09); but the garden alley (05), the corner house in 06 and the market hall's forecourt (16) are windows straight on the pavement with one door or none."
+   ],
+   "layers_of_time": [
+    3,
+    "Arcade below, reticulate-and-brick wall above, towers behind reads well in 02 and 03; the plain brick and stucco houses (05, 08) have one age only."
+   ],
+   "punk": [
+    2,
+    "Pipes across the street, blade signs and torn posters are there, but always clean and new; nothing patched or tapped. The seafront and the colossus have no technology at all."
+   ],
+   "variety": [
+    3,
+    "Good mix of heights from above (07) and along 02. Repeated: the red arcade with the same ivy strip (01, 02, 03, 18), bronze-gold arched shop doors, and oversized plain stucco gables carrying one picture (02, 12, 15, 18)."
+   ],
+   "identity": [
+    3,
+    "The colossus, sea and megastructure together are unmistakable (11, 17); the inland streets could be any insulae quarter, with nothing of a harbour in them."
+   ],
+   "light": [
+    3,
+    "Day shade is clear. At night the shop arches and lit cones at the market are lovely (15), but the coast avenue near the colossus is almost black (13) and light cones end in hard cut edges (14)."
+   ],
+   "finish": [
+    2,
+    "Colossus on an apartment-block base, bare court ground at the hall, blurred grass, scallop paving that reads as dark waves, low-sided tree blobs at eye height."
+   ]
+  },
+  "best": {
+   "shot": "09.jpg",
+   "pos": "617.0 1821.1 5.1 -0.00 0.00 16",
+   "why": "The market hall inside: brick piers, two levels of galleries, green vault, patterned marble floor and a real crowd. Grand and busy at once. Best outdoors by night is 15.jpg.",
+   "img": "C1-09.jpg"
+  },
+  "works": [
+   "The market hall interior: balconies and shops on two floors around one crowded nave (09).",
+   "Lit shop arches as the street's own lamp at night, with a dark crowd in front (15).",
+   "Street layers of arcade, terrace railing, old patterned wall and a tower closing the view, with pipes crossing overhead (02, 03)."
+  ],
+  "faults": [
+   {
+    "title": "The seafront is a bare lawn",
+    "severity": "high",
+    "pos": "452.0 1790.0 2.3 1.50 0.00 11",
+    "shot": "19.jpg",
+    "what": "Between avenue and water there is a wide, smooth green slope with one tiled path and four or five walkers; in 19 only a thin line of sand at the water, no wall, boats, stalls, benches or steps (also 11). It runs far down the coast in view. This is the empty ground the city is supposed not to have.",
+    "cause": "02-cities/showcase-city-3.js zoneAt: less than 30 m from the sea returns 0 (nothing built), 30-60 m returns PARK; the only object is the foot path",
+    "fix": "Zone the strip as a working quay: stone sea wall and steps, landings, boat sheds, net racks, food stalls, bathing platforms; keep only a short piece of sand and garden.",
+    "img": "C1-19.jpg"
+   },
+   {
+    "title": "Colossus stands on an apartment block",
+    "severity": "high",
+    "pos": "478.0 1765.0 4.5 -1.48 0.00 11",
+    "shot": "17.jpg",
+    "what": "The giant's pedestal is a white box with four rows of house windows and no door; the statue is plain brown with a round lump at its feet, and bare lawn runs up to the base (10). The section's main monument looks like a misplaced statue on a small office.",
+    "cause": "07-buildings/60-landmarks.js 'colossus': pedestal box uses the 'travArch' facade texture, 13 m high",
+    "fix": "Blank travertine and brick courses with a giant inscription, a door and stair, bronze cramps; paved plinth with steps to the sea; check the shape at the feet and give the bronze green streaks and seams.",
+    "img": "C1-17.jpg"
+   },
+   {
+    "title": "Market hall front opens on a bare grey court",
+    "severity": "high",
+    "pos": "606.0 1802.5 4.9 0.10 0.00 11",
+    "shot": "16.jpg",
+    "what": "The hall's grand entrance and open doors face a strip of blurred grey ground and the doorless back of a housing block, with one cypress in the middle and no people, signs or stalls. The best room in the section has its front door in a back yard.",
+    "cause": "The 'mhall' mark is set by hand at angle 0, so its front faces north into a block about 17 m from the nearest street; the ground is the block's plain court surface (likely)",
+    "fix": "Cut a paved market lane from the diagonal street to the doors and line it with stalls and a lit gateway arch, or turn and move the hall so its front stands on the street.",
+    "img": "C1-16.jpg"
+   },
+   {
+    "title": "Coast avenue black at night",
+    "severity": "medium",
+    "pos": "484.0 1765.0 4.7 1.51 0.00 21.5",
+    "shot": "13.jpg",
+    "what": "At 21.5 the road is near black, with no one on it and no lamp until far away; only the two yellow kerb lines and some windows show. The sea side has no light.",
+    "cause": "Likely 08-world/streets-trees-lamps.js: avenue lamps are left out within landmark radius + 70 m to keep monument views open",
+    "fix": "In those gaps use low light: braziers on the sea wall, lit tree bases, oil-lamp stalls, and a burning torch on the colossus that lights the road.",
+    "img": "C1-13.jpg"
+   },
+   {
+    "title": "Alley and corner houses with no ground floor",
+    "severity": "medium",
+    "pos": "638.0 1894.0 5.1 1.95 0.00 10.5",
+    "shot": "05.jpg",
+    "what": "The whole right side of the garden alley is smooth brick with large sash windows starting at knee height and one door; nobody in the alley and nothing on the ground but three stone blocks. The pale corner house in 06 is the same: big office windows down to the pavement.",
+    "cause": "unknown; likely a plain building front chosen away from the main streets, without the arcade and shop pieces",
+    "fix": "Never put the upper-floor window pattern at street level: use a high blank brick base with small barred openings, workshop doors, hatches, benches and bins every 6-8 m.",
+    "img": "C1-05.jpg"
+   },
+   {
+    "title": "Light cones cut off with hard edges",
+    "severity": "medium",
+    "pos": "670.8 2230.9 5.2 2.88 0.00 21.5",
+    "shot": "14.jpg",
+    "what": "One lamp throws a milky wedge with a knife-sharp diagonal edge across a whole building front, and a pale pool with sharp edges on the road; everything next to it stays black and the people are silhouettes.",
+    "cause": "Likely the lightCones geometry in 08-world/streets-trees-lamps.js plus a hard spot-light edge",
+    "fix": "Fade the cone to nothing at its sides and foot, halve its opacity, soften the pool's edge, and let shop fronts give more of the light.",
+    "img": "C1-14.jpg"
+   },
+   {
+    "title": "Scallop paving reads as black waves",
+    "severity": "low",
+    "pos": "642.9 1712.2 3.7 1.91 0.00 10.5",
+    "shot": "02.jpg",
+    "what": "The small-stone paving repeats the same fan with thick black gaps, so streets and the garden crossing (12) show dark wavy bands to the horizon, stronger than anything on the houses.",
+    "cause": "unknown; the street paving texture (gaps between the fans too dark)",
+    "fix": "Fill the gaps with the same small stones in mid grey, vary the tone over 10-20 m, and add ruts, patches, drain slabs and puddles.",
+    "img": "C1-02.jpg"
+   }
+  ],
+  "ideas": [
+   {
+    "title": "The hard-working shore",
+    "what": "Build the strip as layers: a Roman concrete mole and column stumps at the bottom, medieval boat vaults in the sea wall, then bolted-on tide wheels, brine pipes and salvage cranes feeding the houses, with fry stalls under sailcloth and red-orange oil-neon on their backs.",
+    "where": "The whole seafront x 440-490, z 1720-2400, best first at 452.0 1790.0"
+   },
+   {
+    "title": "A colossus the city lives off",
+    "what": "Let people use the giant: a stair and lift cage up one leg, scaffold on the shoulder where bronze plates are being replaced, a ring main tapped from its torch that runs down the back and off to the insulae, lamp sellers and shrines cut into the base.",
+    "where": "461 1691, seen down the avenue from 478.0 1765.0"
+   },
+   {
+    "title": "The market spills out",
+    "what": "Let the hall burst its walls: awnings and lean-to shops propped between its brick piers on the outside, hoists from the gallery windows over the lane, steam and flue pipes from its kitchens patched through the glass roof, all lit by its open doors at night.",
+    "where": "Round the hall at 606.0 1802.5 and along the diagonal street to 586.1 1838.6"
+   }
+  ]
+ },
+ {
+  "section": "C2",
+  "character": "A river bend with a stepped, white-and-green waterfront on the south bank and gold and teal towers behind it, facing a steep north bank where alleys drop about 45 m to the water. On foot the steep alleys and the tower streets feel like a city; the quays are wide empty paving and several walls at eye height are blank.",
+  "scores": {
+   "street_room": [
+    3,
+    "The tower street (12) and the steep alley (14, 15) are real rooms with a closed or framed view; the north quay (16) has one loose edge and nothing holding the space."
+   ],
+   "ground_life": [
+    3,
+    "Good where arcades and tabernae run (08, 12, crowd in 15); the quay (16) has six or so walkers and no stall, door or boat, and the pagoda (18) meets the street with a blank white slab."
+   ],
+   "layers_of_time": [
+    3,
+    "Clear from the bridge and the air (07, 17): arcade, plaster floors, glass tops, then towers. At eye height most fronts are one age; technology shows only as door neon, lamps and fliers."
+   ],
+   "punk": [
+    2,
+    "Clean and new. Only a few wires, posters and patched plaster in the alleys (14, 15); the bank is all flat paving and glass rails with no pumps, pipes, cranes or moorings (16, 17)."
+   ],
+   "variety": [
+    3,
+    "Good skyline mix of heights, domes and terraces (17). Repeated thing: the brown arched door with red bar and red arch line, stacked floor on floor (09, 12, 18)."
+   ],
+   "identity": [
+    4,
+    "The river, the gold tower, the gold-domed corner house and the pale megastructure beyond (17) fix the place at once; inside the alleys it could be any quarter."
+   ],
+   "light": [
+    3,
+    "Night windows, arch lamps and lit column rings are believable (12), but the carriageway under them is pure black. The alley lamp cone is a hard-edged solid wedge (14). Day is readable but flat."
+   ],
+   "finish": [
+    2,
+    "You can walk through a closed shop front into a hollow block (03, 09, 10); the rail pier has its brick sideways (11); blank plinth (18); flat green patches on the quay (07, 16)."
+   ]
+  },
+  "best": {
+   "shot": "12.jpg",
+   "pos": "1051.0 1985.0 7.0 1.57 0.05 21.5",
+   "why": "Lit arcades on both sides, a crowd with bronze automata, and a stepped tower with a glowing statue closing the view: grand and cramped at once. Runner-up is 17 (day, from the bridge) for identity.",
+   "img": "C2-12.jpg"
+  },
+  "works": [
+   "A street aimed at a statue-topped tower, between two lit arcades (12)",
+   "Steep stepped alleys with a framed view over the river and the far bank, full of people (14, 15)",
+   "The stepped waterfront row with planted terraces and a gold-domed corner house at the bridgehead (07, 17)"
+  ],
+  "faults": [
+   {
+    "title": "Walk through a closed shop front into a hollow block",
+    "severity": "high",
+    "pos": "1496.8 1780.6 55.9 2.56 0.08 14",
+    "shot": "10.jpg",
+    "what": "From the crossing 1509 1760, walking on foot towards 1466 1841 passes a closed arcade front and ends in a space behind it (02, 03). Beside alley 1221 about 15 m further on, one step does it again: you stand under a paved slab four storeys up, in an empty grey hall, with the facades, posters and lettering seen mirrored from the back, and cannot walk on.",
+    "cause": "Walk-through confirmed on foot by the first walk; cause likely 07-buildings/10-lots.js or 30-rome-lot.js: gap between neighbouring lots' solids, or a solid smaller than the drawn front. wallAt() returned false at both spots.",
+    "fix": "Find gaps between lot solids along every street front in a test and fill them with a solid; draw the hidden party walls.",
+    "img": "C2-10.jpg"
+   },
+   {
+    "title": "Pagoda stands on the street with a blank white plinth",
+    "severity": "high",
+    "pos": "1096.2 1938.2 5.9 1.05 0.25 15",
+    "shot": "18.jpg",
+    "what": "The landmark meets the eye as a smooth untextured white slab over a man's height with plain windows above, cutting across the fan paving of street 1192. No door, step or shrine on this side, so it reads as an office block.",
+    "cause": "Placement: mark pagoda at 1112 1966 lies about 5 m off the axis of street 1192. The plinth is likely in templeTower (50-skyline.js) or its call in 60-landmarks.js.",
+    "fix": "Move it off the carriageway, and give the plinth stone courses, steps, a bronze door and votive niches.",
+    "img": "C2-18.jpg"
+   },
+   {
+    "title": "Quays are wide, empty paving",
+    "severity": "medium",
+    "pos": "1350.0 1918.0 3.5 -2.46 0.00 15",
+    "shot": "16.jpg",
+    "what": "About 10 m of clean cream slabs, flat plain-green patches between paving and houses, and no boats, stairs, stalls, cranes or moorings. From the air (07) the empty band runs the whole bend on the south bank too.",
+    "cause": "Likely the block edge is set back from the quay road and the leftover is filled flat (06-build/roads.js, quay kind).",
+    "fix": "Fill the strip with warehouses, fish stalls, boat steps and cranes, and replace the green patches.",
+    "img": "C2-16.jpg"
+   },
+   {
+    "title": "Railway pier bricks run sideways and block the rotunda view",
+    "severity": "medium",
+    "pos": "990.0 2046.0 7.0 1.57 0.20 14",
+    "shot": "11.jpg",
+    "what": "Straight ahead on the axis to the rotunda stands a plain brick slab; its bricks stand on end and the pale course lines run vertically. It sits on bare grey ground with no base or cap.",
+    "cause": "Material looks like m.aqueduct (materials.js), used on the viaduct faces in 06-build/roads.js; likely u and v swapped on the pier end faces.",
+    "fix": "Swap u and v on those faces, add a stone base and impost, and use the pier for a shop or shrine.",
+    "img": "C2-11.jpg"
+   },
+   {
+    "title": "Smoked-glass rails on the bridge and quay",
+    "severity": "medium",
+    "pos": "1304.0 1941.0 3.5 2.98 0.00 15",
+    "shot": "17.jpg",
+    "what": "Plain see-through grey sheets line the crossing and cut the river view with a dark band. They read as an office balcony or a drawing error, not as Rome.",
+    "cause": "Likely m.railing in 04-world/materials.js: a flat colour at opacity 0.55 with no texture.",
+    "fix": "Use the existing cast-iron balustrade material (m.balus) or a pierced stone parapet.",
+    "img": "C2-17.jpg"
+   },
+   {
+    "title": "Night carriageway is pure black",
+    "severity": "medium",
+    "pos": "1051.0 1985.0 7.0 1.57 0.05 21.5",
+    "shot": "12.jpg",
+    "what": "Dozens of lit arches and lamps, yet the road shows no paving and no pool of light; the pavements are flat navy. In alley 14 the ground under the lamp is lit well, so the contrast is odd.",
+    "cause": "unknown; likely the road material gets no share of the facade light at night.",
+    "fix": "Add a warm falloff on the paving near lit arches, and a faint wet sheen.",
+    "img": "C2-12.jpg"
+   },
+   {
+    "title": "Street 1197 is blocked at the junction",
+    "severity": "medium",
+    "pos": "1298.2 2094.3 15.9 1.84 0.00 15",
+    "shot": "none",
+    "what": "Coming up from the bridge on foot, the walk stopped dead 1 m from the street's centre line, just before the crossing with street 1192. No shot was taken there, so what stands in the way is not seen.",
+    "cause": "unknown; a solid in or beside the crossing, where the ground climbs about 7 m in 26 m.",
+    "fix": "Check the solids near 1297 2097.",
+    "img": ""
+   }
+  ],
+  "ideas": [
+   {
+    "title": "A working embankment",
+    "what": "Build brick river vaults into the quay wall, each rented by someone: pump rooms with bronze pipes drinking from the river, eel smokers, a ferry office with a red-orange neon line, boats tied up below and hand-patched cables climbing to the houses.",
+    "where": "Both quays, starting at 1350 1918 and the south bank seen in 07"
+   },
+   {
+    "title": "Houses on the bridge",
+    "what": "Carry a crooked row of two- and three-storey shops along one side of the low bridge, propped on timber and steel brackets over the water, with gaps that frame the gold tower.",
+    "where": "Street 1197 bridge, 1297 1909 to 1310 1974"
+   },
+   {
+    "title": "Water lift up the steep alleys",
+    "what": "Run one old bronze water main up the side of each steep alley, with a chain lift for goods, taps at the landings and small homemade turbines lighting the doorways off its flow.",
+    "where": "Alley 1221, 1466 1839 down to 1404 1946"
+   }
+  ]
+ },
+ {
+  "section": "C3",
+  "character": "A brick-and-marble gorge: crowded alleys drop 55 m from a flat plateau through mid-slope streets to a wide, empty quay, with a red aqueduct bridge closing the river to the west and the white Imperial skyline on the south rim. The slopes feel like a real steep city; the landmarks (emperor, cavea) and the river edge are its weakest places.",
+  "scores": {
+   "street_room": [
+    4,
+    "Alleys and the east mid-slope street are tight, and the slope alley (05) ends on river plus far bank, a superb closure. The quay (06) and the cavea (10) are not rooms at all."
+   ],
+   "ground_life": [
+    3,
+    "Shops, doors, shrines, signs and a thick crowd in alleys and mid-slope streets (02, 12). But no people visible at the cavea (10, 16) or on the great water stair (18), one figure on the quay (06), and a long blank retaining wall fills one side of the mid-slope street (04)."
+   ],
+   "layers_of_time": [
+    3,
+    "Painted walls, exposed brick patches and arcades under taller floors read well (01, 12). On the skyline avenue (11) and round the cavea (16) it is one clean white age only."
+   ],
+   "punk": [
+    2,
+    "Beyond signs, billboards and a few pipes almost nothing is bolted on or improvised at eye height; the slopes should be the rough part, yet they are tidy and the bridge and quay carry no machinery at all."
+   ],
+   "variety": [
+    4,
+    "The view from above (07) and from the bridge (09) shows really mixed widths, heights, roofs and materials. Repeated thing at street level: the plain dark red arcade pier with the same green vine curtain (01, 03, 04, 08)."
+   ],
+   "identity": [
+    4,
+    "River bend, two-tier red aqueduct and white skyline on the rim identify the section at once (07, 09, 05). In the plateau alleys (01, 02) you could be in any Stacked quarter."
+   ],
+   "light": [
+    3,
+    "Day is clear, and the gorge at night with lit windows on both slopes is believable (15). But the via paving and pavements at night are near black (13), arcade piers go solid black (14, 19), and the slope alley has a hard-edged cream haze across the view (19)."
+   ],
+   "finish": [
+    2,
+    "Arcade piers stand in the middle of alleys and can be walked through, people pass through the camera, a wall sheet hangs in the air (12), cavea ground is a blurred grey smear (10), and the gorge water changes colour along a straight line (09)."
+   ]
+  },
+  "best": {
+   "shot": "05_slope_low.jpg",
+   "pos": "1826.0 1955.1 23.6 1.41 -0.30 10.5",
+   "why": "Steep cramped alley, mosaic billboard, crowd walking down, then river, terraced far bank and towers stacked behind. The whole city in one frame.",
+   "img": "C3-05_slope_low.jpg"
+  },
+  "works": [
+   "Steep alleys that fall to the water with the opposite bank as the closing view (05)",
+   "Old painted gable walls: mosaics, peeling posters, brick showing through plaster (01, 05, 12)",
+   "The mixed slope skyline by day and by night, seen from the bridge (09, 15)"
+  ],
+  "faults": [
+   {
+    "title": "Brick arcades stand in the middle of alleys, and you walk through them",
+    "severity": "high",
+    "pos": "1804.0 1818.0 55.7 1.41 -0.30 10.5",
+    "shot": "03_slope_top.jpg",
+    "what": "Plain dark red piers stand on the carriageway of a small alley and block the view; at 1752 1778 the camera can stand inside one (14 is a nearly black screen), again in 19. Breaks the rule against porticos with columns in alleys.",
+    "cause": "Confirmed by reading: 07-buildings/30-rome-lot.js, romeLot, 'gallery arcade' branch for stack/twin. The portico branch above it tests !narrow, this one does not, and it makes no solid().",
+    "fix": "Add && !narrow to the gallery arcade condition, and give the remaining piers a solid() each.",
+    "img": "C3-03_slope_top.jpg"
+   },
+   {
+    "title": "Cavea is an empty white bowl on a smeared grey floor",
+    "severity": "high",
+    "pos": "1950.0 2236.0 58.5 1.57 0.00 15",
+    "shot": "16_cavea_back.jpg",
+    "what": "Eighteen rows of bare seats with no people, no stalls, no wear, round a blurred grey floor; in 10 the stage base has house windows on it. The stage (10) has a billboard and two figures of light but no performance.",
+    "cause": "60-landmarks.js 'cavea' draws no floor and gives the stage the facade texture travArch; a search finds no 'cavea' in the 08-world crowd files.",
+    "fix": "Pave the orchestra in coloured marble, put a plain podium front on the stage, seat 60-100 people and add a performer.",
+    "img": "C3-16_cavea_back.jpg"
+   },
+   {
+    "title": "People walk straight through your face",
+    "severity": "medium",
+    "pos": "1752.2 1778.1 55.8 0.42 -0.30 10.5",
+    "shot": "02_alley_mid.jpg",
+    "what": "In the crowded alley a person and a bronze automaton overlap each other and fill the screen, with a flickering cross-hatch where the surfaces meet.",
+    "cause": "Likely 08-world/crowds.js: no avoidance of the player or of each other found",
+    "fix": "Let figures step sideways within 1.2 m of the player, and fade or skip those nearer than 0.6 m.",
+    "img": "C3-02_alley_mid.jpg"
+   },
+   {
+    "title": "Emperor of light is hidden by his own gate",
+    "severity": "medium",
+    "pos": "1696.0 1790.0 55.7 -1.61 0.12 14",
+    "shot": "08_emperor_day.jpg",
+    "what": "From the via he nearly vanishes against the sky by day. By night (13) the arch cuts him at the waist, a flying craft covers his chest, and he reads as pale flesh instead of fire.",
+    "cause": "Placement of gate (1691,1842) and arch against the statue's height; craft lane over the via; statue light in 94-state-eyes.js / statues.js (likely)",
+    "fix": "Make him tall enough to clear the arch, or frame him whole in the opening; keep craft off this axis; deepen him to red-gold with a light spill on the paving.",
+    "img": "C3-08_emperor_day.jpg"
+   },
+   {
+    "title": "Torn retaining wall",
+    "severity": "medium",
+    "pos": "2179.9 2086.1 38.8 2.56 0.00 14",
+    "shot": "12_east_midstreet.jpg",
+    "what": "At the corner under the mosaic the stone wall breaks into a hanging triangular sheet with its coping sliding down diagonally, and a jagged foot.",
+    "cause": "Likely W3.retain loop in 07-buildings/91-level-roads-processional.js, where the side street joins the level road",
+    "fix": "End retaining walls at a square stone pier at junctions instead of a sloped last segment.",
+    "img": "C3-12_east_midstreet.jpg"
+   },
+   {
+    "title": "Quays are wide, bare strips",
+    "severity": "medium",
+    "pos": "1838.0 2030.1 3.5 3.04 -0.30 10.5",
+    "shot": "06_quay.jpg",
+    "what": "About 20 m of blank cream paving with one person, no boats, cranes, goods or stalls; from above (07) both banks are empty and the market hall by the river has a large bare grey yard.",
+    "cause": "unknown; the quay gets paving and a parapet but little furniture here",
+    "fix": "Fill the strip by the houses with lean-to stalls, net racks, coal heaps and cranes, leaving a 5 m path.",
+    "img": "C3-06_quay.jpg"
+   },
+   {
+    "title": "Night slope alley: cream haze with a hard edge",
+    "severity": "low",
+    "pos": "1816.0 1893.0 52.3 1.41 -0.05 21.5",
+    "shot": "19_slope_night.jpg",
+    "what": "The lower half of the view is covered by a flat translucent cream sheet with a sharp upper edge, hiding steps and people.",
+    "cause": "Likely a lamp's flat light disc that cuts through eye height on a steep slope; not confirmed",
+    "fix": "Lay lamp light discs along the slope, or fade them out when the camera is near or below.",
+    "img": "C3-19_slope_night.jpg"
+   }
+  ],
+  "ideas": [
+   {
+    "title": "Make the gorge the city's engine room",
+    "what": "Run fat riveted pipes, water wheels and goods hoists up the slopes from quay to plateau, clamped on the old brick, steam leaking at the joints, red-orange lamps at each landing; every alley then has a machine climbing beside it.",
+    "where": "Both slopes between the quay and the rim streets, first along the alley from 1804 1818 to 1839 2037"
+   },
+   {
+    "title": "People living in the bridge arches",
+    "what": "Fill the lower tier of the high bridge with squatted rooms: brick and sheet-metal infill, balconies, ladders, washing, chimneys, warm windows at night. The grand via passes on top, the poor live in its legs.",
+    "where": "High bridge at x 1691, z 1960-2030 and 2110-2180, seen from 1838 2030 and from the quays"
+   },
+   {
+    "title": "A water stair that works",
+    "what": "The channel down the great stair is an even pale blue ribbon. Make it dark moving water with small falls, mossy stone, bronze sluices, women washing, children and stolen-water pipes branching into the houses.",
+    "where": "Great stair from 1873 1769 to 1982 1996 (shot 18, pos 1896.0 1818.0 55.6 1.12 -0.10 15)"
+   }
+  ]
+ },
+ {
+  "section": "C4",
+  "character": "A busy, regular grid of mid-rise insulae with red or white arcades and hanging vines on straight streets, with a quiet red and black villa quarter to the east. Hidden in its middle is the sunken amphitheatre, a ring of houses round a 12 m deep bowl with two giant gladiators of light: by far the best place here, and barely announced from the streets around it.",
+  "scores": {
+   "street_room": [
+    3,
+    "Side walls are tight and continuous (01, 05), but the streets run dead straight to a hazy gap; only pipes, drones and distant towers close the view. The arena bowl (19, 20) is a true room."
+   ],
+   "ground_life": [
+    3,
+    "Good crowds, shop counters and automata in 02-05, but doors and shops are flat painted panels, corner buildings show blank plaster with a poster (02, 04, 09), and nobody sits, sells or leans. The arena seats are completely empty (19)."
+   ],
+   "layers_of_time": [
+    3,
+    "The amphitheatre reads at once: old arcades, houses grown into them, light on top (18, 21). The ordinary streets look all one age: clean white and fresh red, with little older fabric showing."
+   ],
+   "punk": [
+    2,
+    "A few pipes over the street, neon banners and drones (05). Otherwise tidy classical streets with modern flats above; nothing patched or improvised at eye height, even in the Stepped and Stacked insulae."
+   ],
+   "variety": [
+    2,
+    "Heights and wall colours vary well from above (08), but on foot the same parts return: long red arcade with vines, blue SARTOR shop, gold arched door with a red bar, sun-wheel and caduceus murals, round green trees."
+   ],
+   "identity": [
+    3,
+    "The arena bowl could be nowhere else (5), and the villas are recognisable by red and black walls and golden automata (4). The insulae grid, most of the section, could be anywhere (2)."
+   ],
+   "light": [
+    3,
+    "Day is clear and readable. The arena at night is excellent (20, 21). Street lamps at night are hard opaque cones with a cut edge on the road, and the ground outside them is near black (15, 17)."
+   ],
+   "finish": [
+    3,
+    "No holes or floating buildings met, all street walking was unblocked. But street names are mirrored, road surfaces step at junctions, the paving emblem is a blur and gaps beside lots show raw backs."
+   ]
+  },
+  "best": {
+   "shot": "20.jpg",
+   "pos": "2580.0 1847.8 44.0 -1.51 0.15 21.5",
+   "why": "Standing on the sand at night under two giant gladiators of light, with lit seat edges, arches and lived-in windows all round: Roman base, later houses and new technology in one picture.",
+   "img": "C4-20.jpg"
+  },
+  "works": [
+   "The absorbed ruin: old arcades kept as the base, uneven houses grown on top, windows lit by real tenants (19, 21). Use the same recipe for other big ruins and for ordinary blocks.",
+   "The villas change the mood without a sign: lower skyline, red and black walls, bronze doors, golden automata, people in togas, no adverts (12, 13).",
+   "Alleys with posters, electoral notices on the wall, stepping stones and dense crowds (03, 04) feel more Roman than the wide streets."
+  ],
+  "faults": [
+   {
+    "title": "Street-name signs are mirrored",
+    "severity": "high",
+    "pos": "2989.0 1960.2 56.9 -2.65 0.00 15",
+    "shot": "13.jpg",
+    "what": "The blue plaque reads VIA LATA backwards. The same fault shows on VICVS LONGVS in 02 and 05: every plaque I could read was mirrored.",
+    "cause": "07-buildings/92-street-life.js lines 130-131: the two quads using material W:lat have their u coordinates the wrong way round (likely; code read, fix not tested)",
+    "fix": "Swap u 0 and 1 on both plaque quads.",
+    "img": "C4-13.jpg"
+   },
+   {
+    "title": "The arena is empty and hidden",
+    "severity": "high",
+    "pos": "2578.0 1875.9 56.1 -1.45 -0.15 15",
+    "shot": "19.jpg",
+    "what": "About a dozen people stand on the sand while 16 rows of seats are bare. From the street the entrance is one unmarked arch between identical black ones (18), and from the shrine corner only a bend of white wall is seen (09).",
+    "cause": "08-world/crowd-places.js around line 888 puts the landmark crowd on the sand only (likely)",
+    "fix": "Fill the seats in clumps with seated and standing figures, and mark the four real entrances with a lit name, ticket booths and food sellers.",
+    "img": "C4-19.jpg"
+   },
+   {
+    "title": "Arena arcades are black voids",
+    "severity": "medium",
+    "pos": "2582.0 1914.0 56.0 -1.74 0.00 15",
+    "shot": "18.jpg",
+    "what": "At eye height every closed arch of the old ring is filled with plain flat black. The landmark's whole street front is dead, by day and by night (21).",
+    "cause": "07-buildings/60-landmarks.js, amph branch: wall('loggiaDark', Q0, Q1, ...) behind every outer arch",
+    "fix": "Fill the ground arches with the existing taberna fronts, workshops and patched brick, each different; leave a few dark.",
+    "img": "C4-18.jpg"
+   },
+   {
+    "title": "Endless identical arcades",
+    "severity": "medium",
+    "pos": "2748.0 2115.0 56.7 0.06 0.00 10.5",
+    "shot": "05.jpg",
+    "what": "A red arcade with the same vine curtain runs along the whole block, and the opposite side does nearly the same. In 01 both sides are the same red arcade, so a narrow street becomes a corridor.",
+    "cause": "one portico style and one vine strip per block front, likely in the 07-buildings street-front code; exact function not found",
+    "fix": "Change or drop the arcade every 2-3 lots, never use the same type on both sides, and grow vines on a few bays only.",
+    "img": "C4-05.jpg"
+   },
+   {
+    "title": "Street lamps look like solid cones",
+    "severity": "medium",
+    "pos": "2702.0 2060.0 56.5 1.61 0.00 21.5",
+    "shot": "17.jpg",
+    "what": "Each lamp throws a milky cone with a hard outline that ends in a sharp disc on the road, hiding the alley behind it. Beyond the edge the paving is almost black. It is the same in the villas (15).",
+    "cause": "08-world/streets-trees-lamps.js, lightCones()",
+    "fix": "Fade the cone to nothing towards its edges and base, cut its strength, and put a soft warm pool on the ground; let shops and windows spill light.",
+    "img": "C4-17.jpg"
+   },
+   {
+    "title": "Road surfaces step at junctions",
+    "severity": "medium",
+    "pos": "2702.0 2060.1 56.5 1.62 0.00 10.5",
+    "shot": "04.jpg",
+    "what": "Where the alley crosses another, the next road starts as a raised slab with a dark lip across the full width. The same lip crosses the cobbled street by the eastern railway in 14.",
+    "cause": "likely the junction overlap in 06-build/roads.js",
+    "fix": "Bring both roads to the same height at the junction, or lay one flush crossing surface.",
+    "img": "C4-04.jpg"
+   },
+   {
+    "title": "Gaps beside the arena show raw backs",
+    "severity": "low",
+    "pos": "2534.6 1720.5 56.0 1.17 0.00 15",
+    "shot": "10.jpg",
+    "what": "Walking straight from the shrine towards the arena puts you in a bare grey pocket with smooth ground, plain windows and the SOL mural seen mirrored.",
+    "cause": "unknown; double-sided wall materials show the mural from behind",
+    "fix": "Close the gap with a wall or gate, or make it a small yard with washing, jars and a door, and do not draw murals on their back side.",
+    "img": "C4-10.jpg"
+   }
+  ],
+  "ideas": [
+   {
+    "title": "Games day spills into the grid",
+    "what": "Make the blocks round the arena live off it: gladiator posters, armour menders, betting tables, food carts and bundles of cable and pipe running from the houses over the old arcades to feed the light gladiators. You should notice the arena two streets away.",
+    "where": "2583 1836 and the streets within 150 m"
+   },
+   {
+    "title": "Close the long straight streets",
+    "what": "Every 80-120 m let something old or improvised cross or narrow the street: a leftover aqueduct arch with a room built on it, a house pushed forward one bay, a brick bridge between two insulae with a water tank and meters on it. The grid stays, but each stretch becomes a room with its own name.",
+    "where": "2643 2012 looking east, and 2748 2115 looking east"
+   },
+   {
+    "title": "Old base, patched upper floors",
+    "what": "Give Stepped and Stacked insulae a worn ground floor of brick and tufa with bricked-up arches and odd later doors, then timber boxes, balconies, pipes and red-orange lamps added by tenants above. Shops need real depth: an open counter, goods on the pavement, a keeper.",
+    "where": "the insulae grid between 2640 1920 and 2830 2200"
+   }
+  ]
+ },
+ {
+  "section": "D1",
+  "character": "A steep hill town over the sea: crowded stepped lanes climb from a quiet green boulevard, with brick lift towers where the ramp is too steep for steps. The hill is the best thing here; the beach front below it is an empty park, and the south-hill poor quarter looks as scrubbed and marble-white as a rich one.",
+  "scores": {
+   "street_room": [
+    4,
+    "The hill lanes are real rooms: walls both sides, the climb or the sea closing the view (02, 10, 17, 20). The avenue and beach (01, 13) have no enclosure at all."
+   ],
+   "ground_life": [
+    3,
+    "Lanes are full of people, with a shrine, shop fronts and signs (02, 08, 11). But the shots of the avenue's south end and the beach walk show nobody and no stalls or benches (01, 13, 15), and houses in the poor quarter stand back on bare grey slopes instead of having a door on the lane (10)."
+   ],
+   "layers_of_time": [
+    3,
+    "Stone base, arcade, brick or stucco storeys and steel windows can be read in 17 and 18. On the south hill it is mostly plain stucco over a retaining wall, with little on top."
+   ],
+   "punk": [
+    2,
+    "The brick lift towers on impossible ramps are the one truly ancient-punk thing (02, 10). Otherwise pipes run straight and tidy up corners, signs hang square, and the favela has no visible patching, cables or home-built machines (20)."
+   ],
+   "variety": [
+    3,
+    "Fronts and levels differ well (20), but the same green tunic, the same dark hanging sign (TONSTRINA, VINARIA, TELEGRAPHVM) and the same white step slabs repeat through every lane (10, 16, 18, 20)."
+   ],
+   "identity": [
+    3,
+    "Sea at the foot of the stairs plus a lift tower is unmistakable (17). The poor quarter by itself (11, 19) could be any lane in the city, and the beach could be any park."
+   ],
+   "light": [
+    3,
+    "Day is clear. At night the upper lane works, with warm doors and trade signs (19), but the main favela climb is nearly black at foot level (14), the beach path has no lamp in view (15), and lamp cones cut the street with a hard edge (16)."
+   ],
+   "finish": [
+    2,
+    "Bare smooth grey slopes between houses and walls (10, 20), a loose triangle of wall at a corner (10, 14), a wall corner you can walk into (04), and blank white stair blocks (08)."
+   ]
+  },
+  "best": {
+   "shot": "17.jpg",
+   "pos": "588.0 2648.0 66.0 2.87 -0.50 15",
+   "why": "Taken 9 m over the street: zigzag stairs full of people between painted adverts and a brick arcade, dropping to a lift tower, pines and the open sea. It says hill, port and machine in one look.",
+   "img": "D1-17.jpg"
+  },
+  "works": [
+   "Lift towers on ramps over 45 %: brick, lit, crooked against the lane. Spread them and let them carry more (cables, goods, names) (02, 10).",
+   "Views that end in something: the sea at the foot of the stairs (17), a temple front at the top of the climb (20).",
+   "The gentler stepped lane at night: lit arched doors, neon trade signs, one lamp at the top drawing you up (19)."
+  ],
+  "faults": [
+   {
+    "title": "The poor quarter is neither poor nor wired",
+    "severity": "high",
+    "pos": "742.0 3032.0 185.0 1.57 -0.40 12",
+    "shot": "20.jpg",
+    "what": "The south-hill favela has clean stucco, crisp framed murals, flower boxes and gleaming white marble stairs; men in togas and a golden automaton stroll there (11). No tarps, sheds, tangled wires or patched walls. This goes against the rule that light and tech are strongest where life is hardest.",
+    "cause": "likely: its blocks are painted with the ordinary OLD and SETBACK zone types, plus some TOWERS, so they get the same romeLot houses as everywhere; I found no separate favela type in the source",
+    "fix": "Add a hardship level to lots on steep outer hills: bare brick and patched tin, roof shacks, cable bundles, hacked lamps, fewer murals, no togas.",
+    "img": "D1-20.jpg"
+   },
+   {
+    "title": "Main favela climb is black at night",
+    "severity": "high",
+    "pos": "742.0 3032.0 157.2 1.43 0.00 21.5",
+    "shot": "14.jpg",
+    "what": "Road, steps and tower foot are almost pure black; the only light near you is the lift tower's strips and lantern, which light nothing around them, and no people are visible.",
+    "cause": "likely: buildLamps spaces alley lamps 18 m apart and each lights only a small flat pool; the tower's neonT boxes glow but cast no light",
+    "fix": "Put a warm pool and wall glow at every lift tower door and junction, and a low lamp on each zigzag terrace wall.",
+    "img": "D1-14.jpg"
+   },
+   {
+    "title": "Zigzag stairs show blank white walls at eye height",
+    "severity": "medium",
+    "pos": "571.4 2652.4 53.5 -0.29 0.00 15",
+    "shot": "08.jpg",
+    "what": "Walking up the street you stop dead against a smooth white block, with a thin beige plane crossing the view at chest height. Walking straight uphill was blocked after 1.7 m; downhill worked. From above, the favela lane is a chain of white cubes (20).",
+    "cause": "91-level-roads-processional.js, zig(): each terrace is a solid with plain 'marble' walls",
+    "fix": "Give the terrace walls rough stone with a niche, shutter, stall, fountain or poster, plus a worn coping; keep the flight clearly open on the walking line.",
+    "img": "D1-08.jpg"
+   },
+   {
+    "title": "Stepped lanes look like zebra crossings",
+    "severity": "medium",
+    "pos": "634.0 2500.0 66.0 1.03 -0.50 15",
+    "shot": "18.jpg",
+    "what": "Bright white treads alternate with black basalt along whole lanes, the strongest pattern in the picture by day and still visible at night (19).",
+    "cause": "91-level-roads-processional.js, tread(): 'travRoof' slabs laid over the dark road; their 1.5 m spacing leaves basalt showing between",
+    "fix": "Make the treads the same basalt as the lane with only a thin worn pale nosing.",
+    "img": "D1-18.jpg"
+   },
+   {
+    "title": "Houses stand back on bare grey slopes",
+    "severity": "medium",
+    "pos": "742.3 3032.0 157.2 1.44 0.00 15",
+    "shot": "10.jpg",
+    "what": "Between the retaining wall and the house fronts lies a smooth empty grey slope on both sides, so nothing opens onto the lane. A loose beige wall triangle hangs at the right-hand corner (clearer in 14).",
+    "cause": "likely: terrain mesh left uncovered behind the retaining walls of 91-level-roads-processional.js",
+    "fix": "Fill the strip with steps to doors, lean-tos, sheds, washing and pipes; close the wall at corners.",
+    "img": "D1-10.jpg"
+   },
+   {
+    "title": "Lamp light has a hard edge",
+    "severity": "medium",
+    "pos": "608.0 2642.0 57.3 -0.30 0.00 21.5",
+    "shot": "16.jpg",
+    "what": "From inside a lamp's light cone, half the screen is covered by a flat milky beige sheet that ends in a sharp jagged line across the road.",
+    "cause": "likely lightCones / lightConeMat in 08-world/statues.js: no fade when the camera is inside the cone",
+    "fix": "Fade the cone out as the camera nears it, and soften its rim.",
+    "img": "D1-16.jpg"
+   },
+   {
+    "title": "Corner you can walk into, with a hollow house behind",
+    "severity": "low",
+    "pos": "638.9 2510.0 46.6 -0.31 0.00 10",
+    "shot": "04.jpg",
+    "what": "Six metres past the end of the lane I ended up inside a corner house: a bare slope inside, thin slices of wall, the green roof seen from below. Walking back out worked.",
+    "cause": "unknown; the collision outline probably does not cover the drawn corner near alley 1646",
+    "fix": "Make the collision shape of low corner houses match the drawn walls.",
+    "img": "D1-04.jpg"
+   }
+  ],
+  "ideas": [
+   {
+    "title": "Lift towers as the hill's engines",
+    "what": "Let each tower feed its lane: a fan of sagging cables to the houses, a water wheel or counterweight on the outside, baskets of goods on a side hoist, a queue and a fee collector's booth at its foot, and its warm light thrown on the walls.",
+    "where": "742 3032 157 and every ramp tower on the south hill"
+   },
+   {
+    "title": "A working beach under the hill",
+    "what": "Replace the lawn between avenue and sea with a strip of fishing boats, net racks, fish-sauce vats, bathing huts and food stalls lit by salvaged lamps, with the drain pipes of the hill coming out through old arches.",
+    "where": "foot path from 448 2590 to 444 2682, and the avenue's sea side"
+   },
+   {
+    "title": "Homes built on the stair terraces",
+    "what": "Use the zigzag terraces as building plots: a cobbler under a tin roof, a wall shrine with a bare wire to its bulb, a water tap, a bench, each stepping one bay up so the lane becomes a ladder of small rooms.",
+    "where": "alley 1049, 733 2970 to 754 3117"
+   }
+  ]
+ },
+ {
+  "section": "D2",
+  "character": "A flat, crowded insula grid of cobbled streets with shop arcades, ending south against a wooded ridge, with two monuments: a brick bath house on a bare plaza and a terraced sanctuary that closes the long avenue. The streets are warm and busy; the space around both monuments is thin and unfinished.",
+  "scores": {
+   "street_room": [
+    4,
+    "Arcades on both sides and a closed or bent view make real rooms (17, 16, 05, where the wooded ridge closes the street). Lost completely around the thermae (08, 14)."
+   ],
+   "ground_life": [
+    3,
+    "Many walkers, arched shop doors and counters (03, 05, 17), but the goods and stalls are almost absent, blank plaster walls with one large mural flank many streets (01, 05), and no walkers are visible on the thermae street at 21.5 (14)."
+   ],
+   "layers_of_time": [
+    3,
+    "The hillside street reads stone plinth, brick, grey later floors, steel stairs and pipes (17). On the flat grid it is mostly a Roman ground floor with a plain modern block on top; the roofs (07) tell the story better than the street does."
+   ],
+   "punk": [
+    2,
+    "Pipes and stairs on the hillside (17) and tanks and aerials on the roofs (07). The thermae and sanctuary are nearly pure Roman: no boilers, pumps or patched parts in the shots, apart from a few automata and the smoke."
+   ],
+   "variety": [
+    3,
+    "Skyline and block heights vary well (07, 13). At eye height the same parts recur: white arch with orange shutter, the red brick gallery, the owl mural (03 twice, 05, 16). The red block in 05 is a long flat wall of identical windows."
+   ],
+   "identity": [
+    3,
+    "The sanctuary (12, 13, 19) and the bath hall (09, 10) are unmistakable. The grid streets (01, 04, 16, 18) could be anywhere in the insulae."
+   ],
+   "light": [
+    3,
+    "Day is clear and readable. At night the sanctuary's lit arches are beautiful (19), but the lamp pools are cut in half, the alley fills with fog (15) and the thermae front is dark (14)."
+   ],
+   "finish": [
+    2,
+    "Avenue paved across the cascade, tree in front of the ceremonial stair, steps that start on lawn, gallery piers inside an alley, cut light pools, slab edges at junctions."
+   ]
+  },
+  "best": {
+   "shot": "13.jpg",
+   "pos": "1539.0 2990.1 109.3 4.71 -0.05 14",
+   "why": "From the sanctuary top the stairs, cypresses and braziers frame the straight avenue running to the horizon between uneven brick towers with craft above. The only view in the section that shows the whole city as one composition. 17.jpg is the best street.",
+   "img": "D2-13.jpg"
+  },
+  "works": [
+   "The hillside street at 1300,3020: arcades both sides, a bend that closes the view, stone plinth under brick under later floors, pipes and stairs above (17). The model for the flat grid.",
+   "Monument on the axis of a long avenue, with a climb you can walk and a view back as the reward (12, 13). The whole 260 m climb was walkable without a block.",
+   "The thermae interior: coffered ceiling, opus sectile floor, roof open over the pool, bathers and automata (09, 10)."
+  ],
+  "faults": [
+   {
+    "title": "Avenue paved across the sanctuary cascade",
+    "severity": "high",
+    "pos": "1539.0 2915.0 80.4 1.57 0.12 21.5",
+    "shot": "19.jpg",
+    "what": "At the foot of the sanctuary the hairpin avenue lies over the stair and cascade: the water is cut off by paving in two places, its kerb walls run over the road and lawn, and shards of pavement end in the grass. This is the most ceremonial spot in the section.",
+    "cause": "likely the overlap of avenue 984 (hairpins) and garden stair 1163 on the same axis in 02-cities/showcase-city-3.js; no clean crossing is built",
+    "fix": "End the hairpin beside the axis, or carry the cascade under the avenue through a proper arch with a landing in front of the steps",
+    "img": "D2-19.jpg"
+   },
+   {
+    "title": "Sanctuary stair starts on lawn, behind a tree",
+    "severity": "high",
+    "pos": "1539.0 2931.2 80.5 1.57 0.10 14",
+    "shot": "12.jpg",
+    "what": "The great stair has no forecourt: the road stops dead at the grass, a tree stands directly in front of the steps, and the sloping white balustrades hang as thin ribbons with nothing under them.",
+    "cause": "likely tree scatter in 08-world/streets-trees-lamps.js not keeping the stair axis clear; balustrade is a single quad in the 'sanct' branch of 07-buildings/60-landmarks.js",
+    "fix": "Keep trees off a 20 m axis, add a paved forecourt with altar and stalls, make the balustrades solid to the steps",
+    "img": "D2-12.jpg"
+   },
+   {
+    "title": "Gallery piers stand inside the alleys",
+    "severity": "high",
+    "pos": "1123.0 2800.0 57.6 1.56 0.00 21.5",
+    "shot": "15.jpg",
+    "what": "Thick red brick arcade piers stand in the middle of the alley and take a large part of its width; the same at the alley mouth in 02.jpg. This breaks his rule of no porticos with columns in alleys.",
+    "cause": "07-buildings/30-rome-lot.js: the step portico (line 334) tests !narrow, the 'stack'/'twin' gallery arcade just below it does not (confirmed in source)",
+    "fix": "Add the same !narrow test to the gallery; on alleys hang an iron balcony on brackets instead",
+    "img": "D2-15.jpg"
+   },
+   {
+    "title": "Thermae stands on a bare, empty apron",
+    "severity": "medium",
+    "pos": "1318.0 2630.0 55.8 -1.08 0.15 14",
+    "shot": "08.jpg",
+    "what": "Wide blank paving and no people in front of the largest public building; no stalls, steps, trees or queue. The steam is three pale overlapping discs in the sky. At night (14.jpg) the front is dark and the plaza is still empty.",
+    "cause": "plaza zone left without furniture; steam puffs likely simple spheres",
+    "fix": "Crowd the apron with oil sellers, food counters, fuel carts and bathers, light the portico from inside, replace the discs with a torn steam plume",
+    "img": "D2-08.jpg"
+   },
+   {
+    "title": "Lamp light pools cut in half",
+    "severity": "medium",
+    "pos": "1290.0 2616.0 55.8 -0.02 0.00 21.5",
+    "shot": "14.jpg",
+    "what": "The bright disc under the street lamp shows on the pavement only and stops in a straight line at the road edge, which is black.",
+    "cause": "08-world/streets-trees-lamps.js: pools are flat circles 0.12 m above the lamp's foot; likely hidden by a higher road surface there",
+    "fix": "Raise the pool to the highest surface under it, or drape it on the road; fade its rim",
+    "img": "D2-14.jpg"
+   },
+   {
+    "title": "Alley night light is a flat beige fog",
+    "severity": "medium",
+    "pos": "1123.0 2800.0 57.6 1.56 0.00 21.5",
+    "shot": "15.jpg",
+    "what": "Standing under a lamp the whole alley turns beige with no paving texture and a hard diagonal edge of the light cone; nobody is in view. The shutters glow, but there is no other sign of life.",
+    "cause": "lightCones in 08-world/statues.js seen from inside, plus the opaque-looking lampPool disc",
+    "fix": "Fade the cone near the camera, and use small wall lamps and lit openings in alleys instead of tall street lamps",
+    "img": "D2-15.jpg"
+   },
+   {
+    "title": "Slab edges and loose stones in the road",
+    "severity": "low",
+    "pos": "1064.0 2550.0 56.8 1.54 -0.35 10",
+    "shot": "01.jpg",
+    "what": "At junctions one road sheet lies on the next with a visible black lip (also 06.jpg), and the repeated cobble fans read as black wavy stripes along every street (04, 05, 18).",
+    "cause": "likely overlapping road ribbons at crossings in 06-build/roads.js; cobble texture joints too dark",
+    "fix": "Flatten the junction joint and lighten the gaps between the cobble fans",
+    "img": "D2-01.jpg"
+   }
+  ],
+  "ideas": [
+   {
+    "title": "The baths' machine yard",
+    "what": "Put the furnace outside where you can see it: a patched boiler yard against the back wall with fuel stacks, riveted tanks, copper flues up the brick and pipes crossing the street to heat the insulae, which tap them illegally. Keeps the inside free of cables.",
+    "where": "North and east sides of the thermae, around 1333,2515, and the streets next to it"
+   },
+   {
+    "title": "A working pilgrim stair",
+    "what": "Turn the climb into a street: votive sellers and food counters dug into the arcades, and an old water-powered lift with bronze counterweights running up beside the marble steps, plainly added centuries later.",
+    "where": "1539,2931 to 1539,2990"
+   },
+   {
+    "title": "Give the flat grid the hillside's thickness",
+    "what": "Copy 17's recipe: bracketed iron stairs, pipes, upper walkways and raised old plinths with steps down to half-buried shops, and replace every second blank mural wall with shop openings.",
+    "where": "Streets 1061-1225, 2540-2850, and the long flat red block in 05"
+   }
+  ]
+ },
+ {
+  "section": "D3",
+  "character": "A busy, well-proportioned arcaded quarter on foot: cobbled streets, round corner houses, fresco gables and people everywhere, climbing at the south into a hillside street that bends past brick, ivy and stacked adverts. It reads as a handsome 1900s European city in Roman dress; the technology is mostly overhead craft and signs, and its two special places (column, market hall) are almost impossible to find from the street.",
+  "scores": {
+   "street_room": [
+    4,
+    "The diagonal (02) is closed by an advert-covered tower and the hill street (12) bends out of sight; the long straight street 1145 (03, 04) runs to the horizon with nothing closing it."
+   ],
+   "ground_life": [
+    3,
+    "Crowds, arcades and shops in 02, 03, 12; but 05 is seven identical glazed arches with no door, 04 has two large blank gables on the crossing, and the shops in 18 are flat pictures."
+   ],
+   "layers_of_time": [
+    3,
+    "Arcade below, brick or stucco floors above, glass at the top is legible in 02 and 12, but every layer looks equally new and no truly old Roman wall shows through, apart from one cracked plaster gable in 12."
+   ],
+   "punk": [
+    2,
+    "Delivery craft, neon signs, a few pipes and one hologram statue (20). Almost nothing is patched, tapped or bolted onto the old fabric at eye height, even in the Stacked hillside where it should be strongest."
+   ],
+   "variety": [
+    3,
+    "Good mix of widths and corners in 02 and 12; but shopfronts alternate TONSTRINA, SARTOR, TONSTRINA down one facade (18), and the same eagle and lyre frescoes return in 01, 03, 04 and 20."
+   ],
+   "identity": [
+    2,
+    "Shots 03, 04 and 18 could be any central street. Only the hill bend (12) feels like its own place; the column and the hall should do this job and cannot be seen."
+   ],
+   "light": [
+    3,
+    "Day is clear and readable. At night windows, one lamp cone and the hologram are good (15, 20), but the roadway goes almost pure black and the warm doors throw no light on the paving in front of them."
+   ],
+   "finish": [
+    2,
+    "Walls can be seen through when you walk beside them (07, 19), junction paving stands up as a torn-looking lip (02, 04), smooth grey bare ground shows beside the pavement (12)."
+   ]
+  },
+  "best": {
+   "shot": "02_diag_market.jpg",
+   "pos": "1795.6 2564.6 54.5 0.65 0.00 10.5",
+   "why": "Round corner houses pinch the diagonal, the crowd fills it, and a tower covered in small adverts closes the view: a real street room.",
+   "img": "D3-02_diag_market.jpg"
+  },
+  "works": [
+   "Diagonal streets cutting the grid, with round corner houses and a tall building across the end (02).",
+   "Streets that bend uphill against a retaining wall, so the facades stack up behind each other (12).",
+   "A single large hologram statue on a stone plinth as a night landmark at a junction (20)."
+  ],
+  "faults": [
+   {
+    "title": "You see through walls when you walk beside them",
+    "severity": "high",
+    "pos": "1775.3 2868.0 59.9 -3.01 0.00 10.5",
+    "shot": "07_alley.jpg",
+    "what": "Reached on foot: the left half is the alley, a wall end fills the middle, and the right half is the hollow inside of the block: grey floor, facades from behind. 19 (2316.8 2615.9 55.2 2.02 0.00 21.5) shows the same after sliding along a street front: an empty brick shell with a ceiling.",
+    "cause": "Confirmed in source: 08-world/walking.js wallAt() tests a single point with no body radius, while the camera near plane is 0.3 m (04-world/world-sky-haze.js), so within about 0.3 m of a wall it is clipped away.",
+    "fix": "Give the walker a body radius of about 0.5 m in wallAt()/stepWalk(), and lower the near plane to about 0.1 m if depth precision allows.",
+    "img": "D3-07_alley.jpg"
+   },
+   {
+    "title": "Market hall is walled in behind ordinary houses on its entrance side",
+    "severity": "high",
+    "pos": "2313.0 2612.0 55.2 2.19 0.00 15",
+    "shot": "18_hall_approach.jpg",
+    "what": "From the street north of the hall you see only an unbroken shop arcade. Walking along that front from x 2280 to 2317 found no opening, and no sign says a hall is behind it. I never saw the hall itself in any shot. Its east side (alley 1788) and south side were not checked.",
+    "cause": "Likely: the hall is at z 2659 with its front facing north, but the nearest street there is at z 2610 and the houses of the block fill the gap; no path leads to the doors (marks in 02-cities/showcase-city-3.js, marketHall in 65-market-hall.js).",
+    "fix": "Cut a short street from 2293,2610 to the entrance doors at about 2293,2644 and leave a small forecourt, with the neon arch visible at its end.",
+    "img": "D3-18_hall_approach.jpg"
+   },
+   {
+    "title": "The honorary column is hidden behind an apartment house",
+    "severity": "medium",
+    "pos": "1752.0 2479.0 54.4 -2.16 0.35 21.5",
+    "shot": "20_column_night.jpg",
+    "what": "From the avenue 40 m away only the capital and gilded figure show over a brick roof; the pedestal, inscription and nearly all of the neon spiral are covered. There is no axis or square to it.",
+    "cause": "Likely the mark's position inside the block (mark 'hcol' at 1730,2446 in 02-cities/showcase-city-3.js), about 35 m from the avenue.",
+    "fix": "Move it to the open junction at about 1691,2484, where the avenue, the triumphal way and the diagonal meet, so it closes three streets.",
+    "img": "D3-20_column_night.jpg"
+   },
+   {
+    "title": "Junction paving stands up as a kerb across the carriageway",
+    "severity": "medium",
+    "pos": "1968.1 2613.0 54.6 -0.12 0.00 10.5",
+    "shot": "04_shrine.jpg",
+    "what": "A black twisted-looking lip runs across the whole street where the junction begins, with spikes at both ends; the same in 02, where a piece of cobbled slab hangs over the darker side alley.",
+    "cause": "Likely 06-build/roads.js, crossing plates: LIFT = 0.25 m for plain roads, with a vertical skirt that reuses the stretched cobble texture.",
+    "fix": "Drop LIFT to 0.02-0.04 m for plain street plates, or slope the plate's outer metre down to the road.",
+    "img": "D3-04_shrine.jpg"
+   },
+   {
+    "title": "Facade on the rail-side street with no doors or shops",
+    "severity": "medium",
+    "pos": "1982.0 2680.0 54.9 1.37 0.00 10.5",
+    "shot": "05_south_rail.jpg",
+    "what": "Where the shrine street meets the next street the view ends on a wide ochre front: seven identical tall glass arches, flat, no door, sign or step, with a crowd walking past nothing.",
+    "cause": "Unknown; the facade texture tiles one bay with no door bay.",
+    "fix": "Put a door or shop in every second or third bay, and a main portal on the axis of the street that ends there.",
+    "img": "D3-05_south_rail.jpg"
+   },
+   {
+    "title": "The same two shop signs repeat along one front",
+    "severity": "medium",
+    "pos": "2313.0 2612.0 55.2 2.19 0.00 15",
+    "shot": "18_hall_approach.jpg",
+    "what": "TONSTRINA, SARTOR, TONSTRINA and on, each with the same flat brown window, the same coloured squares and the same folded shutters.",
+    "cause": "Likely the six-name list TR in 04-world/facades-r2.js baked into one repeating texture.",
+    "fix": "Vary the sign per bay from a list of 20 or more trades, and mix in shut, open and half-shuttered bays.",
+    "img": "D3-18_hall_approach.jpg"
+   },
+   {
+    "title": "Bare grey ground beside the hill street",
+    "severity": "low",
+    "pos": "1940.0 3025.2 102.1 1.57 0.00 15",
+    "shot": "12_hill.jpg",
+    "what": "Right and left of the pavement, and between the two retaining walls ahead, the ground is a smooth grey smear without paving, plants or steps.",
+    "cause": "Likely the plain terrain surface showing where no lot was built.",
+    "fix": "Fill leftover slope with stepped planting, stairs, sheds or rough stone paving.",
+    "img": "D3-12_hill.jpg"
+   }
+  ],
+  "ideas": [
+   {
+    "title": "A tapped hillside",
+    "what": "On the hill street let pipes, copper conduits and small lifts climb the retaining walls from house to house, each household's line patched into an old aqueduct channel, with a red-orange lamp at every tap. The poor hillside would then be the most wired part of the section.",
+    "where": "1940.0 3025.2 102.1 1.57 0.00 15 and up the hairpins to z 3150"
+   },
+   {
+    "title": "The ruin inside the shop wall",
+    "what": "Replace some blank gables at crossings with a real fragment of older masonry: a blocked arch or half a column swallowed by the later house, with a meter box, vents and a neon sign fixed straight into it.",
+    "where": "Street crossings with large fresco gables, e.g. 1968.1 2613.0 54.6 -0.12 0.00 10.5"
+   },
+   {
+    "title": "Let shops light the street",
+    "what": "At night give open arcades a pool of warm light on the paving and a counter or stall pushed out to the kerb under a clamped-on work lamp, so the black roadway gets edges and the crowd has places to gather.",
+    "where": "1795.6 2564.6 54.5 0.65 0.00 21.5 and all arcaded streets"
+   }
+  ]
+ },
+ {
+  "section": "D4",
+  "character": "Flat, long straight insula streets that tip up at z 2680 into a steep hillside of stacked blocks, with a brick rail viaduct crossing at the hinge. Seen down its slope the favela is a thrilling dark slit; tried on foot, its main stair is walled off by its own arcades.",
+  "scores": {
+   "street_room": [
+    4,
+    "Tall walls on narrow alleys, cut by the viaduct arch (04, 05) and the slit downhill (18, 19), make real rooms; the long dead-straight streets (02, 08, 13) end in distant towers rather than in anything you arrive at."
+   ],
+   "ground_life": [
+    3,
+    "Arched doors, a SVBVRA counter, shop fronts and a dense crowd (04, 09); but big blank party walls with one painted panel fill much of the eye height (02, 03, 13), and almost no clutter: no carts, stalls, laundry or goods on the ground in any shot."
+   ],
+   "layers_of_time": [
+    3,
+    "Arcade, then brick floors, then plain slab towers does read (05, 07), but the upper ages are mostly clean modern apartment blocks, and the guild tower is simply a teal glass high-rise on top (01)."
+   ],
+   "punk": [
+    2,
+    "Pipes across the street, hanging trade signs and a neon strip are the whole of it; on the hillside, where life is hardest, there are no patches, shacks, tapped cables or home-made lights, just the same insulae on a slope."
+   ],
+   "variety": [
+    3,
+    "Widths and heights vary, but the plain rust-red gallery arcade recurs in 16 of 19 street-level shots, with the same white arch and orange shutter behind it, and the same black vertical signs."
+   ],
+   "identity": [
+    3,
+    "The viaduct arch with the green hill behind (04) and the downhill slit (18) are recognisable; 02, 08 and 13 could be any Stacked or Stepped quarter."
+   ],
+   "light": [
+    3,
+    "Day is clear. Night has superb lit arches and neon (15, 19), but road surfaces are pure black (15, 16, 20), and the favela stair has no lamp of its own (14), against the rule that poor quarters are brightest."
+   ],
+   "finish": [
+    2,
+    "Arcade piers block a stair and stand in roadways, a hole under a pavement slab shows the sky, piers hang above the ground, a back court is bare stretched grey."
+   ]
+  },
+  "best": {
+   "shot": "19_favela_top_night.jpg",
+   "pos": "2586.8 3000.0 160.6 -1.93 0.00 21.5",
+   "why": "Looking down the favela stair at night: a slit of barred lit windows, red neon VINARIA sign, pipes overhead, a glowing arch and the crowd's hems going down. The closest this section gets to ancient punk. 18_favela_top.jpg is the same place by day.",
+   "img": "D4-19_favela_top_night.jpg"
+  },
+  "works": [
+   "A steep, very narrow street seen from the TOP, with neon signs stacked one below another down the slit (18, 19)",
+   "The brick rail viaduct arch closing a narrow street, with the hill green through it (04, 05)",
+   "Lit orange shutters and lanterns deep inside arches at night: real light sources at ground level (15, 20)"
+  ],
+  "faults": [
+   {
+    "title": "Gallery arcade walls off the favela's main stair",
+    "severity": "high",
+    "pos": "2549.0 2900.0 123.0 1.21 0.15 15",
+    "shot": "11_favela_up.jpg",
+    "what": "A rust-red pier stands in the middle of the stair alley. Walking up was blocked twice, after 4 m on the centre line and after 8.5 m further right (17), so this alley could not be climbed by walking straight ahead.",
+    "cause": "07-buildings/30-rome-lot.js, romeLot: the 'stack'/'twin' gallery arcade (gv = -2.4) has no '!narrow' test, while the 'step' portico just above it does (both read in the source). Alleys are only 4 m road + 1 m walk each side. That this pier is what stops the walker is likely, not traced in the collision list",
+    "fix": "Add '&& !narrow' to the gallery arcade condition, and hang a shallow bracketed balcony or pipe run on alleys instead",
+    "img": "D4-11_favela_up.jpg"
+   },
+   {
+    "title": "Arcade piers standing in the alley roadway",
+    "severity": "high",
+    "pos": "2602.0 2755.0 66.5 -1.57 0.00 10",
+    "shot": "05_back.jpg",
+    "what": "Red arcade fills about a third of the paving; its piers stand on the road stones. Going the other way on this alley the walk stopped dead after 5 m. Also seen in 04, 12 and 13.",
+    "cause": "same missing '!narrow' test",
+    "fix": "same one-line fix; it also enforces his rule against porticos with columns in alleys",
+    "img": "D4-05_back.jpg"
+   },
+   {
+    "title": "Hole under the pavement on the stair",
+    "severity": "medium",
+    "pos": "2549.0 2900.0 123.0 1.21 0.15 15",
+    "shot": "11_favela_up.jpg",
+    "what": "Right of the stair a grey slab sags over a V-shaped gap in the stone wall, and blue sky shows through at the bottom; still there at night (14).",
+    "cause": "unknown; likely the lot's retaining wall and the sloping ground not meeting where alleys 1073 and 1075 cross",
+    "fix": "Carry the retaining wall down to the lowest ground along the lot edge",
+    "img": "D4-11_favela_up.jpg"
+   },
+   {
+    "title": "Arcade does not follow the slope",
+    "severity": "medium",
+    "pos": "2551.1 2908.0 125.1 1.21 0.00 15",
+    "shot": "17_stair_right.jpg",
+    "what": "The underside of the pier hangs at chest height above the stair, with people's legs visible below it.",
+    "cause": "likely extrudeV(sh, ..., yF) in romeLot: one floor height yF for the whole arcade, while the alley falls away beneath",
+    "fix": "Where an arcade stays on sloping streets, extend every pier down to its own ground height",
+    "img": "D4-17_stair_right.jpg"
+   },
+   {
+    "title": "Favela is dark, empty of technology",
+    "severity": "medium",
+    "pos": "2549.0 2900.0 123.0 1.21 0.10 21.5",
+    "shot": "14_favela_night.jpg",
+    "what": "At night the stair gets light only from two shuttered arches; steps and walls are near black. No cables, patched roofs or improvised lamps, by day or night. It looks like the flat city placed on a hill.",
+    "cause": "likely none of the lot rules change with steepness or with poor quarters",
+    "fix": "Give steep alleys their own dressing: a lamp or neon strip at each landing, tapped pipes, sheet-bronze add-ons",
+    "img": "D4-14_favela_night.jpg"
+   },
+   {
+    "title": "Bare grey back court you can walk into",
+    "severity": "medium",
+    "pos": "2621.4 2770.0 70.8 0.17 0.00 10",
+    "shot": "06_foot.jpg",
+    "what": "Off the alley at z 2770: a sloping mound of smeared grey with no paving, a huge blank stained wall, plain windows. No door, object or person.",
+    "cause": "likely the block interior is left as stretched ground material on slopes",
+    "fix": "Close the gap to the alley, or pave and terrace it as a working yard (cistern, laundry, workshop)",
+    "img": "D4-06_foot.jpg"
+   },
+   {
+    "title": "Zigzag road gives no view and no sense of climbing",
+    "severity": "low",
+    "pos": "2742.0 2842.0 93.1 -1.57 0.00 15",
+    "shot": "10_bend_view.jpg",
+    "what": "At the first hairpin, facing the city 37 m below, you see only an ordinary arcade and a blank orange wall of houses. The bend could be a flat street.",
+    "cause": "zoning puts Stacked blocks on both sides of every bend",
+    "fix": "Leave the outer, downhill side of each hairpin low or open as a parapet terrace facing the city",
+    "img": "D4-10_bend_view.jpg"
+   }
+  ],
+  "ideas": [
+   {
+    "title": "The landing economy",
+    "what": "On steep alleys, make every landing a tiny room: a tapped aqueduct pipe into a stone basin, a food hatch with a red-orange neon strip, a bronze water-lifting automaton, and a wire-caged lamp. One per landing, so the climb is a chain of lights.",
+    "where": "Alley from 2549 2900 up to 2596 3025, and alley 2943 2634 to 2881 3045"
+   },
+   {
+    "title": "Homes under the viaduct",
+    "what": "Let the rail viaduct feed the quarter: shanty rooms of brick and bronze sheet hung inside and on top of the arches, cables tapped from the line down into shops, warm light beneath.",
+    "where": "Where the rail crosses the alleys at z 2712, e.g. 2602 2674 looking south"
+   },
+   {
+    "title": "Hairpin belvederes",
+    "what": "At each outer bend cut the housing back to one low tavern terrace with a parapet, so each turn shows the guild tower and the neon city lower down; a hoist carries goods between bends.",
+    "where": "Zigzag bends near 2745 2842 and 2745 2930"
+   }
+  ]
+ }
+]

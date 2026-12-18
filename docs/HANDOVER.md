@@ -36,7 +36,7 @@ The 10 longest hill stairs (foot, facing up): see docs/pipe-kit or rerun hillPla
    - Mirrored blade sign at top of stair 4; one room shows a blank back wall; few workshops/shrines.
 2. Merge `hill-stairs` into `main` and update the live page once Nicolas approves.
 3. Pipe kit B on flat streets of poor quarters (Stacked full, Stepped light, Works mains+tanks only) — proposed, unanswered.
-4. From the street-walk report (artifact d4024ec5-02c0-4348-ac7f-dd40facea04e), still open:
+4. From the street-walk report (artifact d4024ec5-02c0-4348-ac7f-dd40facea04e; full text in docs/street-walk-2026-12-17.md, every section's scores, faults with positions and ideas in docs/street-walk-2026-12-17.json), still open:
    rougher houses on the poor hills; people living in viaduct/retaining-wall arches and the megastructure (crowd never
    reads its inner streets; bridge avenue ends on a blank buttress); landmarks that arrive (triumphal way vs forum,
    market hall entrance walled in, column behind a house, doorless capitol, colossus on an apartment block, empty
