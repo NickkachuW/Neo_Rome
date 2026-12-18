@@ -864,8 +864,9 @@ function plMega(m, tag) {
         0.5
       );
   // the streets' walks
-  const toRing = [];
-  streets.forEach(([p, q, per, e0, e1], si) => {
+  const toRing = [],
+    axis = [];
+  streets.forEach(([p, q, per, e0, e1, ax], si) => {
     if (per) return;
     const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
     if (len < 14) return;
@@ -878,6 +879,10 @@ function plMega(m, tag) {
       P.push(at(len - 6));
       const L = lane(P, { side: sg });
       if (!L) continue;
+      if (ax) {
+        axis.push(L);
+        continue;
+      }
       for (const [e, c, inner] of [
         [0, p, e0],
         [1, q, e1]
@@ -928,6 +933,20 @@ function plMega(m, tag) {
       nJ = crowdSplit(hi.M, hi.s);
     if (nO && nJ) for (const [A, ea] of nJ) for (const [B, eb] of nO) crowdLink(A, ea, B, eb, true);
   }
+  // the gate's street (level 0): crosses the others on the way (joined where the walks cross), meets the avenue
+  // from the bridge at its outer end and the plaza's ring at its inner end
+  if (axis.length) {
+    const list = made.filter(L => !L.dead);
+    plCrossLink(list);
+    for (const L of made)
+      if (!L.dead && L.links.some(l => !l.length))
+        for (const e of [0, 1])
+          if (!L.links[e].length) {
+            const pE = crowdEndPt(L, e);
+            if (Math.hypot(pE[0] - cx, pE[2] - cz) > rS + 8)
+              plConnect(L, e, 12, M => plWalkable(M) && M.src !== 'mega');
+          }
+  }
   // level 0: the plaza round the core
   if (m.core) {
     const R = 14,
@@ -962,6 +981,26 @@ function plMega(m, tag) {
       // the crossing's walk ends: all four corners are within reach of its middle
       const l = ends.get(keyOf(nd.p)) || [];
       for (const [B, eb] of l) crowdLink(L, 0, B, eb, true);
+    }
+    // the gate's street: from the middle of its end to the ring, joined to both its walks' ends there
+    const sx = streets.find(st => st[5]);
+    if (sx) {
+      const t = Math.atan2(sx[0][1] - cz, sx[0][0] - cx),
+        r0 = Math.hypot(sx[0][0] - cx, sx[0][1] - cz) + 6,
+        A = [cx + Math.cos(t) * r0, y, cz + Math.sin(t) * r0],
+        B = [cx + Math.cos(t) * R, y, cz + Math.sin(t) * R],
+        L = lane([A, B], { width: 4 });
+      if (L) {
+        for (const M of made)
+          for (const e of [0, 1]) {
+            if (M === L || M.dead || M.links[e].length) continue;
+            const q = crowdEndPt(M, e);
+            if (Math.hypot(q[0] - A[0], q[2] - A[2]) < 6) crowdLink(L, 0, M, e, true);
+          }
+        const hit = plNearest(B[0], B[2], y, 2, M => ring.includes(M) && !M.dead, 0.5),
+          nr = hit && crowdSplit(hit.M, hit.s);
+        if (nr) for (const [N, f] of nr) crowdLink(L, 1, N, f, false);
+      }
     }
     crowdAddSpot('gather', cx, y, cz, { r: 11.5, n: 14, tag, shade });
   }

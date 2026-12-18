@@ -275,7 +275,8 @@ function showcaseCity3() {
     { x: FC[0], y: FC[1] + 82, t: 'emperor', a: PI, n: 14 },
     mk(240, 226, 'capitol', face(1, 1)),
     // the megastructure on its island
-    { x: MEGA[0], y: MEGA[1], t: 'mega', a: 0, n: MEGA_N },
+    // turned half a bay so that its gate arch (61-megastructure.js) stands on the bridge avenue's axis
+    { x: MEGA[0], y: MEGA[1], t: 'mega', a: Math.PI / 24, n: MEGA_N },
     // the hilltops
     { x: KN[0], y: KN[1], t: 'mast', a: PI },
     { x: KS[0], y: KS[1], t: 'sanct', a: 0 },
