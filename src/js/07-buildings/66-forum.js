@@ -474,7 +474,7 @@
         S0 = 2.5 * cw, // the outer columns
         tf = -tL + 2, // the front row
         tb = tL - 2; // the back row
-      solid(box('travArch', Tp, -tS, tS, -tL, tL, yF, yP, 'travRoof'), yF, yP);
+      solid(box('templeStone', Tp, -tS, tS, -tL, tL, yF, yP, 'travRoof'), yF, yP);
       box('marble', Tp, -tS - 0.5, tS + 0.5, -tL - 0.5, tL + 0.5, yP - 0.8, yP, 'travRoof');
       box('marble', Tp, -tS - 0.4, tS + 0.4, -tL - 0.4, tL + 0.4, yF, yF + 0.7, null);
       const n = Math.ceil((yP - yF) / 0.3),
@@ -515,7 +515,7 @@
         rw = big ? 6 : 4.5,
         yR = yF + (big ? 2.6 : 2.2),
         nSt = Math.ceil((yR - yF) / 0.26);
-      solid(box('travArch', pt, ru, ru + rl, vT - rw, vT + rw, yF, yR, 'travRoof'), yF, yR);
+      solid(box('templeStone', pt, ru, ru + rl, vT - rw, vT + rw, yF, yR, 'travRoof'), yF, yR);
       box('marble', pt, ru - 0.2, ru + rl + 0.2, vT - rw - 0.2, vT + rw + 0.2, yR - 0.4, yR, 'travRoof');
       box('marble', pt, ru + 0.2, ru + rl - 0.2, vT - rw + 0.1, vT - rw + 0.3, yR, yR + 1, null);
       box('marble', pt, ru + 0.2, ru + rl - 0.2, vT + rw - 0.3, vT + rw - 0.1, yR, yR + 1, null);
@@ -537,7 +537,7 @@
       const uR = big ? 26 : 19,
         S5 = big ? 1.7 : 1.35,
         yS = yF + (big ? 2.6 : 2.2);
-      solid(box('travArch', pt, uR - 3, uR + 3, vT - 1.8, vT + 1.8, yF, yS, 'travRoof'), yF, yS);
+      solid(box('templeStone', pt, uR - 3, uR + 3, vT - 1.8, vT + 1.8, yF, yS, 'travRoof'), yF, yS);
       box('marble', pt, uR - 3.3, uR + 3.3, vT - 2.1, vT + 2.1, yF, yF + 0.5, 'travRoof');
       box('marble', pt, uR - 3.2, uR + 3.2, vT - 2, vT + 2, yS - 0.35, yS, 'travRoof');
       const Rp = (s, t) => pt(uR + s, vT + t); // faces -t: the street front

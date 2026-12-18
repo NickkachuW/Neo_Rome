@@ -4,6 +4,11 @@ function buildBuildings(city, blocks) {
   const PART = W3.buildPart || 'all',
     REST = PART !== 'blocks',
     markOk = W3.markOk || (() => true);
+  if (REST) {
+    // set afresh here, before the landmarks plant theirs (60-landmarks.js) and the dead ends theirs (82-dead-ends.js)
+    W3.clearings = []; // [x, z, r]: no forest tree is planted here (buildTrees)
+    W3.restTrees = []; // trees planted by this pass, drawn by the tile they stand in (buildTrees)
+  }
   const markShapes = new Map();
   for (const m of S.marks) markShapes.set(m, markShape(m));
   W3.rbr = [];

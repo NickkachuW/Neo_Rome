@@ -24,6 +24,12 @@
   via/avenue/diagonal corner, capitol and colossus in plain coursed stone with doors and shops, arena spectators, shop
   fronts and lit passages). Open there: pipes still cross over the forum way; the arena crowd stands (no sitting pose)
   and fills only near the camera; the capitol's paving is still wide.
+  Further landmarks (proposals 7 to 13, approved 18 Dec): a straight stair in terraced walls with a gatehouse up to the
+  palace, forecourts for the census hall (any landmark type can join COURT_T) and the sanctuary, the stable turned to
+  its street, the obelisk into the C1 hall forecourt, the thermae apron (stalls, benches, planes), the rail line into
+  the rotunda on one span, viaduct bricks laid the right way everywhere, street trees kept out of forecourts. Open:
+  the stable's grey block still has no figure, lamp or sign; the rotunda pier got no base or cornice (it is gone from
+  the axis instead); the palace stair walls are plain blockStone; the C2 pagoda base was not looked at.
 - **The Embankment is a road** (16 Dec 2026, Nicolas: "the embankment itself should count as a road"). Its paved top
   now covers the whole land side of its corridor (QUAY_CAP, 10 m, and 2 m on under the house fronts), the bend's zoning
   lets the houses start at that edge, and the extra alley I had laid 13.5 m behind the quay wall is gone. Blocks

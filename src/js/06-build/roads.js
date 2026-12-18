@@ -733,6 +733,19 @@ function buildPaths(city, profiles) {
     piers = [];
   const ROME = isRome(),
     arcA = { pos: [], nor: [], uv: [] },
+    /* the arcade's texture coordinates: ExtrudeGeometry maps its side walls with u up the height, which laid the bricks
+       of every pier's end and every soffit on end (street walk, 18 Dec 2026). The faces of the arch keep (along,
+       height); an end or the side of an opening gets (depth, height), a soffit or the top (along, depth) */
+    arcUV = (pa, na) => {
+      for (let k = 0; k < pa.length; k += 3) {
+        const nx = Math.abs(na[k]),
+          ny = Math.abs(na[k + 1]),
+          nz = Math.abs(na[k + 2]);
+        if (nz >= nx && nz >= ny) arcA.uv.push(pa[k], pa[k + 1]);
+        else if (nx >= ny) arcA.uv.push(pa[k + 2], pa[k + 1]);
+        else arcA.uv.push(pa[k], pa[k + 2]);
+      }
+    },
     BR = {
       girder: { pos: [], nor: [], uv: [] },
       abut: { pos: [], nor: [], uv: [] },
@@ -1107,6 +1120,12 @@ function buildPaths(city, profiles) {
         for (let i = 0; i < m; i++) blk[i] = somethingBelow(pi, sm, ra + i, dw + 0.9, pr.d[ra + i]) ? 1 : 0;
         // a deck raised for boats (p.arch) spans the water in one great arch, with no pier in the channel
         if (p.arch) for (let i = 0; i < m; i++) if (pr.t[ra + i] < SHORE) blk[i] = 2;
+        /* a line running into the rotunda (60-landmarks.js) comes in on one span over its last 30 m, no pier: from the
+           street the arch frames the drum instead of a pier standing on the axis (street walk, 18 Dec 2026) */
+        if (isRail)
+          for (const mk of S.marks || [])
+            if (mk.t === 'rotunda')
+              for (let i = 0; i < m; i++) if (Math.hypot(sm.x[ra + i] - mk.x, sm.y[ra + i] - mk.y) < 56) blk[i] = 1;
         // too little room for an arch between two openings: one opening
         for (let i = 0; i < m;) {
           if (blk[i]) {
@@ -1168,8 +1187,7 @@ function buildPaths(city, profiles) {
                 curveSegments: 8
               }),
               pa = geo.attributes.position.array,
-              na = geo.attributes.normal.array,
-              ua = geo.attributes.uv.array;
+              na = geo.attributes.normal.array;
             const ex = (Bp[0] - A[0]) / w,
               ez = (Bp[1] - A[1]) / w;
             for (let k = 0; k < pa.length; k += 3) {
@@ -1177,7 +1195,7 @@ function buildPaths(city, profiles) {
               arcA.pos.push(A[0] + ex * pa[k] - ez * lz, gb + pa[k + 1], A[1] + ez * pa[k] + ex * lz);
               arcA.nor.push(ex * na[k] - ez * na[k + 2], na[k + 1], ez * na[k] + ex * na[k + 2]);
             }
-            for (let k = 0; k < ua.length; k++) arcA.uv.push(ua[k]);
+            arcUV(pa, na);
             if (p.water) {
               const yt = Hh > 26 ? Hh * 0.56 - 1.6 : Hh - 1.8;
               if (yt > 3.5)
@@ -1239,7 +1257,6 @@ function buildPaths(city, profiles) {
             geo = new THREE.ExtrudeGeometry(sh, { depth: dep, bevelEnabled: false, curveSegments: 20 }),
             pa = geo.attributes.position.array,
             na = geo.attributes.normal.array,
-            ua = geo.attributes.uv.array,
             ex = (Bp[0] - A[0]) / w,
             ez = (Bp[1] - A[1]) / w;
           for (let k = 0; k < pa.length; k += 3) {
@@ -1247,7 +1264,7 @@ function buildPaths(city, profiles) {
             arcA.pos.push(A[0] + ex * pa[k] - ez * lz, gb + pa[k + 1], A[1] + ez * pa[k] + ex * lz);
             arcA.nor.push(ex * na[k] - ez * na[k + 2], na[k + 1], ez * na[k] + ex * na[k + 2]);
           }
-          for (let k = 0; k < ua.length; k++) arcA.uv.push(ua[k]);
+          arcUV(pa, na);
           geo.dispose();
           return true;
         };

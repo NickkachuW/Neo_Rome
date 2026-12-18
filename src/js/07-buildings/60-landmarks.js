@@ -77,6 +77,82 @@
     m.renderOrder = 6;
     city.add(m);
   };
+  /* The way up to the imperial palace (street walk, 18 Dec 2026: the avenue ended on a lawn under a bare cliff). A
+     straight stair from the avenue's end to the palace steps, 12 m wide, its line smoothed out of the hill's terraces
+     (no flight steeper than 1 in 2), landings where the ground is level; where it cuts into the hill a terraced wall
+     holds the ground back on each side, where it stands out a parapet; a gatehouse arch at the foot. Where it is flush
+     with the ground the sides stay open, so the garden stair that zigzags across the hill still crosses it. */
+  const palaceStair = (mk, pt, g) => {
+    const v0 = -50, // the foot of the palace's own steps
+      v1 = -314, // the avenue's end (showcase-city-3.js, the hilltop avenues); v falls from the palace toward it
+      ds = 0.5,
+      n = Math.round((v0 - v1) / ds) + 1,
+      K = 0.5 * ds, // the steepest a flight may be
+      gc = [],
+      gs = [];
+    for (let i = 0; i < n; i++) {
+      const v = v0 - i * ds;
+      gc.push(Math.max(hAt(...pt(0, v)), SHORE));
+      gs.push(Math.max(hAt(...pt(-8, v)), hAt(...pt(8, v)), SHORE));
+    }
+    gc[0] = g;
+    const F = gc.slice(),
+      B = gc.slice();
+    for (let i = 1; i < n; i++) F[i] = Math.max(gc[i], F[i - 1] - K); // from the top: never falls faster than K
+    for (let i = n - 2; i >= 0; i--) B[i] = Math.min(gc[i], B[i + 1] + K); // from the foot: never rises faster than K
+    const t = F.map((f, i) => (f + B[i]) / 2),
+      q = t.map(y => Math.round(y / 0.3) * 0.3);
+    q[0] = Math.round(g / 0.3) * 0.3;
+    // the treads: one box for each run at one height
+    for (let i = 0; i < n;) {
+      let j = i;
+      while (j + 1 < n && q[j + 1] === q[i]) j++;
+      const va = v0 - (j + 1) * ds + ds / 2,
+        vb = v0 - i * ds + ds / 2;
+      let lo = Infinity,
+        hi = -Infinity,
+        hiS = -Infinity;
+      for (let k = i; k <= j; k++) {
+        lo = Math.min(lo, gc[k]);
+        hi = Math.max(hi, gc[k]);
+        hiS = Math.max(hiS, gs[k]);
+      }
+      const y = Math.max(q[i], hi + 0.08), // never under the turf
+        yb = Math.min(lo, y) - 1.2;
+      solid(box(j - i > 6 ? 'blockStone' : 'marble', pt, -6, 6, va, vb + 0.02, yb, y, 'travRoof'), yb, y);
+      // the sides: a terraced wall where the hill stands over the stair, a parapet where the stair stands out
+      const cut = hiS - y,
+        fill = y - lo;
+      if (cut > 0.7 || fill > 0.7) {
+        const yt = cut > 0.7 ? Math.ceil((hiS + 0.4) / 1.5) * 1.5 : y + 1.0;
+        for (const sx of [-1, 1]) {
+          solid(box('blockStone', pt, sx > 0 ? 6 : -7, sx > 0 ? 7 : -6, va, vb + 0.02, yb, yt, 'travRoof'), yb, yt);
+          box('marble', pt, sx > 0 ? 5.9 : -7.1, sx > 0 ? 7.1 : -5.9, va, vb + 0.02, yt, yt + 0.25, 'travRoof');
+        }
+      }
+      i = j + 1;
+    }
+    // no tree on the stair
+    for (let v = v0; v > v1; v -= 10) W3.clearings.push([...pt(0, v), 9]);
+    // the gatehouse at the foot: an arch across the stair, the palace's neon in its frieze, a lamp each side
+    const vg = v1 + 4,
+      yg = q[n - 1],
+      hw = 9,
+      ow = 8,
+      ys = yg + 4.5,
+      yt = yg + 11.5,
+      G = (u, v) => pt(u, vg + v),
+      dn = [-Math.sin(mk.a), Math.cos(mk.a)];
+    mkArchWall('ochreArch', pt(-hw, vg), pt(hw, vg), yg - 1.5, yt, ow, ys, null, dn, 1.6, true);
+    for (const sx of [-1, 1])
+      solid([G(sx * hw, 0), G((sx * ow) / 2, 0), G((sx * ow) / 2, 1.6), G(sx * hw, 1.6)], yg - 1.5, yt);
+    solid([G(-hw, 0), G(hw, 0), G(hw, 1.6), G(-hw, 1.6)], ys + ow / 2, yt);
+    box('marble', G, -hw - 0.4, hw + 0.4, -0.4, 2.0, yt, yt + 0.6, 'travRoof');
+    box('marble', G, -hw - 0.3, hw + 0.3, -0.3, 1.9, yg - 1.5, yg + 0.8, 'travRoof');
+    for (const v of [-0.06, 1.66]) neonQuad('neonV', G(-ow / 2, v), G(ow / 2, v), yt - 1.6, yt - 1.3);
+    eagle(G, 0, -0.1, yt - 3.4, 1.3);
+    for (const sx of [-1, 1]) brazier(pt, sx * 11, vg - 2, yg);
+  };
   const romeMark1 = (mk, g, pt) => {
     const hs = hash2(mk.x * 1.3, mk.y * 2.1),
       hs2 = hash2(mk.y * 0.7, mk.x * 1.9);
@@ -530,7 +606,7 @@
         y0 = yb + 6,
         H = 34,
         R = 2.0;
-      solid(box('travArch', pt, -4.2, 4.2, -4.2, 4.2, yb, y0, 'travRoof'), yb, y0);
+      solid(box('templeStone', pt, -4.2, 4.2, -4.2, 4.2, yb, y0, 'travRoof'), yb, y0);
       box('marble', pt, -4.7, 4.7, -4.7, 4.7, y0 - 0.8, y0, 'travRoof');
       for (const v of [-4.26, 4.26])
         decal('in' + (((mk.x + mk.y * 3) | 0) % INSCR.length), pt, -3.6, 3.6, v, yb + 2, yb + 4.5, v < 0 ? -1 : 1);
@@ -680,7 +756,7 @@
         wall('marble', A1, A0, yTop + 6, yTop + 6.8, yTop + 6);
       }
       // the stage and the scaenae frons
-      solid(box('travArch', pt, -16, 16, -12, -1, yb, g + 1.4, 'travRoof'), yb, g + 1.4);
+      solid(box('templeStone', pt, -16, 16, -12, -1, yb, g + 1.4, 'travRoof'), yb, g + 1.4);
       neonQuad('neonV', pt(16, -0.95), pt(-16, -0.95), g + 1.1, g + 1.35);
       solid(box('marble', pt, -19, 19, -14.5, -12, yb, g + 15, 'travRoof'), yb, g + 15);
       screenDecal(((mk.x + mk.y) | 0) % 5, pt, -8, 8, -11.94, g + 3.5, g + 11.5, 1);
@@ -693,13 +769,13 @@
          warehouses with arcades behind the quay, ships moored inside the moles. The front (-v) faces the sea. */
       const qy = WATER + 1.8,
         yd = Math.min(WATER - 3, g - 2);
-      solid(box('travArch', pt, -55, 55, -12, 18, yd, qy, 'travRoof'), yd, qy);
+      solid(box('blockStone', pt, -55, 55, -12, 18, yd, qy, 'travRoof'), yd, qy);
       neonQuad('neonC', pt(55, -12.06), pt(-55, -12.06), qy - 0.35, qy - 0.1);
       flat('travRoof', [pt(-55, -12), pt(55, -12), pt(55, 18), pt(-55, 18)], qy + 0.01);
       for (const sg of [-1, 1]) {
         const u0 = sg < 0 ? -55 : 48,
           u1 = sg < 0 ? -48 : 55;
-        solid(box('travArch', pt, u0, u1, -50, -12, yd, qy, 'travRoof'), yd, qy);
+        solid(box('blockStone', pt, u0, u1, -50, -12, yd, qy, 'travRoof'), yd, qy);
         wall(
           'arcR3',
           sg < 0 ? pt(u1 + 0.05, -50) : pt(u0 - 0.05, -12),
@@ -868,22 +944,33 @@
           const y1s = ys + ((j + 1) * (yt - ys)) / n,
             va = sv0 + j * run;
           solid(box('marble', pt, -6.5, 6.5, va, va + run + 0.02, ys - 0.2, y1s, 'travRoof'), ys - 0.2, y1s);
+          // the cheek walls: solid, stepping up with the stair a metre over each tread (they were bare ribbons)
+          for (const sg of [-1, 1])
+            solid(
+              box(
+                'marble',
+                pt,
+                sg > 0 ? 6.5 : -7.3,
+                sg > 0 ? 7.3 : -6.5,
+                va,
+                va + run + 0.02,
+                ys - 0.2,
+                y1s + 1,
+                'travRoof'
+              ),
+              ys - 0.2,
+              y1s + 1
+            );
         }
-        for (const sg of [-1, 1]) {
-          const a = sg * 6.5,
-            b = sg * 7.3;
-          quad(
-            'W:marble',
-            P3(pt(a, sv0), ys + 1),
-            P3(pt(a, v0), yt + 1),
-            P3(pt(b, v0), yt + 1),
-            P3(pt(b, sv0), ys + 1),
-            Z2,
-            Z2,
-            Z2,
-            Z2
-          );
-        }
+      }
+      /* the forecourt: a paved stone apron from the avenue's end to the first arcade, level with the foot of the stair,
+         clear of trees, so the stair starts from a square and not from the lawn (street walk, 18 Dec 2026) */
+      {
+        const yF = Math.max(yb + 1.05, hAt(...pt(0, -50)) + 0.12);
+        solid(box('blockStone', pt, -24, 24, -51, -36.6, yb - 1.5, yF, 'travRoof'), yb - 1.5, yF);
+        for (const u of [-16, 0, 16]) W3.clearings.push([...pt(u, -43), 13]);
+        for (const u of [-12, 12]) W3.clearings.push([...pt(u, -53), 8]);
+        for (const u of [-22, 22]) brazier(pt, u, -44.5, yF);
       }
       const yT = top(NT - 1);
       tholos(pt, 0, 16, 10, yT, true);
@@ -1018,6 +1105,34 @@
       }
     } else if (mk.t === 'thermae') {
       baths(mk, g, pt); // 62-baths.js
+      /* the forecourt was bare (street walk of 17 Dec 2026): stalls down both sides facing the middle, benches and
+         a tree in a stone ring at each corner, the walk to the portico left free */
+      for (let v = -59; v <= -47; v += 4)
+        for (const sx of [-1, 1]) marketStall(pt, sx * 24, v, -sx, (v + 60) / 4 + (sx > 0 ? 2 : 0));
+      for (const sx of [-1, 1]) {
+        for (const v of [-56, -50]) bench(pt, sx * 15, v);
+        for (const v of [-60, -46]) {
+          const q = pt(sx * 19, v),
+            y = Math.max(hAt(q[0], q[1]), SHORE);
+          loft(
+            [ring(pt, sx * 19, v, 1.3, 16, y), ring(pt, sx * 19, v, 1.3, 16, y + 0.5)],
+            'marble',
+            'travRoof',
+            y,
+            true
+          );
+          (W3.restTrees = W3.restTrees || []).push({
+            x: q[0],
+            z: q[1],
+            y: y + 0.5,
+            conifer: false,
+            wild: false,
+            r: 0.3,
+            zt: ZT.PLAZA,
+            sp: 'plane'
+          });
+        }
+      }
     } else if (mk.t === 'poolhall') {
       poolHall(mk, g, pt); // 63-pool-hall.js
     } else if (mk.t === 'forum') {
@@ -1427,6 +1542,7 @@
       for (let s = 0; s < 8; s++)
         box('marble', pt, -8, 8, -38 - 12 + 1.5 * s, -38, g - 2, g + 0.75 * (s + 1), 'travRoof');
       door(pt(-46, -38), pt(46, -38), [pt(0, -1)[0] - mk.x, pt(0, -1)[1] - mk.y], g, 4.5, 5.5, 'arcDoor', 0);
+      palaceStair(mk, pt, g);
       const C = (R, y) => ring(pt, 0, 0, R, 24, y),
         yb = g + 18;
       const seg = (y0, y1, r0, r1, k) => {

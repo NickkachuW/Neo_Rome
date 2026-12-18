@@ -331,8 +331,10 @@ function showcaseCity3() {
     { x: coast(U(136)) + 14, y: U(136), t: 'harbour', a: -PI / 2 },
     mk(100.5, 262, 'colossus', -PI / 2),
     mk(121, 279, 'mhall', 0),
-    mk(111, 272, 'obelisk', 0),
-    mk(160, 226, 'stable', 0),
+    // the obelisk in the middle of the C1 market hall's forecourt, on its axis (it stood in a back yard between houses;
+    // Nicolas, 18 Dec 2026: "All landmarks")
+    { x: U(121), y: U(279) - 26, t: 'obelisk', a: 0 },
+    mk(160, 226, 'stable', PI), // its arched front to the street on its west (it showed that street its blank back)
     // fountains: where the cryptoporticus meets the outer ring, the escalator's head, the diagonal's foot
     mk(305, 249.5, 'nymph', face(-1, 0)),
     mk(199, 156, 'nymph', face(1, 0)),
@@ -2398,37 +2400,50 @@ function showcaseCity3() {
   /* a market hall's forecourt: paved, as wide as its entrance (24 m), from its doors straight ahead to the back of the
      first street's pavement (both halls faced the back of their block; street walk of 17 Dec 2026). The hall builds its
      gateway arch and stalls there (99-hand-landmarks.js, hallCourt) */
-  const COURTS = [];
+  const COURTS = [],
+    // per landmark type: its front's map direction, how far in front of its middle the front is, the court's half width
+    COURT_T = {
+      mhall: { f: a => [Math.sin(a), -Math.cos(a)], d0: 18.5, hw: 12 },
+      mhallS: { f: a => [Math.sin(a), -Math.cos(a)], d0: 18.5, hw: 12 },
+      census: { f: a => [Math.cos(a), Math.sin(a)], d0: 14, hw: 16 } // 94-state-eyes.js: its frame is turned a quarter
+    };
   for (const m of marks) {
-    if (m.t !== 'mhall' && m.t !== 'mhallS') continue;
-    const vx = -Math.sin(m.a),
-      vy = Math.cos(m.a),
-      ux = Math.cos(m.a),
-      uy = Math.sin(m.a),
+    const T = COURT_T[m.t];
+    if (!T) continue;
+    const [fx, fy] = T.f(m.a),
+      vx = -fx,
+      vy = -fy,
+      ux = -vy,
+      uy = vx,
       near = [];
     for (const p of S.paths) {
       if (p.kind === 'rail' || (p.level && p.level !== 'ground')) continue;
       const sm = samplePath(p),
         hw = KINDS[p.kind].road / 2 + KINDS[p.kind].walk;
       for (let i = 0; i < sm.n; i++)
-        if (Math.hypot(sm.x[i] - m.x, sm.y[i] - m.y) < 90) near.push([sm.x[i], sm.y[i], hw]);
+        if (Math.hypot(sm.x[i] - m.x, sm.y[i] - m.y) < 100) near.push([sm.x[i], sm.y[i], hw]);
     }
-    for (let d = 18.5; d < 60; d += 0.5) {
-      const x = m.x - vx * d,
-        y = m.y - vy * d;
+    for (let d = T.d0; d < T.d0 + 45; d += 0.5) {
+      const x = m.x + fx * d,
+        y = m.y + fy * d;
       if (near.some(q => Math.hypot(q[0] - x, q[1] - y) < q[2])) {
-        if (d > 19.5) COURTS.push({ m, d, ux, uy, vx, vy });
+        if (d > T.d0 + 1) COURTS.push({ m, d, ux, uy, vx, vy, hw: T.hw, d0: T.d0 });
         break;
       }
     }
   }
+  // the street trees keep out of the courts, so nothing stands on the axis between the street and the doors
+  S.courtClear = [];
+  for (const c of COURTS)
+    for (let d = c.d0; d < c.d + c.hw; d += c.hw * 0.8)
+      S.courtClear.push([c.m.x - c.vx * d, c.m.y - c.vy * d, c.hw + 1]);
   const inCourt = (x, y) =>
     COURTS.some(c => {
       const dx = x - c.m.x,
         dy = y - c.m.y,
         u = dx * c.ux + dy * c.uy,
         v = dx * c.vx + dy * c.vy;
-      return Math.abs(u) < 12 && v < -15 && v > -c.d - 1;
+      return Math.abs(u) < c.hw && v < -(c.d0 - 3.5) && v > -c.d - 1;
     });
   const PLOTS = marks
     .filter(k =>
@@ -2465,6 +2480,7 @@ function showcaseCity3() {
     if (Math.abs(x - FC[0]) < 12 && y > FC[1] - FR && y < FC[1]) return Z(ZT.PLAZA);
     if (x > 1648 && x < 1679 && y > 2455 && y < 2475) return Z(ZT.PLAZA); // the column's square
     if (inCourt(x, y)) return Z(ZT.PLAZA);
+    if (Math.abs(x - KN[0]) < 10 && y > KN[1] + 45 && y < KN[1] + 320) return Z(ZT.PARK); // the palace stair (60-landmarks.js)
     for (const p of PIAZZAS) if (dist(x, y, p) < 34) return Z(ZT.PLAZA);
     // only the steepest ground carries pines; the slopes are built on, on terraces
     if (Math.hypot(hAt(x + 10, y) - hAt(x - 10, y), hAt(x, y + 10) - hAt(x, y - 10)) > 0.5 * 20)
