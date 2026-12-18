@@ -31,7 +31,7 @@ The 10 longest hill stairs (foot, facing up): see docs/pipe-kit or rerun hillPla
    (stepTread/stepRiser glow, lamps every 12 m on flights, half the cones, dimmer arch heads). Still open: wall stubs
    at stair tops, leaning pipe-support posts at stairs 1 and 7, ground poking above the road at some flight feet
    (e.g. alley 109 near 2919 2793), downhill doors of a stepped lot float up to ~2.4 m (no stoop yet), a gallery
-   over alley 1007 near 1355 467 (streets check inroad, reshuffled by the narrower stair lots; not accepted).
+   over alley 1016 near 1355 467 (streets check inroad, reshuffled by the narrower stair lots; accepted into the baseline 18 Dec, still to fix).
    Original list:
    - Buildings opposite the strip are buried: doors/shopfronts stay at old street height while steps rise.
      Recommended: step the house fronts up with the stairs (stone base growing downhill). Asked Nicolas; no answer yet.

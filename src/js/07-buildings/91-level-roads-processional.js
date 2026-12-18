@@ -771,11 +771,14 @@
         );
       } else if (p.kind === 'quay') {
         /* Embankment: the line is the top of the quay wall. The water side is found from the land; on the land side a paved cap
-         at street level as wide as the road's corridor (QUAY_CAP), up to the house fronts, a balustrade along the edge, the wall face down to a lower walk by the water with lamps and benches,
-         a stair down every 140 m. */
+         at street level as wide as the road's corridor (QUAY_CAP), up to the house fronts, a stone parapet along the edge, the
+         wall face down to a lower walk by the water, a stair down every 140 m. The working edge (89-water-edge.js, street
+         walk item 4d, 18 Dec 2026): the lower walk sits 0.6 m over the water so the wall is tall enough for brick vaults
+         with tenants, in groups; a crane with cargo every 60 m or so, fish stalls, moored barges and skiffs, bollards,
+         amber fire bowls. On the sea (p.sea) also boat sheds along the back of the quay and now and then a Roman mole. */
         const mid = near(sm.len / 2),
           w = hAt(...F(mid)(0, 12)) < hAt(...F(mid)(0, -12)) ? 1 : -1,
-          yW = WATER + 1.4;
+          yW = WATER + 0.6;
         const yTa = [];
         for (let i = 0; i < sm.n; i++) yTa.push(Math.max(WATER + 3.2, hAt(...F(i)(0, -w * 12))));
         const yTs = yTa.map((_, i) => {
@@ -791,24 +794,84 @@
         for (let s2 = 60; s2 < sm.len - 40; s2 += 140) stairs.push(s2);
         const inStair = s2 => stairs.some(a => s2 > a - 2 && s2 < a + 26);
         const Q = P4 => (w > 0 ? P4 : P4.slice().reverse());
+        // ---- the working edge's plan along this quay ----
+        const G = (i, du) => (u, v) => F(i)(u + (du || 0), w * v),
+          hq = (s2, k) => weH(F(near(s2))(0, 0), k),
+          // stretches kept free for the water-bus stops of the boats (01-map/boats.js), when they exist
+          stops = (typeof boatStops === 'function' ? boatStops() : [])
+            .filter(b => b.q === p)
+            .map(b => [b.s0 - 10, b.s1 + 10]),
+          inStop = (a, b2) => stops.some(([x0, x1]) => b2 > x0 && a < x1),
+          // turning of the line over a stretch (radians): the vaults, cranes and barges keep to the straighter parts
+          turn = (a, b2) => {
+            const i = near(Math.max(0, a)),
+              j = near(Math.min(sm.len, b2));
+            return Math.abs(
+              Math.atan2(sm.nx[i] * sm.ny[j] - sm.ny[i] * sm.nx[j], sm.nx[i] * sm.nx[j] + sm.ny[i] * sm.ny[j])
+            );
+          },
+          // nothing at the quay's ends, where it meets a bridge's arcade or runs under the coast avenue's arch
+          clear = (a, b2) =>
+            a > 12 &&
+            b2 < sm.len - 12 &&
+            !stairs.some(x => b2 > x - 4 && a < x + 28) &&
+            !inStop(a, b2) &&
+            !nearMark(F(near((a + b2) / 2))(0, -w * 4));
+        const vaultAt = new Map(), // sample index of a vault's middle -> tenant
+          vaultSeg = new Set(), // segments the vaults take (no wall face, no solid under the paving there)
+          taken = []; // [s0, s1] stretches of the land-side band already used
+        const moles = [];
+        if (p.sea)
+          for (let s2 = 100; s2 < sm.len - 50; s2 += 220) {
+            const sc = s2 + ((hq(s2, 15) * 40) | 0);
+            if (sc > sm.len - 40 || !clear(sc - 6, sc + 6) || turn(sc - 6, sc + 6) > 0.1) continue;
+            moles.push(sc);
+            taken.push([sc - 6, sc + 6]);
+          }
+        for (let g0 = 20; g0 < sm.len - 30; g0 += 40) {
+          const h = hq(g0, 1);
+          if (h > 0.7) continue;
+          const n = 3 + ((hq(g0, 2) * 3) | 0),
+            sA = g0 + ((hq(g0, 3) * 10) | 0),
+            sB = sA + n * 6;
+          if (!clear(sA - 2, sB) || turn(sA, sB) > 0.12 || taken.some(([x0, x1]) => sB > x0 && sA - 2 < x1)) continue;
+          for (let k = 0; k < n; k++) {
+            const c = near(sA + 2 + k * 6);
+            if (c < 1 || c > sm.n - 3) continue;
+            vaultAt.set(c, (hq(sm.s[c], 4) * 5) | 0);
+            vaultSeg.add(c - 1);
+            vaultSeg.add(c);
+          }
+          taken.push([sA - 2, sB]);
+        }
+        const isTaken = (a, b2) => taken.some(([x0, x1]) => b2 > x0 && a < x1);
+        const cranes = [];
+        for (let s2 = 36; s2 < sm.len - 20; s2 += 60) {
+          const sc = (s2 + (hq(s2, 5) - 0.5) * 16) | 0;
+          if (!clear(sc - 4, sc + 4) || isTaken(sc - 4, sc + 4) || turn(sc - 6, sc + 6) > 0.15) continue;
+          cranes.push(sc);
+          taken.push([sc - 4, sc + 4]);
+        }
         for (let i = 0; i < sm.n - 1; i++) {
           const j = i + 1,
             Pp = (k, v) => F(k)(0, v),
-            yT = (yTs[i] + yTs[j]) / 2;
+            yT = (yTs[i] + yTs[j]) / 2,
+            vlt = vaultSeg.has(i);
           // the paving runs 2 m on under the house fronts, so no strip of bare ground is left between (the 2 m zone cells
           // of the block behind end up to a cell short of the corridor's edge)
           flat('travRoof', Q([Pp(i, -w * (QUAY_CAP + 2)), Pp(j, -w * (QUAY_CAP + 2)), Pp(j, 0), Pp(i, 0)]), yT);
-          solid(Q([Pp(i, -w * QUAY_CAP), Pp(j, -w * QUAY_CAP), Pp(j, 0), Pp(i, 0)]), yT - 3, yT);
+          if (!vlt) solid(Q([Pp(i, -w * QUAY_CAP), Pp(j, -w * QUAY_CAP), Pp(j, 0), Pp(i, 0)]), yT - 3, yT);
           if (!inStair(sm.s[i])) {
             wall('marble', Pp(i, w * 0.05), Pp(j, w * 0.05), yT, yT + 1.0, yT);
             wall('marble', Pp(j, w * 0.25), Pp(i, w * 0.25), yT, yT + 1.0, yT);
             flat('travRoof', Q([Pp(i, w * 0.05), Pp(j, w * 0.05), Pp(j, w * 0.25), Pp(i, w * 0.25)]), yT + 1.0);
           }
-          for (const [a, b] of [
-            [Pp(i, w * 0.3), Pp(j, w * 0.3)],
-            [Pp(j, w * 0.3), Pp(i, w * 0.3)]
-          ])
-            wall('ashlar', a, b, yW, yT, yW);
+          if (!vlt)
+            for (const [a, b] of [
+              [Pp(i, w * 0.3), Pp(j, w * 0.3)],
+              [Pp(j, w * 0.3), Pp(i, w * 0.3)]
+            ])
+              wall('ashlar', a, b, yW, yT, yW);
           flat('travRoof', Q([Pp(i, w * 0.3), Pp(j, w * 0.3), Pp(j, w * 6), Pp(i, w * 6)]), yW);
           solid(Q([Pp(i, w * 0.3), Pp(j, w * 0.3), Pp(j, w * 6), Pp(i, w * 6)]), WATER - 3, yW);
           for (const [a, b] of [
@@ -816,16 +879,77 @@
             [Pp(j, w * 6), Pp(i, w * 6)]
           ])
             wall('ashlar', a, b, WATER - 1.5, yW, WATER - 1.5);
-          neonQuad('neonC', Pp(i, w * 6.04), Pp(j, w * 6.04), yW - 0.4, yW - 0.15);
-          neonQuad('neonC', Pp(j, w * 6.04), Pp(i, w * 6.04), yW - 0.4, yW - 0.15);
+          // a line of moss and wet stone at the waterline
+          quad(
+            'W:moss',
+            P3(Pp(i, w * 6.03), WATER - 0.1),
+            P3(Pp(j, w * 6.03), WATER - 0.1),
+            P3(Pp(j, w * 6.03), WATER + 0.25),
+            P3(Pp(i, w * 6.03), WATER + 0.25),
+            Z2,
+            Z2,
+            Z2,
+            Z2
+          );
         }
+        for (const [c, kind] of vaultAt) weVault(G(c), yW, yTs[c], kind);
+        for (const sc of cranes) {
+          const i = near(sc);
+          weCrane(G(i, sc - sm.s[i]), yTs[i], yW, hq(sc, 6));
+        }
+        // fish stalls on the land-side band, between the vaults and cranes
+        for (let s2 = 14; s2 < sm.len - 14; s2 += 22) {
+          const su = s2 + ((hq(s2, 7) * 6) | 0);
+          if (hq(s2, 8) < 0.35 || !clear(su - 3, su + 3) || isTaken(su - 3, su + 3)) continue;
+          const i = near(su);
+          weStall(G(i, su - sm.s[i]), yTs[i], hq(su, 9));
+        }
+        // fire bowls on the lower walk (they were cyan cubes), and the benches between
         for (let s2 = 12; s2 < sm.len - 6; s2 += 24) {
           if (inStair(s2)) continue;
           const i = near(s2),
-            f = frame(...F(i)(s2 - sm.s[i], 0), Math.atan2(-sm.nx[i], sm.ny[i]));
-          box('bronzeP', f, -0.1, 0.1, w * 1.1 - 0.1, w * 1.1 + 0.1, yW, yW + 3.6, 'bronzeR');
-          box('aquaFall', f, -0.25, 0.25, w * 1.1 - 0.25, w * 1.1 + 0.25, yW + 3.6, yW + 4.1, 'aquaGlow');
-          box('marble', f, 4, 6, w * 1.0 - 0.3, w * 1.0 + 0.3, yW, yW + 0.45, 'travRoof');
+            f = G(i, s2 - sm.s[i]);
+          weFireBowl(f, 0, 1.1, yW);
+          box('marble', f, 4, 6, 0.7, 1.3, yW, yW + 0.45, 'travRoof');
+        }
+        // bollards along the walk's edge, a moored boat beside many of them
+        for (let s2 = 6; s2 < sm.len - 6; s2 += 8) {
+          if (inStop(s2 - 1, s2 + 1)) continue;
+          const i = near(s2);
+          weBollard(G(i, s2 - sm.s[i]), 0, 5.55, yW);
+        }
+        for (let s2 = 10; s2 < sm.len - 20;) {
+          const big = hq(s2, 10) < 0.55,
+            len = big ? 12 + ((hq(s2, 11) * 5) | 0) : 5 + ((hq(s2, 11) * 3) | 0),
+            i = near(s2),
+            f = G(i, s2 - sm.s[i]),
+            deep = hAt(...f(len / 2, 6.25 + (big ? 3.4 : 1.6) / 2)) < WATER - 0.8;
+          if (hq(s2, 12) < 0.62 && deep && !inStop(s2, s2 + len) && turn(s2, s2 + len) < 0.08)
+            weBarge((u, v) => f(u, v + 6.0), len, big, hq(s2, 13));
+          s2 += len + 3 + ((hq(s2, 14) * 14) | 0);
+        }
+        if (p.sea) {
+          /* the sea: boat sheds, fry stalls and net lofts along the back of the quay, a Roman mole now and then */
+          const back = -(QUAY_CAP + 9);
+          let r0 = 6;
+          for (let s2 = 8; s2 <= sm.len - 6; s2 += 2) {
+            const end = s2 > sm.len - 8 || s2 - r0 >= 30 || turn(r0, s2) > 0.06 || nearMark(F(near(s2))(0, -w * 15));
+            if (!end) continue;
+            if (s2 - r0 > 8 && !nearMark(F(near(r0))(0, -w * 15))) {
+              const i = near(r0);
+              weSheds(G(i, r0 - sm.s[i]), 0, s2 - r0, yTs[near((r0 + s2) / 2)], back);
+            }
+            r0 = s2 + (s2 - r0 >= 30 ? 0.5 : 4);
+          }
+          for (const sc of moles) {
+            const i = near(sc);
+            weMole(G(i, sc - sm.s[i]), yW, 26 + ((hq(sc, 16) * 16) | 0), hq(sc, 17));
+          }
+          // its ends: an end wall and a stair down to the sand at both, the pocket beach after it (p.beach)
+          const i1 = sm.n - 1;
+          weEnd((u, v) => F(0)(-u, w * v), yTs[0], yW);
+          weEnd(G(i1), yTs[i1], yW);
+          if (p.beach) weBeach(G(i1), p.beach);
         }
         for (const a of stairs) {
           const i = near(a),
