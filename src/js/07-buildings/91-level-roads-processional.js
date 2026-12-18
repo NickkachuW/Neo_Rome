@@ -209,6 +209,7 @@
   if (closeWedges) closeWedges();
   if (ROME && REST)
     for (const o of W3.profiles) {
+      o.stairs = null; // the treads laid on this road, for the crowd (crowdStairY in crowds.js)
       const p = o.p,
         pr = o.pr,
         sm = pr.sm,
@@ -244,7 +245,8 @@
       if ((p.kind === 'street' || p.kind === 'alley' || p.kind === 'foot') && p.level === 'ground') {
         const half = K.road / 2 + (K.walk || 0),
           run = 1.5,
-          strip = 0.45;
+          strip = 0.45,
+          ST = (o.stairs = []); // { s, len, tops, strip }: tread k of n covers s + len * k / n to s + len * (k + 1) / n
         const tread = s => {
           const y0 = profileY(pr, s),
             y1 = profileY(pr, s + run),
@@ -259,6 +261,7 @@
             top = Math.max(y0, y1) + 0.04,
             low = Math.min(y0, y1),
             E = y1 >= y0 ? A : B; // the downhill edge, where the riser stands
+          ST.push({ s, len: run, tops: [top], strip });
           for (const [v0, v1] of [
             [-half, -strip],
             [strip, half]
@@ -284,13 +287,16 @@
               at = (v, t) => lerp2(F(i)(u0, v), F(j)(u1, v), t);
             // a tread lies at the height the road has at its uphill edge, clear of its paving (0.14 to 0.22 m over the profile)
             const yAt = t => profileY(pr, s + BAY * t) + 0.24;
+            const tops = [];
             for (let k = 0; k < n; k++) {
               const yt = yAt(up ? (k + 1) / n : k / n),
                 yb = yAt(up ? k / n : (k + 1) / n),
                 r = up ? k / n : (k + 1) / n;
               flat('travRoof', [at(-half, k / n), at(-half, (k + 1) / n), at(half, (k + 1) / n), at(half, k / n)], yt);
+              tops.push(yt);
               wall('blockStone', at(-half, r), at(half, r), yb - 0.04, yt, yt);
             }
+            ST.push({ s, len: BAY, tops, strip: 0 });
           };
         /* Lift towers, above 45 % (Nicolas, 16 Dec 2026). No steps can take such a slope, so every continuous stretch of
            bays steeper than 45 % gets a lift: a brick tower with arched openings and a bronze cage in it, at the foot
