@@ -166,6 +166,7 @@
       SV = 2.6,
       sunk =
         !o.inner &&
+        !stairFront &&
         GROUND_OVR === null &&
         /O$/.test(at.wall) &&
         o.romeBase >= 4 &&
@@ -228,7 +229,8 @@
     const e0 = trim0 ? 0.25 : 0,
       e1 = trim1 ? 0.25 : 0,
       inLot = pt((u0 + u1) / 2, D / 2); // party walls face away from it
-    wall('plinth', F0, F1, y0, yS, yS);
+    const plK = stairFront ? 'blockStone' : 'plinth'; // on the stairs the base is the steps' own stone
+    wall(plK, F0, F1, y0, yS, yS);
     const gKey = at.ground === 'thermG' && len < 6 ? 'tabG' : at.ground; // the bar wants a wide front
     if (sunk) {
       wall(gKey, F0, F1, yS, yS + GF, yS);
@@ -239,8 +241,8 @@
     wall(at.wall, K1, K0, yF, yBase, yF);
     wall(open1 ? at.wall : at.party, pt(u1 - e1, 0), pt(u1 - e1, D), open1 ? yF : y0, yBase, yF, !open1 && inLot);
     wall(open0 ? at.wall : at.party, pt(u0 + e0, D), pt(u0 + e0, 0), open0 ? yF : y0, yBase, yF, !open0 && inLot);
-    if (open1) wall('plinth', pt(u1, 0), pt(u1, D), y0, yF, yF);
-    if (open0) wall('plinth', pt(u0, D), pt(u0, 0), y0, yF, yF);
+    if (open1) wall(plK, pt(u1, 0), pt(u1, D), y0, yF, yF);
+    if (open0) wall(plK, pt(u0, D), pt(u0, 0), y0, yF, yF);
     // the door in the middle arch (with an even number of bays, the one right of the middle), clear of the stone frame
     if (len > 5) {
       const nA = Math.max(1, Math.round(len / 3.6));

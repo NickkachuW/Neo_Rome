@@ -297,6 +297,11 @@
         hb = base.map(q => hAt(q[0], q[1])),
         backG = (hb[2] + hb[3]) / 2;
       yF = Math.max(hAt(mid[0], mid[1]), SHORE, streetY(mid[0], mid[1]));
+      // on a flight of steps the house stands on the top step in front of it, over a stone base (stairFrontAt, 00-kit.js)
+      stairFront = o.inner ? null : stairFrontAt(pt, u0, u1);
+      if (stairFront) yF = Math.max(SHORE, stairFront.top);
+      // test hook: W3.stairLog = [] collects [x, z, width, base height, shade] of every lot on a flight
+      if (stairFront && W3.stairLog) W3.stairLog.push([mid[0], mid[1], u1 - u0, yF - stairFront.low, o.rome || '-']);
       y0 = Math.min(yF, hb[0], hb[1], hb[2], hb[3]) - 1.5; // each lot sits on its own street level
       // test hook: W3.lotLog = [] (with W3.towerLog) collects [shade, block, floors, inner ring, footprint] for every lot
       if (W3.lotLog) W3.lotLog.push([W3.logT, W3.logB, at.floors, o.inner ? 1 : 0, base]);
@@ -310,6 +315,8 @@
       }
       if (o.rome) {
         romeLot(pt, u0, u1, at, trim0, trim1, open0, open1, Dl, yF, y0, o, Math.max(0, Math.floor((Dl - 5) / o.step)));
+        stairCellar(pt, yF);
+        stairFront = null;
         return;
       }
       if (o.paris) {
@@ -945,6 +952,9 @@
           len = e - a;
         let cnt = Math.max(1, Math.round(len / o.lotW));
         if (cnt === 1 && len >= 10) cnt = 2;
+        // along a flight of steps the houses are narrower, so that each one's base stays low (stairFrontAt)
+        const wStair = o.inner ? Infinity : stairRunW(ed.P, a, e);
+        if (wStair < Infinity) cnt = Math.max(cnt, Math.round(len / wStair));
         const cuts = [a];
         if (o.rome && !o.inner && GROUND_OVR === null && len >= 20) {
           /* Roman street fronts are uneven: slivers of two bays beside palazzi twice the usual width. Widths are drawn
@@ -956,7 +966,7 @@
             const hw = hash2(i * 31 + k * 7 + ri * 97, seed + 5);
             let f = hw < 0.2 ? 0.5 : hw < 0.38 ? 0.72 : hw < 0.7 ? 1 : hw < 0.88 ? 1.35 : 1.85;
             if (k === 0 && a === 0 && f < 1) f = 1;
-            const w = Math.max(6.5, o.lotW * f);
+            const w = Math.min(Math.max(6.5, o.lotW * f), wStair);
             ws.push(w);
             sum += w;
           }
@@ -975,6 +985,15 @@
           for (let k = 1; k < cnt; k++)
             cuts.push(a + (len * (k + (hash2(i * 31 + k + ri * 97, seed) - 0.5) * 0.5)) / cnt);
         cuts.push(e);
+        // a house on a flight of steps whose front still climbs more than 2.4 m is cut in two or three (stairFrontAt)
+        if (!o.inner && GROUND_OVR === null && isRome())
+          for (let k = cuts.length - 2; k >= 0; k--) {
+            const f = stairFrontAt(ed.P, cuts[k], cuts[k + 1]),
+              w = cuts[k + 1] - cuts[k],
+              m = f ? Math.min(3, Math.floor(w / 3.6), Math.ceil((f.top - f.low) / 2.2)) : 1;
+            for (let q = m - 1; q >= 1; q--) cuts.splice(k + 1, 0, cuts[k] + (w * q) / m);
+          }
+        cnt = cuts.length - 1;
         const gapAt = o.gaps && len >= 46 && cnt >= 2 ? cnt >> 1 : -1; // a passage through to the alleys behind
         for (let k = 0; k < cnt; k++) {
           const atStart = k === 0 && a === 0,

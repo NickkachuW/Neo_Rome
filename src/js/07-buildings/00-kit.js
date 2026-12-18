@@ -233,6 +233,74 @@ function buildBuildings(city, blocks) {
       }
     return y;
   };
+  /* House fronts on the hill stairs (stair walk, 18 Dec 2026; Nicolas: step the house fronts up with the stairs). A lot
+     took its floor from the street at the middle of its front, so on a 25 to 45 % flight its uphill doors and shop
+     fronts were buried by up to 2 m. stairFrontAt(pt, u0, u1): where the front from u0 to u1 (pt a lot frame, v into
+     the lot) faces a flight (stairBayAt in 01-map/hill-stairs.js), { top, low, uLow }: the highest and lowest step
+     in front of it and where the lowest is; else null. The lot then stands on its top step, and the base under its
+     front (stone, the stairs' own riser stone) grows downhill along the treads. stairRunW(P, a, e): the widest a lot
+     may be along that stretch of a street front so its base stays under about 2.4 m (6.5 to 8 m), or Infinity
+     off the stairs. stairCellar(pt, yF): where that base is taller than 2.4 m, a cellar door at the lowest step. */
+  let stairFront = null;
+  const stairFrontAt = (pt, u0, u1) => {
+    if (GROUND_OVR !== null || !isRome()) return null;
+    let top = -Infinity,
+      low = Infinity,
+      uLow = u0,
+      nF = 0,
+      n = 0;
+    for (let u = u0 + 0.3; u <= u1 - 0.3 + 1e-6; u += 0.75) {
+      n++;
+      const q = pt(u, -0.6),
+        b = stairBayAt(q[0], q[1], 1.2);
+      if (!b) continue;
+      if (b.k === 2) nF++;
+      if (b.y > top) top = b.y;
+      if (b.y < low) {
+        low = b.y;
+        uLow = u;
+      }
+    }
+    if (nF < 2 || nF < n * 0.3 || top - low < 0.3) return null;
+    return { top: top + 0.02, low, uLow };
+  };
+  const stairRunW = (P, a, e) => {
+    if (GROUND_OVR !== null || !isRome() || e - a < 6) return Infinity;
+    let nF = 0,
+      n = 0,
+      yA = null,
+      yB = null,
+      sA = 0,
+      sB = 0;
+    for (let u = a + 0.5; u <= e - 0.5; u += 1.5) {
+      n++;
+      const q = P(u, -0.6),
+        b = stairBayAt(q[0], q[1], 1.2);
+      if (!b || b.k !== 2) continue;
+      nF++;
+      if (yA === null) {
+        yA = b.y;
+        sA = u;
+      }
+      yB = b.y;
+      sB = u;
+    }
+    if (nF < 3 || nF < n * 0.4 || sB - sA < 3) return Infinity;
+    const g = Math.abs(yB - yA) / (sB - sA);
+    return g < 0.15 ? Infinity : clamp(2.4 / g, 6.5, 8);
+  };
+  const stairCellar = (pt, yF) => {
+    const f = stairFront;
+    if (!f || yF - f.low < 2.4) return;
+    const o0 = pt(0, 0),
+      o1 = pt(0, -1),
+      nOut = [o1[0] - o0[0], o1[1] - o0[1]],
+      b = stairBayAt(...pt(f.uLow, -0.6), 1.2),
+      yC = b ? b.y : f.low,
+      h = Math.min(2.2, yF - yC - 0.3);
+    if (h < 1.8) return;
+    door(pt(f.uLow - 0.9, 0), pt(f.uLow + 0.9, 0), nOut, yC, 0.95, h, 'door', 0);
+  };
   const flat = (key, pts, y) => {
     const k = bk('R:' + key);
     for (let i = 1; i < pts.length - 1; i++)
