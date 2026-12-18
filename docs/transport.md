@@ -1,0 +1,24 @@
+# Transport: boats and a metro (proposal, 18 Dec 2026)
+
+Nicolas asked for more transport, specifically boats and an underground metro ("some underground parts, and above
+ground parts, given the elevation differences"). Concept sketches in `docs/transport/` (scripts that drew them in
+`docs/transport/tools/`, reading a dump of the showcase city). Nothing built yet; waiting for his call.
+
+## Metro
+- M1 north-south along the via triumphalis axis (x 1691), 1.8 km, track level at 45 m the whole way: tunnel under the
+  57 m core plateau (stations about 12 m down: Porta Septentrionalis on the ring, Porta Capitolina, Forum, Circus,
+  Porta Meridiana on the ring), out of the cliff into a gallery inside the top of the triumphal bridge, 9 m under its
+  road deck (54 m), and back into the south plateau.
+- M2 west-east, 2.5 km: from the coast line's station (773, 1196) on a viaduct over the low west quarter climbing
+  3.4 %, portal into the west face of the hill about x 1160, Capitolium and Forum (21 m down, under M1), out of the east
+  cliff onto its own viaduct 45 m over the river, Amphitheatrum, Porta Orientalis on the ring.
+- Build notes: a new rail level (tunnel with an explicit track height); tunnels and stations as pits with lids
+  (`pitAt` in walking.js already does floor + lid + stairwell holes); portals need the dig mask in the cliff; stations
+  walk-in like the baths; underground needs its own lighting (sun must not reach it).
+
+## Boats
+- River water-bus line about 3.3 km, 7 stops on pontoons off the quays' lower walk, at the quay stairs (the sea and
+  river edge thread keeps those stretches free; shape agreed: `boatStops()` in 01-map/boats.js returning
+  `{ q, s0, s1, x, y, ang }`). Cabin 3 m high: four bridges near x 870-1380 and the island causeway clear only 3.2 m.
+- Barges and water taxis on the river; a harbour ferry from inside the moles to the megastructure island; moored
+  ships could sail out and back.
