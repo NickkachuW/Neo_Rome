@@ -27,13 +27,13 @@ function pitAt(x, z, feet) {
 }
 function surfaceAt(x, z, feet) {
   let g = Math.max(hAt(x, z), WATER - 0.7);
-  // in a stairwell (a hole in a pit's lid: metro stairs, the crypto station's) no street or road deck covers the steps
+  // in the open mouth of a metro stair (W3.wellHoles) no street or road deck covers the steps
   let well = false;
   {
     const pf = pitAt(x, z, feet);
     if (pf !== null) {
       g = pf;
-      well = pf < hAt(x, z) - 0.5 && (W3.pitHoles || []).some(h => pointInPoly(x, z, h));
+      well = pf < hAt(x, z) - 0.5 && (W3.wellHoles || []).some(h => pointInPoly(x, z, h));
     }
   }
   if (!well) {

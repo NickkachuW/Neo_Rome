@@ -217,7 +217,7 @@
               solid(
                 [f(u, sd * SW), f(u + 1, sd * SW), f(u + 1, sd * (SW + 0.3)), f(u, sd * (SW + 0.3))],
                 yP - 0.3,
-                Math.max(y1 + 3.2, top + 3)
+                y1 + 3.2 < top - 0.4 ? y1 + 3.2 : top + 3 // under the ground only up to the ceiling, so the street over it stays walkable
               );
             }
             if (y1 + 3.2 < top - 0.4) {
@@ -242,13 +242,15 @@
           const pa = f(-1, 0),
             pb = f(stair.run + 0.3, 0);
           addPit(pa, pb, SW, yP, yP, top, top);
-          W3.pitHoles.push([f(-1, -SW), f(stair.run + 0.3, -SW), f(stair.run + 0.3, SW), f(-1, SW)]);
-          dig([
+          W3.pitHoles.push([f(uOpen - 2.5, -SW), f(stair.run + 0.3, -SW), f(stair.run + 0.3, SW), f(uOpen - 2.5, SW)]);
+          const mouth = [
             f(uOpen - 0.2, -SW + 0.1),
             f(stair.run + 0.2, -SW + 0.1),
             f(stair.run + 0.2, SW - 0.1),
             f(uOpen - 0.2, SW - 0.1)
-          ]);
+          ];
+          dig(mouth);
+          W3.wellHoles.push(mouth); // no street deck over the open stair (surfaceAt)
           // the kiosk: bronze posts, glass sides, a back over the deep end, a verdigris roof, a red disc on a pole
           const k0 = uOpen - 1.2,
             k1 = stair.run + 0.6,

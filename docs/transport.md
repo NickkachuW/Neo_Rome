@@ -2,7 +2,7 @@
 
 Nicolas asked for more transport, specifically boats and an underground metro ("some underground parts, and above
 ground parts, given the elevation differences"). Concept sketches in `docs/transport/` (scripts that drew them in
-`docs/transport/tools/`, reading a dump of the showcase city). Nicolas chose boats first, then M1 (18 Dec 2026). Boats are built (below); the metro is not.
+`docs/transport/tools/`, reading a dump of the showcase city). Nicolas chose boats first, then M1 (18 Dec 2026). Boats and M1 are built (below); M2 is not.
 
 ## Metro
 - M1 north-south along the via triumphalis axis (x 1691), 1.8 km, track level at 45 m the whole way: tunnel under the
@@ -35,3 +35,22 @@ ground parts, given the elevation differences"). Concept sketches in `docs/trans
 - Open: the river west of the low bridges (x < 1440) has no boats (the four low crossings have their arch openings
   under water); seafront stops on the new sea quays; no wake or bow wave; the ferry's hull reads small under its cabin;
   boats do not avoid each other across lanes at the turns; no crowd on the pontoons.
+
+## Built: metro M1 (18 Dec 2026)
+- Plan: `metroPlan()` in `src/js/01-map/metro.js` (line every 2 m, stations, stairs and their alternatives, portals).
+  Static build: `07-buildings/98-metro.js`. Trains: `08-world/metro.js` (two three-car trains, one per track, shuttling
+  end to end with 16 s stops). `W3.metroLog` and `W3.metroStairs` for the test tools; `board.py --metro`.
+- Route: from the ring station north of the forum to the one south of the gorge, track at 45 m. Stations Porta
+  Septentrionalis, Porta Capitolina, Forum, Circus, Porta Meridiana; side platforms, tiled vault, one stair per
+  platform with a bronze and glass kiosk at the top.
+- Differences from the sketch: the line does not run in a gallery inside the triumphal bridge; it swings 30 m east on
+  an S curve and crosses on its own viaduct (iron girders, stone piers, a steel arch over the river), beside the bridge.
+- Keep-out (`05-bound-keep.js`, through `keptOff`): lots, works yards, eagle standards and the via triumphalis'
+  columns and statues keep 8 m off the viaduct and 3.4 m off each stair exit; a market block under the viaduct is
+  built as old lots. Each stair avoids landmark ground in the plan, and in the build takes the hall's other end, or a
+  12 or 24 m passage first, where its exit is still blocked by a solid.
+- Walking: the open mouth of a stair (`W3.wellHoles`) cuts through street and road decks in `surfaceAt`; the street
+  over the underground part of a stair stays walkable. All 10 stairs walk up and back down; boarding works.
+- Open: interiors are lit by the sun's light setting, not by their own lamps, in Low graphics; the stairs can only
+  leave along the line (no side exits); M2 west-east not started; no metro map or signs at street level beyond the
+  red disc.
