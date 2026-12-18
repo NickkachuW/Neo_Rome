@@ -109,8 +109,8 @@ function hillPlan() {
         if (bad) continue;
         /* what it is: bars low on the flight and beside its landings, homes higher up, workshops and shrines between.
            After the stair walk of 18 Dec 2026 (bars everywhere, few workshops or shrines) bars are fewer and the share
-           after the homes goes half to workshops, a third to shrines: of 594 about 175 bars, 160 homes, 130 workshops,
-           85 shrines, 45 bare terraces. */
+           after the homes goes half to workshops, a third to shrines: of 594, 195 bars (was 270), 123 homes, 143
+           workshops (83), 90 shrines (43), 43 bare terraces. */
         const h = hash2(c[0] * 0.37 + q * 5.1, c[1] * 0.53 - q * 3.7),
           edge = q === 0 || q === n - 1,
           low = q / Math.max(1, n - 1) < 0.5,
