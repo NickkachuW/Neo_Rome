@@ -25,7 +25,14 @@ Results in shots/<name>/ with done.json. Needs the camera page open and the fold
 The 10 longest hill stairs (foot, facing up): see docs/pipe-kit or rerun hillPlan(); e.g. 2547.4 2900.8 123.2 2.56.
 
 ## Next, in order (Nicolas's call pending on the first)
-1. Fixes from the stair walk of 18 Dec (subagent shots wa*/wb* in the folder):
+1. Fixes from the stair walk of 18 Dec: DONE on hill-stairs (18 Dec evening), waiting for Nicolas's GPU re-walk
+   (jobs wa*c/wb*c). House fronts stand on their top step over a stone base (stairFrontAt, stairRunW, stairCellar in
+   00-kit.js), crowd on the treads with keep-right/give-way, clutter and stair ends (stairBayAt, flightSteps), night
+   (stepTread/stepRiser glow, lamps every 12 m on flights, half the cones, dimmer arch heads). Still open: wall stubs
+   at stair tops, leaning pipe-support posts at stairs 1 and 7, ground poking above the road at some flight feet
+   (e.g. alley 109 near 2919 2793), downhill doors of a stepped lot float up to ~2.4 m (no stoop yet), a gallery
+   over alley 1007 near 1355 467 (streets check inroad, reshuffled by the narrower stair lots; not accepted).
+   Original list:
    - Buildings opposite the strip are buried: doors/shopfronts stay at old street height while steps rise.
      Recommended: step the house fronts up with the stairs (stone base growing downhill). Asked Nicolas; no answer yet.
    - Crowd walks at old street height, through the player and each other, on side ledges.
