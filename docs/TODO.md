@@ -10,6 +10,15 @@
   the megastructure island. M1: north-south under the via triumphalis at 45 m, five stations with stairs and kiosks,
   out through two portals onto its own viaduct over the gorge (not the gallery in the triumphal bridge from the
   sketch), two three-car trains. Next: M2 west-east. Open items in docs/transport.md.
+- **People in the big masonry** (18 Dec 2026, street walk item 4b, sketches approved by Nicolas: `docs/arch-homes/`).
+  Built: the crowd walks every street of the megastructure on all six levels (crowd-places.js `plMega`; the crowd's
+  height above ground counts its floors); the drum turned half a bay so its gate arch faces the bridge avenue, with one
+  straight street through it to the core plaza; homes in about a third of the viaducts' lower arches where a street or
+  quay runs beside them, rooms hung over the water on a gallery, waterwheels, a hoist to a skiff (89-arch-homes.js);
+  vaults with a bar, cook shop, repair shop or shrine cut into retaining walls 3.4 to 9 m tall beside level roads, with
+  ladders, crate hoists and stovepipes (`wallRooms`, called from 91). Open: no inscription band in the gate arch yet;
+  the waterwheels stand still; the megastructure's night streets are still dark (B1); arches over land hidden inside
+  blocks stay empty on purpose; the A1 zigzag wall in the report is under 3.4 m and got no rooms.
 - **Working sea and river edge** (18 Dec 2026, street walk item 4d, drawings approved by Nicolas: `docs/sea-river-edge/`).
   Built: the Embankment's lower walk now 0.6 m over the water; brick vaults with tenants in groups, cranes with cargo,
   fish stalls, moored barges and skiffs, bollards, amber fire bowls instead of the cyan cubes, on every river quay; the
