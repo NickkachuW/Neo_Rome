@@ -162,7 +162,8 @@ function extractBlocks() {
       lh < (y1 - y0 + 1) * ZC * 0.85
     ) {
       const px = pixelLoops(label, L, x0, y0, x1, y1)
-        .map(l => simplifyClosed(l, 1.0))
+        .map(unstair)
+        .map(l => simplifyClosed(l, 1.1))
         .filter(l => l.length >= 3);
       if (px.length) {
         const pa = px.map(polyArea),

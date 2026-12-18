@@ -12,10 +12,17 @@
   const column = (pt, u, v, yb, yt, r) => {
     const q = pt(u, v),
       e = pt(u + 1, v);
-    W3.rcols.push([q[0], q[1], yb, yt, r, IMP ? 1 : 0, Math.atan2(-(e[1] - q[1]), e[0] - q[0])]);
+    // a front over a sunken road (a level road cut into the hill): the column stands on a stone pier down to its paving
+    const g = W3.levelGrid ? levelYAt(q[0], q[1]) : null;
+    let yp = yb;
+    if (g !== null && yb - g > 0.35 && yb - g < 8) {
+      yp = g;
+      box('blockStone', pt, u - r * 1.35, u + r * 1.35, v - r * 1.35, v + r * 1.35, g - 0.1, yb, 'blockStone');
+    }
+    W3.rcols.push([q[0], q[1], yp, yt, r, IMP ? 1 : 0, Math.atan2(-(e[1] - q[1]), e[0] - q[0])]);
     solid(
       ring(pt, u, v, r * 1.1, 6, 0).map(q => [q[0], q[2]]),
-      yb,
+      yp,
       yt
     );
   };

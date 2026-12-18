@@ -200,6 +200,29 @@ const MS_TABLE = [
   []
 ];
 /* the exact outline of a labelled region along cell edges, as closed loops in world metres */
+/* A loop traced along cell edges runs in steps of 2 m wherever the land runs on a slant: seen from above, a roof
+   with a saw edge beside a smooth road (Nicolas, 18 Dec 2026, at 646, 2486). In a staircase the turns go left, right,
+   left, right; such corners are dropped and only the middles of the edges kept, so it becomes the slant it stands for.
+   A real corner (its neighbour turns the same way) stays. Simplify the result with a tolerance near 1 m. */
+function unstair(pts) {
+  const n = pts.length,
+    out = [];
+  if (n < 6) return pts.slice();
+  const turn = i => {
+    const a = pts[(i + n - 1) % n],
+      b = pts[i],
+      c = pts[(i + 1) % n];
+    return Math.sign((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]));
+  };
+  const T = pts.map((p, i) => turn(i));
+  for (let i = 0; i < n; i++) {
+    const p = pts[i],
+      q = pts[(i + 1) % n];
+    if (T[i] === T[(i + n - 1) % n] || T[i] === T[(i + 1) % n] || T[i] === 0) out.push(p);
+    out.push([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]);
+  }
+  return out;
+}
 function pixelLoops(label, L, x0, y0, x1, y1) {
   const W = ZN + 1,
     nxt = new Map(),
