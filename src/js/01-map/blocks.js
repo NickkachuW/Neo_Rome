@@ -317,7 +317,7 @@ function snapToRoads(loop) {
       const sm = c.sm;
       let bi = -1,
         bd = Infinity;
-      for (let i = 0; i < sm.n - 1; i++) {
+      for (let i = Math.max(0, (c.i0 ?? 0) - 6); i < Math.min(sm.n - 1, (c.i1 ?? sm.n) + 6); i++) {
         const ax = sm.x[i],
           ay = sm.y[i],
           dx = sm.x[i + 1] - ax,
@@ -346,12 +346,19 @@ function snapToRoads(loop) {
     }
     return best ? best.sort((u, v) => u[1] - v[1]) : null;
   };
+  // the roads near p, each with the stretch of its samples that lies near
   const near = p => {
-    const s = new Set();
+    const m = new Map();
     for (let a = -1; a <= 1; a++)
       for (let b = -1; b <= 1; b++)
-        for (const c of R.get((((p[0] / 32) | 0) + a) * 4096 + ((p[1] / 32) | 0) + b) || []) s.add(c);
-    return [...s];
+        for (const [c, i] of R.get((((p[0] / 32) | 0) + a) * 4096 + ((p[1] / 32) | 0) + b) || []) {
+          const q = m.get(c);
+          if (q) {
+            q.i0 = Math.min(q.i0, i);
+            q.i1 = Math.max(q.i1, i);
+          } else m.set(c, { sm: c.sm, half: c.half, closed: c.closed, i0: i, i1: i });
+        }
+    return [...m.values()];
   };
   const out = pts.map(p => {
     const k = kerb(p, near(p));
@@ -390,7 +397,7 @@ function snapRoadGrid() {
       const k = ((sm.x[i] / 32) | 0) * 4096 + ((sm.y[i] / 32) | 0);
       let l = g.get(k);
       if (!l) g.set(k, (l = []));
-      if (!l.includes(c)) l.push(c);
+      l.push([c, i]);
     }
   }
   Object.assign(snapRoadGrid, { for: S.paths, n: S.paths.length, g });
