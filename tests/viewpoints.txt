@@ -41,3 +41,8 @@ river-vaults        | show | 2783.7 1230.3 2.4 1.14 -0.05 15
 river-vaults-night  | show | 2783.7 1230.3 2.4 1.14 -0.05 21.5
 seafront-quay       | show | 470 1880 30 1.57 -0.5 11
 seafront-sheds      | show | 430 1900 12 -0.6 -0.25 11
+mega-gate           | show | 599.7 1143.0 3.8 3.14 0.15 16
+mega-axis           | show | 450 1142.9 4.5 3.14 0.05 16
+viaduct-rooms-night | show | 1760 2100 12 3.14 0.0 21.5
+viaduct-wheel       | show | 2826.0 1198.0 5.5 0.00 0.2 15
+wall-bar            | show | 2436.3 1163.0 41.9 -1.89 0.0 15
