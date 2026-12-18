@@ -52,6 +52,7 @@ function placesReset() {
     stairLanes: 0,
     academyLanes: 0,
     forumLanes: 0,
+    megaLanes: 0,
     flushMs: 0,
     flushes: 0
   };
@@ -123,6 +124,11 @@ function placesAcademy(a) {
 function placesForum(f) {
   placesPush('forum', f);
 }
+// one level of the megastructure (61-megastructure.js): its streets [p, q, perimeter, end0 at a crossing, end1 ...],
+// its crossings, the height of its walks, its zone; core: the plaza round the neon's socket (level 0 only)
+function placesMega(m) {
+  placesPush('mega', m);
+}
 
 /* ---------- turning the records into lanes and spots ---------- */
 function placesFlush() {
@@ -131,7 +137,7 @@ function placesFlush() {
     P = PLACES.pend;
   PLACES.pend = [];
   // doorways last, so that they can open onto the lanes of squares and markets of the same tile
-  const order = { square: 0, market: 0, forum: 0, academy: 0, stall: 1, gather: 1, door: 2 };
+  const order = { mega: 0, square: 0, market: 0, forum: 0, academy: 0, stall: 1, gather: 1, door: 2 };
   P.sort((a, b) => order[a.kind] - order[b.kind]);
   PLACES.made = [];
   for (const it of P) {
@@ -804,6 +810,203 @@ function plSegCross(A, B) {
   return null;
 }
 
+/* ---------- the megastructure's streets ---------- */
+/* m: { streets, nodes, y (top of the walks), zone, cx, cz, rS (perimeter street), core (level 0: true) }
+   The streets of a level are the city's kind (7 m road between 2.5 m walks) but exist only in the megastructure's plan,
+   so the crowd's own network never sees them. A lane down the middle of each walk, stopping 6 m short of a crossing
+   (where the walks stop); at a crossing each walk end is joined to the one round the corner and to the one across its
+   own road. The perimeter street's two walks go all the way round; the streets that end on it join its inner walk,
+   with a crossing to its outer walk (under the arches). On level 0 a ring round the neon's socket, a lane from each of
+   the four crossings of the plaza to it, and a gathering at the socket. */
+const MEGA_WALK = 4.75; // the middle of a walk, from the middle of its road
+function plMega(m, tag) {
+  const { streets, nodes, y, zone, cx, cz, rS } = m,
+    shade = zone,
+    made = [],
+    rings = [],
+    ends = new Map(),
+    keyOf = p => Math.round(p[0] * 2) * 100000 + Math.round(p[1] * 2),
+    lane = (pts, o) => {
+      const L = crowdLane('pave', pts, Object.assign({ tag, shade, width: 2.2 }, o));
+      if (L) {
+        L.src = 'mega';
+        made.push(L);
+      }
+      return L;
+    };
+  // the perimeter's walks: each ring in four quarters joined end to end
+  for (const r of [rS - MEGA_WALK, rS + MEGA_WALK]) {
+    const Q = [];
+    for (let q = 0; q < 4; q++) {
+      const P = [];
+      for (let j = 0; j <= 12; j++) {
+        const t = ((q * 12 + j) / 48) * 2 * Math.PI + (m.a0 || 0);
+        P.push([cx + Math.cos(t) * r, y, cz + Math.sin(t) * r]);
+      }
+      const L = lane(P);
+      if (L) Q.push(L);
+    }
+    for (let q = 0; q < Q.length; q++) crowdLink(Q[q], 1, Q[(q + 1) % Q.length], 0, false);
+    rings.push(Q);
+  }
+  // a lane of the ring of radius r (or a piece of one, split): both its ends on the circle
+  const rOf = (L, e) => {
+      const q = crowdEndPt(L, e);
+      return Math.hypot(q[0] - cx, q[2] - cz);
+    },
+    onRing = (r, x, z, reach) =>
+      plNearest(
+        x,
+        z,
+        y,
+        reach,
+        M => M.tag === tag && Math.abs(rOf(M, 0) - r) < 0.8 && Math.abs(rOf(M, 1) - r) < 0.8,
+        0.5
+      );
+  // the streets' walks
+  const toRing = [],
+    axis = [];
+  streets.forEach(([p, q, per, e0, e1, ax], si) => {
+    if (per) return;
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (len < 14) return;
+    const ux = (q[0] - p[0]) / len,
+      uz = (q[1] - p[1]) / len;
+    for (const sg of [-1, 1]) {
+      const at = s => [p[0] + ux * s - uz * sg * MEGA_WALK, y, p[1] + uz * s + ux * sg * MEGA_WALK],
+        P = [];
+      for (let s = 6; s < len - 6; s += 16) P.push(at(s));
+      P.push(at(len - 6));
+      const L = lane(P, { side: sg });
+      if (!L) continue;
+      if (ax) {
+        axis.push(L);
+        continue;
+      }
+      for (const [e, c, inner] of [
+        [0, p, e0],
+        [1, q, e1]
+      ]) {
+        if (!inner) {
+          toRing.push([L, e, c]);
+          continue;
+        }
+        const k = keyOf(c);
+        let l = ends.get(k);
+        if (!l) ends.set(k, (l = []));
+        l.push([L, e, si]);
+      }
+    }
+  });
+  // at each crossing: round the corner, and across the walk's own road
+  for (const l of ends.values())
+    for (let a = 0; a < l.length; a++)
+      for (let b = a + 1; b < l.length; b++) {
+        const [A, ea, sa] = l[a],
+          [B, eb, sb] = l[b],
+          pa = crowdEndPt(A, ea),
+          pb = crowdEndPt(B, eb),
+          d = Math.hypot(pa[0] - pb[0], pa[2] - pb[2]);
+        if (sa !== sb && d < 6.5) crowdLink(A, ea, B, eb, false);
+        else if (sa === sb && d < 11) crowdLink(A, ea, B, eb, true);
+      }
+  // the streets that end on the perimeter: onto its inner walk, and from there across to the outer one
+  const rIn = rS - MEGA_WALK,
+    rOut = rS + MEGA_WALK,
+    crossed = new Set();
+  for (const [L, e, c] of toRing) {
+    const p = crowdEndPt(L, e),
+      hit = onRing(rIn, p[0], p[2], 7);
+    if (!hit) continue;
+    const nI = crowdSplit(hit.M, hit.s);
+    if (!nI) continue;
+    for (const [N, f] of nI) crowdLink(L, e, N, f, false);
+    // one crossing per street end
+    const ck = keyOf(c);
+    if (crossed.has(ck)) continue;
+    crossed.add(ck);
+    const t = Math.atan2(c[1] - cz, c[0] - cx),
+      ho = onRing(rOut, cx + Math.cos(t) * rOut, cz + Math.sin(t) * rOut, 3),
+      hi = onRing(rIn, cx + Math.cos(t) * rIn, cz + Math.sin(t) * rIn, 3);
+    if (!ho || !hi) continue;
+    const nO = crowdSplit(ho.M, ho.s),
+      nJ = crowdSplit(hi.M, hi.s);
+    if (nO && nJ) for (const [A, ea] of nJ) for (const [B, eb] of nO) crowdLink(A, ea, B, eb, true);
+  }
+  // the gate's street (level 0): crosses the others on the way (joined where the walks cross), meets the avenue
+  // from the bridge at its outer end and the plaza's ring at its inner end
+  if (axis.length) {
+    const list = made.filter(L => !L.dead);
+    plCrossLink(list);
+    for (const L of made)
+      if (!L.dead && L.links.some(l => !l.length))
+        for (const e of [0, 1])
+          if (!L.links[e].length) {
+            const pE = crowdEndPt(L, e);
+            if (Math.hypot(pE[0] - cx, pE[2] - cz) > rS + 8)
+              plConnect(L, e, 12, M => plWalkable(M) && M.src !== 'mega');
+          }
+  }
+  // level 0: the plaza round the core
+  if (m.core) {
+    const R = 14,
+      ring = [];
+    for (let q = 0; q < 2; q++) {
+      const P = [];
+      for (let j = 0; j <= 16; j++) {
+        const t = ((q * 16 + j) / 32) * 2 * Math.PI;
+        P.push([cx + Math.cos(t) * R, y, cz + Math.sin(t) * R]);
+      }
+      const L = lane(P, { width: 3 });
+      if (L) ring.push(L);
+    }
+    if (ring.length === 2) {
+      crowdLink(ring[0], 1, ring[1], 0, false);
+      crowdLink(ring[1], 1, ring[0], 0, false);
+    }
+    for (const nd of nodes) {
+      if (Math.abs(nd.i) + Math.abs(nd.j) !== 1) continue;
+      const t = Math.atan2(nd.p[1] - cz, nd.p[0] - cx),
+        A = [cx + Math.cos(t) * R, y, cz + Math.sin(t) * R],
+        L = lane([[nd.p[0], y, nd.p[1]], A], { width: 4 });
+      if (!L) continue;
+      const hit = plNearest(A[0], A[2], y, 2, M => ring.includes(M) && !M.dead, 0.5);
+      if (hit) {
+        const nr = crowdSplit(hit.M, hit.s);
+        if (nr) {
+          for (const [N, f] of nr) crowdLink(L, 1, N, f, false);
+          for (const [N] of nr) if (!ring.includes(N)) ring.push(N);
+        }
+      }
+      // the crossing's walk ends: all four corners are within reach of its middle
+      const l = ends.get(keyOf(nd.p)) || [];
+      for (const [B, eb] of l) crowdLink(L, 0, B, eb, true);
+    }
+    // the gate's street: from the middle of its end to the ring, joined to both its walks' ends there
+    const sx = streets.find(st => st[5]);
+    if (sx) {
+      const t = Math.atan2(sx[0][1] - cz, sx[0][0] - cx),
+        r0 = Math.hypot(sx[0][0] - cx, sx[0][1] - cz) + 6,
+        A = [cx + Math.cos(t) * r0, y, cz + Math.sin(t) * r0],
+        B = [cx + Math.cos(t) * R, y, cz + Math.sin(t) * R],
+        L = lane([A, B], { width: 4 });
+      if (L) {
+        for (const M of made)
+          for (const e of [0, 1]) {
+            if (M === L || M.dead || M.links[e].length) continue;
+            const q = crowdEndPt(M, e);
+            if (Math.hypot(q[0] - A[0], q[2] - A[2]) < 6) crowdLink(L, 0, M, e, true);
+          }
+        const hit = plNearest(B[0], B[2], y, 2, M => ring.includes(M) && !M.dead, 0.5),
+          nr = hit && crowdSplit(hit.M, hit.s);
+        if (nr) for (const [N, f] of nr) crowdLink(L, 1, N, f, false);
+      }
+    }
+    crowdAddSpot('gather', cx, y, cz, { r: 11.5, n: 14, tag, shade });
+  }
+  PLACES.log.megaLanes += made.length;
+}
+
 const PLACES_DO = {
   door: plDoor,
   square: plSquare,
@@ -811,7 +1014,8 @@ const PLACES_DO = {
   gather: plGather,
   market: plMarket,
   academy: plAcademy,
-  forum: plForum
+  forum: plForum,
+  mega: plMega
 };
 
 /* ---------- once for the whole city: stairways, escalators, landmarks ---------- */

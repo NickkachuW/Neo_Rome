@@ -1180,6 +1180,25 @@ function buildPaths(city, profiles) {
               hole(1, h1 - 1.6);
               hole(h1 + 0.6, Hh - 1.8);
             } else hole(1, Hh - 1.8);
+            // the lower arch, for the homes some of them get (89-arch-homes.js): its frame, opening and ground
+            {
+              const yt = Hh > 26 ? Hh * 0.56 - 1.6 : Hh - 1.8,
+                r = Math.min(ow / 2, (yt - 1) * 0.5);
+              if (yt - 1 >= 2.5 && r >= ow / 2 - 0.01 && !p.water)
+                W3.archHomes.push({
+                  x: mx,
+                  z: mz,
+                  ex: (Bp[0] - A[0]) / w,
+                  ez: (Bp[1] - A[1]) / w,
+                  w: ow,
+                  dep: dw * 1.84,
+                  y0: gb + 1,
+                  ys: gb + yt - r,
+                  r,
+                  g,
+                  id: p.id
+                });
+            }
             const dep = dw * 1.84,
               geo = new THREE.ExtrudeGeometry(sh, {
                 depth: dep,

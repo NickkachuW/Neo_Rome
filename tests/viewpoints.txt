@@ -56,3 +56,8 @@ census-forecourt    | show | 1866 762 63 0 0.15 11
 rotunda-axis        | show | 993.6 2049.8 8.7 1.63 0.18 11
 sanctuary-forecourt | show | 1539 2925 82.2 1.57 0.2 11
 c1-hall-obelisk     | show | 617 1770 7 1.5708 0.1 11
+mega-gate           | show | 599.7 1143.0 3.8 3.14 0.15 16
+mega-axis           | show | 450 1142.9 4.5 3.14 0.05 16
+viaduct-rooms-night | show | 1760 2100 12 3.14 0.0 21.5
+viaduct-wheel       | show | 2826.0 1198.0 5.5 0.00 0.2 15
+wall-bar            | show | 2436.3 1163.0 41.9 -1.89 0.0 15

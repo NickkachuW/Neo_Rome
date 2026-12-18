@@ -102,6 +102,58 @@
     /* the sides (and open ends) of level roads: wherever the surface outside stands higher or lower than the road, a
        stone wall closes the step. Against the ground: a retaining wall with a coping where the ground rises, a terrace
        wall (with a balustrade when the drop is deep) where it falls. Against another level road: a plain step. */
+    /* rooms in the tall retaining walls (89-arch-homes.js, wallRooms): runs of tall wall against the ground along one
+       side of a road, the vaults placed on them, and the stretches each segment leaves open for a vault */
+    const wallCuts = new Map();
+    {
+      const runs = new Map(),
+        close = key => {
+          const R = runs.get(key);
+          runs.delete(key);
+          if (!R || R.segs.length < 2) return;
+          const r0 = R.rs[0],
+            nl = Math.hypot(r0.a[0] - r0.oa[0], r0.a[1] - r0.oa[1]) || 1,
+            n = [(r0.a[0] - r0.oa[0]) / nl, (r0.a[1] - r0.oa[1]) / nl];
+          const cuts = wallRooms(R.segs, n);
+          if (!cuts.length) return;
+          let c0 = 0;
+          R.rs.forEach((r, i) => {
+            const g = R.segs[i],
+              len = Math.hypot(g[1][0] - g[0][0], g[1][1] - g[0][1]) || 1;
+            for (const [s0, s1, yT] of cuts) {
+              const t0 = (s0 - c0) / len,
+                t1 = (s1 - c0) / len;
+              if (t1 <= 0 || t0 >= 1) continue;
+              if (!wallCuts.has(r)) wallCuts.set(r, []);
+              wallCuts.get(r).push([Math.max(0, t0), Math.min(1, t1), yT]);
+            }
+            c0 += len;
+          });
+        };
+      for (const r of W3.retain) {
+        if (r.end) continue;
+        const key = r.p.id + ':' + r.sg,
+          A = surfOut(r.oa, r.p),
+          B = surfOut(r.ob, r.p),
+          // against the ground, or against a higher road (the walls between the legs of a zigzag)
+          ok =
+            A.road === B.road &&
+            (A.road || (!onRoad(...r.fa) && !onRoad(...r.fb))) &&
+            A.y - r.ya >= 3.4 &&
+            B.y - r.yb >= 3.4 &&
+            A.y - r.ya < 9 &&
+            B.y - r.yb < 9,
+          R = runs.get(key),
+          last = R && R.rs[R.rs.length - 1];
+        if (R && (!ok || Math.hypot(last.b[0] - r.a[0], last.b[1] - r.a[1]) > 0.05)) close(key);
+        if (!ok) continue;
+        if (!runs.has(key)) runs.set(key, { rs: [], segs: [] });
+        const Rn = runs.get(key);
+        Rn.rs.push(r);
+        Rn.segs.push([r.a, r.b, r.ya, r.yb, A.y, B.y]);
+      }
+      for (const key of [...runs.keys()]) close(key);
+    }
     for (const r of W3.retain) {
       const A = surfOut(r.oa, r.p),
         B = surfOut(r.ob, r.p),
@@ -119,7 +171,22 @@
         top = up ? (road ? 0.1 : 0.25) : 0.02,
         Ya1 = Math.max(r.ya, ga) + top,
         Yb1 = Math.max(r.yb, gb) + top;
-      stoneQuad(r.a, r.b, Ya0, Yb0, Ya1, Yb1);
+      const cut = wallCuts.get(r);
+      if (!cut) stoneQuad(r.a, r.b, Ya0, Yb0, Ya1, Yb1);
+      else {
+        // the wall round the vaults: the pieces between them, and over each vault from its top to the coping
+        cut.sort((p, q) => p[0] - q[0]);
+        const at = t => lerpP(r.a, r.b, t),
+          y0 = t => lerp(Ya0, Yb0, t),
+          y1 = t => lerp(Ya1, Yb1, t);
+        let t = 0;
+        for (const [t0, t1, yT] of cut) {
+          if (t0 > t + 1e-3) stoneQuad(at(t), at(t0), y0(t), y0(t0), y1(t), y1(t0));
+          if (y1(t0) > yT || y1(t1) > yT) stoneQuad(at(t0), at(t1), yT, yT, y1(t0), y1(t1));
+          t = Math.max(t, t1);
+        }
+        if (t < 1 - 1e-3) stoneQuad(at(t), r.b, y0(t), Yb0, y1(t), Yb1);
+      }
       if (up && !road) {
         wallEnds.push([r.a, Ya0, Ya1, r.p], [r.b, Yb0, Yb1, r.p]);
         // the coping: a band of travertine over the top of the wall and on over the ragged edge of the cut
