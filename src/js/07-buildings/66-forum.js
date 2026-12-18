@@ -552,7 +552,57 @@
       ui0 = -U + T; // inside of the -u end wall
     // floor; the outer walls: the arcaded front toward the square, the back and the two ends
     tileF(pt, 'bathFloor', ui0, U - T, Vb + T, V - T, yF);
-    run(0, -U, U, V - h, yF, yA + 0.6, null, 'bathWall', 'brickArch');
+    /* the porch on the middle of the back (street walk of 17 Dec 2026: the via triumphalis ended on this wall's blank
+       back): three doorways into the back aisle, six columns, an entablature with the inscription and a line of light, a
+       gable, steps down to the ground. pB turns the frame round so the porch's front is at -w, as on the Capitol */
+    const pc = forumPorch(mk),
+      pB = (u, w) => pt(-u, V - w),
+      dw2 = big ? 1.8 : 1.5,
+      dO = big ? 6 : 4.6,
+      dh = big ? 6.2 : 5,
+      pDoors = [
+        [-dw2, dw2, dh],
+        [-dO - dw2 * 0.75, -dO + dw2 * 0.75, dh - 1.2],
+        [dO - dw2 * 0.75, dO + dw2 * 0.75, dh - 1.2]
+      ];
+    run(0, -U, U, V - h, yF, yA + 0.6, pDoors, 'bathWall', 'brickArch');
+    {
+      const yE = yA + 0.6, // the porch's columns stand as tall as the aisles' walls
+        yT2 = yE + (big ? 2.2 : 1.8),
+        cr = big ? 0.85 : 0.7;
+      solid(box('blockStone', pB, -pc.w, pc.w, -pc.d, 0, yB, yF - 0.02, null), yB, yF - 0.02);
+      tileF(pB, 'bathFloor', -pc.w, pc.w, -pc.d, 0, yF - 0.01);
+      box('marble', pB, -pc.w - 0.2, pc.w + 0.2, -pc.d - 0.2, -pc.d + 0.3, yF - 0.3, yF, 'travRoof');
+      steps(pB, -pc.w, pc.w, -pc.d, -1);
+      for (let k = 0; k < 6; k++) column(pB, -pc.w + 1.2 + (k * (2 * pc.w - 2.4)) / 5, -pc.d + 1.3, yF, yE, cr);
+      for (const u of [-pc.w + 1.2, pc.w - 1.2]) column(pB, u, -2, yF, yE, cr);
+      // bronze frames round the doorways
+      for (const [d0, d1, hd] of pDoors) {
+        for (const e of [d0, d1]) box('bronzeP', pB, -e - 0.18, -e + 0.18, -0.25, 0.05, yF, yF + hd, null);
+        box('goldR', pB, -d1 - 0.2, -d0 + 0.2, -0.3, 0.05, yF + hd, yF + hd + 0.25, null);
+      }
+      // the entablature: architrave, frieze with the inscription, cornice; a coffered soffit
+      box('marble', pB, -pc.w, pc.w, -pc.d + 0.4, 0, yE, yE + 0.8, null);
+      under('marble', pB, -pc.w, pc.w, -pc.d + 0.4, 0, yE);
+      box('marble', pB, -pc.w - 0.1, pc.w + 0.1, -pc.d + 0.3, 0, yE + 0.8, yT2, null);
+      decal(
+        'in' + (((mk.x * 7 + mk.y * 3) | 0) % INSCR.length),
+        pB,
+        -pc.w + 2,
+        pc.w - 2,
+        -pc.d + 0.24,
+        yE + 0.95,
+        yT2 - 0.15,
+        -1
+      );
+      neonQuad('neonT', pB(-pc.w + 1, -pc.d + 0.22), pB(pc.w - 1, -pc.d + 0.22), yE + 0.84, yE + 0.96);
+      solid(R4f(pB, -pc.w, pc.w, -pc.d + 0.3, 0), yE, yT2);
+      pediment(pB, -pc.w, pc.w, -pc.d + 0.3, 0, yT2 + 0.9, big ? 5 : 4, 'goldR');
+      eagle(pB, 0, -pc.d + 0.3, yT2 + 0.9 + (big ? 4.6 : 3.6), big ? 1.8 : 1.4);
+      const c0 = pB(0, -pc.d),
+        c1 = pB(0, -pc.d - 1);
+      placesDoor(c0[0], c0[1], yF, c1[0] - c0[0], c1[1] - c0[1], 2 * dw2, true); // crowd-places.js
+    }
     run(1, Vb, V, -U + h, yF, yA + 0.6, null, 'brickArch', 'bathWall');
     run(1, Vb, V, U - h, yF, yA + 0.6, null, 'bathWall', 'brickArch');
     {

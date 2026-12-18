@@ -224,6 +224,20 @@
             EL((d0 + d1) / 2, ti)
           );
         solid(out.concat(inn.reverse()), yF, y);
+        /* spectators in clumps on the rows, thicker in the lower bank near the fighters (street walk of 17 Dec 2026: the
+           seats were bare); they stand, facing the sand (the crowd has no sitting pose) */
+        if (r !== NB && typeof crowdAddSpot === 'function')
+          for (let j = 0; j < NS; j++) {
+            const h = hash2(mk.x + r * 3.1 + w * 17.3, mk.y + j * 2.7);
+            if (h > (r > NB ? 0.42 : 0.24)) continue;
+            const q = EL((d0 + d1) / 2, T(j + 0.5));
+            crowdAddSpot('gather', q[0], y + 0.02, q[1], {
+              r: 0.5,
+              n: 2 + (((h * 10) | 0) % 3),
+              face: [mk.x, mk.y],
+              rOn: 140
+            });
+          }
         // the narrow stair up the middle of the quarter: a half step on the back of every row
         {
           const hn = 0.9 / speed(d0, tm),

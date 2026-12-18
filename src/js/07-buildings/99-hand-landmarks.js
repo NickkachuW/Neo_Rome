@@ -1,4 +1,88 @@
   /* ----- landmarks placed by hand ----- */
+  /* a hand-placed market hall whose doors face a paved square reaching to a street (the city paints it: the showcase city's
+     COURTS) gets a gateway arch at the street, under a line of light, and a row of stalls down each side (street walk of
+     17 Dec 2026: both halls faced the back of their block) */
+  const hallCourt = (mk, pt) => {
+    const near = [];
+    for (const p of S.paths) {
+      if (p.kind === 'rail' || (p.level && p.level !== 'ground')) continue;
+      const sm = samplePath(p),
+        w = KINDS[p.kind].road / 2 + KINDS[p.kind].walk;
+      for (let i = 0; i < sm.n; i++)
+        if (Math.hypot(sm.x[i] - mk.x, sm.y[i] - mk.y) < 90) near.push([sm.x[i], sm.y[i], w]);
+    }
+    let vg = null;
+    for (let v = -16; v > -60; v -= 0.5) {
+      const q = pt(0, v);
+      if (near.some(r => Math.hypot(r[0] - q[0], r[1] - q[1]) < r[2])) {
+        vg = v + 1.2;
+        break;
+      }
+      if (v < -19.5 && zoneTypeAt(q[0], q[1]) !== ZT.PLAZA) return;
+    }
+    if (vg === null || vg > -20) return;
+    const hw = 11, // half the gate's width
+      ow = 12, // the opening
+      g = Math.max(hAt(...pt(0, vg)), SHORE),
+      yb = g - 1.5,
+      ys = g + 4.5,
+      yt = g + 12.5,
+      P = pt(-hw, vg),
+      Q = pt(hw, vg),
+      dn = [-Math.sin(mk.a), Math.cos(mk.a)],
+      G = (u, v) => pt(u, vg + v);
+    mkArchWall('megaB2', P, Q, yb, yt, ow, ys, null, dn, 0.9, true);
+    for (const sx of [-1, 1])
+      solid([G(sx * hw, 0), G((sx * ow) / 2, 0), G((sx * ow) / 2, 0.9), G(sx * hw, 0.9)], yb, yt);
+    solid([G(-hw, 0), G(hw, 0), G(hw, 0.9), G(-hw, 0.9)], ys + ow / 2, yt);
+    box('marble', G, -hw - 0.3, hw + 0.3, -0.3, 1.2, yt, yt + 0.5, 'travRoof');
+    for (const v of [-0.06, 0.96]) neonQuad('neonP', G(-ow / 2, v), G(ow / 2, v), yt - 1.3, yt - 1.05);
+    // stalls down both sides, facing the middle: a counter, posts, a striped awning, a small lamp
+    const awn = ['awnR', 'awnB', 'awnG', 'awnY', 'awnW'];
+    let k = 0;
+    for (let v = vg + 4; v < -19; v += 4, k++)
+      for (const sx of [-1, 1]) {
+        const u = sx * 9.6,
+          y = Math.max(hAt(...pt(u, v)), SHORE),
+          c = awn[(k * 2 + (sx > 0 ? 1 : 0) + ((mk.x | 0) % 5)) % 5];
+        if (hash2(mk.x + v, mk.y + sx) < 0.15) continue;
+        solid(box('ochreR', pt, u - 0.6, u + 0.6, v - 1.5, v + 1.5, y, y + 1.0, 'travRoof'), y, y + 1.0);
+        for (const dv of [-1.6, 1.6])
+          box(
+            'bronzeP',
+            pt,
+            u + sx * 0.9 - 0.05,
+            u + sx * 0.9 + 0.05,
+            v + dv - 0.05,
+            v + dv + 0.05,
+            y,
+            y + 2.6,
+            'bronzeR'
+          );
+        quad(
+          'W:' + c,
+          P3(pt(u + sx * 1.1, v - 1.7), y + 2.6),
+          P3(pt(u + sx * 1.1, v + 1.7), y + 2.6),
+          P3(pt(u - sx * 1.6, v + 1.7), y + 2.0),
+          P3(pt(u - sx * 1.6, v - 1.7), y + 2.0),
+          Z2,
+          Z2,
+          Z2,
+          Z2
+        );
+        box(
+          k % 2 ? 'neonC' : 'neonV',
+          pt,
+          u - sx * 0.8 - 0.12,
+          u - sx * 0.8 + 0.12,
+          v - 0.12,
+          v + 0.12,
+          y + 1.7,
+          y + 1.95,
+          null
+        );
+      }
+  };
   for (const mk of S.marks) {
     if (!markOk(mk)) continue;
     const g = Math.max(hAt(mk.x, mk.y), SHORE),
@@ -7,8 +91,10 @@
       if (mk.t === 'shrine' || mk.t === 'stable') streetMark(mk);
       else if (mk.t === 'emperor' || mk.t === 'census') stateMark(mk);
       else if (mk.t === 'island' || mk.t === 'canal') waterMark(mk, pt);
-      else if (mk.t === 'mhall' || mk.t === 'mhallS') marketHall(mk.x, mk.y, mk.a, mk.t === 'mhall' ? 'full' : 'short');
-      else romeMark(mk, g, pt);
+      else if (mk.t === 'mhall' || mk.t === 'mhallS') {
+        marketHall(mk.x, mk.y, mk.a, mk.t === 'mhall' ? 'full' : 'short');
+        hallCourt(mk, pt);
+      } else romeMark(mk, g, pt);
       continue;
     }
     if (mk.t === 'temple') {

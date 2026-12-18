@@ -1436,6 +1436,66 @@ function makeMaterials() {
       for (let r = 0; r < 8; r++) g.fillRect(0, r * 32 + 2, 256, 1);
     })
   });
+  /* temple stone: the same travertine in courses of about 0.6 m, blocks breaking joint, a faint drafted margin on each;
+     for podiums, cellas and pedestals, which showed a house facade's windows (street walk of 17 Dec 2026) */
+  m.wall.templeStone = new L({
+    map: canvasTex(
+      256,
+      256,
+      g => {
+        g.fillStyle = '#e0d2b2';
+        g.fillRect(0, 0, 256, 256);
+        speckle(g, 256, 256, 2400, 0.08);
+        for (let r = 0; r < 8; r++)
+          for (let c = -1; c < 4; c++) {
+            const x = c * 80 + (r % 2) * 40,
+              h = hash2(c * 2.3 + 1, r * 4.1 + 5);
+            g.fillStyle = 'rgba(' + (h < 0.5 ? '150,124,86' : '255,246,224') + ',' + (0.04 + 0.08 * h).toFixed(3) + ')';
+            g.fillRect(x + 2, r * 32 + 2, 78, 30);
+          }
+        g.fillStyle = 'rgba(112,90,60,.7)';
+        for (let r = 0; r < 8; r++) {
+          g.fillRect(0, r * 32, 256, 2);
+          for (let x = (r % 2) * 40; x < 256; x += 80) g.fillRect(x, r * 32, 2, 32);
+        }
+        g.fillStyle = 'rgba(255,250,236,.4)';
+        for (let r = 0; r < 8; r++) g.fillRect(0, r * 32 + 2, 256, 1);
+      },
+      1 / 5,
+      1 / 5
+    )
+  });
+  /* weathered bronze for the colossus: green streaks running down from the folds and plate seams, in world space (the
+     figures have no texture coordinates) */
+  {
+    const mt = new L({ color: lin(0x7a5a36) });
+    mt.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+          #ifdef USE_INSTANCING
+            vWP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+          #else
+            vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;
+          #endif`
+      );
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+          float lane = floor((vWP.x + vWP.z) * 2.2);
+          float r = fract(sin(lane * 12.9898) * 43758.5453);
+          float run = fract(sin(lane * 78.233) * 12345.678);
+          float streak = step(0.55, r) * smoothstep(0.0, 1.0, fract(vWP.y * 0.07 + run) * 1.4);
+          float seam = 1.0 - smoothstep(0.0, 0.06, abs(fract(vWP.y * 0.5) - 0.5));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.36, 0.28), clamp(streak * 0.75 + 0.15, 0.0, 0.85));
+          diffuseColor.rgb *= 1.0 - 0.35 * seam;`
+        );
+    };
+    mt.customProgramCacheKey = () => 'bronzeV';
+    m.wall.bronzeV = mt;
+  }
   m.wall.holoC = new L({
     color: lin(0xffe2b0),
     transparent: true,

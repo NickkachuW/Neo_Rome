@@ -293,7 +293,9 @@ function showcaseCity3() {
     mk(384, 357, 'pagoda', PI, 35),
     mk(296, 334, 'cavea', 0),
     mk(341, 389, 'mhallS', 0),
-    mk(267, 361, 'hcol', 0),
+    // the honorary column on its own small square at the corner where the via, the avenue and the diagonal meet, on the
+    // diagonal's axis, its inscription toward it (it stood inside a block behind a house; street walk of 17 Dec 2026)
+    { x: 1667.5, y: 2465, t: 'hcol', a: 2.23 },
     // the east bank
     mk(379, 281, 'amph', 0),
     // the low ground and the coast
@@ -2353,6 +2355,41 @@ function showcaseCity3() {
     PA = M(294, 171),
     PB = M(329, 351),
     PC = M(172, 311);
+  /* a market hall's forecourt: paved, as wide as its entrance (24 m), from its doors straight ahead to the back of the
+     first street's pavement (both halls faced the back of their block; street walk of 17 Dec 2026). The hall builds its
+     gateway arch and stalls there (99-hand-landmarks.js, hallCourt) */
+  const COURTS = [];
+  for (const m of marks) {
+    if (m.t !== 'mhall' && m.t !== 'mhallS') continue;
+    const vx = -Math.sin(m.a),
+      vy = Math.cos(m.a),
+      ux = Math.cos(m.a),
+      uy = Math.sin(m.a),
+      near = [];
+    for (const p of S.paths) {
+      if (p.kind === 'rail' || (p.level && p.level !== 'ground')) continue;
+      const sm = samplePath(p),
+        hw = KINDS[p.kind].road / 2 + KINDS[p.kind].walk;
+      for (let i = 0; i < sm.n; i++)
+        if (Math.hypot(sm.x[i] - m.x, sm.y[i] - m.y) < 90) near.push([sm.x[i], sm.y[i], hw]);
+    }
+    for (let d = 18.5; d < 60; d += 0.5) {
+      const x = m.x - vx * d,
+        y = m.y - vy * d;
+      if (near.some(q => Math.hypot(q[0] - x, q[1] - y) < q[2])) {
+        if (d > 19.5) COURTS.push({ m, d, ux, uy, vx, vy });
+        break;
+      }
+    }
+  }
+  const inCourt = (x, y) =>
+    COURTS.some(c => {
+      const dx = x - c.m.x,
+        dy = y - c.m.y,
+        u = dx * c.ux + dy * c.uy,
+        v = dx * c.vx + dy * c.vy;
+      return Math.abs(u) < 12 && v < -15 && v > -c.d - 1;
+    });
   const PLOTS = marks
     .filter(k =>
       [
@@ -2383,6 +2420,11 @@ function showcaseCity3() {
     if (r.d < hw + QUAY_CAP) return 0; // the river and its embankment; the houses start at the embankment's paving
     if (Math.abs(x - BX) < 20 && y > yN && y < yS) return 0;
     if (s < 60) return Z(ZT.PARK); // the seafront
+    // the via triumphalis arrives at the forum: a paved way 24 m wide from the ring avenue to the basilica's porch, in
+    // place of a 3.6 m walkway between two stepped blocks (street walk of 17 Dec 2026; Nicolas, 18 Dec)
+    if (Math.abs(x - FC[0]) < 12 && y > FC[1] - FR && y < FC[1]) return Z(ZT.PLAZA);
+    if (x > 1648 && x < 1679 && y > 2455 && y < 2475) return Z(ZT.PLAZA); // the column's square
+    if (inCourt(x, y)) return Z(ZT.PLAZA);
     for (const p of PIAZZAS) if (dist(x, y, p) < 34) return Z(ZT.PLAZA);
     // only the steepest ground carries pines; the slopes are built on, on terraces
     if (Math.hypot(hAt(x + 10, y) - hAt(x - 10, y), hAt(x, y + 10) - hAt(x, y - 10)) > 0.5 * 20)
