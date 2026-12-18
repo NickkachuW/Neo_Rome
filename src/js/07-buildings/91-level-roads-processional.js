@@ -209,6 +209,7 @@
   if (closeWedges) closeWedges();
   if (ROME && REST)
     for (const o of W3.profiles) {
+      o.stairs = null; // the treads laid on this road, for the crowd (crowdStairY in crowds.js)
       const p = o.p,
         pr = o.pr,
         sm = pr.sm,
@@ -244,7 +245,8 @@
       if ((p.kind === 'street' || p.kind === 'alley' || p.kind === 'foot') && p.level === 'ground') {
         const half = K.road / 2 + (K.walk || 0),
           run = 1.5,
-          strip = 0.45;
+          strip = 0.45,
+          ST = (o.stairs = []); // { s, len, tops, strip }: tread k of n covers s + len * k / n to s + len * (k + 1) / n
         const tread = s => {
           const y0 = profileY(pr, s),
             y1 = profileY(pr, s + run),
@@ -259,6 +261,7 @@
             top = Math.max(y0, y1) + 0.04,
             low = Math.min(y0, y1),
             E = y1 >= y0 ? A : B; // the downhill edge, where the riser stands
+          ST.push({ s, len: run, tops: [top], strip });
           for (const [v0, v1] of [
             [-half, -strip],
             [strip, half]
@@ -293,11 +296,19 @@
                 if (Math.abs(q1 - q0) < 0.004) return;
                 flat('travRoof', [at(-half, T(q0)), at(-half, T(q1)), at(half, T(q1)), at(half, T(q0))], y);
               };
+            const mine = [];
             for (let k = 0; k < n; k++) {
               const yt = L[k + 1] + 0.24;
               slab(t[k], t[k + 1], yt);
               wall('blockStone', at(-half, T(t[k])), at(half, T(t[k])), L[k] + 0.2, yt, yt);
+              // for the crowd: one record per tread, in order along the road
+              const sa = s + BAY * T(t[k]),
+                sb = s + BAY * T(t[k + 1]);
+              if (Math.abs(sb - sa) > 0.004)
+                mine.push({ s: Math.min(sa, sb), len: Math.abs(sb - sa), tops: [yt], strip: 0 });
             }
+            mine.sort((p, q) => p.s - q.s);
+            ST.push(...mine);
             const openD = up ? open0 : open1,
               openU = up ? open1 : open0;
             if (openD) landing(s + BAY * T(t[0]), up ? -1 : 1);
