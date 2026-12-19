@@ -1,4 +1,4 @@
-  // R2SIGNS, part 3 of 6: the other nine trade icons. The parts are pieces of one function, joined in src/js/ORDER.
+  // R2SIGNS, part 3 of 7: the other nine trade icons. The parts are pieces of one function, joined in src/js/ORDER.
   ICON.LVPANAR = (g, r) => {
     g.fillStyle = '#2a0e10';
     g.fillRect(0, 0, 200, 200);

@@ -700,6 +700,20 @@ the Roman city builder; the visuals above can be built now.
 - Steel bridges: no lamps or fascia inscription yet; the old see-through rail stays behind the new balustrade; abutments have no collision (like the arcades).
 - templeTower porches (50-skyline) get the new pediment through pediment(); their entablatures are still plain boxes.
 
+## Signs that move and glow (19 Dec 2026, Nicolas chose items 1, 2, 5, 6 of /mnt/project-files/animated-signs)
+
+- Built: light mosaics (`SIGNANIM` in 04-world/signs-anim.js: four 48 x 24 tessera scenes, chariot race, eagle with
+  S P Q R, gladiators, a ship into Ostia; 4 frames at 4 a second, two phases) on half the old screens (scr0..2) via
+  `screenDecal` and on the dead-end walls of adverts; giant ones over a scrolling ticker on about one in five exposed
+  party walls (`partyDress`, needs 8 m of width); moving neon (signs-r2/65-moving-neon.js: `bladesA0/1`, `fascNA0/1`,
+  `vsR2A0/1`, six glow frames picked in the shader, about 2 in 5 blades and shop boards); advertising columns at about
+  one crossing in two (`adColumn` in 92-street-life.js, spiral band `colBand` climbing). All only where `lightAnim()`
+  allows (signs level 2 or 3). Positions in `W3.colLog`, `W3.mosLog`.
+- Open: the neon moves only at night (by day the tubes are the painted picture); the vs0..vs3 verticals and the
+  hill-room blades do not move; scenes are stepped for all copies of one phase together; columns can stand close to
+  a lamp post or tree; the existing party-wall frescoes may be mirrored on half the walls (the giant mosaics had this
+  and were fixed by the wall's `right`); not looked at on a GPU or at High graphics.
+
 ## Walkthrough 19 Dec 2026 (beauty, Roman cyberpunk, all transport ridden)
 Sheets in project files walkthrough-1219/ (0-bugs.png, 1-7 sketches), waiting for Nicolas's choice.
 Bugs: water drawn over viaduct railings (transparency order); M1 gorge viaduct against the triumphal bridge's east arcade

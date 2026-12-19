@@ -1,4 +1,4 @@
-  // R2SIGNS, part 4 of 6: trade frescoes and blade signs built from the icons. The parts are pieces of one function, joined in src/js/ORDER.
+  // R2SIGNS, part 4 of 7: trade frescoes and blade signs built from the icons. The parts are pieces of one function, joined in src/js/ORDER.
   const TRADEF = {},
     BLADE = {};
   TR18.forEach(([name, tag, field], i) => {
