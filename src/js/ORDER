@@ -23,7 +23,12 @@
 04-world/light-rule.js
 04-world/guild-mats.js
 04-world/state-mats.js
-04-world/signs-r2.js
+04-world/signs-r2/10-helpers.js
+04-world/signs-r2/20-trade-icons-1.js
+04-world/signs-r2/30-trade-icons-2.js
+04-world/signs-r2/40-frescoes-blades.js
+04-world/signs-r2/50-banners-neon.js
+04-world/signs-r2/60-screens-atlases.js
 04-world/wallart/10-helpers.js
 04-world/wallart/20-side-walls.js
 04-world/wallart/30-ad-walls.js
