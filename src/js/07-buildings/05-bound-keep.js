@@ -109,7 +109,28 @@
       return false;
     };
   })();
-  const keptOff = (x, y) => boundOff(x, y) || metroOff(x, y);
+  /* the hanging funiculars' station houses (01-map/hanging.js, 98-hanging.js): the lots keep off their footprints */
+  const hangOff = (() => {
+    const L = typeof hangLines === 'function' ? hangLines() : [],
+      boxes = [];
+    for (const l of L)
+      for (const st of l.stations)
+        for (const sd of [-1, 1]) {
+          const c = hangAt(l, st.s, sd * (l.half + HANG.DEEP / 2));
+          boxes.push([c[0], c[1], l.ax, l.ay, HANG.HOUSE + 1, HANG.DEEP / 2 + 1]);
+        }
+    if (!boxes.length) return () => false;
+    return (x, y) => {
+      if (GROUND_OVR !== null) return false;
+      for (const b of boxes) {
+        const dx = x - b[0],
+          dy = y - b[1];
+        if (Math.abs(dx * b[2] + dy * b[3]) < b[4] && Math.abs(-dx * b[3] + dy * b[2]) < b[5]) return true;
+      }
+      return false;
+    };
+  })();
+  const keptOff = (x, y) => boundOff(x, y) || metroOff(x, y) || hangOff(x, y);
   // true when the metro's kept strip crosses a block's outline (sampled every 3 m inside it); stairOnly: a stair's exit
   const metroOverBlock = (poly, stairOnly) => {
     let x0 = Infinity,

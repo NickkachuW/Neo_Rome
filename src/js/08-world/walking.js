@@ -261,7 +261,7 @@ function rideBoard() {
 }
 // the vehicles you can get on
 function rideVehicles() {
-  return W3.trains.concat(W3.trams || [], W3.boats || [], W3.metro || []);
+  return W3.trains.concat(W3.trams || [], W3.boats || [], W3.metro || [], W3.hang || []);
 }
 // is the door at x open on the side of z?
 function rideDoorAt(t, tp, x, z) {
