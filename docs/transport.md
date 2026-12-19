@@ -105,3 +105,7 @@ ground parts, given the elevation differences"). Concept sketches in `docs/trans
   through (now wound to face down, haunches both ways); where a hall's last piece reaches past its end wall the tunnel
   begins with a wall of its own, and the end walls show from both sides; level paving drawn over a stair's open mouth
   (a raised street's walk and road at Porta Meridiana) is cut out of the finished meshes (`wellCut` in build-world.js).
+- Station lighting 19 Dec (Nicolas chose sketch A of /mnt/project-files/transport/station-lighting/): two-tier gilt ring
+  chandeliers with small flames hang every 12 m over each platform (`chandelier` in 98-metro.js, with soft glows); the
+  pale lamp boxes in tunnels, passages, viaduct halls and kiosks are small bronze lanterns with a flame (`lantern`,
+  material `flameW`). The halls' own lighting is unchanged: the chandeliers glow but do not light the walls.
