@@ -72,7 +72,7 @@ async def main():
     ap.add_argument('--only', default=''); ap.add_argument('--no-walk', action='store_true'); ap.add_argument('--high', action='store_true'); ap.add_argument('--radius', type=float, default=200)
     a = ap.parse_args(); VIEWS, WALK, CHECKS = SETS[a.type]; T = time.time(); page = build_page(); only = [w for w in a.only.split(',') if w]
     async with async_playwright() as pw:
-        b, pg, errs = await open_page(pw, 960, 600, 'high' if a.high else 'low')
+        b, pg, errs = await open_page(pw, 960, 600, 'high' if a.high else 'low', area=True)
         await pg.goto('file://' + page); await pg.wait_for_function('() => typeof replaceCity === "function"')
         from common import CITIES
         mk = await pg.evaluate(f"() => {{ replaceCity({CITIES[a.city]}, ''); const m = S.marks.find(q => q.t === '{a.type}'); return m ? [m.x, m.y, m.a] : null; }}")

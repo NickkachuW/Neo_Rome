@@ -33,7 +33,7 @@ async def main():
         # name cities to check only those (useful when memory is short): npm run check -- mega --accept
         only = [a for a in sys.argv[1:] if not a.startswith('-')]
         for city in only or list(CITIES):
-            b, pg, errs = await open_page(pw, 640, 400)
+            b, pg, errs = await open_page(pw, 640, 400, area=True)   # builds without drawing: about as much memory as an area
             await pg.goto('file://' + page); await pg.wait_for_function('() => typeof replaceCity === "function"')
             r = await pg.evaluate(FP, CITIES[city]); await b.close()
             path = os.path.join(ROOT, f'tests/baseline/{city}.json'); base = json.load(open(path)) if os.path.exists(path) else None

@@ -1,28 +1,74 @@
 """Shared helpers for the Neo Rome test tools: build the page, open it headless, move the camera, wait for real frames."""
-import os, subprocess, json
+import os, subprocess, json, atexit
 from playwright.async_api import async_playwright
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'test-out')
 CITIES = {'show': 'showcaseCity3'}  # the one built-in city: the showcase city on the bend
 
-# Only one browser fits on this machine at a time (software rendering, over 1 GB for a large city). Every test tool
-# imports this file, so each takes this lock for as long as it runs and the others wait their turn, also across
-# separate clones of the repo (several agents working side by side).
-import fcntl
-_BROWSER_LOCK = open('/tmp/neo_rome_browser.lock', 'w')
-fcntl.flock(_BROWSER_LOCK, fcntl.LOCK_EX)
+# Browser slots. A browser with the showcase city takes memory in the software renderer: about 5 GB when it builds
+# an area (spot, views --fast) or builds without drawing (check), 7 to 8 GB when it walks the whole city (views,
+# streets, walk_server). The machine is divided into slots of 6 GB. A tool takes slots when it opens a browser and holds them until it ends: one for open_page(area=True), every
+# slot otherwise, so a tool that is not marked as building an area gets the machine to itself as before. Slot 0 is
+# the file the older single lock used, so a clone with the old tools still takes part. Separate clones of the repo on
+# one machine share the slots.
+#   NEO_ROME_BROWSERS=N   use N slots instead of one per 6 GB of memory (1 brings back one browser at a time)
+import fcntl, time as _time
+
+def _slot_count():
+    if os.environ.get('NEO_ROME_BROWSERS'): return max(1, int(os.environ['NEO_ROME_BROWSERS']))
+    try: kb = int(next(l for l in open('/proc/meminfo') if l.startswith('MemTotal')).split()[1])
+    except Exception: return 1
+    return max(1, int(kb / 1048576 / 6))
+
+SLOTS = _slot_count()
+_held = {}   # slot number -> open lock file
+
+def _slot_file(i): return '/tmp/neo_rome_browser.lock' + ('' if i == 0 else f'.{i}')
+
+def _try(i):
+    f = open(_slot_file(i), 'w')
+    try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB); _held[i] = f; return True
+    except BlockingIOError: f.close(); return False
+
+def take_slot(wait=True):
+    """Take one more free slot (any one). Returns its number, or None when wait=False and none is free."""
+    said = False
+    while True:
+        for i in range(SLOTS):
+            if i not in _held and _try(i): return i
+        if not wait: return None
+        if not said: print(f'waiting for a free browser slot ({SLOTS} on this machine) ...', flush=True); said = True
+        _time.sleep(2)
+
+def take_all_slots():
+    """Before building a whole city: hold every slot. Lets go of its own first and then takes them in order, so two
+    tools that both want everything queue instead of each holding half."""
+    if len(_held) == SLOTS: return
+    for f in _held.values(): f.close()
+    _held.clear(); said = False
+    for i in range(SLOTS):
+        f = open(_slot_file(i), 'w')
+        try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            if not said: print('waiting for the other browsers to finish (a whole city needs the machine to itself) ...', flush=True); said = True
+            fcntl.flock(f, fcntl.LOCK_EX)
+        _held[i] = f
 
 def build_page():
-    """Run the build, then write test-out/page.html that loads three.js from node_modules instead of the CDN."""
+    """Run the build, then write test-out/page-<pid>.html that loads three.js from node_modules instead of the CDN."""
     subprocess.run(['node', os.path.join(ROOT, 'tools/build.mjs')], check=True, stdout=subprocess.DEVNULL)
     os.makedirs(OUT, exist_ok=True)
     html = open(os.path.join(ROOT, 'dist/index.html')).read()
     three = os.path.join(ROOT, 'node_modules/three/build/three.min.js')
     html = html.replace('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', 'file://' + three)
     html = html.replace('<link href="https://fonts.googleapis.com', '<link data-off="https://fonts.googleapis.com')
-    p = os.path.join(OUT, 'page.html'); open(p, 'w').write(html); return p
+    # a page of its own for each run, so tools running side by side never read one another's half-written page
+    p = os.path.join(OUT, f'page-{os.getpid()}.html'); open(p, 'w').write(html); atexit.register(lambda: os.path.exists(p) and os.remove(p)); return p
 
-async def open_page(pw, width=960, height=600, gfx='low', ui=False):
+async def open_page(pw, width=960, height=600, gfx='low', ui=False, area=False):
+    """area=True: this browser builds only an area of the city (W3.testRegion), and one browser slot is enough."""
+    if not area: take_all_slots()
+    elif not _held: take_slot()
     b = await pw.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'),
                                  args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'])
     ctx = await b.new_context(viewport={'width': width, 'height': height})
@@ -36,6 +82,7 @@ async def open_page(pw, width=960, height=600, gfx='low', ui=False):
     return b, pg, errs
 
 async def load_city(pg, page, city, region=None):
+    if not region: take_all_slots()
     await pg.goto('file://' + page); await pg.wait_for_function('() => typeof replaceCity === "function"')
     if region: await pg.evaluate(f'() => {{ W3.testRegion = {json.dumps(region)}; }}')
     await pg.evaluate(f"() => replaceCity({CITIES[city]}, '')")

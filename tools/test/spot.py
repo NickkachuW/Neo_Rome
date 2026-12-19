@@ -17,7 +17,7 @@ async def main():
     a = ap.parse_args(); T = time.time(); views = [parse_pos(v) for v in a.views]; w, h = map(int, a.size.split('x'))
     page = build_page()
     async with async_playwright() as pw:
-        b, pg, errs = await open_page(pw, w, h, 'high' if a.high else 'low', a.ui)
+        b, pg, errs = await open_page(pw, w, h, 'high' if a.high else 'low', a.ui, area=not a.full)
         region = None if a.full else {'x': views[0][0], 'z': views[0][1], 'r': a.radius}
         await load_city(pg, page, a.city, region); await enter_walk(pg, a.movers)
         for i, v in enumerate(views, 1):

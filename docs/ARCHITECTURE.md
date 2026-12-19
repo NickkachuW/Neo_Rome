@@ -104,7 +104,9 @@ leave the grid with it. `W3.tileSync = true` (set by the test tools) builds ever
   the roads too steep for steps (`liftTower` in 91-level-roads-processional.js).
 - `W3.towerLog = []` set before a build collects `[shade, height, plot width, plot depth]` for every tower of the
   Temple quarter, Academy plaza and Imperial skyline (tallest tower per shade without rendering).
-- `W3.testRegion = { x, z, r }` set before a build keeps only the blocks within r metres (used by `spot.py`).
+- `W3.testRegion = { x, z, r }` set before a build keeps only the blocks within r metres (used by `spot.py` and
+  `views.py --near/--fast`). The test tools share browser slots (`common.py`): `open_page(area=True)` takes one,
+  anything else the whole machine.
 - `python3 tools/test/streets.py` (`npm run streets`) checks every street without drawing (`streetcheck.js` holds the
   rules; add new ones there). Run it after any change to roads, house fronts or landmarks.
 - The test tools stop the animation loop and draw frames themselves (`draw_now` in `tools/test/common.py`).
