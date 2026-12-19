@@ -8,7 +8,8 @@
 - Setup in a fresh workspace: `npm install`; the test tools need Python Playwright and Pillow, and Chrome at
   /usr/bin/google-chrome (or set CHROME).
 - Every change: `npm run format`, `npm run check` (accept with `-- --accept` only when the change in numbers is
-  intended), `npm run spot -- "<position>"` for the place you changed, `npm run views` before publishing.
+  intended), `npm run spot -- "<position>"` and `npm run views -- --near "<position>"` for the place you changed;
+  the full `npm run views` once before merging or publishing.
 - The game must stay deterministic: variety comes from hash2() of positions, never Math.random.
 - Positions from the user come as "x z y yaw pitch time" from the game's Copy position button; add new ones worth
   keeping to tests/viewpoints.txt.

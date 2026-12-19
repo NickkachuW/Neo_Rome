@@ -21,7 +21,7 @@ async def main():
     a = ap.parse_args(); T = time.time(); views = [parse_pos(v) for v in a.views]; w, h = map(int, a.size.split('x'))
     page = build_page()
     async with async_playwright() as pw:
-        b, pg, errs = await open_page(pw, w, h, 'high' if a.high else 'low')
+        b, pg, errs = await open_page(pw, w, h, 'high' if a.high else 'low', area=True)
         await pg.goto('file://' + page); await pg.wait_for_function('() => typeof replaceCity === "function"')
         region = {'x': views[0][0], 'z': views[0][1], 'r': a.radius}
         await pg.evaluate(f'() => {{ W3.testRegion = {json.dumps(region)}; W3.cornerLog = []; }}')
