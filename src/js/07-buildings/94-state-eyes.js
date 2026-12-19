@@ -167,7 +167,7 @@
       Vw = -6.8, // the registry wall, at the back of the portico
       Vc = -10.2; // the column row
     // the podium: base moulding, block, cornice
-    sbox('travArch', pt, -L, L, Vf, Vb, yb, yP);
+    sbox('templeStone', pt, -L, L, Vf, Vb, yb, yP);
     box('marble', pt, -L - 0.4, L + 0.4, Vf - 0.4, Vb + 0.4, yb, g + 0.5, 'travRoof');
     box('marble', pt, -L - 0.3, L + 0.3, Vf - 0.3, Vb + 0.3, yP - 0.45, yP, 'travRoof');
     // the steps up to the portico, with a cheek wall and a lamp on each side
@@ -180,12 +180,12 @@
       stateLamp(pt, su * 21, Vf - 0.3 - NS * run + 0.8, yP - 0.2, 1.4);
     }
     // the main block and the two closed pavilions that hold the portico between them
-    sbox('travArch', pt, -L + 0.5, L - 0.5, Vw, Vb - 0.5, yP, yA);
+    sbox('templeStone', pt, -L + 0.5, L - 0.5, Vw, Vb - 0.5, yP, yA);
     for (const su of [-1, 1]) {
       const u0 = su < 0 ? -L + 0.5 : 22.4,
         u1 = su < 0 ? -22.4 : L - 0.5,
         um = (u0 + u1) / 2;
-      sbox('travArch', pt, u0, u1, -11.5, Vw, yP, yA);
+      sbox('templeStone', pt, u0, u1, -11.5, Vw, yP, yA);
       // marble pilasters at the corners, and a bronze tabula with the letters of the state
       for (const u of [u0, u1 - 0.8]) box('marble', pt, u, u + 0.8, -11.75, -11.5, yP, yT - 0.8, null);
       box('bronzeP', pt, um - 2.0, um + 2.0, -11.62, -11.5, yP + 3, yP + 9.4, null);
@@ -215,7 +215,7 @@
         tri3(k, p, r, q, Z2, Z2, Z2);
       }
     }
-    box('travArch', pt, -22.4, 22.4, -11.0, Vw, yT, yA, 'travRoof');
+    box('templeStone', pt, -22.4, 22.4, -11.0, Vw, yT, yA, 'travRoof');
     box('marble', pt, -L + 0.2, L - 0.2, -11.8, Vb - 0.2, yA, yA + 0.5, 'travRoof');
     box('marble', pt, -L + 0.5, L - 0.5, Vw, Vb - 0.5, yP, yP + 0.5, null);
     solid(sqr(pt, -L + 0.5, L - 0.5, -11.5, Vb - 0.5), yP, yA + 0.5);
@@ -313,7 +313,7 @@
           const off = sg * (K.road / 2 + 1.2), // on the pavement, clear of the carriageway's 2 m cells
             q = [x + sm.nx[i] * off, z + sm.ny[i] * off];
           if (q[0] < 0 || q[1] < 0 || q[0] > WORLD || q[1] > WORLD) continue;
-          if (car(q) || nearMark(q) || nearStation(q) || kerbBayAt(q[0], q[1], 2.5)) continue;
+          if (car(q) || nearMark(q) || nearStation(q) || kerbBayAt(q[0], q[1], 2.5) || keptOff(q[0], q[1])) continue;
           // facing the road: toward the other side
           eagleStandard(q[0], q[1], Math.atan2(-sm.ny[i] * sg, -sm.nx[i] * sg), pr.d[i] + 0.1, calm);
           STE.street++;

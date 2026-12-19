@@ -1,6 +1,9 @@
 00-core/constants.js
 00-core/state.js
 01-map/heights-paths.js
+01-map/hill-stairs.js
+01-map/boats.js
+01-map/metro.js
 01-map/polygons.js
 01-map/blocks.js
 01-map/street-corner.js
@@ -16,6 +19,7 @@
 04-world/facades-r2.js
 04-world/villa-mats.js
 04-world/works-mats.js
+04-world/hill-mats.js
 04-world/light-rule.js
 04-world/guild-mats.js
 04-world/state-mats.js
@@ -55,6 +59,7 @@
 07-buildings/66-forum.js
 07-buildings/67-sunken-arena.js
 07-buildings/70-infra-bridges.js
+07-buildings/71-hill-rooms.js
 07-buildings/75-street-details.js
 07-buildings/76-automata-hall.js
 07-buildings/77-stable-wiring.js
@@ -63,6 +68,8 @@
 07-buildings/80-blocks.js
 07-buildings/81-drawn-lines.js
 07-buildings/82-dead-ends.js
+07-buildings/89-water-edge.js
+07-buildings/89-arch-homes.js
 07-buildings/90-station-towers-trenches.js
 07-buildings/91-level-roads-processional.js
 07-buildings/92-street-life.js
@@ -70,6 +77,8 @@
 07-buildings/94-state-eyes.js
 07-buildings/95-kerb-bays.js
 07-buildings/96-water-landmarks.js
+07-buildings/97-boat-stops.js
+07-buildings/98-metro.js
 07-buildings/99-hand-landmarks.js
 08-world/streets-trees-lamps.js
 08-world/columns.js
@@ -77,6 +86,8 @@
 08-world/statue-sdf.js
 08-world/statues.js
 08-world/trains-movers.js
+08-world/boats.js
+08-world/metro.js
 08-world/crowd-figures.js
 08-world/crowds.js
 08-world/crowd-places.js

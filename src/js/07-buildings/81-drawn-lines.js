@@ -6,8 +6,8 @@
      57 Boundary of light: S.bounds (03-editor/bounds-tool.js). A low travertine kerb follows the line with a thin
         steady strip of red-orange light on both faces (no blinking, no beams), and where a street crosses it a
         plain Roman arched gate with bronze, the strip of light running on across its attic. Each gate calls
-        eagleAtGate(x, y, ang) when that exists (the eagle standards, another job): map position of the gate's middle
-        and ang = the direction of the street through it (radians, map x/y).
+        eagleAtGate(x, y, ang) twice when that exists (the eagle standards): one on each pavement just inside the
+        opening, ang = the direction of the street through it (radians, map x/y).
      Counts in W3.drawnLog. */
   const drawnLog = (W3.drawnLog = W3.drawnLog && PART === 'blocks' ? W3.drawnLog : {});
   drawnLog.bridgedAlleys = drawnLog.bridgedAlleys || 0;
@@ -371,7 +371,13 @@
         const vl = sv * (D + 0.06);
         face(pt(-U, vl), pt(U, vl), yc + 0.58, yc + 0.66, 'neonT');
       }
-      if (typeof eagleAtGate === 'function') eagleAtGate(g.x, g.y, Math.atan2(g.vy, g.vx));
+      // a pair of standards on the pavements just inside the opening, before its -v face: never in the carriageway
+      // (one stood on the via triumphalis' centre line; street walk of 17 Dec 2026)
+      if (typeof eagleAtGate === 'function')
+        for (const s2 of [-1, 1]) {
+          const q = pt(s2 * (g.hw - 1), -D - 1.5);
+          eagleAtGate(q[0], q[1], Math.atan2(g.vy, g.vx));
+        }
     }
     drawnLog.bounds = S.bounds.length;
     drawnLog.kerbM = Math.round(wallM);

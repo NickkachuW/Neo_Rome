@@ -5,7 +5,7 @@
      cut and no road changes: a lot that meets the strip is only made shallower or left out. keptOff(x, y) is true in
      the strip; at ground level only (not on the megastructure's decks). Counts in W3.drawnLog.keepRejects. */
   const BOUND_KEEP = 3.2; // metres either side of the line (the kerb itself is 0.8 m thick)
-  const keptOff = (() => {
+  const boundOff = (() => {
     if (!S.bounds || !S.bounds.length) return () => false;
     const G = new Map(),
       c = 16,
@@ -47,3 +47,77 @@
       return false;
     };
   })();
+
+  /* The metro's lines in the open air (01-map/metro.js) are kept the same way: a strip METRO_KEEP either side of each
+     viaduct (wider along a hall on the viaduct), from a little before each portal, so the deck flies over a clear
+     strip instead of through the buildings; and so is the top of every station stair, where its kiosk stands (the
+     whole of a stair that goes down from a hall on the viaduct). */
+  const METRO_KEEP = 8;
+  const metroOff = (() => {
+    const lines = typeof metroLines === 'function' ? metroLines() : [],
+      segs = [];
+    for (const M of lines) {
+      const air = M.pts.map(p => p.mode === 'open' || p.mode === 'elev');
+      for (let i = 1; i < M.pts.length; i++) {
+        // within 12 m (6 points) of open air
+        let near = false;
+        for (let k = Math.max(0, i - 6); k <= Math.min(M.pts.length - 1, i + 6) && !near; k++) near = air[k];
+        if (!near) continue;
+        const a = M.pts[i - 1],
+          b = M.pts[i],
+          r = a.mode === 'elev' || b.mode === 'elev' ? METRO.HW + 2 : METRO_KEEP;
+        segs.push([a.x, a.y, b.x, b.y, r]);
+      }
+      for (const st of M.stations)
+        for (const sr of st.stairs) {
+          const v = sr.side * METRO.STAIR,
+            a = metroAt(M, sr.sA + sr.dir * (sr.d + (sr.down ? -2 : Math.max(0, sr.run - 9))), v),
+            b = metroAt(M, sr.sA + sr.dir * (sr.d + sr.run + 5), v);
+          segs.push([a[0], a[1], b[0], b[1], 3.4, true]); // [5]: a stair exit
+        }
+    }
+    if (!segs.length) return () => false;
+    const G = new Map(),
+      c = 16;
+    for (const g of segs)
+      for (
+        let gx = Math.floor((Math.min(g[0], g[2]) - g[4]) / c);
+        gx <= Math.floor((Math.max(g[0], g[2]) + g[4]) / c);
+        gx++
+      )
+        for (
+          let gy = Math.floor((Math.min(g[1], g[3]) - g[4]) / c);
+          gy <= Math.floor((Math.max(g[1], g[3]) + g[4]) / c);
+          gy++
+        ) {
+          const k = gx * 8192 + gy;
+          let l = G.get(k);
+          if (!l) G.set(k, (l = []));
+          l.push(g);
+        }
+    // stairOnly: only the stairs' exits count (metroStairIn)
+    return (x, y, stairOnly) => {
+      if (GROUND_OVR !== null) return false;
+      const l = G.get(Math.floor(x / c) * 8192 + Math.floor(y / c));
+      if (!l) return false;
+      for (const g of l) if ((!stairOnly || g[5]) && distSeg(x, y, g[0], g[1], g[2], g[3]) < g[4]) return true;
+      return false;
+    };
+  })();
+  const keptOff = (x, y) => boundOff(x, y) || metroOff(x, y);
+  // true when the metro's kept strip crosses a block's outline (sampled every 3 m inside it); stairOnly: a stair's exit
+  const metroOverBlock = (poly, stairOnly) => {
+    let x0 = Infinity,
+      y0 = Infinity,
+      x1 = -Infinity,
+      y1 = -Infinity;
+    for (const q of poly) {
+      x0 = Math.min(x0, q[0]);
+      y0 = Math.min(y0, q[1]);
+      x1 = Math.max(x1, q[0]);
+      y1 = Math.max(y1, q[1]);
+    }
+    for (let x = x0; x <= x1; x += 3)
+      for (let y = y0; y <= y1; y += 3) if (metroOff(x, y, stairOnly) && pointInPoly(x, y, poly)) return true;
+    return false;
+  };

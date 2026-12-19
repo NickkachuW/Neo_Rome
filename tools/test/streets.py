@@ -24,7 +24,7 @@ if __name__ == '__main__':
     ap.add_argument('--show', type=int, default=20); a = ap.parse_args(); T = time.time(); r, errs = asyncio.run(run(a.box)); path = os.path.join(ROOT, 'tests/baseline/streets.json')
     key = lambda f: f"{f['rule']}:{f['id'] or str(round(f['x'])) + ',' + str(round(f['z']))}"
     known = set(json.load(open(path))) if os.path.exists(path) else set(); F = r['faults']; new = [f for f in F if key(f) not in known]
-    for rule in ('passable', 'jolt', 'inroad', 'floating'):
+    for rule in ('passable', 'jolt', 'straight', 'inroad', 'floating'):
         l = [f for f in F if f['rule'] == rule]; n = [f for f in new if f['rule'] == rule]; print(f'{rule}: {len(l)} faults, {len(n)} new')
         for f in (l if a.all else n)[:a.show]: print(f"  {f['x']:.1f} {f['z']:.1f} {f['y']:.1f} {f.get('yaw', 0):.2f} 0.00 12   road {f['id']}: {f['note']}")
     print(r['stats'], 'page errors:', errs or 'none'); print(f'{time.time() - T:.0f} s')

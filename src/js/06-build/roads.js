@@ -733,6 +733,19 @@ function buildPaths(city, profiles) {
     piers = [];
   const ROME = isRome(),
     arcA = { pos: [], nor: [], uv: [] },
+    /* the arcade's texture coordinates: ExtrudeGeometry maps its side walls with u up the height, which laid the bricks
+       of every pier's end and every soffit on end (street walk, 18 Dec 2026). The faces of the arch keep (along,
+       height); an end or the side of an opening gets (depth, height), a soffit or the top (along, depth) */
+    arcUV = (pa, na) => {
+      for (let k = 0; k < pa.length; k += 3) {
+        const nx = Math.abs(na[k]),
+          ny = Math.abs(na[k + 1]),
+          nz = Math.abs(na[k + 2]);
+        if (nz >= nx && nz >= ny) arcA.uv.push(pa[k], pa[k + 1]);
+        else if (nx >= ny) arcA.uv.push(pa[k + 2], pa[k + 1]);
+        else arcA.uv.push(pa[k], pa[k + 2]);
+      }
+    },
     BR = {
       girder: { pos: [], nor: [], uv: [] },
       abut: { pos: [], nor: [], uv: [] },
@@ -963,6 +976,16 @@ function buildPaths(city, profiles) {
       ptSeg(dx, dz, ax, az, bx, bz)
     );
   };
+  // the metro's viaducts (01-map/metro.js) pass below a raised road or rail like a road does: no pier on them
+  const metroSegs = [];
+  if (typeof metroLines === 'function')
+    for (const M of metroLines())
+      for (let i = 1; i < M.pts.length; i++) {
+        const a = M.pts[i - 1],
+          b = M.pts[i];
+        if (a.mode === 'open' || a.mode === 'elev' || b.mode === 'open' || b.mode === 'elev')
+          metroSegs.push([a.x, a.y, b.x, b.y, Math.max(a.ty, b.ty)]);
+      }
   const somethingBelow = (pi, sm, i, hw, deckY, pad) => {
     const ox = sm.nx[i] * hw * sm.ms[i],
       oz = sm.ny[i] * hw * sm.ms[i],
@@ -974,6 +997,9 @@ function buildPaths(city, profiles) {
       c1 = ((Math.max(ax, bx) + 20) / 16) | 0,
       r0 = Math.max(0, ((Math.min(az, bz) - 20) / 16) | 0),
       r1 = ((Math.max(az, bz) + 20) / 16) | 0;
+    for (const g of metroSegs)
+      if (g[4] + 6.5 < deckY && segDist(ax, az, bx, bz, g[0], g[1], g[2], g[3]) < METRO.TW + 2.5 + (pad || 0))
+        return true;
     for (let c = c0; c <= c1; c++)
       for (let r = r0; r <= r1; r++) {
         const l = SH.get(c * 1024 + r);
@@ -1107,6 +1133,12 @@ function buildPaths(city, profiles) {
         for (let i = 0; i < m; i++) blk[i] = somethingBelow(pi, sm, ra + i, dw + 0.9, pr.d[ra + i]) ? 1 : 0;
         // a deck raised for boats (p.arch) spans the water in one great arch, with no pier in the channel
         if (p.arch) for (let i = 0; i < m; i++) if (pr.t[ra + i] < SHORE) blk[i] = 2;
+        /* a line running into the rotunda (60-landmarks.js) comes in on one span over its last 30 m, no pier: from the
+           street the arch frames the drum instead of a pier standing on the axis (street walk, 18 Dec 2026) */
+        if (isRail)
+          for (const mk of S.marks || [])
+            if (mk.t === 'rotunda')
+              for (let i = 0; i < m; i++) if (Math.hypot(sm.x[ra + i] - mk.x, sm.y[ra + i] - mk.y) < 56) blk[i] = 1;
         // too little room for an arch between two openings: one opening
         for (let i = 0; i < m;) {
           if (blk[i]) {
@@ -1161,6 +1193,25 @@ function buildPaths(city, profiles) {
               hole(1, h1 - 1.6);
               hole(h1 + 0.6, Hh - 1.8);
             } else hole(1, Hh - 1.8);
+            // the lower arch, for the homes some of them get (89-arch-homes.js): its frame, opening and ground
+            {
+              const yt = Hh > 26 ? Hh * 0.56 - 1.6 : Hh - 1.8,
+                r = Math.min(ow / 2, (yt - 1) * 0.5);
+              if (yt - 1 >= 2.5 && r >= ow / 2 - 0.01 && !p.water)
+                W3.archHomes.push({
+                  x: mx,
+                  z: mz,
+                  ex: (Bp[0] - A[0]) / w,
+                  ez: (Bp[1] - A[1]) / w,
+                  w: ow,
+                  dep: dw * 1.84,
+                  y0: gb + 1,
+                  ys: gb + yt - r,
+                  r,
+                  g,
+                  id: p.id
+                });
+            }
             const dep = dw * 1.84,
               geo = new THREE.ExtrudeGeometry(sh, {
                 depth: dep,
@@ -1168,16 +1219,26 @@ function buildPaths(city, profiles) {
                 curveSegments: 8
               }),
               pa = geo.attributes.position.array,
-              na = geo.attributes.normal.array,
-              ua = geo.attributes.uv.array;
+              na = geo.attributes.normal.array;
             const ex = (Bp[0] - A[0]) / w,
               ez = (Bp[1] - A[1]) / w;
+            // an arch over the river: the boats steer through its opening (08-world/boats.js)
+            if (g < SHORE)
+              W3.waterBays.push({
+                x: mx,
+                z: mz,
+                ex,
+                ez,
+                half: ow / 2,
+                top: gb + (Hh > 26 ? Hh * 0.56 - 1.6 : Hh - 1.8),
+                d: dep / 2
+              });
             for (let k = 0; k < pa.length; k += 3) {
               const lz = pa[k + 2] - dep / 2;
               arcA.pos.push(A[0] + ex * pa[k] - ez * lz, gb + pa[k + 1], A[1] + ez * pa[k] + ex * lz);
               arcA.nor.push(ex * na[k] - ez * na[k + 2], na[k + 1], ez * na[k] + ex * na[k + 2]);
             }
-            for (let k = 0; k < ua.length; k++) arcA.uv.push(ua[k]);
+            arcUV(pa, na);
             if (p.water) {
               const yt = Hh > 26 ? Hh * 0.56 - 1.6 : Hh - 1.8;
               if (yt > 3.5)
@@ -1239,15 +1300,24 @@ function buildPaths(city, profiles) {
             geo = new THREE.ExtrudeGeometry(sh, { depth: dep, bevelEnabled: false, curveSegments: 20 }),
             pa = geo.attributes.position.array,
             na = geo.attributes.normal.array,
-            ua = geo.attributes.uv.array,
             ex = (Bp[0] - A[0]) / w,
             ez = (Bp[1] - A[1]) / w;
+          if (g < SHORE)
+            W3.waterBays.push({
+              x: (A[0] + Bp[0]) / 2,
+              z: (A[1] + Bp[1]) / 2,
+              ex,
+              ez,
+              half: (x1 - x0) / 2,
+              top: gb + ys,
+              d: dep / 2
+            });
           for (let k = 0; k < pa.length; k += 3) {
             const lz = pa[k + 2] - dep / 2;
             arcA.pos.push(A[0] + ex * pa[k] - ez * lz, gb + pa[k + 1], A[1] + ez * pa[k] + ex * lz);
             arcA.nor.push(ex * na[k] - ez * na[k + 2], na[k + 1], ez * na[k] + ex * na[k + 2]);
           }
-          for (let k = 0; k < ua.length; k++) arcA.uv.push(ua[k]);
+          arcUV(pa, na);
           geo.dispose();
           return true;
         };
@@ -1259,8 +1329,20 @@ function buildPaths(city, profiles) {
             while (b < rb && blk[b - ra]) b++;
             const g = Math.min(pr.t[a], pr.t[b], pr.t[(a + b) >> 1]);
             // a great arch over what passes below; the steel span only where no arch fits
-            if (!greatArch(a, b) && Math.min(pr.d[a], pr.d[b]) - TH - (Math.max(g, -6) - 1) > 3.5)
+            if (!greatArch(a, b) && Math.min(pr.d[a], pr.d[b]) - TH - (Math.max(g, -6) - 1) > 3.5) {
               bridgeSpan(sm, pr, a, b, dw, TH, isRail);
+              const w = Math.hypot(sm.x[b] - sm.x[a], sm.y[b] - sm.y[a]) || 1;
+              if (g < SHORE)
+                W3.waterBays.push({
+                  x: (sm.x[a] + sm.x[b]) / 2,
+                  z: (sm.y[a] + sm.y[b]) / 2,
+                  ex: (sm.x[b] - sm.x[a]) / w,
+                  ez: (sm.y[b] - sm.y[a]) / w,
+                  half: w / 2 - 1,
+                  top: Math.min(pr.d[a], pr.d[b]) - TH,
+                  d: dw
+                });
+            }
             for (let k = a; k < b;) {
               let j = k + 1;
               while (j < b && sm.s[j] - sm.s[k] < 12) j++;

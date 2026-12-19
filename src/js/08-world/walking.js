@@ -3,6 +3,7 @@
 function pitAt(x, z, feet) {
   const l = W3.pitGrid && W3.pitGrid.get(((x / 12) | 0) * 1024 + ((z / 12) | 0));
   if (!l) return null;
+  let best = null;
   for (const e of l) {
     if (e.poly) {
       // a dug bowl with one floor height and a polygon for its outline (the sunken arena, 67-sunken-arena.js)
@@ -21,17 +22,27 @@ function pitAt(x, z, feet) {
       const lid = e[7] + (e[8] - e[7]) * t;
       if (feet >= lid - 1.2 && !(W3.pitHoles || []).some(h => pointInPoly(x, z, h))) return lid;
     }
-    return e[5] + (e[6] - e[5]) * t;
+    // pits can lie one over another (M2's halls under M1's): the highest floor under your feet, unless this pit
+    // goes first (the stair between them, which runs through both)
+    const fl = e[5] + (e[6] - e[5]) * t;
+    if (e.first) return fl;
+    if (best === null || (fl <= feet + 1.2 && (best > feet + 1.2 || fl > best)) || (best > feet + 1.2 && fl < best))
+      best = fl;
   }
-  return null;
+  return best;
 }
 function surfaceAt(x, z, feet) {
   let g = Math.max(hAt(x, z), WATER - 0.7);
+  // in the open mouth of a metro stair (W3.wellHoles) no street or road deck covers the steps
+  let well = false;
   {
     const pf = pitAt(x, z, feet);
-    if (pf !== null) g = pf;
+    if (pf !== null) {
+      g = pf;
+      well = pf < hAt(x, z) - 0.5 && (W3.wellHoles || []).some(h => pointInPoly(x, z, h));
+    }
   }
-  {
+  if (!well) {
     const lg = W3.levelGrid && W3.levelGrid.get(((x / 12) | 0) * 1024 + ((z / 12) | 0));
     if (lg) {
       let best = null,
@@ -52,7 +63,7 @@ function surfaceAt(x, z, feet) {
     cz = (z / 12) | 0;
   for (let a = -1; a <= 1; a++)
     for (let b = -1; b <= 1; b++) {
-      const l = W3.deckGrid.get((cx + a) * 1024 + cz + b);
+      const l = !well && W3.deckGrid.get((cx + a) * 1024 + cz + b);
       if (!l) continue;
       for (const o of l) {
         if (o.y > g && o.y <= feet + 1.2) {
@@ -250,7 +261,7 @@ function rideBoard() {
 }
 // the vehicles you can get on
 function rideVehicles() {
-  return W3.trams ? W3.trains.concat(W3.trams) : W3.trains;
+  return W3.trains.concat(W3.trams || [], W3.boats || [], W3.metro || []);
 }
 // is the door at x open on the side of z?
 function rideDoorAt(t, tp, x, z) {
@@ -299,7 +310,7 @@ function rideAlight(R, t) {
     for (const k of ['map', 'walk', 'train']) $('view-' + k).classList.toggle('on', APP.view === k);
     setHudHelp();
   }
-  setHint(t.kind === 'tram' ? 'Off the tram.' : 'Off the train.', 1600);
+  setHint(t.kind === 'boat' ? 'Off the boat.' : t.kind === 'tram' ? 'Off the tram.' : 'Off the train.', 1600);
 }
 /* on foot: walking into an open door gets you on; elsewhere a standing car is in your way. Returns true if you got on. */
 const _vl = new THREE.Vector3(),
@@ -332,9 +343,11 @@ function rideCheck(x, z, feet, yaw, pitch) {
         R.seat = -1;
         R.aboard = true;
         setHint(
-          t.kind === 'tram'
-            ? 'On the tram. Walk out at an open door to get off.'
-            : 'On the train. Walk out at an open door to get off.',
+          t.kind === 'boat'
+            ? 'On the boat. Walk out at an open door to get off.'
+            : t.kind === 'tram'
+              ? 'On the tram. Walk out at an open door to get off.'
+              : 'On the train. Walk out at an open door to get off.',
           3000
         );
         return 'on';

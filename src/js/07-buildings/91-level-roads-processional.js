@@ -1,5 +1,7 @@
   /* ----- Rome: level roads on slopes: retaining walls where the ground rises, terrace walls and balustrades where it falls ----- */
+  let closeWedges = null; // set below, run once onOtherRoad exists
   if (ROME && REST) {
+    const wallEnds = [];
     /* What lies just outside a level road: another level road (its height), or else the ground. A wall at the side of a
        cut goes from the road to that surface, so where two level roads meet at different heights the step between them
        is closed, and no wall stands up to the height of ground that a neighbouring road has dug away. */
@@ -100,6 +102,58 @@
     /* the sides (and open ends) of level roads: wherever the surface outside stands higher or lower than the road, a
        stone wall closes the step. Against the ground: a retaining wall with a coping where the ground rises, a terrace
        wall (with a balustrade when the drop is deep) where it falls. Against another level road: a plain step. */
+    /* rooms in the tall retaining walls (89-arch-homes.js, wallRooms): runs of tall wall against the ground along one
+       side of a road, the vaults placed on them, and the stretches each segment leaves open for a vault */
+    const wallCuts = new Map();
+    {
+      const runs = new Map(),
+        close = key => {
+          const R = runs.get(key);
+          runs.delete(key);
+          if (!R || R.segs.length < 2) return;
+          const r0 = R.rs[0],
+            nl = Math.hypot(r0.a[0] - r0.oa[0], r0.a[1] - r0.oa[1]) || 1,
+            n = [(r0.a[0] - r0.oa[0]) / nl, (r0.a[1] - r0.oa[1]) / nl];
+          const cuts = wallRooms(R.segs, n);
+          if (!cuts.length) return;
+          let c0 = 0;
+          R.rs.forEach((r, i) => {
+            const g = R.segs[i],
+              len = Math.hypot(g[1][0] - g[0][0], g[1][1] - g[0][1]) || 1;
+            for (const [s0, s1, yT] of cuts) {
+              const t0 = (s0 - c0) / len,
+                t1 = (s1 - c0) / len;
+              if (t1 <= 0 || t0 >= 1) continue;
+              if (!wallCuts.has(r)) wallCuts.set(r, []);
+              wallCuts.get(r).push([Math.max(0, t0), Math.min(1, t1), yT]);
+            }
+            c0 += len;
+          });
+        };
+      for (const r of W3.retain) {
+        if (r.end) continue;
+        const key = r.p.id + ':' + r.sg,
+          A = surfOut(r.oa, r.p),
+          B = surfOut(r.ob, r.p),
+          // against the ground, or against a higher road (the walls between the legs of a zigzag)
+          ok =
+            A.road === B.road &&
+            (A.road || (!onRoad(...r.fa) && !onRoad(...r.fb))) &&
+            A.y - r.ya >= 3.4 &&
+            B.y - r.yb >= 3.4 &&
+            A.y - r.ya < 9 &&
+            B.y - r.yb < 9,
+          R = runs.get(key),
+          last = R && R.rs[R.rs.length - 1];
+        if (R && (!ok || Math.hypot(last.b[0] - r.a[0], last.b[1] - r.a[1]) > 0.05)) close(key);
+        if (!ok) continue;
+        if (!runs.has(key)) runs.set(key, { rs: [], segs: [] });
+        const Rn = runs.get(key);
+        Rn.rs.push(r);
+        Rn.segs.push([r.a, r.b, r.ya, r.yb, A.y, B.y]);
+      }
+      for (const key of [...runs.keys()]) close(key);
+    }
     for (const r of W3.retain) {
       const A = surfOut(r.oa, r.p),
         B = surfOut(r.ob, r.p),
@@ -117,8 +171,24 @@
         top = up ? (road ? 0.1 : 0.25) : 0.02,
         Ya1 = Math.max(r.ya, ga) + top,
         Yb1 = Math.max(r.yb, gb) + top;
-      stoneQuad(r.a, r.b, Ya0, Yb0, Ya1, Yb1);
+      const cut = wallCuts.get(r);
+      if (!cut) stoneQuad(r.a, r.b, Ya0, Yb0, Ya1, Yb1);
+      else {
+        // the wall round the vaults: the pieces between them, and over each vault from its top to the coping
+        cut.sort((p, q) => p[0] - q[0]);
+        const at = t => lerpP(r.a, r.b, t),
+          y0 = t => lerp(Ya0, Yb0, t),
+          y1 = t => lerp(Ya1, Yb1, t);
+        let t = 0;
+        for (const [t0, t1, yT] of cut) {
+          if (t0 > t + 1e-3) stoneQuad(at(t), at(t0), y0(t), y0(t0), y1(t), y1(t0));
+          if (y1(t0) > yT || y1(t1) > yT) stoneQuad(at(t0), at(t1), yT, yT, y1(t0), y1(t1));
+          t = Math.max(t, t1);
+        }
+        if (t < 1 - 1e-3) stoneQuad(at(t), r.b, y0(t), Yb0, y1(t), Yb1);
+      }
       if (up && !road) {
+        wallEnds.push([r.a, Ya0, Ya1, r.p], [r.b, Yb0, Yb1, r.p]);
         // the coping: a band of travertine over the top of the wall and on over the ragged edge of the cut
         const t = 0.6 / Math.hypot(r.oa[0] - r.a[0], r.oa[1] - r.a[1]),
           Ao = lerpP(r.a, r.oa, t),
@@ -134,6 +204,44 @@
         quad('W:marble', P3(r.b, r.yb), P3(r.a, r.ya), P3(r.a, r.ya + 1.0), P3(r.b, r.yb + 1.0), Z2, Z2, Z2, Z2);
       }
     }
+    /* Where two roads part uphill, the ground between them begins as a wedge, and each road's wall starts only where its
+       side is clear of the other road: between the two starts the bank stood open, and the sky showed through under the
+       ground (a blue V at the foot of the stairs near 2552, 2905). A stone face joins the two ends. */
+    closeWedges = () => {
+      const G = new Map(),
+        key = (x, z) => ((x / 6) | 0) * 4096 + ((z / 6) | 0);
+      for (const e of wallEnds) {
+        const k = key(e[0][0], e[0][1]);
+        if (!G.has(k)) G.set(k, []);
+        G.get(k).push(e);
+      }
+      const around = e => {
+        const l = [];
+        for (let a = -6; a <= 6; a += 6)
+          for (let b = -6; b <= 6; b += 6) l.push(...(G.get(key(e[0][0] + a, e[0][1] + b)) || []));
+        return l.filter(q => q !== e).map(q => [Math.hypot(q[0][0] - e[0][0], q[0][1] - e[0][1]), q]);
+      };
+      // an end is free when no other wall of its own road carries on from it
+      const free = new Set(wallEnds.filter(e => !around(e).some(([d, q]) => q[3] === e[3] && d < 0.4)));
+      const mate = e => {
+        let best = null,
+          bd = 4.5;
+        for (const [d, q] of around(e)) if (q[3] !== e[3] && free.has(q) && d < bd) [bd, best] = [d, q];
+        return best;
+      };
+      let n = 0;
+      for (const e of free) {
+        const q = mate(e);
+        if (!q || mate(q) !== e || !(wallEnds.indexOf(e) < wallEnds.indexOf(q))) continue;
+        const m = [(e[0][0] + q[0][0]) / 2, (e[0][1] + q[0][1]) / 2],
+          d = Math.hypot(e[0][0] - q[0][0], e[0][1] - q[0][1]);
+        if (d < 0.15 || Math.max(e[2] - e[1], q[2] - q[1]) < 0.4 || onOtherRoad(m, -0.5, null)) continue;
+        const low = Math.min(e[1], q[1]) - 1.6;
+        stoneQuad(e[0], q[0], low, low, e[2], q[2]);
+        n++;
+      }
+      W3.wedgeLog = [wallEnds.length, free.size, n];
+    };
   }
   /* ----- Rome: processional ways, grand stairways, aqueducts that carry water ----- */
   /* True where the point q, or anything within r metres of it, lies in the strip of another road on the ground than
@@ -165,8 +273,10 @@
     }
     return false;
   };
+  if (closeWedges) closeWedges();
   if (ROME && REST)
     for (const o of W3.profiles) {
+      o.stairs = null; // the treads laid on this road, for the crowd (crowdStairY in crowds.js)
       const p = o.p,
         pr = o.pr,
         sm = pr.sm,
@@ -197,12 +307,13 @@
       /* Steps on steep roads (Nicolas, 16 Dec 2026). A street, alley or walkway on the ground is stepped wherever it climbs
          between 12 % and 45 %: low, deep steps (1.5 m treads) across its full width, with a smooth strip left down the
          middle for carts. Each tread lies at the height of its uphill edge, over the road's own ramp. Level places at
-         junctions have no slope, so they stay plain. From 25 to 45 % the steps zigzag (zig, below). Above 45 % the road is
+         junctions have no slope, so they stay plain. From 25 to 45 % it is a straight flight of real steps (flight, below). Above 45 % the road is
          left a bare ramp and a lift tower takes people up (liftTower, below). */
       if ((p.kind === 'street' || p.kind === 'alley' || p.kind === 'foot') && p.level === 'ground') {
         const half = K.road / 2 + (K.walk || 0),
           run = 1.5,
-          strip = 0.45;
+          strip = 0.45,
+          ST = (o.stairs = []); // { s, len, tops, strip }: tread k of n covers s + len * k / n to s + len * (k + 1) / n
         const tread = s => {
           const y0 = profileY(pr, s),
             y1 = profileY(pr, s + run),
@@ -217,6 +328,7 @@
             top = Math.max(y0, y1) + 0.04,
             low = Math.min(y0, y1),
             E = y1 >= y0 ? A : B; // the downhill edge, where the riser stands
+          ST.push({ s, len: run, tops: [top], strip });
           for (const [v0, v1] of [
             [-half, -strip],
             [strip, half]
@@ -226,48 +338,90 @@
             wall('marble', E(v1), E(v0), low, top, low);
           }
         };
-        /* Zigzag steps, 25 to 45 %: the road is taken in bays 4.5 m long. In each bay one half of the width is a flight
-           of six steps (more where it is steeper) and the other half a terrace at the bay's upper height, on a retaining wall; the sides swap from
-           bay to bay, so the way up crosses from side to side. The terraces are solid, so you are walked round them. */
-        const BAY = 4.5,
-          zig = (s, y0, y1, sd) => {
+        /* Stairs, 25 to 45 % (and the short steeper stretches that get no lift): one straight flight over the whole width,
+           steps 17 cm high. Until 17 Dec 2026 these bays zigzagged round solid terraces; from above it was plain that
+           nobody could walk up (docs/pipe-kit/hill-stairs-from-above.jpg). What stands along one side on the poor
+           hills: 01-map/hill-stairs.js and 71-hill-rooms.js. */
+        const BAY = HSTAIR.bay,
+          /* Where the flight ends in a bay (open0 at s, open1 at s + BAY) the road may be level for part of it, a
+             junction's level place. Steps spread evenly over the bay put treads there that rose nowhere, slabs 0.24 m
+             over the street's paving (stair walk, 18 Dec 2026, the top of stair 1). The risers now stand where the road
+             climbs through each step's height (flightSteps, 01-map/hill-stairs.js): on a steady slope the same as before;
+             a level part is one tread at its own height inside a flight, and at an open end the street's surface, paved as
+             a landing (below). */
+          flight = (s, open0, open1) => {
             const i = near(s),
               j = near(s + BAY),
               u0 = s - sm.s[i],
               u1 = s + BAY - sm.s[j],
-              A = v => F(i)(u0, v),
-              B = v => F(j)(u1, v),
-              up = y1 >= y0,
-              low = Math.min(y0, y1),
-              high = Math.max(y0, y1) + 0.04,
-              v0 = sd > 0 ? 0 : -half,
-              v1 = sd > 0 ? half : 0,
-              w0 = sd > 0 ? -half : 0,
-              w1 = sd > 0 ? 0 : half,
-              T = [A(w0), B(w0), B(w1), A(w1)],
-              D = up ? A : B;
-            flat('travRoof', T, high);
-            solid(T, low - 0.6, high);
-            for (const [a, b] of [
-              [D(w0), D(w1)],
-              [D(w1), D(w0)],
-              [A(0), B(0)],
-              [B(0), A(0)]
-            ])
-              wall('marble', a, b, low, high, low);
-            const nSt = clamp(Math.ceil((high - low) / 0.34), 6, 16); // six steps, more where the bay is steeper
-            for (let k = 0; k < nSt; k++) {
-              const mix = (v, t) => [A(v)[0] + (B(v)[0] - A(v)[0]) * t, A(v)[1] + (B(v)[1] - A(v)[1]) * t],
-                P0 = v => mix(v, k / nSt),
-                P1 = v => mix(v, (k + 1) / nSt),
-                yt = up ? low + ((high - low) * (k + 1)) / nSt : high - ((high - low) * k) / nSt,
-                yr = yt - (high - low) / nSt,
-                R = up ? P0 : P1;
-              flat('travRoof', [P0(v0), P1(v0), P1(v1), P0(v1)], yt);
-              wall('marble', R(v0), R(v1), yr, yt, yr);
-              wall('marble', R(v1), R(v0), yr, yt, yr);
+              at = (v, t) => lerp2(F(i)(u0, v), F(j)(u1, v), t),
+              fs = flightSteps(pr, s, BAY);
+            if (!fs) return;
+            const { n, up, L, t } = fs,
+              T = q => (up ? q : 1 - q), // the steps' measure, from their foot, to the bay's
+              slab = (q0, q1, y) => {
+                if (Math.abs(q1 - q0) < 0.004) return;
+                flat('stepTread', [at(-half, T(q0)), at(-half, T(q1)), at(half, T(q1)), at(half, T(q0))], y);
+              };
+            const mine = [];
+            for (let k = 0; k < n; k++) {
+              const yt = L[k + 1] + 0.24;
+              slab(t[k], t[k + 1], yt);
+              wall('stepRiser', at(-half, T(t[k])), at(half, T(t[k])), L[k] + 0.2, yt, yt, at(0, T(t[k + 1]))); // facing down the stairs
+              // for the crowd: one record per tread, in order along the road
+              const sa = s + BAY * T(t[k]),
+                sb = s + BAY * T(t[k + 1]);
+              if (Math.abs(sb - sa) > 0.004)
+                mine.push({ s: Math.min(sa, sb), len: Math.abs(sb - sa), tops: [yt], strip: 0 });
             }
+            mine.sort((p, q) => p.s - q.s);
+            ST.push(...mine);
+            const openD = up ? open0 : open1,
+              openU = up ? open1 : open0;
+            if (openD) landing(s + BAY * T(t[0]), up ? -1 : 1);
+            else slab(0, t[0], L[0] + 0.24);
+            if (openU) landing(s + BAY * T(t[n]), up ? 1 : -1);
+            else slab(t[n], 1, L[n] + 0.24);
           };
+        /* A landing: from the open end of a flight (sE) on out (dir, along the road) to the next road, at most a bay and a
+           half, the street is paved in the steps' travertine. Left as it was, its dark carriageway showed as a band
+           between the junction's paving and the first step (stair walk, 18 Dec 2026, stair 1). It lies 0.2 m over the
+           profile: over an alley's paving (0.17 m) and its pavements, under a junction's own paving; its open edge has a
+           stone face. */
+        const landing = (sE, dir) => {
+          const P = (q, v) => {
+              const s2 = sE + dir * q,
+                ii = near(s2);
+              return F(ii)(s2 - sm.s[ii], v);
+            },
+            Y = q => profileY(pr, sE + dir * q) + 0.2;
+          let Ln = 0;
+          while (
+            Ln < BAY * 1.5 &&
+            sE + dir * (Ln + 0.5) >= 0 &&
+            sE + dir * (Ln + 0.5) <= sm.len &&
+            !onOtherRoad(P(Ln + 0.5, 0), 0.3, o)
+          )
+            Ln += 0.5;
+          if (Ln < 0.5) return;
+          for (let q = 0; q < Ln - 0.01; q += 0.5) {
+            const q1 = Math.min(Ln, q + 0.5);
+            for (const sg of [1, -1])
+              quad(
+                'R:stepTread',
+                P3(P(q, -half * sg), Y(q)),
+                P3(P(q1, -half * sg), Y(q1)),
+                P3(P(q1, half * sg), Y(q1)),
+                P3(P(q, half * sg), Y(q)),
+                Z2,
+                Z2,
+                Z2,
+                Z2
+              );
+          }
+          wall('stepRiser', P(Ln, -half), P(Ln, half), Y(Ln) - 0.2, Y(Ln), Y(Ln) - 0.2);
+          wall('stepRiser', P(Ln, half), P(Ln, -half), Y(Ln) - 0.2, Y(Ln), Y(Ln) - 0.2);
+        };
         /* Lift towers, above 45 % (Nicolas, 16 Dec 2026). No steps can take such a slope, so every continuous stretch of
            bays steeper than 45 % gets a lift: a brick tower with arched openings and a bronze cage in it, at the foot
            of the stretch and as tall as the stretch climbs, and from its top a footbridge on brick arches to the place
@@ -280,7 +434,7 @@
            the 25 to 45 % range, with more and higher steps. The ramps by which alleys leave a junction
            (levelJunctions in roads.js, JUNC_STEPS) are kept just under the lift limit for the same reason.
            W3.liftLog = [] set before a build collects [x, z, foot height, climb, bridge length] of every tower. */
-        const LIFT = 0.45,
+        const LIFT = HSTAIR.max,
           LIFT_MAX = 40,
           LIFT_MIN = 8, // no lift for a smaller climb than this: zigzag steps instead
           NB = Math.floor(sm.len / BAY),
@@ -322,15 +476,15 @@
           plan.push([sLo, sHi, yLo, yHi, sg]);
           for (let j = k0; j < k1; j++) lifted.add(j);
         }
-        let bay = 0;
-        for (let s = 0, k = 0; s + BAY <= sm.len; s += BAY, k++) {
-          const y0 = profileY(pr, s),
-            y1 = profileY(pr, s + BAY),
-            gb = Math.abs(y1 - y0) / BAY;
-          if (gb >= 0.25 && (gb <= 0.45 || !lifted.has(k))) {
-            const sd = bay++ % 2 ? 1 : -1; // counted also where a lift takes the bay, so the other bays keep their sides
-            if (!lifted.has(k)) zig(s, y0, y1, sd);
-          } else for (let k2 = 0; k2 < 3; k2++) tread(s + k2 * run);
+        /* What each bay gets: a flight (2), the deep cart treads (1), or nothing (0) (stairKinds, 01-map/hill-stairs.js:
+           a flight runs on through the cart-tread bays and the sloping part of a level bay at either end, so the steps go
+           on to where the road levels out; stair walk, 18 Dec 2026). */
+        const kindB = stairKinds(pr, lifted);
+        for (let k = 0; k < NB; k++) {
+          const s = k * BAY;
+          if (kindB[k] === 2) flight(s, kindB[k - 1] !== 2, kindB[k + 1] !== 2);
+          else if (kindB[k] !== 3 || Math.abs(gB[k]) > LIFT || Math.abs(gB[k]) < 0.25)
+            for (let k2 = 0; k2 < 3; k2++) tread(s + k2 * run);
         }
         /* One lift: the tower at sLo (its foot), the bridge up the road (dir: +1 with the line, -1 against it) to where
            the road reaches yTop, at the latest sEnd. Returns where the bridge lands. */
@@ -589,7 +743,7 @@
           for (const sg of [-1, 1]) {
             const v = sg * (K.road / 2 + K.walk * 0.45),
               q = F(i)(s - sm.s[i], v);
-            if (car(q) || nearMark(q)) continue;
+            if (car(q) || nearMark(q) || keptOff(q[0], q[1])) continue;
             const y = pr.d[i] + 0.1,
               f = frame(q[0], q[1], Math.atan2(sm.ny[i], sm.nx[i]));
             if (k % 2 === 0) {
@@ -684,11 +838,14 @@
         );
       } else if (p.kind === 'quay') {
         /* Embankment: the line is the top of the quay wall. The water side is found from the land; on the land side a paved cap
-         at street level as wide as the road's corridor (QUAY_CAP), up to the house fronts, a balustrade along the edge, the wall face down to a lower walk by the water with lamps and benches,
-         a stair down every 140 m. */
+         at street level as wide as the road's corridor (QUAY_CAP), up to the house fronts, a stone parapet along the edge, the
+         wall face down to a lower walk by the water, a stair down every 140 m. The working edge (89-water-edge.js, street
+         walk item 4d, 18 Dec 2026): the lower walk sits 0.6 m over the water so the wall is tall enough for brick vaults
+         with tenants, in groups; a crane with cargo every 60 m or so, fish stalls, moored barges and skiffs, bollards,
+         amber fire bowls. On the sea (p.sea) also boat sheds along the back of the quay and now and then a Roman mole. */
         const mid = near(sm.len / 2),
           w = hAt(...F(mid)(0, 12)) < hAt(...F(mid)(0, -12)) ? 1 : -1,
-          yW = WATER + 1.4;
+          yW = WATER + 0.6;
         const yTa = [];
         for (let i = 0; i < sm.n; i++) yTa.push(Math.max(WATER + 3.2, hAt(...F(i)(0, -w * 12))));
         const yTs = yTa.map((_, i) => {
@@ -704,24 +861,84 @@
         for (let s2 = 60; s2 < sm.len - 40; s2 += 140) stairs.push(s2);
         const inStair = s2 => stairs.some(a => s2 > a - 2 && s2 < a + 26);
         const Q = P4 => (w > 0 ? P4 : P4.slice().reverse());
+        // ---- the working edge's plan along this quay ----
+        const G = (i, du) => (u, v) => F(i)(u + (du || 0), w * v),
+          hq = (s2, k) => weH(F(near(s2))(0, 0), k),
+          // stretches kept free for the water-bus stops of the boats (01-map/boats.js), when they exist
+          stops = (typeof boatStops === 'function' ? boatStops() : [])
+            .filter(b => b.q === p)
+            .map(b => [b.s0 - 10, b.s1 + 10]),
+          inStop = (a, b2) => stops.some(([x0, x1]) => b2 > x0 && a < x1),
+          // turning of the line over a stretch (radians): the vaults, cranes and barges keep to the straighter parts
+          turn = (a, b2) => {
+            const i = near(Math.max(0, a)),
+              j = near(Math.min(sm.len, b2));
+            return Math.abs(
+              Math.atan2(sm.nx[i] * sm.ny[j] - sm.ny[i] * sm.nx[j], sm.nx[i] * sm.nx[j] + sm.ny[i] * sm.ny[j])
+            );
+          },
+          // nothing at the quay's ends, where it meets a bridge's arcade or runs under the coast avenue's arch
+          clear = (a, b2) =>
+            a > 12 &&
+            b2 < sm.len - 12 &&
+            !stairs.some(x => b2 > x - 4 && a < x + 28) &&
+            !inStop(a, b2) &&
+            !nearMark(F(near((a + b2) / 2))(0, -w * 4));
+        const vaultAt = new Map(), // sample index of a vault's middle -> tenant
+          vaultSeg = new Set(), // segments the vaults take (no wall face, no solid under the paving there)
+          taken = []; // [s0, s1] stretches of the land-side band already used
+        const moles = [];
+        if (p.sea)
+          for (let s2 = 100; s2 < sm.len - 50; s2 += 220) {
+            const sc = s2 + ((hq(s2, 15) * 40) | 0);
+            if (sc > sm.len - 40 || !clear(sc - 6, sc + 6) || turn(sc - 6, sc + 6) > 0.1) continue;
+            moles.push(sc);
+            taken.push([sc - 6, sc + 6]);
+          }
+        for (let g0 = 20; g0 < sm.len - 30; g0 += 40) {
+          const h = hq(g0, 1);
+          if (h > 0.7) continue;
+          const n = 3 + ((hq(g0, 2) * 3) | 0),
+            sA = g0 + ((hq(g0, 3) * 10) | 0),
+            sB = sA + n * 6;
+          if (!clear(sA - 2, sB) || turn(sA, sB) > 0.12 || taken.some(([x0, x1]) => sB > x0 && sA - 2 < x1)) continue;
+          for (let k = 0; k < n; k++) {
+            const c = near(sA + 2 + k * 6);
+            if (c < 1 || c > sm.n - 3) continue;
+            vaultAt.set(c, (hq(sm.s[c], 4) * 5) | 0);
+            vaultSeg.add(c - 1);
+            vaultSeg.add(c);
+          }
+          taken.push([sA - 2, sB]);
+        }
+        const isTaken = (a, b2) => taken.some(([x0, x1]) => b2 > x0 && a < x1);
+        const cranes = [];
+        for (let s2 = 36; s2 < sm.len - 20; s2 += 60) {
+          const sc = (s2 + (hq(s2, 5) - 0.5) * 16) | 0;
+          if (!clear(sc - 4, sc + 4) || isTaken(sc - 4, sc + 4) || turn(sc - 6, sc + 6) > 0.15) continue;
+          cranes.push(sc);
+          taken.push([sc - 4, sc + 4]);
+        }
         for (let i = 0; i < sm.n - 1; i++) {
           const j = i + 1,
             Pp = (k, v) => F(k)(0, v),
-            yT = (yTs[i] + yTs[j]) / 2;
+            yT = (yTs[i] + yTs[j]) / 2,
+            vlt = vaultSeg.has(i);
           // the paving runs 2 m on under the house fronts, so no strip of bare ground is left between (the 2 m zone cells
           // of the block behind end up to a cell short of the corridor's edge)
           flat('travRoof', Q([Pp(i, -w * (QUAY_CAP + 2)), Pp(j, -w * (QUAY_CAP + 2)), Pp(j, 0), Pp(i, 0)]), yT);
-          solid(Q([Pp(i, -w * QUAY_CAP), Pp(j, -w * QUAY_CAP), Pp(j, 0), Pp(i, 0)]), yT - 3, yT);
+          if (!vlt) solid(Q([Pp(i, -w * QUAY_CAP), Pp(j, -w * QUAY_CAP), Pp(j, 0), Pp(i, 0)]), yT - 3, yT);
           if (!inStair(sm.s[i])) {
             wall('marble', Pp(i, w * 0.05), Pp(j, w * 0.05), yT, yT + 1.0, yT);
             wall('marble', Pp(j, w * 0.25), Pp(i, w * 0.25), yT, yT + 1.0, yT);
             flat('travRoof', Q([Pp(i, w * 0.05), Pp(j, w * 0.05), Pp(j, w * 0.25), Pp(i, w * 0.25)]), yT + 1.0);
           }
-          for (const [a, b] of [
-            [Pp(i, w * 0.3), Pp(j, w * 0.3)],
-            [Pp(j, w * 0.3), Pp(i, w * 0.3)]
-          ])
-            wall('ashlar', a, b, yW, yT, yW);
+          if (!vlt)
+            for (const [a, b] of [
+              [Pp(i, w * 0.3), Pp(j, w * 0.3)],
+              [Pp(j, w * 0.3), Pp(i, w * 0.3)]
+            ])
+              wall('ashlar', a, b, yW, yT, yW);
           flat('travRoof', Q([Pp(i, w * 0.3), Pp(j, w * 0.3), Pp(j, w * 6), Pp(i, w * 6)]), yW);
           solid(Q([Pp(i, w * 0.3), Pp(j, w * 0.3), Pp(j, w * 6), Pp(i, w * 6)]), WATER - 3, yW);
           for (const [a, b] of [
@@ -729,16 +946,77 @@
             [Pp(j, w * 6), Pp(i, w * 6)]
           ])
             wall('ashlar', a, b, WATER - 1.5, yW, WATER - 1.5);
-          neonQuad('neonC', Pp(i, w * 6.04), Pp(j, w * 6.04), yW - 0.4, yW - 0.15);
-          neonQuad('neonC', Pp(j, w * 6.04), Pp(i, w * 6.04), yW - 0.4, yW - 0.15);
+          // a line of moss and wet stone at the waterline
+          quad(
+            'W:moss',
+            P3(Pp(i, w * 6.03), WATER - 0.1),
+            P3(Pp(j, w * 6.03), WATER - 0.1),
+            P3(Pp(j, w * 6.03), WATER + 0.25),
+            P3(Pp(i, w * 6.03), WATER + 0.25),
+            Z2,
+            Z2,
+            Z2,
+            Z2
+          );
         }
+        for (const [c, kind] of vaultAt) weVault(G(c), yW, yTs[c], kind);
+        for (const sc of cranes) {
+          const i = near(sc);
+          weCrane(G(i, sc - sm.s[i]), yTs[i], yW, hq(sc, 6));
+        }
+        // fish stalls on the land-side band, between the vaults and cranes
+        for (let s2 = 14; s2 < sm.len - 14; s2 += 22) {
+          const su = s2 + ((hq(s2, 7) * 6) | 0);
+          if (hq(s2, 8) < 0.35 || !clear(su - 3, su + 3) || isTaken(su - 3, su + 3)) continue;
+          const i = near(su);
+          weStall(G(i, su - sm.s[i]), yTs[i], hq(su, 9));
+        }
+        // fire bowls on the lower walk (they were cyan cubes), and the benches between
         for (let s2 = 12; s2 < sm.len - 6; s2 += 24) {
           if (inStair(s2)) continue;
           const i = near(s2),
-            f = frame(...F(i)(s2 - sm.s[i], 0), Math.atan2(-sm.nx[i], sm.ny[i]));
-          box('bronzeP', f, -0.1, 0.1, w * 1.1 - 0.1, w * 1.1 + 0.1, yW, yW + 3.6, 'bronzeR');
-          box('aquaFall', f, -0.25, 0.25, w * 1.1 - 0.25, w * 1.1 + 0.25, yW + 3.6, yW + 4.1, 'aquaGlow');
-          box('marble', f, 4, 6, w * 1.0 - 0.3, w * 1.0 + 0.3, yW, yW + 0.45, 'travRoof');
+            f = G(i, s2 - sm.s[i]);
+          weFireBowl(f, 0, 1.1, yW);
+          box('marble', f, 4, 6, 0.7, 1.3, yW, yW + 0.45, 'travRoof');
+        }
+        // bollards along the walk's edge, a moored boat beside many of them
+        for (let s2 = 6; s2 < sm.len - 6; s2 += 8) {
+          if (inStop(s2 - 1, s2 + 1)) continue;
+          const i = near(s2);
+          weBollard(G(i, s2 - sm.s[i]), 0, 5.55, yW);
+        }
+        for (let s2 = 10; s2 < sm.len - 20;) {
+          const big = hq(s2, 10) < 0.55,
+            len = big ? 12 + ((hq(s2, 11) * 5) | 0) : 5 + ((hq(s2, 11) * 3) | 0),
+            i = near(s2),
+            f = G(i, s2 - sm.s[i]),
+            deep = hAt(...f(len / 2, 6.25 + (big ? 3.4 : 1.6) / 2)) < WATER - 0.8;
+          if (hq(s2, 12) < 0.62 && deep && !inStop(s2, s2 + len) && turn(s2, s2 + len) < 0.08)
+            weBarge((u, v) => f(u, v + 6.0), len, big, hq(s2, 13));
+          s2 += len + 3 + ((hq(s2, 14) * 14) | 0);
+        }
+        if (p.sea) {
+          /* the sea: boat sheds, fry stalls and net lofts along the back of the quay, a Roman mole now and then */
+          const back = -(QUAY_CAP + 9);
+          let r0 = 6;
+          for (let s2 = 8; s2 <= sm.len - 6; s2 += 2) {
+            const end = s2 > sm.len - 8 || s2 - r0 >= 30 || turn(r0, s2) > 0.06 || nearMark(F(near(s2))(0, -w * 15));
+            if (!end) continue;
+            if (s2 - r0 > 8 && !nearMark(F(near(r0))(0, -w * 15))) {
+              const i = near(r0);
+              weSheds(G(i, r0 - sm.s[i]), 0, s2 - r0, yTs[near((r0 + s2) / 2)], back);
+            }
+            r0 = s2 + (s2 - r0 >= 30 ? 0.5 : 4);
+          }
+          for (const sc of moles) {
+            const i = near(sc);
+            weMole(G(i, sc - sm.s[i]), yW, 26 + ((hq(sc, 16) * 16) | 0), hq(sc, 17));
+          }
+          // its ends: an end wall and a stair down to the sand at both, the pocket beach after it (p.beach)
+          const i1 = sm.n - 1;
+          weEnd((u, v) => F(0)(-u, w * v), yTs[0], yW);
+          weEnd(G(i1), yTs[i1], yW);
+          if (p.beach) weBeach(G(i1), p.beach);
         }
         for (const a of stairs) {
           const i = near(a),

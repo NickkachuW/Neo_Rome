@@ -56,6 +56,20 @@
       // the eleven-level cycle from before the zoning plan, Stacked insulae standing where Twin insulae was
       ZLEV = [ZT.OLD, ZT.OLD, ZT.SETBACK, ZT.TOWERS, ZT.OLD, ZT.OLD, ZT.SETBACK, ZT.OLD, ZT.TOWERS, ZT.OLD, ZT.SETBACK];
     const legsAt = [0, 1, 2, 3].map(j => P2(a0 + Math.PI / 4 + (j * Math.PI) / 2, 84));
+    /* the gate: the arch at a0 - BA/2 (turn the landmark so it faces the avenue that arrives) carries one straight
+       street on level 0 from the outer face, through the arch and over the perimeter street, to the core's plaza; it
+       cuts the blocks it crosses, and no column stands on it */
+    const AX = a0 - BA / 2,
+      axP = P2(AX, RC + 4),
+      axQ = P2(AX, G.lv[0].r - 3),
+      AXW = 6.5; // half its width with the walks, and a little room
+    const offAxis = (p, d) => {
+      const ux = Math.cos(AX),
+        uz = Math.sin(AX),
+        dx = p[0] - cx,
+        dz = p[1] - cz;
+      return Math.abs(-uz * dx + ux * dz) > d || ux * dx + uz * dz < 0;
+    };
     // keep the side of a convex polygon where A*x + B*y + C >= 0
     const halfPlane = (poly, A, B, C) => {
       const out = [];
@@ -217,6 +231,19 @@
             }
             pieces = next;
           }
+          if (k === 0) {
+            const next = [];
+            for (const pc of pieces) {
+              if (!segHitsPoly(axP, axQ, pc)) {
+                next.push(pc);
+                continue;
+              }
+              const [A, B, Cc] = lineOf(axP, axQ);
+              for (const h of [halfPlane(pc, A, B, Cc - AXW), halfPlane(pc, -A, -B, -Cc - AXW)])
+                if (h.length >= 3) next.push(h);
+            }
+            pieces = next;
+          }
           for (const pc of pieces) {
             if (Math.abs(polyArea(pc)) < 350) continue;
             if (
@@ -229,6 +256,7 @@
             blocks.push({ outer: pc, pole, seed: hash2(i * 13 + k, j * 7 + sd) });
           }
         }
+      if (k === 0) streets.push([axP, axQ, false, 'axis']);
       plans.push({ streets, nodes, gaps, holes, blocks, ri, rS, rot, zone: top ? ZT.SKY : ZLEV[k % ZLEV.length] });
     }
     W3.megaPlans = plans;
@@ -546,6 +574,25 @@
           oc.push([nd.p[0] + Math.cos((m / 8) * 2 * Math.PI) * 6.5, nd.p[1] + Math.sin((m / 8) * 2 * Math.PI) * 6.5]);
         flat('streetRV', oc, yR - 0.01);
       }
+      // the crowd walks these streets too (crowd-places.js, plMega): the walks' tops, the crossings, the plaza on level 0
+      placesMega({
+        streets: plan.streets.map(([p, q, per, ax]) => [
+          p,
+          q,
+          per,
+          !per && rOf(p) < plan.rS - 1,
+          !per && rOf(q) < plan.rS - 1,
+          ax === 'axis'
+        ]),
+        nodes: plan.nodes,
+        y: yR + 0.12,
+        zone: plan.zone,
+        cx,
+        cz,
+        a0,
+        rS: plan.rS,
+        core: k === 0
+      });
       /* Heights vary the way they do in the city: each level has two to four dense quarters, where the blocks are older
          (thicker Roman bases), taller, and grow towers; between them the street wall drops to five or six floors.
          Nothing rises higher than a few metres under the deck above; the top level is open to the sky. */
@@ -560,10 +607,13 @@
           quarters.reduce((m, c) => Math.max(m, Math.exp(-((Math.hypot(p[0] - c[0], p[1] - c[1]) / 95) ** 2))), 0) *
             1.15
         );
+      // on the lowest level the blocks keep off the metro (M3 crosses it on a viaduct, its station's stairs come down
+      // here); asked before GROUND_OVR is set, which switches the keep-out off
+      const blocks = plan.blocks.filter(bl => k !== 0 || !metroOverBlock(bl.outer));
       GROUND_OVR = floorY;
       HEIGHT_CAP = top ? null : ceilY - floorY - 12;
       try {
-        for (const bl of plan.blocks) {
+        for (const bl of blocks) {
           const d = clamp(dense([bl.pole.x, bl.pole.y]) + (hash2(bl.seed * 31, k) - 0.5) * 0.3, 0, 1);
           let t = zone,
             floors;
@@ -600,6 +650,8 @@
           if (rOf(nd.p) < 52) continue;
           const d = 10,
             q = [nd.p[0] + Math.cos(plan.rot + Math.PI / 4) * d, nd.p[1] + Math.sin(plan.rot + Math.PI / 4) * d];
+          if (k === 0 && !offAxis(q, AXW + 2)) continue; // none on the gate's street
+          if (k === 0 && metroOff(q[0], q[1])) continue; // nor in M3's way (its viaduct and station cross level 0)
           solid(
             box('megaSteel', frame(q[0], q[1], plan.rot), -1.5, 1.5, -1.5, 1.5, floorY, ceilY, null),
             floorY,
@@ -782,4 +834,7 @@
     const yDome = Yp + 1.2 + 22 * 0.95 + 1.5 + 22 * 0.75 + 0.5 + 22 * 0.45;
     box('bronzeP', cpt, -0.35, 0.35, -0.35, 0.35, yDome + 1.4, yDome + 16, 'bronzeR');
     W3.megaCores.push({ x: cx, z: cz });
+    // its floors, for the crowd's height above the ground (crowds.js, crowdGround)
+    W3.megaFloors = (W3.megaFloors || []).filter(f => f.x !== cx || f.z !== cz);
+    W3.megaFloors.push({ x: cx, z: cz, lv: plans.map((pl, k) => [pl.ri, k ? yb + k * LH : g]) });
   };

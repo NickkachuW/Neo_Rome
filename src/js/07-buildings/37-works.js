@@ -637,6 +637,7 @@
             pointInPoly(q[0], q[1], loop) &&
             distToPoly(q[0], q[1], loop) >= mg &&
             openAt(q) &&
+            !keptOff(q[0], q[1]) &&
             !b.holes.some(h => pointInPoly(q[0], q[1], h))
           );
         },

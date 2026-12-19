@@ -130,10 +130,13 @@ function crowdDress(zt, h, h2) {
 // a lane from points [[x, y, z], ...]: simplified, with arc lengths, normals, and its bins
 function crowdLane(type, pts, o) {
   o = o || {};
-  // drop points closer than 0.3 m, then simplify: keep a point where the direction turns or every 18 m
+  // drop points closer than 0.2 m (0.1 m where the height changes: the edges of the treads on a stair), then simplify:
+  // keep a point where the direction turns or every 18 m
   const P = [];
-  for (const q of pts)
-    if (!P.length || Math.hypot(q[0] - P[P.length - 1][0], q[2] - P[P.length - 1][2]) > 0.3) P.push(q);
+  for (const q of pts) {
+    const l = P[P.length - 1];
+    if (!l || Math.hypot(q[0] - l[0], q[2] - l[2]) > (Math.abs(q[1] - l[1]) > 0.05 ? 0.1 : 0.2)) P.push(q);
+  }
   if (P.length < 2) return null;
   const K = [P[0]];
   for (let i = 1; i < P.length - 1; i++) {
@@ -159,8 +162,10 @@ function crowdLane(type, pts, o) {
   const n = K.length,
     xyz = new Float32Array(n * 3),
     nrm = new Float32Array(n * 2),
-    cum = new Float32Array(n);
+    cum = new Float32Array(n),
+    st = K.some(q => q[3]) ? new Uint8Array(n) : null; // 1 on the treads of a stair
   K.forEach((q, i) => {
+    if (st) st[i] = q[3] ? 1 : 0;
     xyz[i * 3] = q[0];
     xyz[i * 3 + 1] = q[1];
     xyz[i * 3 + 2] = q[2];
@@ -183,6 +188,7 @@ function crowdLane(type, pts, o) {
     xyz,
     nrm,
     cum,
+    st,
     len: cum[n - 1],
     w: Math.max(0, (o.width == null ? 2 : o.width) / 2 - 0.35), // how far either side of the line a figure may walk
     links: [[], []],
@@ -272,6 +278,65 @@ function crowdLink(A, ea, B, eb, cross) {
 }
 
 /* ---------- the pavement network from the street profiles ---------- */
+/* Stairs (hill stairs, 18 Dec 2026). The treads a road's stair flights and stepped bays lay (o.stairs, recorded by
+   91-level-roads-processional.js) lie above the road's own profile, and at the foot of a flight, where the road
+   bends up out of a level junction, by up to 0.9 m; a lane at the profile walked people through the steps there.
+   crowdStairY(o, s, v): the top of the tread s metres along road o, v metres to its side, or null where there is
+   none (off the stair, or on the smooth strip down the middle of a stepped bay).
+   crowdStairPts(o, a, b, v): [s, y] just inside both ends of every tread between a and b, so that a lane climbs
+   tread by tread instead of gliding up a ramp through them. */
+function crowdStairAt(o, s) {
+  const ST = o.stairs;
+  if (!ST || !ST.length) return -1;
+  let lo = 0,
+    hi = ST.length - 1;
+  if (s < ST[0].s || s > ST[hi].s + ST[hi].len) return -1;
+  while (lo < hi) {
+    const m = (lo + hi + 1) >> 1;
+    if (ST[m].s <= s) lo = m;
+    else hi = m - 1;
+  }
+  return s <= ST[lo].s + ST[lo].len ? lo : -1;
+}
+function crowdStairY(o, s, v) {
+  const q = crowdStairAt(o, s);
+  if (q < 0) return null;
+  const t = o.stairs[q];
+  if (Math.abs(v) < t.strip) return null;
+  const n = t.tops.length;
+  return t.tops[clamp(Math.floor(((s - t.s) / t.len) * n), 0, n - 1)];
+}
+function crowdStairPts(o, a, b, v) {
+  const ST = o.stairs,
+    out = [];
+  if (!ST || !ST.length) return out;
+  const dir = b >= a ? 1 : -1,
+    lo = Math.min(a, b),
+    hi = Math.max(a, b);
+  if (lo > ST[ST.length - 1].s + ST[ST.length - 1].len || hi < ST[0].s) return out;
+  // the first stair bay that could reach past lo
+  let q0 = 0,
+    q1 = ST.length - 1;
+  while (q0 < q1) {
+    const m = (q0 + q1 + 1) >> 1;
+    if (ST[m].s <= lo) q0 = m;
+    else q1 = m - 1;
+  }
+  for (let q = q0; q < ST.length && ST[q].s < hi; q++) {
+    const t = ST[q];
+    if (t.s + t.len <= lo || Math.abs(v) < t.strip) continue;
+    const n = t.tops.length,
+      e = t.len / n;
+    for (let k = 0; k < n; k++) {
+      const s0 = t.s + e * k,
+        y = t.tops[k];
+      for (const sq of [s0 + Math.min(0.06, e * 0.15), s0 + e - Math.min(0.06, e * 0.15)])
+        if (sq > lo + 0.05 && sq < hi - 0.05) out.push([sq, y]);
+    }
+  }
+  out.sort((p, q) => (p[0] - q[0]) * dir);
+  return out;
+}
 function crowdBuildNet(profiles) {
   const WAYS = new Set(['street', 'avenue', 'alley', 'triumph']),
     ways = [],
@@ -368,17 +433,48 @@ function crowdBuildNet(profiles) {
     for (const sgn of [-1, 0, 1]) {
       const road = sgn === 0;
       if (road && C.half < 1.5) continue;
-      const off = road ? 0 : sgn * (C.half + K.walk / 2),
+      const off0 = road ? 0 : sgn * (C.half + K.walk / 2),
         pts = [],
         free = [],
         trim = W3.deadTrim && W3.deadTrim.get(o.p); // what stands on the last metres of a dead end (82-dead-ends.js)
       for (let j = 0; j < n; j++) {
         const i = j % sm.n,
           ms = Math.min(sm.ms[i] || 1, 2),
+          // beside the small buildings of a hill stair (hill-stairs.js): nobody on their side, and on an alley the
+          // people in the middle keep over to the other
+          hv = C.half + K.walk - HSTAIR.wide / 2,
+          strip =
+            hillStripAt(sm.x[i] + sm.nx[i] * hv, sm.y[i] + sm.ny[i] * hv, 0.8) ||
+            hillStripAt(sm.x[i] - sm.nx[i] * hv, sm.y[i] - sm.ny[i] * hv, 0.8),
+          off = road && C.half + K.walk < 4 ? -strip * 0.7 : off0,
           x = sm.x[i] + sm.nx[i] * off * ms,
           z = sm.y[i] + sm.ny[i] * off * ms;
-        pts.push([x, pr.d[i] + (road ? 0.16 : 0.1), z]);
-        free.push((road || !blocked(x, z, C.wi)) && !(trim && (sm.s[i] < trim[0] || sm.s[i] > sm.len - trim[1])));
+        const i0 = Math.max(0, i - 2),
+          i1 = Math.min(sm.n - 1, i + 2),
+          steep = Math.abs(pr.d[i1] - pr.d[i0]) > HSTAIR.min * (sm.s[i1] - sm.s[i0]), // on the treads of a stair
+          ty = crowdStairY(o, sm.s[i], off * ms),
+          ok =
+            (road || (!blocked(x, z, C.wi) && strip !== sgn)) &&
+            !(trim && (sm.s[i] < trim[0] || sm.s[i] > sm.len - trim[1]));
+        pts.push([x, ty !== null ? ty + 0.03 : pr.d[i] + (steep ? 0.3 : road ? 0.16 : 0.1), z, ty !== null ? 1 : 0]);
+        free.push(ok);
+        // up the treads to the next sample, one by one
+        if (j < n - 1 && !sm.closed) {
+          const i2 = i + 1,
+            ms2 = Math.min(sm.ms[i2] || 1, 2),
+            ds = sm.s[i2] - sm.s[i] || 1;
+          for (const [sq, y] of crowdStairPts(o, sm.s[i], sm.s[i2], off)) {
+            const t = (sq - sm.s[i]) / ds,
+              m = lerp(ms, ms2, t);
+            pts.push([
+              lerp(sm.x[i], sm.x[i2], t) + lerp(sm.nx[i], sm.nx[i2], t) * off * m,
+              y + 0.03,
+              lerp(sm.y[i], sm.y[i2], t) + lerp(sm.ny[i], sm.ny[i2], t) * off * m,
+              1
+            ]);
+            free.push(ok);
+          }
+        }
       }
       // closed and never cut: one ring, its two ends joined
       if (sm.closed && free.every(Boolean)) {
@@ -394,8 +490,9 @@ function crowdBuildNet(profiles) {
         continue;
       }
       let a = -1;
-      for (let j = 0; j <= n; j++) {
-        if (j < n && free[j]) {
+      const np = pts.length;
+      for (let j = 0; j <= np; j++) {
+        if (j < np && free[j]) {
           if (a < 0) a = j;
           continue;
         }
@@ -417,7 +514,15 @@ function crowdBuildNet(profiles) {
     const sm = o.pr.sm,
       pr = o.pr,
       pts = [];
-    for (let i = 0; i < sm.n; i++) pts.push([sm.x[i], pr.d[i] + 0.1, sm.y[i]]);
+    for (let i = 0; i < sm.n; i++) {
+      const ty = crowdStairY(o, sm.s[i], 0);
+      pts.push([sm.x[i], ty !== null ? ty + 0.03 : pr.d[i] + 0.1, sm.y[i], ty !== null ? 1 : 0]);
+      if (i < sm.n - 1)
+        for (const [sq, y] of crowdStairPts(o, sm.s[i], sm.s[i + 1], 0)) {
+          const t = (sq - sm.s[i]) / (sm.s[i + 1] - sm.s[i] || 1);
+          pts.push([lerp(sm.x[i], sm.x[i + 1], t), y + 0.03, lerp(sm.y[i], sm.y[i + 1], t), 1]);
+        }
+    }
     const L = crowdLane('walk', pts, { width: KINDS.foot.road });
     if (L) made.push(L);
   }
@@ -661,8 +766,10 @@ function crowdGo(w, x, y, z, pause, cpsSign) {
       dy = y - y0,
       dz = z - z0,
       d = Math.hypot(dx, dz),
-      stair = w.L && w.L.type === 'stair', // on stairs: slower, shorter steps
-      spd = stair ? w.spd * 0.7 : w.spd,
+      onTreads = w.mode === 'lane' && w.L && w.L.st && w.L.st[w.k],
+      stair = (w.L && w.L.type === 'stair') || onTreads, // on stairs: slower, shorter steps
+      // on the treads of a hill stair everyone climbs at one pace, so nobody walks through the one ahead
+      spd = onTreads ? (w.auto ? 0.72 : 0.78) : stair ? w.spd * 0.7 : w.spd,
       dur = d / spd;
     w.vx = dur > 1e-4 ? dx / dur : 0;
     w.vy = dur > 1e-4 ? dy / dur : 0;
@@ -694,6 +801,9 @@ const crowdWrapYaw = w => {
 };
 const crowdH = w => hash2(w.id * 7919 + (w.n = (w.n || 0) + 1) * 31, w.ser * 13 + 7);
 
+/* where across its lane a figure walks (metres to the lane's left), from a die h: most keep to their right, so that
+   people going up and down a stair or a pavement pass each other instead of through each other */
+const crowdKeepRight = (h, L, dir) => -dir * (h * 1.3 - 0.3) * L.w;
 // the next piece of path, at the end of the last one
 function crowdNext(w) {
   const T = CROWD.T;
@@ -752,7 +862,7 @@ function crowdNext(w) {
       w.end = pick.end;
       w.mode = 'link';
       // a new distance from the kerb on the other side
-      w.lat = (crowdH(w) * 2 - 1) * pick.lane.w * (w.latK == null ? 1 : w.latK);
+      w.lat = crowdKeepRight(crowdH(w), pick.lane, pick.end ? -1 : 1) * (w.latK == null ? 1 : w.latK);
       const kk = pick.end ? pick.lane.n - 1 : 0,
         X = pick.lane.xyz,
         N = pick.lane.nrm;
@@ -828,7 +938,7 @@ function crowdSpawn(b, auto, s, spot, si, dirForce, force) {
     spot: spot || null,
     dir,
     k: 0,
-    lat: L ? (h(7) * 2 - 1) * L.w : 0,
+    lat: L ? crowdKeepRight(h(7), L, dir) : 0,
     spd: auto ? 1.0 + 0.3 * h(8) : 0.95 + 0.6 * h(8) * (h(10) < 0.15 ? 0.4 : 1),
     scale: auto ? 0.52 * (0.97 + 0.06 * h(11)) : (man ? 1.68 + 0.22 * h(11) : 1.57 + 0.19 * h(11)) / 1.75,
     c1,
@@ -1106,6 +1216,81 @@ function crowdUpload() {
     T.hi = -1;
   }
 }
+/* Giving way (18 Dec 2026): figures walked through the player and through each other, worst on the hill stairs.
+   Ten times a second, each walking figure near the camera looks 1.8 m ahead along its path; if the player or another
+   figure stands there it steps aside across its lane (to its right of the one in the way, 0.8 m, as far as the lane
+   allows), or, on a lane too narrow for that, waits a moment. It then walks on to the point it was heading for. Only
+   figures within 30 m of the camera do this; further off nobody can see them meet. Deterministic: no dice. */
+function crowdGiveWay(T) {
+  const P = W3.player,
+    c = CROWD.cam,
+    R2 = 30 * 30,
+    near = [];
+  for (const w of CROWD.walkers) {
+    if (!w || w.extra) continue;
+    const p = crowdPos(w, T);
+    if ((p.x - c.x) ** 2 + (p.z - c.z) ** 2 < R2) near.push([w, p.x, p.y, p.z]);
+  }
+  const obs = near.map(q => [q[1], q[2], q[3], 0.45, q[0]]);
+  if (P && !(P.flying && P.y - surfaceAt(P.x, P.z, P.y) > 2.5)) obs.push([P.x, P.y - 1.6, P.z, 0.55, null]);
+  for (const [w, x, y, z] of near) {
+    if (w.spot || w.mode !== 'lane' || T >= w.tEnd || (w.avoidT && T - w.avoidT < 0.6)) continue;
+    const sp = Math.hypot(w.vx, w.vz);
+    if (sp < 0.1) continue;
+    const fx = w.vx / sp,
+      fz = w.vz / sp;
+    let hit = null,
+      best = 1.8;
+    for (const o of obs) {
+      if (o[4] === w || Math.abs(o[1] - y) > 1.2) continue;
+      const dx = o[0] - x,
+        dz = o[2] - z,
+        a = dx * fx + dz * fz, // ahead
+        b = dz * fx - dx * fz; // to the right (positive) of the heading
+      if (a > 0.05 && a < best && Math.abs(b) < 0.35 + o[3]) {
+        // another figure that walks the same way at least as fast is not in the way
+        const v = o[4];
+        if (v && v.mode === 'lane' && T < v.tEnd && v.vx * fx + v.vz * fz >= sp * 0.9) continue;
+        best = a;
+        hit = b;
+      }
+    }
+    if (hit === null) {
+      if (w.waits && T - w.avoidT > 3) w.waits = 0;
+      continue;
+    }
+    w.avoidT = T;
+    const L = w.L,
+      k = w.k,
+      side = hit > 0 ? -1 : 1, // away from the one in the way, to the right when it is dead ahead
+      // lat is to the lane's left; the figure's right is the lane's right when it walks with the lane (dir > 0)
+      lat = clamp(w.lat - side * w.dir * 0.8, -L.w, L.w);
+    if (Math.abs(lat - w.lat) > 0.3) {
+      w.lat = lat;
+      const X = L.xyz,
+        N = L.nrm;
+      crowdGo(w, X[k * 3] + N[k * 2] * lat, X[k * 3 + 1], X[k * 3 + 2] + N[k * 2 + 1] * lat, 0);
+    } else if ((w.waits = (w.waits || 0) + 1) > 4) {
+      // kept waiting (the player stands in a narrow alley): turn back
+      w.waits = 0;
+      w.dir = -w.dir;
+      w.mode = 'pause';
+      crowdGo(w, 0, 0, 0, 0.3);
+    } else {
+      // no room to step aside: wait, then walk on to the same point
+      w.k = k - w.dir;
+      w.mode = 'pause';
+      crowdGo(w, 0, 0, 0, 0.7);
+    }
+  }
+}
+// the ground under the camera: the terrain, or the floor of the megastructure's level it is on (61-megastructure.js)
+function crowdGround(x, y, z) {
+  let g = Math.max(hAt(clamp(x, 0, WORLD), clamp(z, 0, WORLD)), SHORE);
+  for (const f of W3.megaFloors || [])
+    for (const [ri, fy] of f.lv) if (fy > g && fy <= y && Math.hypot(x - f.x, z - f.z) < ri) g = fy;
+  return g;
+}
 function crowdStep(dt) {
   if (!CROWD.ready) return;
   const off = W3.crowdOff || (W3.moving && !W3.moving.visible);
@@ -1139,11 +1324,15 @@ function crowdStep(dt) {
         break;
       }
   }
+  if (T - (CROWD.lastWay || -9) >= 0.1) {
+    CROWD.lastWay = T;
+    crowdGiveWay(T);
+  }
   // twice a second (and at once when the camera jumps): which bins are near, then fill and thin them
   const jump = !prev || Math.hypot(cam.x - prev.x, cam.y - prev.y, cam.z - prev.z) > 60;
   if (jump || T - (CROWD.lastBal || -9) >= 0.5) {
     // high above the ground the figures are a few pixels tall: fewer of them, none above 250 m
-    const above = cam.y - Math.max(hAt(clamp(cam.x, 0, WORLD), clamp(cam.z, 0, WORLD)), SHORE),
+    const above = cam.y - crowdGround(cam.x, cam.y, cam.z),
       bud = Math.round(CROWD.budget * clamp((250 - above) / 190, 0, 1)),
       la = CROWD.lastAct;
     if (
@@ -1313,6 +1502,7 @@ function crowdSplit(M, s) {
     for (const X of [A, B]) if (X) X.dead = true;
     return null;
   }
+  if (M.src) A.src = B.src = M.src; // where it comes from, for the tests (crowd-places.js)
   // the old lane's ends become theirs, in every link that named them
   A.links[0] = M.links[0];
   B.links[1] = M.links[1];

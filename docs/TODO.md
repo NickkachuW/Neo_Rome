@@ -1,13 +1,50 @@
 # Open work
 
+- Hill stairs (17 Dec 2026, branch `hill-stairs`, waiting for Nicolas's walk): 25 to 45 % streets are one straight flight;
+  594 places for small buildings on the poor hills. Sketches in `docs/pipe-kit/`. The street check has a new rule, `straight`.
+  Known: one portico column starts 0.9 m up near 2069, 697.
+
 ## Next up
+- **Transport: boats, metro M1, M2 and the M3 loop built** (18-19 Dec 2026; sketches and notes in docs/transport.md,
+  docs/transport/). Boats: water buses with 8 pontoon stops, taxis, barges, the harbour ferry to the megastructure
+  island. M1: north-south under the via triumphalis at 45 m, its own viaduct over the gorge. M2: west-east from Litus
+  (a hall on a viaduct) into the hill, under the Forum (stair to M1), over the gorge to Porta Orientalis. M3: a 6.8 km loop
+  with 16 stations round the city, through the megastructure (station Megastructura), changes to M1 at Porta
+  Septentrionalis and Circus and to M2 at Amphitheatrum. Open items in docs/transport.md.
+- **People in the big masonry** (18 Dec 2026, street walk item 4b, sketches approved by Nicolas: `docs/arch-homes/`).
+  Built: the crowd walks every street of the megastructure on all six levels (crowd-places.js `plMega`; the crowd's
+  height above ground counts its floors); the drum turned half a bay so its gate arch faces the bridge avenue, with one
+  straight street through it to the core plaza; homes in about a third of the viaducts' lower arches where a street or
+  quay runs beside them, rooms hung over the water on a gallery, waterwheels, a hoist to a skiff (89-arch-homes.js);
+  vaults with a bar, cook shop, repair shop or shrine cut into retaining walls 3.4 to 9 m tall beside level roads, with
+  ladders, crate hoists and stovepipes (`wallRooms`, called from 91). Open: no inscription band in the gate arch yet;
+  the waterwheels stand still; the megastructure's night streets are still dark (B1); arches over land hidden inside
+  blocks stay empty on purpose; the A1 zigzag wall in the report is under 3.4 m and got no rooms.
+- **Working sea and river edge** (18 Dec 2026, street walk item 4d, drawings approved by Nicolas: `docs/sea-river-edge/`).
+  Built: the Embankment's lower walk now 0.6 m over the water; brick vaults with tenants in groups, cranes with cargo,
+  fish stalls, moored barges and skiffs, bollards, amber fire bowls instead of the cyan cubes, on every river quay; the
+  seafront lawn replaced by the same quay (`seaQ` in showcase-city-3.js raises the land behind it) with boat sheds, fry
+  stalls and net lofts, 7 pocket beaches with slipways and 8 Roman moles; the old seafront foot paths are gone.
+  Open: the harbour landmark's own quay is still lawn and blank paving (A1); the smoked-glass railing on raised roads and
+  bridges (C2) is unchanged; the quays look empty of people (no crowd code reads kind `quay`, not confirmed); `p.sea`/`p.beach` are not
+  saved by city-io; the long grey ashlar band of the upper quay wall is plain; sheds can sit under trees of the park strip.
 - **After the street walk of 17 Dec 2026** (branch `walk-fixes`). Done: shared street rules, street checks, draft walker,
   GPU camera page; alley piers gone, colonnades and arcades reach the pavement, night paving and softer lamp light,
   grand stair treads, street signs the right way round, sloped walking surface, a body 0.34 m wide. Open, from
   `npm run streets -- --all`: 3 streets still blocked (none by a landmark: the plan's streets now give way to them, see
   "streets give way to landmarks" in showcase-city-3.js); blade signs at
   head height on steep streets; small gardens in some alleys. From the walk: a tapped-pipe kit for the poor hills
-  (sketch first), people in the big structures, a working edge to sea and river, landmarks that arrive.
+  (sketch first), people in the big structures, a working edge to sea and river. Landmarks that arrive: built 18 Dec 2026 on
+  branch claude/project-thread-raaf06 (via into a forum porch, market hall forecourts with gateways, column moved to the
+  via/avenue/diagonal corner, capitol and colossus in plain coursed stone with doors and shops, arena spectators, shop
+  fronts and lit passages). Open there: pipes still cross over the forum way; the arena crowd stands (no sitting pose)
+  and fills only near the camera; the capitol's paving is still wide.
+  Further landmarks (proposals 7 to 13, approved 18 Dec): a straight stair in terraced walls with a gatehouse up to the
+  palace, forecourts for the census hall (any landmark type can join COURT_T) and the sanctuary, the stable turned to
+  its street, the obelisk into the C1 hall forecourt, the thermae apron (stalls, benches, planes), the rail line into
+  the rotunda on one span, viaduct bricks laid the right way everywhere, street trees kept out of forecourts. Open:
+  the stable's grey block still has no figure, lamp or sign; the rotunda pier got no base or cornice (it is gone from
+  the axis instead); the palace stair walls are plain blockStone; the C2 pagoda base was not looked at.
 - **The Embankment is a road** (16 Dec 2026, Nicolas: "the embankment itself should count as a road"). Its paved top
   now covers the whole land side of its corridor (QUAY_CAP, 10 m, and 2 m on under the house fronts), the bend's zoning
   lets the houses start at that edge, and the extra alley I had laid 13.5 m behind the quay wall is gone. Blocks

@@ -82,7 +82,9 @@
   const romeBlock = (b, yF, y0, pole) => {
     const age = AGE_OVR !== null ? AGE_OVR : ageAt(pole.x, pole.y),
       rb = 2 + Math.round(3 * age),
-      t = b.type;
+      // a market block the metro viaduct flies over is built as old lots, which keep off its strip (05-bound-keep.js);
+      // the bazaar's roof domes would stand through the deck
+      t = b.type === ZT.MARKET && metroOverBlock(b.outer) ? ZT.OLD : b.type;
     LIGHT.z = t; // the light rule: neon, cables and signs by shade (04-world/light-rule.js)
     if (W3.towerLog) {
       W3.logT = t;
@@ -106,6 +108,7 @@
     const meets = Dn => 2 * pole.r - 2 * Dn < 8,
       lotDepth = Dn => (meets(Dn) ? Math.min(Dn + 4, pole.r - 0.3) : Dn);
     const plain = (fl, key, roof) => {
+      if (metroOverBlock(b.outer)) return; // one solid over the whole block would stand in the metro viaduct's way
       const yTop = yF + 4.8 + (fl - 1) * 3.3;
       addSolid(b.outer, b.holes, y0, yTop, key, roof, yF);
       edgeDoors(b.outer, yF, 8, 2.2, 3.3, 'arcDoor', 0);
@@ -757,5 +760,6 @@
   }
   if (ROME && PART !== 'rest') {
     skybridges();
+    hillRooms(); // the small buildings and the pipes along the hill stairs (71-hill-rooms.js)
     infra();
   }

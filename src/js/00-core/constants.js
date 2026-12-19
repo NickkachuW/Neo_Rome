@@ -328,6 +328,8 @@ const FORUM_DIMS = [
   { U: 66, V: 40 }
 ];
 const forumDims = m => FORUM_DIMS[m.n === 1 ? 0 : 1];
+// the porch on the middle of the basilica's back (66-forum.js): half its width and its depth
+const forumPorch = m => (m.n === 1 ? { w: 11, d: 5 } : { w: 15, d: 6 });
 const STATIONES = [
   'SVBVRA',
   'FORVM',
@@ -423,8 +425,21 @@ function markShape(m) {
       ].map(q => p(q[0], q[1]));
     }
     case 'forum': {
-      const d = forumDims(m); // steps at the street front (-v) and at the gate (+u)
-      return rect(-d.U - 1, d.U + 6, -d.V - 6, d.V + 1);
+      // steps at the street front (-v) and at the gate (+u); the basilica's porch and its steps in the middle of the back
+      const d = forumDims(m),
+        pc = forumPorch(m),
+        p = P(m.x, m.y, m.a),
+        b = d.V + pc.d + 6;
+      return [
+        [-d.U - 1, -d.V - 6],
+        [d.U + 6, -d.V - 6],
+        [d.U + 6, d.V + 1],
+        [pc.w + 1, d.V + 1],
+        [pc.w + 1, b],
+        [-pc.w - 1, b],
+        [-pc.w - 1, d.V + 1],
+        [-d.U - 1, d.V + 1]
+      ].map(q => p(q[0], q[1]));
     }
     case 'poolhall':
       return rect(-56, 56, -40, 40); // room behind and beside it for the neighbours' porticoes and awnings

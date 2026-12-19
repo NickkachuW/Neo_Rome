@@ -411,6 +411,9 @@
 
   const pavedSquare = (b, pole) => {
     if (pole.r < 5 || Math.abs(polyArea(b.outer)) < 250) return;
+    // a metro stair comes up in it: the square's raised steps would cap the stairwell, so it stays plain ground
+    // (05-bound-keep.js; the M1 Forum stair after the merge of 19 Dec 2026)
+    if (metroOverBlock(b.outer, true)) return;
     // the steps: the outline, then one tread (0.45 m) in, then two; the bands and plots start 1.4 m in
     const field = { f: null },
       S1 = gInset(b.outer, pole, PAVE.tread, field),

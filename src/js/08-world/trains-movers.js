@@ -144,7 +144,7 @@ const TRAM_DIMS = {
 const _carTpl = {};
 function trainCarTpl(type, ends, front, D) {
   D = D || TRAIN_DIMS;
-  const key = D.fam + type + ends.join() + front;
+  const key = D.fam + (D.body || '') + type + ends.join() + front;
   if (_carTpl[key]) return _carTpl[key];
   const L = D.L,
     FY = D.FY,
@@ -893,6 +893,10 @@ function buildMovers(city, profiles) {
   buildTramNet(city, tramWays, at, ribbon);
   // the flying craft: sky lanes, low lanes, landing platforms (sky-craft.js)
   buildCraft(city, profiles);
+  // boats on the river (boats.js)
+  buildBoats(city);
+  // the metro's trains (metro.js)
+  buildMetro(city);
   // airships: long envelopes with neon bands and screens on the flanks, a gondola underneath, circling slowly
   const scr = k => M3.wall['scr' + k] || M3.mDark;
   [

@@ -12,10 +12,17 @@
   const column = (pt, u, v, yb, yt, r) => {
     const q = pt(u, v),
       e = pt(u + 1, v);
-    W3.rcols.push([q[0], q[1], yb, yt, r, IMP ? 1 : 0, Math.atan2(-(e[1] - q[1]), e[0] - q[0])]);
+    // a front over a sunken road (a level road cut into the hill): the column stands on a stone pier down to its paving
+    const g = W3.levelGrid ? levelYAt(q[0], q[1]) : null;
+    let yp = yb;
+    if (g !== null && yb - g > 0.35 && yb - g < 8) {
+      yp = g;
+      box('blockStone', pt, u - r * 1.35, u + r * 1.35, v - r * 1.35, v + r * 1.35, g - 0.1, yb, 'blockStone');
+    }
+    W3.rcols.push([q[0], q[1], yp, yt, r, IMP ? 1 : 0, Math.atan2(-(e[1] - q[1]), e[0] - q[0])]);
     solid(
       ring(pt, u, v, r * 1.1, 6, 0).map(q => [q[0], q[2]]),
-      yb,
+      yp,
       yt
     );
   };
@@ -266,6 +273,43 @@
   // one of the fourteen figures of 08-world/statues.js, picked by place; opts.wide also allows the seated, mounted and
   // animal ones. Recorded here, drawn (instanced) by statueFlush at the end of buildBuildings.
   const statue = (pt, u, v, y, s, key, opts) => statueAdd(pt, u, v, y, s, key, opts);
+  /* a market stall at (u, v) of frame pt, its counter along v, facing +u (sx 1) or -u (sx -1): counter, posts, a
+     sloping striped awning, a small lamp; standing on the ground there */
+  const marketStall = (pt, u, v, sx, k) => {
+    const awn = ['awnR', 'awnB', 'awnG', 'awnY', 'awnW'],
+      c = awn[(((k | 0) % 5) + 5) % 5],
+      y = Math.max(hAt(...pt(u, v)), SHORE);
+    solid(box('ochreR', pt, u - 0.6, u + 0.6, v - 1.5, v + 1.5, y, y + 1.0, 'travRoof'), y, y + 1.0);
+    for (const dv of [-1.6, 1.6])
+      box('bronzeP', pt, u - sx * 0.9 - 0.05, u - sx * 0.9 + 0.05, v + dv - 0.05, v + dv + 0.05, y, y + 2.6, 'bronzeR');
+    quad(
+      'W:' + c,
+      P3(pt(u - sx * 1.1, v - 1.7), y + 2.6),
+      P3(pt(u - sx * 1.1, v + 1.7), y + 2.6),
+      P3(pt(u + sx * 1.6, v + 1.7), y + 2.0),
+      P3(pt(u + sx * 1.6, v - 1.7), y + 2.0),
+      Z2,
+      Z2,
+      Z2,
+      Z2
+    );
+    box(
+      k % 2 ? 'neonC' : 'neonV',
+      pt,
+      u + sx * 0.8 - 0.12,
+      u + sx * 0.8 + 0.12,
+      v - 0.12,
+      v + 0.12,
+      y + 1.7,
+      y + 1.95,
+      null
+    );
+  };
+  /* a stone bench along v at (u, v) */
+  const bench = (pt, u, v) => {
+    const y = Math.max(hAt(...pt(u, v)), SHORE);
+    solid(box('marble', pt, u - 0.3, u + 0.3, v - 1.1, v + 1.1, y, y + 0.45, 'travRoof'), y, y + 0.45);
+  };
   /* a fire bowl on a bronze stand */
   const brazier = (pt, u, v, y) => {
     box('bronzeP', pt, u - 0.15, u + 0.15, v - 0.15, v + 0.15, y, y + 0.9, null);
