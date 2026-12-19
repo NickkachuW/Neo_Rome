@@ -59,6 +59,9 @@
 07-buildings/50-skyline.js
 07-buildings/51-guilds.js
 07-buildings/60-landmarks.js
+07-buildings/60-marks-state.js
+07-buildings/60-marks-arenas.js
+07-buildings/60-marks-sacred-water.js
 07-buildings/61-megastructure.js
 07-buildings/62-baths.js
 07-buildings/63-pool-hall.js
