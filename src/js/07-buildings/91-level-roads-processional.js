@@ -276,6 +276,7 @@
   if (closeWedges) closeWedges();
   if (ROME && REST)
     for (const o of W3.profiles) {
+      o.stairs = null; // the treads laid on this road, for the crowd (crowdStairY in crowds.js)
       const p = o.p,
         pr = o.pr,
         sm = pr.sm,
@@ -311,7 +312,8 @@
       if ((p.kind === 'street' || p.kind === 'alley' || p.kind === 'foot') && p.level === 'ground') {
         const half = K.road / 2 + (K.walk || 0),
           run = 1.5,
-          strip = 0.45;
+          strip = 0.45,
+          ST = (o.stairs = []); // { s, len, tops, strip }: tread k of n covers s + len * k / n to s + len * (k + 1) / n
         const tread = s => {
           const y0 = profileY(pr, s),
             y1 = profileY(pr, s + run),
@@ -326,6 +328,7 @@
             top = Math.max(y0, y1) + 0.04,
             low = Math.min(y0, y1),
             E = y1 >= y0 ? A : B; // the downhill edge, where the riser stands
+          ST.push({ s, len: run, tops: [top], strip });
           for (const [v0, v1] of [
             [-half, -strip],
             [strip, half]
@@ -340,25 +343,85 @@
            nobody could walk up (docs/pipe-kit/hill-stairs-from-above.jpg). What stands along one side on the poor
            hills: 01-map/hill-stairs.js and 71-hill-rooms.js. */
         const BAY = HSTAIR.bay,
-          flight = (s, y0, y1) => {
+          /* Where the flight ends in a bay (open0 at s, open1 at s + BAY) the road may be level for part of it, a
+             junction's level place. Steps spread evenly over the bay put treads there that rose nowhere, slabs 0.24 m
+             over the street's paving (stair walk, 18 Dec 2026, the top of stair 1). The risers now stand where the road
+             climbs through each step's height (flightSteps, 01-map/hill-stairs.js): on a steady slope the same as before;
+             a level part is one tread at its own height inside a flight, and at an open end the street's surface, paved as
+             a landing (below). */
+          flight = (s, open0, open1) => {
             const i = near(s),
               j = near(s + BAY),
               u0 = s - sm.s[i],
               u1 = s + BAY - sm.s[j],
-              up = y1 >= y0,
-              dy = Math.abs(y1 - y0),
-              n = Math.max(3, Math.round(dy / 0.17)),
-              at = (v, t) => lerp2(F(i)(u0, v), F(j)(u1, v), t);
-            // a tread lies at the height the road has at its uphill edge, clear of its paving (0.14 to 0.22 m over the profile)
-            const yAt = t => profileY(pr, s + BAY * t) + 0.24;
+              at = (v, t) => lerp2(F(i)(u0, v), F(j)(u1, v), t),
+              fs = flightSteps(pr, s, BAY);
+            if (!fs) return;
+            const { n, up, L, t } = fs,
+              T = q => (up ? q : 1 - q), // the steps' measure, from their foot, to the bay's
+              slab = (q0, q1, y) => {
+                if (Math.abs(q1 - q0) < 0.004) return;
+                flat('stepTread', [at(-half, T(q0)), at(-half, T(q1)), at(half, T(q1)), at(half, T(q0))], y);
+              };
+            const mine = [];
             for (let k = 0; k < n; k++) {
-              const yt = yAt(up ? (k + 1) / n : k / n),
-                yb = yAt(up ? k / n : (k + 1) / n),
-                r = up ? k / n : (k + 1) / n;
-              flat('travRoof', [at(-half, k / n), at(-half, (k + 1) / n), at(half, (k + 1) / n), at(half, k / n)], yt);
-              wall('blockStone', at(-half, r), at(half, r), yb - 0.04, yt, yt);
+              const yt = L[k + 1] + 0.24;
+              slab(t[k], t[k + 1], yt);
+              wall('stepRiser', at(-half, T(t[k])), at(half, T(t[k])), L[k] + 0.2, yt, yt, at(0, T(t[k + 1]))); // facing down the stairs
+              // for the crowd: one record per tread, in order along the road
+              const sa = s + BAY * T(t[k]),
+                sb = s + BAY * T(t[k + 1]);
+              if (Math.abs(sb - sa) > 0.004)
+                mine.push({ s: Math.min(sa, sb), len: Math.abs(sb - sa), tops: [yt], strip: 0 });
             }
+            mine.sort((p, q) => p.s - q.s);
+            ST.push(...mine);
+            const openD = up ? open0 : open1,
+              openU = up ? open1 : open0;
+            if (openD) landing(s + BAY * T(t[0]), up ? -1 : 1);
+            else slab(0, t[0], L[0] + 0.24);
+            if (openU) landing(s + BAY * T(t[n]), up ? 1 : -1);
+            else slab(t[n], 1, L[n] + 0.24);
           };
+        /* A landing: from the open end of a flight (sE) on out (dir, along the road) to the next road, at most a bay and a
+           half, the street is paved in the steps' travertine. Left as it was, its dark carriageway showed as a band
+           between the junction's paving and the first step (stair walk, 18 Dec 2026, stair 1). It lies 0.2 m over the
+           profile: over an alley's paving (0.17 m) and its pavements, under a junction's own paving; its open edge has a
+           stone face. */
+        const landing = (sE, dir) => {
+          const P = (q, v) => {
+              const s2 = sE + dir * q,
+                ii = near(s2);
+              return F(ii)(s2 - sm.s[ii], v);
+            },
+            Y = q => profileY(pr, sE + dir * q) + 0.2;
+          let Ln = 0;
+          while (
+            Ln < BAY * 1.5 &&
+            sE + dir * (Ln + 0.5) >= 0 &&
+            sE + dir * (Ln + 0.5) <= sm.len &&
+            !onOtherRoad(P(Ln + 0.5, 0), 0.3, o)
+          )
+            Ln += 0.5;
+          if (Ln < 0.5) return;
+          for (let q = 0; q < Ln - 0.01; q += 0.5) {
+            const q1 = Math.min(Ln, q + 0.5);
+            for (const sg of [1, -1])
+              quad(
+                'R:stepTread',
+                P3(P(q, -half * sg), Y(q)),
+                P3(P(q1, -half * sg), Y(q1)),
+                P3(P(q1, half * sg), Y(q1)),
+                P3(P(q, half * sg), Y(q)),
+                Z2,
+                Z2,
+                Z2,
+                Z2
+              );
+          }
+          wall('stepRiser', P(Ln, -half), P(Ln, half), Y(Ln) - 0.2, Y(Ln), Y(Ln) - 0.2);
+          wall('stepRiser', P(Ln, half), P(Ln, -half), Y(Ln) - 0.2, Y(Ln), Y(Ln) - 0.2);
+        };
         /* Lift towers, above 45 % (Nicolas, 16 Dec 2026). No steps can take such a slope, so every continuous stretch of
            bays steeper than 45 % gets a lift: a brick tower with arched openings and a bronze cage in it, at the foot
            of the stretch and as tall as the stretch climbs, and from its top a footbridge on brick arches to the place
@@ -413,13 +476,15 @@
           plan.push([sLo, sHi, yLo, yHi, sg]);
           for (let j = k0; j < k1; j++) lifted.add(j);
         }
-        for (let s = 0, k = 0; s + BAY <= sm.len; s += BAY, k++) {
-          const y0 = profileY(pr, s),
-            y1 = profileY(pr, s + BAY),
-            gb = Math.abs(y1 - y0) / BAY;
-          if (gb >= 0.25 && (gb <= 0.45 || !lifted.has(k))) {
-            if (!lifted.has(k)) flight(s, y0, y1);
-          } else for (let k2 = 0; k2 < 3; k2++) tread(s + k2 * run);
+        /* What each bay gets: a flight (2), the deep cart treads (1), or nothing (0) (stairKinds, 01-map/hill-stairs.js:
+           a flight runs on through the cart-tread bays and the sloping part of a level bay at either end, so the steps go
+           on to where the road levels out; stair walk, 18 Dec 2026). */
+        const kindB = stairKinds(pr, lifted);
+        for (let k = 0; k < NB; k++) {
+          const s = k * BAY;
+          if (kindB[k] === 2) flight(s, kindB[k - 1] !== 2, kindB[k + 1] !== 2);
+          else if (kindB[k] !== 3 || Math.abs(gB[k]) > LIFT || Math.abs(gB[k]) < 0.25)
+            for (let k2 = 0; k2 < 3; k2++) tread(s + k2 * run);
         }
         /* One lift: the tower at sLo (its foot), the bridge up the road (dir: +1 with the line, -1 against it) to where
            the road reaches yTop, at the latest sEnd. Returns where the bridge lands. */

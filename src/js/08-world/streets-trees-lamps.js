@@ -230,6 +230,8 @@ function buildTrees(city, profiles) {
       // a landmark's forecourt (60-landmarks.js) stays clear whatever the zone
       if (ok && zt !== ZT.FOREST && W3.clearings && W3.clearings.some(c => Math.hypot(x - c[0], z - c[1]) < c[2]))
         ok = false;
+      // none on a stair, its landings or its edges (stair walk, 18 Dec 2026: a tree at the foot of stair 7)
+      if (ok && isRome() && stairBayAt(x, z, 2.5)) ok = false;
       if (ok)
         trees.push({
           x,
@@ -426,6 +428,7 @@ function lampTilt(pr, i) {
 }
 function buildLamps(city, profiles) {
   const lamps = [];
+  let nFl = 0;
   profiles.forEach(o => {
     const R = isRome();
     if (o.p.kind !== 'street' && o.p.kind !== 'avenue' && !(R && o.p.kind === 'alley')) return;
@@ -436,7 +439,9 @@ function buildLamps(city, profiles) {
       side = 1;
     for (let i = 0; i < sm.n; i++) {
       if (sm.s[i] < next) continue;
-      next = sm.s[i] + (o.p.kind === 'alley' ? 18 : R ? 24 : 30);
+      // on a flight of steps every 12 m: between the alleys' 18 m pools the steps went dark (stair walk, 18 Dec 2026)
+      const onFlight = R && (stairBayAt(sm.x[i], sm.y[i], 0) || {}).k === 2;
+      next = sm.s[i] + (onFlight ? 12 : o.p.kind === 'alley' ? 18 : R ? 24 : 30);
       side = -side;
       const w0 = K.road / 2 + 0.8;
       // beside the small buildings of a hill stair (71-hill-rooms.js): across from them
@@ -446,14 +451,16 @@ function buildLamps(city, profiles) {
         z = sm.y[i] + sm.ny[i] * off;
       if (x < 0 || z < 0 || x >= WORLD || z >= WORLD) continue;
       if (M.carA[Math.min(ZN - 1, (z / ZC) | 0) * ZN + Math.min(ZN - 1, (x / ZC) | 0)] > 30) continue;
-      const w = clamp(o.pr.e[i] / 0.6, 0, 1);
+      const w = clamp(o.pr.e[i] / 0.6, 0, 1),
+        sb = R ? stairBayAt(x, z, 0.3) : null; // beside a stair: on its steps
       lamps.push({
         x,
         z,
-        y: lerp(levelYAt(x, z) ?? hAt(x, z), o.pr.d[i], w), // on a road cut into a slope, the road's own height
+        y: Math.max(lerp(levelYAt(x, z) ?? hAt(x, z), o.pr.d[i], w), sb ? sb.y : -Infinity), // on a road cut into a slope, the road's own height
         g: lampTilt(o.pr, i),
         hx: -sm.nx[i] * side,
-        hz: -sm.ny[i] * side
+        hz: -sm.ny[i] * side,
+        fl: onFlight ? ++nFl : 0
       });
     }
   });
@@ -482,6 +489,18 @@ function buildLamps(city, profiles) {
   // the light falling through the air from each lamp to its pool on the ground (seen at night)
   lightCones(
     city,
-    lamps.map(l => [l.x + l.hx * 0.5, l.y + 6.4, l.z + l.hz * 0.5, l.x + l.hx * 1.2, l.y + 0.1, l.z + l.hz * 1.2, 4.2])
+    /* on the stairs every other lamp shows its cone, a narrower one: looking up a flight the cones lie one behind the
+       other and added up to a bright haze (stair walk, 18 Dec 2026) */
+    lamps
+      .filter(l => !l.fl || l.fl % 2)
+      .map(l => [
+        l.x + l.hx * 0.5,
+        l.y + 6.4,
+        l.z + l.hz * 0.5,
+        l.x + l.hx * 1.2,
+        l.y + 0.1,
+        l.z + l.hz * 1.2,
+        l.fl ? 3.2 : 4.2
+      ])
   );
 }

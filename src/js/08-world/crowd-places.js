@@ -320,6 +320,10 @@ function plDoor([x, z, y, nx, nz, w, bronze], tag) {
     L0.doorsBlocked++;
     return;
   }
+  // out onto a stair, whose treads lie above the ground the trace follows: climb evenly to the lane's height
+  const yE = pts[pts.length - 1][1];
+  if (hit.p[1] - yE > 0.1)
+    pts.forEach((q, i) => (q[1] = Math.max(q[1], lerp(pts[0][1], hit.p[1], i / Math.max(1, pts.length - 1)))));
   pts[pts.length - 1] = hit.p;
   if (Math.hypot(hit.p[0] - pts[0][0], hit.p[2] - pts[0][2]) < 0.6) pts.unshift([x, y + 0.05, z]);
   const node = crowdSplit(hit.M, hit.s);

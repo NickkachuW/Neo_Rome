@@ -945,9 +945,13 @@ function makeMaterials() {
       g => {
         g.fillStyle = '#000';
         g.fillRect(0, 0, 256, 256);
+        // the shop behind the arch glows; its head (the infill over the opening) only faintly: at full glow the whole
+        // arch shone like a lamp (stair walk, 18 Dec 2026)
         const gr = g.createLinearGradient(0, 30, 0, 256);
-        gr.addColorStop(0, '#ffcf80');
-        gr.addColorStop(1, '#a8582a');
+        gr.addColorStop(0, '#6a4626');
+        gr.addColorStop(0.42, '#8a5a30');
+        gr.addColorStop(0.5, '#d89a58');
+        gr.addColorStop(1, '#8a4622');
         g.fillStyle = gr;
         g.beginPath();
         g.moveTo(46, 256);
@@ -976,12 +980,12 @@ function makeMaterials() {
       1 / 3.6,
       1 / 4.8
     );
-  m.wall.arcR1 = glowing(arcR('#ff3a1e'), arcGlow('#ff3a1e'), 1.1);
-  m.wall.arcR2 = glowing(arcR('#ff7a1a'), arcGlow('#ff7a1a'), 1.1);
-  m.wall.arcR3 = glowing(arcR(null), arcGlow(null), 1.0);
-  m.wall.arcR1O = glowing(arcR('#ff3a1e', 1), arcGlow('#ff3a1e'), 1.1);
-  m.wall.arcR2O = glowing(arcR('#ff7a1a', 2), arcGlow('#ff7a1a'), 1.1);
-  m.wall.arcR3O = glowing(arcR(null, 3), arcGlow(null), 1.0);
+  m.wall.arcR1 = glowing(arcR('#ff3a1e'), arcGlow('#ff3a1e'), 0.9);
+  m.wall.arcR2 = glowing(arcR('#ff7a1a'), arcGlow('#ff7a1a'), 0.9);
+  m.wall.arcR3 = glowing(arcR(null), arcGlow(null), 0.85);
+  m.wall.arcR1O = glowing(arcR('#ff3a1e', 1), arcGlow('#ff3a1e'), 0.9);
+  m.wall.arcR2O = glowing(arcR('#ff7a1a', 2), arcGlow('#ff7a1a'), 0.9);
+  m.wall.arcR3O = glowing(arcR(null, 3), arcGlow(null), 0.85);
   m.bay.arcR1 = m.bay.arcR2 = m.bay.arcR3 = m.bay.arcR1O = m.bay.arcR2O = m.bay.arcR3O = 3.6;
   facadesR2(m); // round 2 facades, ground floors and their glow (facades-r2.js)
   villaMats(m); // the villa quarter's finishes, fresco, lit glass and verdigris (villa-mats.js)
@@ -2208,6 +2212,19 @@ function makeMaterials() {
     mt.emissiveMap = mt.map;
     mt.emissiveIntensity = 0;
     mt.userData.paving = v;
+    m.paving.push(mt);
+  }
+  /* The hill stairs (91-level-roads-processional.js): their own travertine treads and stone risers, faintly lit by the
+     city at night like the paving. With the roof travertine and wall stone they were unlit, and at night every riser
+     showed as a dark blue line between lamps (stair walk, 18 Dec 2026). */
+  for (const [mt, v] of [
+    [(m.roof.stepTread = m.roof.travRoof.clone()), 0.16],
+    [(m.wall.stepRiser = m.wall.blockStone.clone()), 0.2]
+  ]) {
+    mt.emissive = lin(0xe6ccb0);
+    mt.emissiveMap = mt.map;
+    mt.emissiveIntensity = 0;
+    mt.userData = { paving: v };
     m.paving.push(mt);
   }
   m.lampPool = new THREE.MeshBasicMaterial({

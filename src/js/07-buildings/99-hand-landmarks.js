@@ -167,7 +167,7 @@
     if (!b.pos.length) continue;
     // travertine paving and gravel are textured in the map's own metres, so slabs run on from one piece to the next: a
     // level piece that came without texture coordinates (all three the same) takes them from where it lies
-    if (key === 'R:travRoof' || key === 'R:gravel')
+    if (key === 'R:travRoof' || key === 'R:stepTread' || key === 'R:gravel')
       for (let t = 0, i = 0, j = 0; j < b.pos.length; t++, i += 6, j += 9) {
         const u = b.uv;
         if (
