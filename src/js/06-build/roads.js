@@ -218,8 +218,11 @@ function pathProfile(p) {
         kR = Math.min(iR, n - 1),
         sL = sm.s[kL],
         span = sm.s[kR] - sL || 1;
-      for (let k = kL; k <= kR; k++) base[k] = Math.max(base[k], lerp(hL, hR, (sm.s[k] - sL) / span));
-      spansG.push([kL, kR, hL, hR, sL, span]);
+      /* a stone bridge (p.stone) rises gently to its middle, so its arches stand clear of the water: a parabola over
+         the span, at most 10 in 100 at its ends (the street would be stepped from 12, 91-level-roads-processional.js) */
+      const deckAt = u => lerp(hL, hR, u) + (p.stone ? 0.1 * span * u * (1 - u) : 0);
+      for (let k = kL; k <= kR; k++) base[k] = Math.max(base[k], deckAt((sm.s[k] - sL) / span));
+      spansG.push([kL, kR, hL, hR, sL, span, deckAt]);
     }
     const g0 = base[0],
       g1 = base[n - 1];
@@ -245,9 +248,9 @@ function pathProfile(p) {
     d[i] = t[i] + e[i];
   }
   if (p.level === 'ground')
-    for (const [kL, kR, hL, hR, sL, span] of spansG)
+    for (const [kL, kR, hL, hR, sL, span, deckAt] of spansG)
       for (let k = kL; k <= kR; k++) {
-        const dd = Math.max(t[k], lerp(hL, hR, (sm.s[k] - sL) / span));
+        const dd = Math.max(t[k], deckAt((sm.s[k] - sL) / span));
         d[k] = dd;
         e[k] = dd - t[k];
       }
@@ -730,7 +733,8 @@ function buildPaths(city, profiles) {
       island: new Strip(),
       kerb: new Strip()
     },
-    piers = [];
+    piers = [],
+    cutwaters = []; // [x, z, y0, y1, angle, side] of the pointed cutwaters of stone bridges (p.stone)
   const ROME = isRome(),
     arcA = { pos: [], nor: [], uv: [] },
     /* the arcade's texture coordinates: ExtrudeGeometry maps its side walls with u up the height, which laid the bricks
@@ -1156,6 +1160,7 @@ function buildPaths(city, profiles) {
           if (!l) W3.openGrid.set(key, (l = []));
           l.push([x, z]);
         };
+        const cutSeen = new Set();
         const bay = (a, b) => {
           const A = [sm.x[a], sm.y[a]],
             Bp = [sm.x[b], sm.y[b]],
@@ -1188,7 +1193,36 @@ function buildPaths(city, profiles) {
               hp.lineTo(x0, yb);
               sh.holes.push(hp);
             };
-            if (Hh > 26) {
+            const stoneArch = p.stone && g < SHORE;
+            if (stoneArch) {
+              /* a stone bridge over the water (p.stone): one wide, low arch a bay, springing at the water and rising to
+                 0.9 m under the deck, with a pointed cutwater on each pier (below) */
+              const yb = WATER + 0.3 - gb,
+                yt = Hh - 0.9,
+                hp = new THREE.Path();
+              // a cutwater either side of each pier standing in the water, pointing up and down the river
+              const nX = -(Bp[1] - A[1]) / w,
+                nZ = (Bp[0] - A[0]) / w,
+                cAng = Math.atan2(-(Bp[1] - A[1]), Bp[0] - A[0]) + Math.PI / 4,
+                pierAt = (q, own) => {
+                  if (hAt(q[0], q[1]) >= SHORE) return;
+                  const key = Math.round(q[0] * 4) + ',' + Math.round(q[1] * 4);
+                  if (cutSeen.has(key)) return;
+                  cutSeen.add(key);
+                  for (const sg of [-1, 1])
+                    cutwaters.push([q[0] + nX * sg * dw * 0.92, q[1] + nZ * sg * dw * 0.92, gb, WATER + 1.6, cAng, pw]);
+                };
+              pierAt(A);
+              pierAt(Bp);
+              if (yt - yb > 0.8) {
+                hp.moveTo(x0, 0.4);
+                hp.lineTo(x1, 0.4);
+                hp.lineTo(x1, yb);
+                hp.absellipse(w / 2, yb, ow / 2, yt - yb, 0, Math.PI, false, 0);
+                hp.lineTo(x0, 0.4);
+                sh.holes.push(hp);
+              }
+            } else if (Hh > 26) {
               const h1 = Hh * 0.56;
               hole(1, h1 - 1.6);
               hole(h1 + 0.6, Hh - 1.8);
@@ -1197,7 +1231,7 @@ function buildPaths(city, profiles) {
             {
               const yt = Hh > 26 ? Hh * 0.56 - 1.6 : Hh - 1.8,
                 r = Math.min(ow / 2, (yt - 1) * 0.5);
-              if (yt - 1 >= 2.5 && r >= ow / 2 - 0.01 && !p.water)
+              if (yt - 1 >= 2.5 && r >= ow / 2 - 0.01 && !p.water && !stoneArch)
                 W3.archHomes.push({
                   x: mx,
                   z: mz,
@@ -1356,7 +1390,7 @@ function buildPaths(city, profiles) {
           while (e < rb && !blk[e + 1 - ra]) e++;
           while (a < e) {
             let b = a + 1;
-            while (b < e && sm.s[b] - sm.s[a] < 12) b++;
+            while (b < e && sm.s[b] - sm.s[a] < (p.stone ? 17 : 12)) b++;
             if (e < rb && sm.s[e] - sm.s[b] < 6) b = e; // no stub of a bay left against an opening
             bay(a, b);
             a = b;
@@ -1452,6 +1486,20 @@ function buildPaths(city, profiles) {
     me.castShadow = k !== 'balus';
     me.receiveShadow = true;
     city.add(me);
+  }
+  if (cutwaters.length) {
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M3.wall.ashlar, cutwaters.length),
+      mx = new THREE.Matrix4(),
+      q = new THREE.Quaternion(),
+      up = new THREE.Vector3(0, 1, 0);
+    cutwaters.forEach((c, i) => {
+      const side = c[5] / Math.SQRT2; // a square turned 45 degrees: as wide as the pier across the bridge
+      q.setFromAxisAngle(up, c[4]);
+      mx.compose(new THREE.Vector3(c[0], (c[2] + c[3]) / 2, c[1]), q, new THREE.Vector3(side, c[3] - c[2], side));
+      im.setMatrixAt(i, mx);
+    });
+    im.castShadow = im.receiveShadow = true;
+    city.add(im);
   }
   if (piers.length) {
     const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M3.pier, piers.length),

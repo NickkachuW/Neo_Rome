@@ -24,6 +24,7 @@ function packPaths() {
     c: p.closed ? 1 : 0,
     w: p.water ? 1 : 0,
     ...(p.arch ? { a: p.arch } : {}), // a deck kept this high over water, for boats (pathProfile)
+    ...(p.stone ? { s: 1 } : {}), // a stone bridge where it crosses water: hump, low arches, cutwaters (roads.js)
     ...(p.bridged ? { b: 1 } : {}), // a bridged alley (zoning item 75): skybridges across it
     p: p.pts.flatMap(q => [Math.round(q.x * 10) / 10, Math.round(q.y * 10) / 10, q.c ? 1 : 0])
   }));
@@ -43,6 +44,7 @@ function unpackPaths(arr) {
       closed: !!a.c,
       water: !!a.w,
       ...(+a.a > 0 ? { arch: clamp(+a.a, 3, 30) } : {}),
+      ...(a.s ? { stone: 1 } : {}),
       bridged: !!a.b && a.k === 'alley', // saves from before 12 Dec 2026 had bridged streets: those load as plain streets
       pts
     });

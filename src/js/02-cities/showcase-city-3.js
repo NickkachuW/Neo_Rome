@@ -1381,6 +1381,65 @@ function showcaseCity3() {
       return false;
     };
     let cands = [];
+    /* A line of a ladder cut where it would cross the river (Nicolas, 19 Dec 2026: "I do not want these roads to go
+       over the river like this"). The escarpment's outline runs over the water where the river leaves the gorge, so
+       its terraces and stairs, laid along it, crossed the river on long skewed decks. pts: [x, y] in order. Returns
+       the dry runs. Points on the embankment's paving (within QUAY_CAP of the water's edge) are left out, and an end
+       cut at the water is carried on to the paving's landward edge, where the ground is level at the quay's height
+       (nearer the edge its last metres ran down the bank); it is recorded as cutA or cutB with its bank. A line that
+       never touches the water comes back as it was. */
+    const dryRuns = pts => {
+      const rv = q => riverAt(q[0], q[1]),
+        wet = q => {
+          const r = rv(q);
+          return r.d < HW(r.s);
+        },
+        onQuay = q => {
+          const r = rv(q);
+          return r.d < HW(r.s) + QUAY_CAP;
+        };
+      if (!pts.some(wet)) return [{ pts }];
+      // the point between a (dry) and b (wet) at the embankment's edge
+      const bank = (a, b) => {
+        let lo = 0,
+          hi = 1;
+        for (let k = 0; k < 24; k++) {
+          const t = (lo + hi) / 2,
+            q = [lerp(a[0], b[0], t), lerp(a[1], b[1], t)],
+            r = rv(q);
+          if (r.d >= HW(r.s) + QUAY_CAP) lo = t;
+          else hi = t;
+        }
+        const q = [lerp(a[0], b[0], lo), lerp(a[1], b[1], lo)];
+        return Object.assign(q, { side: rv(q).side });
+      };
+      const out = [];
+      let cur = [],
+        wetBefore = null;
+      const close = wetAfter => {
+        if (wetBefore) while (cur.length > 1 && onQuay(cur[0])) cur.shift();
+        if (wetAfter) while (cur.length > 1 && onQuay(cur[cur.length - 1])) cur.pop();
+        const run = { pts: cur };
+        if (wetBefore && cur.length) cur.unshift((run.cutA = bank(cur[0], wetBefore)));
+        if (wetAfter && cur.length) cur.push((run.cutB = bank(cur[cur.length - 1], wetAfter)));
+        let L = 0;
+        for (let i = 1; i < cur.length; i++) L += Math.hypot(cur[i][0] - cur[i - 1][0], cur[i][1] - cur[i - 1][1]);
+        if (cur.length >= 2 && L >= 30) out.push(run);
+        cur = [];
+      };
+      for (let i = 0; i < pts.length; i++) {
+        if (wet(pts[i])) {
+          if (cur.length) close(pts[i]);
+          wetBefore = pts[i];
+        } else {
+          cur.push(pts[i]);
+          if (cur.length === 1 && !(i > 0 && wet(pts[i - 1]))) wetBefore = null;
+        }
+      }
+      if (cur.length) close(null);
+      return out;
+    };
+    const bankEnds = []; // [kind, cut end] of every ladder terrace cut at the river
     /* A ladder on a slope. smp: places along the slope's foot, each with the direction up the slope (nx, ny), the
        slope's run w, ok (the slope is there and simple) and skip (no stair here). */
     const ladder = (smp, fracs, kinds, crossKinds, every) => {
@@ -1397,25 +1456,35 @@ function showcaseCity3() {
               const q = smp[i];
               pts.push([q.x + q.nx * q.w * f, q.y + q.ny * q.w * f]);
             }
-            addPath(
-              P(
-                kinds[fi],
-                pts.filter((_, i) => i % 4 === 0 || i === pts.length - 1)
-              )
-            );
+            for (const run of dryRuns(pts)) {
+              const q = run.pts;
+              addPath(
+                P(
+                  kinds[fi],
+                  q.filter((_, i) => i % 4 === 0 || i === q.length - 1)
+                )
+              );
+              for (const e of [run.cutA, run.cutB]) if (e) bankEnds.push([kinds[fi], e]);
+            }
           });
           xs.forEach((i, k) => {
             const q = smp[i];
             if (q.skip) return;
-            cands.push({
-              a: [q.x - q.nx * 6, q.y - q.ny * 6],
-              b: [q.x + q.nx * (q.w + 14), q.y + q.ny * (q.w + 14)],
-              ux: q.nx,
-              uy: q.ny,
-              live: true,
-              kind: crossKinds[k % crossKinds.length],
-              ext: 260
-            });
+            const a = [q.x - q.nx * 6, q.y - q.ny * 6],
+              L = q.w + 20,
+              line = [];
+            for (let t = 0; t < L; t += 4) line.push([a[0] + q.nx * t, a[1] + q.ny * t]);
+            line.push([a[0] + q.nx * L, a[1] + q.ny * L]);
+            for (const run of dryRuns(line))
+              cands.push({
+                a: run.pts === line ? a : run.pts[0],
+                b: run.pts === line ? [q.x + q.nx * (q.w + 14), q.y + q.ny * (q.w + 14)] : run.pts[run.pts.length - 1],
+                ux: q.nx,
+                uy: q.ny,
+                live: true,
+                kind: crossKinds[k % crossKinds.length],
+                ext: 260
+              });
           });
         }
         a = b;
@@ -1482,6 +1551,43 @@ function showcaseCity3() {
         }
       }
       ladder(smp, [0.36, 0.7], ['street', 'alley'], ['alley', 'alley', 'gstair'], 11);
+    }
+    /* Where a terrace street was cut at the river on both banks, one stone bridge takes its place, square to the river
+       halfway between the two cut ends, from embankment to embankment (Nicolas, 19 Dec 2026, option B of
+       docs/road-fixes/1-river-crossings.png). On the ground it is raised over the water and stands on Rome's arcades
+       (roads.js), so it has piers and arches like the other low crossings. */
+    {
+      const ends = bankEnds.filter(e => e[0] === 'street').map(e => e[1]),
+        L = ends.filter(e => e.side < 0),
+        Rb = ends.filter(e => e.side > 0);
+      for (const a of L) {
+        let b = null;
+        for (const c of Rb)
+          if (!b || Math.hypot(c[0] - a[0], c[1] - a[1]) < Math.hypot(b[0] - a[0], b[1] - a[1])) b = c;
+        if (!b || Math.hypot(b[0] - a[0], b[1] - a[1]) > 400) continue;
+        const sm = (riverAt(a[0], a[1]).s + riverAt(b[0], b[1]).s) / 2;
+        let i = 0;
+        while (i + 2 < RV.length && RV[i + 1][2] < sm) i++;
+        const t = clamp((sm - RV[i][2]) / (RV[i + 1][2] - RV[i][2] || 1), 0, 1),
+          dx = RV[i + 1][0] - RV[i][0],
+          dy = RV[i + 1][1] - RV[i][1],
+          l = Math.hypot(dx, dy) || 1,
+          cx = RV[i][0] + dx * t,
+          cy = RV[i][1] + dy * t,
+          nx = -dy / l,
+          ny = dx / l,
+          hw = HW(sm) + QUAY_CAP; // its ends on the embankment's paving, on level ground
+        addPath(
+          P(
+            'street',
+            [
+              [cx - nx * hw, cy - ny * hw, 1],
+              [cx + nx * hw, cy + ny * hw, 1]
+            ],
+            { stone: 1 }
+          )
+        );
+      }
     }
     // where a straight street may run
     const free = (x, y, ux, uy) => {

@@ -25,7 +25,8 @@ function buildRomeStreets(city, profiles) {
     cab = [],
     lights = [],
     fountains = [],
-    cones = [];
+    cones = [],
+    medians = []; // the avenues' middle strips: [o, s of the first gate, s of the last] for each run of gates
   const free = (x, z) => x > 0 && z > 0 && x < WORLD && z < WORLD;
   for (const o of profiles) {
     const p = o.p,
@@ -33,7 +34,8 @@ function buildRomeStreets(city, profiles) {
       sm = pr.sm;
     if (p.kind === 'avenue' && p.level === 'ground') {
       let next = 10,
-        prev = null;
+        prev = null,
+        run = null;
       for (let i = 0; i < sm.n; i++) {
         if (sm.s[i] < next) continue;
         next = sm.s[i] + 22;
@@ -51,6 +53,7 @@ function buildRomeStreets(city, profiles) {
         for (const mk of S.marks) if (Math.hypot(mk.x - x, mk.y - z) < (MARKS[mk.t] || MARKS.gate).r + 70) cross = true; // leave the view down the avenue to a monument open
         if (cross) {
           prev = null;
+          run = null;
           continue;
         }
         const y = pr.d[i] + 0.12,
@@ -58,7 +61,8 @@ function buildRomeStreets(city, profiles) {
         for (const sg of [-1, 1])
           W3.rcols.push([x + nx * sg * 1.15, z + ny * sg * 1.15, y + 0.25, y + 6, 0.36, 0, ang]);
         beams.push([x, y + 6.3, z, 3.4, 0.6, 1.1, ang]);
-        stones.push([x, y + 0.12, z, 3.6, 0.25, 22, ang]);
+        if (run) run[2] = sm.s[i];
+        else medians.push((run = [o, sm.s[i], sm.s[i]]));
         heads.push([x, y + 7.0, z]);
         pools.push([x + nx * 4, y, z + ny * 4]);
         pools.push([x - nx * 4, y, z - ny * 4]);
@@ -146,6 +150,7 @@ function buildRomeStreets(city, profiles) {
   };
   inst(beams, boxG, M3.wall.marble, bx, true);
   inst(stones, boxG, M3.walkR, bx, false);
+  medianStrips(city, medians, M3.walkR);
   // street fountains: a stone trough, a pillar with a bronze spout, water in the basin
   const fp = (f, along, up, across, sx, sy, sz) => {
     const ca = Math.cos(f[3]),
@@ -184,6 +189,101 @@ function buildRomeStreets(city, profiles) {
     pts.renderOrder = 5;
     city.add(pts);
   }
+}
+/* The middle strip of an avenue under its light gates (Nicolas, 19 Dec 2026: "These rectangles in the middle of the
+   avenue should curve with the avenue"). Until then each gate stood on its own straight 22 m slab, which stuck out into
+   the lanes on a bend. Now each run of gates [o, sa, sb] gets one strip 3.6 m wide that follows the avenue's line and
+   its height from 11 m before the first gate to 11 m after the last, with a round nose at both ends. */
+function medianStrips(city, runs, mat) {
+  if (!runs.length) return;
+  const HW = 1.8,
+    REACH = 11,
+    top = 0.365,
+    foot = 0.05,
+    pos = [],
+    uv = [];
+  const tri = (a, b, c) => {
+    pos.push(...a.p, ...b.p, ...c.p);
+    uv.push(...a.t, ...b.t, ...c.t);
+  };
+  const quad4 = (a, b, c, d) => {
+    tri(a, b, c);
+    tri(a, c, d);
+  };
+  for (const [o, sa, sb] of runs) {
+    const pr = o.pr,
+      sm = pr.sm,
+      s0 = Math.max(0, sa - REACH),
+      s1 = Math.min(sm.len, sb + REACH);
+    // the line at s: position, sideways unit, height of the road
+    const at = s => {
+      let lo = 0,
+        hi = sm.n - 1;
+      while (hi - lo > 1) {
+        const m = (lo + hi) >> 1;
+        if (sm.s[m] <= s) lo = m;
+        else hi = m;
+      }
+      const t = sm.s[hi] > sm.s[lo] ? clamp((s - sm.s[lo]) / (sm.s[hi] - sm.s[lo]), 0, 1) : 0,
+        nx = lerp(sm.nx[lo], sm.nx[hi], t),
+        ny = lerp(sm.ny[lo], sm.ny[hi], t),
+        l = Math.hypot(nx, ny) || 1;
+      return {
+        x: lerp(sm.x[lo], sm.x[hi], t),
+        z: lerp(sm.y[lo], sm.y[hi], t),
+        nx: nx / l,
+        ny: ny / l,
+        y: lerp(pr.d[lo], pr.d[hi], t)
+      };
+    };
+    const V = (q, v, h, s) => ({ p: [q.x + q.nx * v, q.y + h, q.z + q.ny * v], t: [(v + HW) / (2 * HW), s / 22] });
+    // the straight part runs between the noses' centres
+    const a0 = s0 + HW,
+      a1 = s1 - HW;
+    if (a1 <= a0) continue;
+    const ss = [a0];
+    for (let i = 0; i < sm.n; i++) if (sm.s[i] > a0 + 0.3 && sm.s[i] < a1 - 0.3) ss.push(sm.s[i]);
+    ss.push(a1);
+    for (let k = 0; k + 1 < ss.length; k++) {
+      const A = at(ss[k]),
+        B = at(ss[k + 1]);
+      quad4(V(A, -HW, top, ss[k]), V(A, HW, top, ss[k]), V(B, HW, top, ss[k + 1]), V(B, -HW, top, ss[k + 1]));
+      for (const v of [-HW, HW])
+        quad4(V(A, v, foot, ss[k]), V(B, v, foot, ss[k + 1]), V(B, v, top, ss[k + 1]), V(A, v, top, ss[k]));
+    }
+    // round noses: half discs out from each end
+    for (const [s, dir] of [
+      [a0, -1],
+      [a1, 1]
+    ]) {
+      const c = at(s),
+        tx = c.ny * dir, // along the line, outward (the sideways unit turned a quarter)
+        tz = -c.nx * dir,
+        P = (a, h) => {
+          const u = Math.cos(a) * HW,
+            w = Math.sin(a) * HW;
+          return {
+            p: [c.x + c.nx * u + tx * w, c.y + h, c.z + c.ny * u + tz * w],
+            t: [(u + HW) / (2 * HW), (s + dir * w) / 22]
+          };
+        },
+        mid = { p: [c.x, c.y + top, c.z], t: [0.5, s / 22] },
+        N = 8;
+      for (let k = 0; k < N; k++) {
+        const a = (Math.PI * k) / N,
+          b = (Math.PI * (k + 1)) / N;
+        tri(mid, P(a, top), P(b, top));
+        quad4(P(a, foot), P(b, foot), P(b, top), P(a, top));
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  const mesh = new THREE.Mesh(g, mat);
+  mesh.receiveShadow = true;
+  city.add(mesh);
 }
 /* ---------- trees and lamps ---------- */
 function buildTrees(city, profiles) {
