@@ -106,6 +106,30 @@
     side: THREE.DoubleSide
   });
   m.megaArc = new THREE.MeshBasicMaterial({ color: 0xe8f2ff, side: THREE.DoubleSide });
+  // the summit: the copper coil, wound turn by turn, and the warm glass of the drum's lantern
+  m.wall.copperCoil = m.roof.copperCoil = new L({
+    map: canvasTex(
+      64,
+      64,
+      g => {
+        g.fillStyle = '#b8683a';
+        g.fillRect(0, 0, 64, 64);
+        for (let i = 0; i < 4; i++) {
+          g.fillStyle = 'rgba(70,30,10,.55)';
+          g.fillRect(i * 16, 0, 3, 64);
+          g.fillStyle = 'rgba(255,200,150,.35)';
+          g.fillRect(i * 16 + 7, 0, 3, 64);
+        }
+      },
+      1 / 6,
+      1 / 6
+    ),
+    emissive: 0xff7030,
+    emissiveIntensity: 0
+  });
+  m.wall.copperCoil.userData.lit = 0.14; // lit from below by the lantern
+  m.wall.lanternGlass = m.roof.lanternGlass = new L({ color: lin(0xe6c79a), emissive: 0xffb060, emissiveIntensity: 0 });
+  m.wall.lanternGlass.userData.lit = 1.3;
   for (const [k, c] of [
     ['flowerR', 0xc8324a],
     ['flowerP', 0xe8789a],

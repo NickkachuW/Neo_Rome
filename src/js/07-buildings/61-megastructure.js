@@ -3,9 +3,10 @@
      steel deck spanning to the core, held up by steel columns on the spokes, with a town on it under the deck above.
      How thick the old levels are follows from how many stand on top of them (megaGrowth): rings of newer brick set inside
      the arches, buttresses, and at last a brick skirt over the lowest levels with deep tunnel arches through it.
-     The top level is open to the sky. On its floor stands a steel frame carrying an inverted red marble dome (the
-     electrical equipment) and above it the temple of the god of lightning; the neon light hangs from the dome the full
-     height of the core. */
+     The top level is open to the sky and left empty. Over it stands the summit (after Erik's drawing): lattice struts
+     from the rim piers to a platform carrying the drum, the copper coil and the mast of the red beam, with an open
+     lattice bowl holding the red marble equipment beneath; the neon core, the megastructure's lantern, hangs from the
+     bowl's collar the full height of the core. */
   /* a power beam (Nicolas, 19 Dec 2026): a bronze emitter with a red ring on top of a landmark at height top, and a red
      beam 3 km into the sky, leaning 10-25 degrees its own way if lean; the beams are drawn as one mesh when the buckets
      are flushed (99-hand-landmarks.js) */
@@ -683,8 +684,9 @@
           const d = clamp(dense([bl.pole.x, bl.pole.y]) + (hash2(bl.seed * 31, k) - 0.5) * 0.3, 0, 1);
           let t = zone,
             floors;
-          if (top) floors = Math.round(30 + 40 * d);
-          else {
+          // the top level is left open: no buildings under the summit's struts and bowl (Nicolas, 19 Dec 2026)
+          if (top) continue;
+          {
             floors = Math.round(8 + 11 * d);
             // the heart of a dense quarter carries towers whatever the level's zone
             if (d > 0.5 && (t === ZT.OLD || t === ZT.SETBACK)) t = ZT.TOWERS;
@@ -761,33 +763,41 @@
       }
     }
 
-    /* ----- the core: the neon hangs from the dome down to a bronze socket on the ground ----- */
+    /* ----- the core: the neon hangs from the summit's bronze collar down to a bronze socket on the ground -----
+       It is the megastructure's lantern: 16 m across, and at night it lights every level from the inside out to the
+       arcades (the wash on the inner face of each level), so the arches glow and the piers stay dark. */
     const Yf = yb + (n - 1) * LH,
       Yr = yb + n * LH,
-      Yp = Yr + 54,
-      yBot = Yp - 5 - 35,
+      // the summit (after Erik's drawing): raking struts from the rim piers at 40 degrees up to a platform over the core
+      RS = G.lv[n - 1].r - T / 2,
+      RD = 50,
+      Yp = Yr + (RS - RD - 2) * Math.tan((40 * Math.PI) / 180),
+      BOWL = 58,
+      yC = Yr + 23, // the bronze collar the ribs gather in
+      yBot = yC - 10,
+      RCORE = 8,
       cpt = frame(cx, cz, a0),
       C = (rr, y, nn) => ring(cpt, 0, 0, rr, nn || 24, y);
-    loft([C(9, g), C(9, g + 1.4), C(4, g + 2.4)], 'bronzeP', 'bronzeR', g, true);
+    loft([C(14, g), C(14, g + 1.4), C(RCORE + 1.5, g + 2.4)], 'bronzeP', 'bronzeR', g, true);
     {
       const len = yBot - (g + 2.4),
         mid = (yBot + g + 2.4) / 2;
-      const core = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, len, 18, 1, true), W3.mats.wall.neonCore);
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(RCORE, RCORE, len, 24, 1, true), W3.mats.wall.neonCore);
       core.position.set(cx, mid, cz);
-      const glow = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 7.5, len, 18, 1, true), W3.mats.megaGlow);
+      const glow = new THREE.Mesh(new THREE.CylinderGeometry(22, 22, len, 24, 1, true), W3.mats.megaGlow);
       glow.position.set(cx, mid, cz);
       glow.renderOrder = 7;
       city.add(core, glow);
-      // the arcs: a crackle between the boss of the dome and the tube, now and then
+      // the arcs: a crackle between the collar and the tube, now and then
       const pos = [];
       for (let q = 0; q < 4; q++) {
         const a = a0 + q * 1.7;
-        let x = 0,
+        let x = Math.cos(a) * RCORE,
           y = yBot - 1,
-          z = 0;
+          z = Math.sin(a) * RCORE;
         for (let j = 0; j < 7; j++) {
-          const x2 = Math.cos(a) * (1.5 + j * 0.9) + (hash2(q, j) - 0.5) * 1.6,
-            z2 = Math.sin(a) * (1.5 + j * 0.9) + (hash2(j, q) - 0.5) * 1.6,
+          const x2 = Math.cos(a) * (RCORE + 0.5 + j * 1.4) + (hash2(q, j) - 0.5) * 1.6,
+            z2 = Math.sin(a) * (RCORE + 0.5 + j * 1.4) + (hash2(j, q) - 0.5) * 1.6,
             y2 = y - 1.2 - hash2(q + j, 4) * 1.5;
           for (const [ax, ay, az, bx, by, bz] of [[x, y, z, x2, y2, z2]]) {
             pos.push(cx + ax, ay, cz + az, cx + bx, by, cz + bz, cx + bx, by + 0.35, cz + bz);
@@ -806,101 +816,145 @@
       W3.megaArcs.push(arcs);
     }
 
-    /* ----- the summit: a steel frame on the top floor, the red marble dome hanging from it, the temple above ----- */
-    const legs = [];
+    /* ----- the summit, after Erik's drawing (19 Dec 2026) -----
+       Eight lattice struts rise at 40 degrees from piers of the top arcade to a steel platform over the core; four steep
+       legs come up to it from the top floor. On the platform stands a drum of columns round a lantern of warm glass
+       (the temple of the god of lightning), crowned by the great copper coil, wound turn by turn, and a mast carrying
+       the red power beam. Under the platform hangs an open gilded lattice bowl holding the red marble equipment; curved
+       ribs round it gather into a bronze collar, and from the collar the neon runs down the core. */
+    const Yd = Yp + 42,
+      RT = 62,
+      RTT = 18,
+      Yt = Yd + 2 + RTT,
+      yMast = Yt + RTT + 70;
+    // a lattice member: four chords and zigzag webs on every face, its section square to the member
+    const lattice = (A, B, hw, chord, web) => {
+      const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]],
+        l = Math.hypot(d[0], d[1], d[2]),
+        t = d.map(x => x / l),
+        up = Math.abs(t[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0],
+        cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+        nr = a => {
+          const m = Math.hypot(a[0], a[1], a[2]);
+          return a.map(x => x / m);
+        },
+        e1 = nr(cr(t, up)),
+        e2 = nr(cr(e1, t)),
+        cs = [
+          [1, 1],
+          [-1, 1],
+          [-1, -1],
+          [1, -1]
+        ],
+        at = ([s1, s2], f) => [0, 1, 2].map(i => A[i] + d[i] * f + (e1[i] * s1 + e2[i] * s2) * hw),
+        N = Math.max(4, Math.round(l / (hw * 2.2)));
+      for (const q of cs) beam(at(q, 0), at(q, 1), chord, 'megaSteel');
+      for (let f = 0; f < 4; f++)
+        for (let z = 0; z < N; z++) beam(at(cs[f], z / N), at(cs[(f + 1) % 4], (z + 1) / N), web, 'megaSteel');
+    };
+    // the raking struts, each on a pier of the top arcade, a bronze shoe under its foot
+    for (let j = 0; j < 8; j++) {
+      const th = a0 + (1 + 3 * j) * BA,
+        A = P(th, RS, Yr + 1.5),
+        B = P(th, RD + 3, Yp - 2.5);
+      lattice(A, B, 2.6, 1.1, 0.5);
+      box('bronzeP', frame(A[0], A[2], th), -5, 5, -4, 4, Yr, Yr + 2.5, 'bronzeR');
+    }
+    // the steep legs, from plinths on the top floor
     for (let j = 0; j < 4; j++) {
-      const ph = a0 + Math.PI / 4 + (j * Math.PI) / 2,
-        rad = [Math.cos(ph), 0, Math.sin(ph)],
-        tan = [-Math.sin(ph), 0, Math.cos(ph)],
-        A = [cx + rad[0] * 84, Yf, cz + rad[2] * 84],
-        B = [cx + rad[0] * 50, Yp - 5, cz + rad[2] * 50];
-      legs.push([A, B]);
-      // a lattice leg: four chords and zigzag webs on every face
-      const corner = (o, s1, s2) => [
-        o[0] + (rad[0] * s1 + tan[0] * s2) * 1.8,
-        o[1],
-        o[2] + (rad[2] * s1 + tan[2] * s2) * 1.8
-      ];
-      const cs = [
-        [1, 1],
-        [-1, 1],
-        [-1, -1],
-        [1, -1]
-      ];
-      for (const [s1, s2] of cs) beam(corner(A, s1, s2), corner(B, s1, s2), 1.1, 'megaSteel');
-      const N = Math.max(6, Math.round((Yp - Yf) / 9));
-      const at = (s1, s2, f) => {
-        const a = corner(A, s1, s2),
-          b = corner(B, s1, s2);
-        return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
-      };
-      for (let f = 0; f < 4; f++) {
-        const [p1, p2] = cs[f],
-          [q1, q2] = cs[(f + 1) % 4];
-        for (let z = 0; z < N; z++) beam(at(p1, p2, z / N), at(q1, q2, (z + 1) / N), 0.5, 'megaSteel');
-      }
-      const fp = [];
-      for (const [s1, s2] of cs) fp.push(corner(A, s1, s2));
+      const th = a0 + Math.PI / 4 + (j * Math.PI) / 2,
+        A = P(th, 110, Yf + 3),
+        B = P(th, RD, Yp - 2.5);
+      lattice(A, B, 2.2, 1, 0.45);
+      const fp = box('bronzeP', frame(A[0], A[2], th), -4, 4, -4, 4, Yf, Yf + 3, 'bronzeR');
       solid(
-        fp.map(q => [q[0], q[2]]),
+        fp.map(q => [q[0], q[1]]),
         Yf,
-        Yp - 5
+        Yf + 8
       );
     }
-    // bracing between the legs, outside the dome
-    for (let j = 0; j < 4; j++) {
-      const [A1, B1] = legs[j],
-        [A2, B2] = legs[(j + 1) % 4],
-        at = (A, B, f) => [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f],
-        NP = 4;
-      for (let z = 0; z < NP; z++) {
-        const fa = 0.06 + (0.88 * z) / NP,
-          fb = 0.06 + (0.88 * (z + 1)) / NP;
-        beam(at(A1, B1, fa), at(A2, B2, fb), 0.9, 'megaSteel');
-        beam(at(A2, B2, fa), at(A1, B1, fb), 0.9, 'megaSteel');
-        beam(at(A1, B1, fa), at(A2, B2, fa), 1.2, 'megaSteel');
-      }
+    // the platform: a steel ring plate, a lit travertine band round its edge
+    loft([C(RD + 5, Yp - 5, 48), C(RD + 5, Yp, 48)], 'megaSteel', 'megaSteel', Yp - 5, true);
+    loft([C(RD + 5.3, Yp - 1.4, 48), C(RD + 5.3, Yp, 48)], 'megaBand', 'megaSteel', Yp - 1.4, true);
+    // the bowl: an open lattice of gilded ribs and rings, the red marble equipment inside it
+    const bR = t => RD * Math.cos((t * Math.PI) / 2) + 6 * t,
+      bY = t => Yp - 5 - BOWL * Math.sin((t * Math.PI) / 2);
+    for (let q = 0; q < 16; q++) {
+      const th = a0 + (q / 16) * 2 * Math.PI;
+      for (let j = 0; j < 10; j++)
+        beam(P(th, bR(j / 10), bY(j / 10)), P(th, bR((j + 1) / 10), bY((j + 1) / 10)), 0.7, 'goldR');
     }
-    // the platform: a plate under the temple, girders out to the tops of the legs and round between them
-    const plat = box('megaSteel', cpt, -28, 28, -28, 28, Yp - 5, Yp, 'megaSteel');
-    solid(plat, Yp - 5, Yp);
-    box('megaBand', cpt, -28.3, 28.3, -28.3, 28.3, Yp - 1.2, Yp, null);
-    const tops = legs.map(([, B]) => B);
-    for (let j = 0; j < 4; j++) {
-      const B = tops[j],
-        B2 = tops[(j + 1) % 4],
-        ph = a0 + Math.PI / 4 + (j * Math.PI) / 2,
-        I = [cx + Math.cos(ph) * 39, Yp - 2.5, cz + Math.sin(ph) * 39];
-      beam([B[0], Yp - 2.5, B[2]], I, 5, 'megaSteel');
-      beam([B[0], Yp - 2.5, B[2]], [B2[0], Yp - 2.5, B2[2]], 4, 'megaSteel');
-    }
-    // the inverted dome of red marble, gilded ribs, a cornice at the rim, a bronze boss the light hangs from
-    const bowl = [];
-    for (let j = 0; j <= 10; j++) {
-      const t = (j / 10) * (Math.PI / 2);
-      bowl.push(C(Math.max(0.3, 28 * Math.cos(t)), Yp - 5 - 35 * Math.sin(t), 36));
-    }
-    loft(bowl, 'redMarble', 'redMarble', Yp - 40, true);
-    for (let q = 0; q < 12; q++) {
-      const th = a0 + (q / 12) * 2 * Math.PI;
-      for (let j = 0; j < 10; j++) {
-        const t0 = (j / 10) * (Math.PI / 2),
-          t1 = ((j + 1) / 10) * (Math.PI / 2);
+    for (const t of [0.2, 0.4, 0.6, 0.8]) {
+      const NS = Math.max(12, Math.round(bR(t) / 2));
+      for (let q = 0; q < NS; q++)
         beam(
-          P(th, 28.25 * Math.cos(t0), Yp - 5 - 35.2 * Math.sin(t0)),
-          P(th, 28.25 * Math.cos(t1) + 0.25, Yp - 5 - 35.2 * Math.sin(t1)),
-          0.45,
+          P(a0 + (q / NS) * 2 * Math.PI, bR(t), bY(t)),
+          P(a0 + ((q + 1) / NS) * 2 * Math.PI, bR(t), bY(t)),
+          0.6,
           'goldR'
         );
+    }
+    {
+      const eq = [];
+      for (let j = 0; j <= 10; j++) {
+        const t = (j / 10) * (Math.PI / 2);
+        eq.push(C(Math.max(0.3, 30 * Math.cos(t)), Yp - 6 - 40 * Math.sin(t), 36));
+      }
+      loft(eq, 'redMarble', 'redMarble', Yp - 46, true);
+    }
+    // the ribs: out round the bowl and in again, gathered into the bronze collar the neon hangs from
+    for (let q = 0; q < 8; q++) {
+      const th = a0 + (q / 8) * 2 * Math.PI + Math.PI / 16;
+      let prev = null;
+      for (let j = 0; j <= 16; j++) {
+        const f = j / 16,
+          r = Math.max(4, (RD + 3) * (1 - f) * (1 + 0.35 * Math.sin(f * Math.PI))),
+          p = P(th, r, Yp - 2 - (Yp - 2 - yC) * Math.pow(f, 0.9));
+        if (prev) beam(prev, p, 2.2, 'megaSteel');
+        prev = p;
       }
     }
-    loft([C(29.6, Yp - 6.6, 36), C(29.6, Yp - 4.6, 36)], 'marble', 'travRoof', Yp - 6.6, true);
-    loft([C(3.8, yBot + 2), C(3.8, yBot), C(2.6, yBot - 1)], 'bronzeP', 'bronzeR', yBot - 1, true);
-    tholos(cpt, 0, 0, 22, Yp, false, 'patina');
-    const yDome = Yp + 1.2 + 22 * 0.95 + 1.5 + 22 * 0.75 + 0.5 + 22 * 0.45;
-    box('bronzeP', cpt, -0.35, 0.35, -0.35, 0.35, yDome + 1.4, yDome + 16, 'bronzeR');
+    loft([C(12, yC + 2), C(12, yC - 8), C(RCORE + 1, yBot)], 'bronzeP', 'bronzeR', yBot, true);
+    // the drum: a ring of columns round a lantern of warm glass, a lit entablature, the coil above
+    loft([C(RD + 1.2, Yp, 48), C(RD + 1.2, Yp + 1.2, 48)], 'marble', 'travRoof', Yp, true);
+    loft([C(RD - 4, Yp + 1.2, 48), C(RD - 4, Yd - 4, 48)], 'lanternGlass', 'travRoof', Yp + 1.2, true);
+    for (let q = 0; q < 40; q++) {
+      const th = (q / 40) * 2 * Math.PI;
+      column(cpt, Math.cos(th) * (RD - 0.5), Math.sin(th) * (RD - 0.5), Yp + 1.2, Yd - 4, 1.3);
+    }
+    loft([C(RD + 1.5, Yd - 4, 48), C(RD + 1.5, Yd, 48)], 'megaBand', 'travRoof', Yd - 4, true);
+    // the copper coil: a ring 160 m across, wound with copper (the turns are in its texture), on short posts
+    {
+      const secs = [];
+      for (let b = -90; b <= 270; b += 15) {
+        const ph = (b * Math.PI) / 180;
+        secs.push(C(RT + RTT * Math.cos(ph), Yt + RTT * Math.sin(ph), 96));
+      }
+      loft(secs, 'copperCoil', 'megaSteel', Yt - RTT, true);
+      for (let q = 0; q < 16; q++) {
+        const th = a0 + (q / 16) * 2 * Math.PI;
+        beam(P(th, RT - 8, Yd), P(th, RT - 8, Yt - RTT + 2), 1.4, 'bronzeP');
+      }
+    }
+    // the mast through the coil, held by stays from the top of the coil; the red beam leaves from its tip
+    lattice([cx, Yd, cz], [cx, yMast - 1, cz], 1.4, 0.8, 0.35);
+    for (let q = 0; q < 8; q++)
+      beam(P(a0 + (q / 8) * 2 * Math.PI, RT, Yt + RTT), [cx, yMast - 30, cz], 0.6, 'megaSteel');
+    /* the lantern's light: warm lights on the core's axis, one for every two levels, alight only at night. They light
+       the inside of the levels and the inner faces of the arcades; the outer faces turn away from them and stay dark.
+       They live in the scene, not the tile, so the shaders are not rebuilt as the tile comes and goes. */
+    const at = Math.round(cx) + ',' + Math.round(cz);
+    W3.megaLights = W3.megaLights || [];
+    if (!W3.megaLights.some(l => l.userData.at === at))
+      for (let k = 1; k < n; k += 2) {
+        const l = new THREE.PointLight(0xff8a4a, 0, G.r0 + 40, 0.5);
+        l.position.set(cx, yb + k * LH + LH / 2, cz);
+        l.userData.at = at;
+        W3.scene.add(l);
+        W3.megaLights.push(l);
+      }
     W3.megaCores.push({ x: cx, z: cz });
-    powerBeam('mega', cx, cz, yDome + 16, false); // from the spire's tip, straight up
+    powerBeam('mega', cx, cz, yMast, false); // from the mast's tip, straight up
     // its floors, for the crowd's height above the ground (crowds.js, crowdGround)
     W3.megaFloors = (W3.megaFloors || []).filter(f => f.x !== cx || f.z !== cz);
     W3.megaFloors.push({ x: cx, z: cz, lv: plans.map((pl, k) => [pl.ri, k ? yb + k * LH : g]) });
