@@ -25,7 +25,15 @@
 04-world/state-mats.js
 04-world/signs-r2.js
 04-world/wallart.js
-04-world/materials.js
+04-world/materials/10-facades.js
+04-world/materials/20-rome.js
+04-world/materials/30-mega-vines-paving.js
+04-world/materials/40-decals-stone-water.js
+04-world/materials/50-weather-signs.js
+04-world/materials/60-trains-roads-stairs.js
+04-world/materials/70-roofs-party-walls.js
+04-world/materials/80-baths.js
+04-world/materials/90-pool-hall.js
 04-world/street-mats.js
 04-world/world-sky-haze.js
 05-gfx/postfx.js
