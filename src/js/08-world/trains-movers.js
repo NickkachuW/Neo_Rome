@@ -308,9 +308,14 @@ function trainCarTpl(type, ends, front, D) {
         const x0 = dx < 0 ? d - DW : d,
           x1 = dx < 0 ? d : d + DW,
           f = 'door:' + sd + ':' + dx;
-        B('trainDoor', x0, x1, FY, FY + 2.1, sd * (OW - 0.05), sd * (OW - 0.01), f);
-        // a window in the upper half of each leaf, and its handle
-        B('mDark', x0 + 0.08, x1 - 0.08, FY + 1.1, FY + 1.9, sd * (OW - 0.06), sd * OW, f);
+        // the leaf round a window in its upper half, left open like the side windows (a dark pane there hid the
+        // view out of every door: walkthrough of 19 Dec 2026), and its handle
+        const z0 = sd * (OW - 0.05),
+          z1 = sd * (OW - 0.01);
+        B('trainDoor', x0, x1, FY, FY + 1.1, z0, z1, f);
+        B('trainDoor', x0, x1, FY + 1.9, FY + 2.1, z0, z1, f);
+        B('trainDoor', x0, x0 + 0.08, FY + 1.1, FY + 1.9, z0, z1, f);
+        B('trainDoor', x1 - 0.08, x1, FY + 1.1, FY + 1.9, z0, z1, f);
         B(
           'trainBronze',
           dx < 0 ? x1 - 0.06 : x0 + 0.02,

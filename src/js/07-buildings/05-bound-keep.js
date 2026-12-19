@@ -68,12 +68,17 @@
           r = a.mode === 'elev' || b.mode === 'elev' ? METRO.HW + 2 : METRO_KEEP;
         segs.push([a.x, a.y, b.x, b.y, r]);
       }
+      // the stairs as planned, and, once the rest pass has built them, as built: a stair whose planned exit was blocked
+      // moves to another place (98-metro.js), which the blocks built afterwards in the tiles must keep clear as well
+      const built = W3.buildPart === 'blocks' && W3.metroStairs ? W3.metroStairs.filter(t => t.line === M.id) : [];
       for (const st of M.stations)
-        for (const sr of st.stairs) {
+        for (const sr of st.stairs.concat(built.filter(t => t.name === st.name))) {
           const v = sr.side * METRO.STAIR,
             a = metroAt(M, sr.sA + sr.dir * (sr.d + (sr.down ? -2 : Math.max(0, sr.run - 9))), v),
-            b = metroAt(M, sr.sA + sr.dir * (sr.d + sr.run + 5), v);
-          segs.push([a[0], a[1], b[0], b[1], 3.4, true]); // [5]: a stair exit
+            b = metroAt(M, sr.sA + sr.dir * (sr.d + sr.run + (sr.down ? 5 : 8)), v);
+          // 4.5 m round the kiosk and 8 m on past its open end: the lots test this at sample points only, and a lot
+          // that slipped in between them stood across a kiosk's mouth (Porta Meridiana, 19 Dec 2026)
+          segs.push([a[0], a[1], b[0], b[1], sr.down ? 3.4 : 4.5, true]); // [5]: a stair exit
         }
     }
     if (!segs.length) return () => false;

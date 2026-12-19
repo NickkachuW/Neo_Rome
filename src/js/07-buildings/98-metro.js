@@ -219,6 +219,80 @@
         ])
           sdGlow((u, v) => f(1.95 + du * -v + dv * u, c.v + dv * -v - du * u), 0, 0, y + 0.3, 2.4);
       };
+      /* a station's name board (walkthrough of 19 Dec 2026, Nicolas chose it): gilded letters on a red mosaic field with a
+         gold rim, and a roundel for each line that stops there (M1 red, M2 blue, M3 green); lit at night. One material
+         per station, made at build time. Drawn as one picture quad from P to Q (left to right as you face it). */
+      const nameMat = name => {
+        const MW = W3.mats.wall,
+          key = 'mName' + name.replace(/[^A-Za-z]/g, '');
+        if (MW[key]) return key;
+        const lines = metroLines()
+            .filter(l => l.stations.some(t => t.name === name))
+            .map(l => l.id),
+          RGB = { M1: '#c8261e', M2: '#2453b8', M3: '#2f8f45' },
+          title = name.toUpperCase().replace(/U/g, 'V'),
+          paint = on => (g, w, h) => {
+            g.fillStyle = on ? '#000' : '#7c1612';
+            g.fillRect(0, 0, w, h);
+            if (!on) {
+              // mosaic: small tesserae in two reds, a border of gold ones
+              for (let x = 0; x < w; x += 8)
+                for (let y = 0; y < h; y += 8) {
+                  g.fillStyle = hash2(x * 0.37 + 1, y * 0.71 + 3) > 0.5 ? '#86201a' : '#701410';
+                  g.fillRect(x + 1, y + 1, 6, 6);
+                }
+              g.fillStyle = '#d8aa48';
+              for (let x = 0; x < w; x += 8) {
+                g.fillRect(x + 1, 3, 6, 6);
+                g.fillRect(x + 1, h - 9, 6, 6);
+              }
+              for (let y = 0; y < h; y += 8) {
+                g.fillRect(3, y + 1, 6, 6);
+                g.fillRect(w - 9, y + 1, 6, 6);
+              }
+            }
+            const rw = lines.length * 120 + 20;
+            fitText(g, title, (w - rw) / 2 + 10, h / 2 + 4, w - rw - 60, 104, on ? '#ffb040' : '#f2cf72');
+            lines.forEach((id, k) => {
+              const cx = w - rw + 60 + k * 120;
+              g.beginPath();
+              g.arc(cx, h / 2, 48, 0, 7);
+              g.fillStyle = on ? '#552222' : RGB[id];
+              g.fill();
+              g.lineWidth = 7;
+              g.strokeStyle = on ? '#ffb040' : '#e8c060';
+              g.stroke();
+              g.font = '700 50px Georgia, serif';
+              g.textAlign = 'center';
+              g.textBaseline = 'middle';
+              g.fillStyle = on ? '#ffe0a0' : '#fff';
+              g.fillText(id, cx, h / 2 + 2);
+            });
+          };
+        const mt = new THREE.MeshLambertMaterial({
+          map: canvasTex(1024, 176, paint(false), 1, 1),
+          emissiveMap: canvasTex(1024, 176, paint(true), 1, 1),
+          emissive: 0xffffff,
+          emissiveIntensity: 0
+        });
+        mt.userData.lit = 0.7;
+        mt.emissiveIntensity = 0.7 * (W3.night || 0);
+        MW[key] = mt;
+        return key;
+      };
+      const nameBoard = (name, P, Q, y0, y1) =>
+        quad(
+          'W:' + nameMat(name),
+          [P[0], y0, P[1]],
+          [Q[0], y0, Q[1]],
+          [Q[0], y1, Q[1]],
+          [P[0], y1, P[1]],
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 1]
+        );
+      const stationAt = s => MP.stations.find(t => s >= t.s0 - 1 && s <= t.s1 + 1);
       const rails = (s0, s1) => {
         const f = F(s0),
           L = s1 - s0;
@@ -254,8 +328,20 @@
           for (const sd of [-1, 1]) {
             box('bronzeP', f, 0, 0.16, sd * (H - 0.6) - 0.08, sd * (H - 0.6) + 0.08, yP, yP + 4.2, 'bronzeR');
             lantern(f, -0.2, 0.36, sd * 7 - 0.3, sd * 7 + 0.3, yP + 3.9, yP + 4.2);
-            if (Math.round(s0) % 24 < 2)
-              box('bandR', f, -1.6, 1.6, sd * 7 - 0.03, sd * 7 + 0.03, yP + 2.9, yP + 3.7, 'goldR');
+            if (Math.round(s0) % 24 < 2) {
+              box('bandR', f, -1.6, 1.6, sd * 7 - 0.03, sd * 7 + 0.03, yP + 2.85, yP + 3.75, 'goldR');
+              // the name on both faces, each read left to right
+              const stn = stationAt(s0 + 1);
+              if (stn)
+                for (const fc of [-1, 1]) {
+                  const v = sd * 7 + fc * 0.05,
+                    P = f(-1.55, v),
+                    Q = f(1.55, v);
+                  fc > 0
+                    ? nameBoard(stn.name, P, Q, yP + 2.9, yP + 3.7)
+                    : nameBoard(stn.name, Q, P, yP + 2.9, yP + 3.7);
+                }
+            }
           }
         // a pier under the hall every 12 m: wider than the viaduct's
         if (Math.round(s0) % 12 < 2) {
@@ -468,8 +554,17 @@
           if (Math.round(s0) % 12 < 4) {
             for (const sd of [-1, 1]) {
               chandelier(Object.assign(F(s0)(1.95, sd * 7), { v: sd * 7 }), Y + 4.6, Y + 7.9, F(s0));
-              // a name board on the wall: red with a gold rim
-              box('bandR', F(s0), 0.4, 3.6, sd * (H - 0.06) - 0.03, sd * (H - 0.06) + 0.03, Y + 3.0, Y + 3.9, 'goldR');
+              // a name board on the wall: red with a gold rim, the station's name on it; none over a change stair's
+              // doorway (it hung across the stair at head height)
+              if (IXS.some(x => x.lo === MP.id && x.side === sd && s0 + 3.6 > x.sW - 2.6 && s0 + 0.4 < x.sW + 2.6))
+                continue;
+              box('bandR', F(s0), 0.4, 3.6, sd * (H - 0.06) - 0.03, sd * (H - 0.06) + 0.03, Y + 2.9, Y + 4.0, 'goldR');
+              const stn = stationAt(s0 + 2),
+                vb = sd * (H - 0.1);
+              if (stn)
+                sd > 0
+                  ? nameBoard(stn.name, A(s0 + 0.4, vb), A(s0 + 3.6, vb), Y + 2.95, Y + 3.95)
+                  : nameBoard(stn.name, A(s0 + 3.6, vb), A(s0 + 0.4, vb), Y + 2.95, Y + 3.95);
             }
           }
           addPit(A(s0, 0), A(s1, 0), H, Y - 0.3, Y - 0.3, a.g, b.g);
@@ -854,9 +949,30 @@
           const [[sa, ga], [sb, gb]] = best,
             span = sb - sa;
           Y = MP.yAt((sa + sb) / 2);
-          const yS = Math.max(ga, gb) + 4,
-            top = Y - 2.8,
-            N = Math.ceil(span / 3),
+          /* a raised railway or road under the span (the coast line's viaduct under M3 by 725, 2080) keeps 5 m clear
+             over its deck: the ribs spring higher, or the gap gets no arch if that leaves them no rise (walkthrough of
+             19 Dec 2026) */
+          const top = Y - 2.8;
+          let yS = Math.max(ga, gb) + 4;
+          for (const o of W3.profiles || []) {
+            const qs = o.pr.sm;
+            if (!qs || o.p.level === 'ground') continue;
+            for (let k = 0; k < qs.n; k += 2) {
+              if (o.pr.e[k] < 0.5) continue;
+              for (let u = 0; u <= span; u += 2) {
+                const m = A(sa + u, 0);
+                if (Math.abs(m[0] - qs.x[k]) > METRO.TW + 3 || Math.abs(m[1] - qs.y[k]) > METRO.TW + 3) continue;
+                if (Math.hypot(m[0] - qs.x[k], m[1] - qs.y[k]) > METRO.TW + 3) continue;
+                const w = (2 * (u / span) - 1) ** 2,
+                  clr = o.pr.d[k] + 5 + 0.9;
+                if (w > 0.98) yS = Infinity;
+                else yS = Math.max(yS, (clr - (top - 0.4) * (1 - w)) / w);
+                break;
+              }
+            }
+          }
+          if (yS > top - 2.5) continue;
+          const N = Math.ceil(span / 3),
             T = METRO.TW;
           W3.metroLog.arch = Math.max(W3.metroLog.arch || 0, Math.round(span));
           const ry = t => yS + (top - 0.4 - yS) * (1 - (2 * t - 1) ** 2);

@@ -42,6 +42,50 @@ function metroLines() {
   _metroLines = isRome() ? [metroPlanM1(), metroPlanM2(), metroPlanM3()].filter(Boolean) : [];
   return _metroLines;
 }
+/* is (x, z) within r m of a metro line running in the open air or a hall on a viaduct (or of a raised railway or road), low enough over the ground
+   there that a tree would grow into it (trees keep off: walkthrough of 19 Dec 2026, a crown on the M3 ramp) */
+let _metroAirG = null,
+  _metroAirV = -1;
+function metroAirNear(x, z, r) {
+  if (_metroAirV !== cityVersion) {
+    _metroAirV = cityVersion;
+    _metroAirG = new Map();
+    for (const L of metroLines())
+      for (const p of L.pts) {
+        if (p.mode !== 'open' && p.mode !== 'elev') continue;
+        if (p.ty - hAt(p.x, p.y) > 16) continue;
+        const k = ((p.x / 16) | 0) * 4096 + ((p.y / 16) | 0);
+        let l = _metroAirG.get(k);
+        if (!l) _metroAirG.set(k, (l = []));
+        l.push({ x: p.x, y: p.y, pad: 0 });
+      }
+    /* and raised railways and roads, as far out as their own deck: a pad keeps the test to the same distance from the
+       deck's edge as a metro viaduct's (the coast line by 712, 2062: walkthrough of 19 Dec 2026) */
+    for (const o of W3.profiles || []) {
+      const qs = o.pr.sm,
+        K = KINDS[o.p.kind];
+      if (!qs || !K || o.p.level === 'ground') continue;
+      const pad = METRO.HW - (K.road / 2 + (K.walk || 0) + 0.6);
+      for (let i = 0; i < qs.n; i += 3) {
+        if (o.pr.e[i] < 0.5 || o.pr.d[i] - hAt(qs.x[i], qs.y[i]) > 16) continue;
+        const k = ((qs.x[i] / 16) | 0) * 4096 + ((qs.y[i] / 16) | 0);
+        let l = _metroAirG.get(k);
+        if (!l) _metroAirG.set(k, (l = []));
+        l.push({ x: qs.x[i], y: qs.y[i], pad });
+      }
+    }
+  }
+  if (!_metroAirG.size) return false;
+  const gx = (x / 16) | 0,
+    gz = (z / 16) | 0,
+    n = Math.ceil(r / 16);
+  for (let i = gx - n; i <= gx + n; i++)
+    for (let j = gz - n; j <= gz + n; j++) {
+      const l = _metroAirG.get(i * 4096 + j);
+      if (l) for (const p of l) if ((p.x - x) ** 2 + (p.y - z) ** 2 < Math.max(0, r - p.pad) ** 2) return true;
+    }
+  return false;
+}
 function metroPlan() {
   return metroLines().find(l => l.id === 'M1') || null;
 }

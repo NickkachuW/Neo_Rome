@@ -129,7 +129,8 @@
         B0 = f(0.95, 0.1),
         A1 = f(-0.95, -0.1),
         B1 = f(0.95, -0.1);
-      quad(k, P3(B0, yb), P3(A0, yb), P3(A0, yb + 0.6), P3(B0, yb + 0.6), [0, 0], [1, 0], [1, 1], [0, 1]);
+      // both faces read left to right: the lettering runs opposite ways on them (the front one was mirrored: walkthrough 19 Dec 2026)
+      quad(k, P3(B0, yb), P3(A0, yb), P3(A0, yb + 0.6), P3(B0, yb + 0.6), [1, 0], [0, 0], [0, 1], [1, 1]);
       quad(k, P3(A1, yb), P3(B1, yb), P3(B1, yb + 0.6), P3(A1, yb + 0.6), [1, 0], [0, 0], [0, 1], [1, 1]);
       box('bronzeP', f, -1.0, 1.0, -0.09, 0.09, yb - 0.08, yb, 'bronzeR');
       if ((wide(j.A.p.kind) || wide(j.B.p.kind)) && corners.length > 1) {

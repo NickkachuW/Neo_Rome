@@ -332,6 +332,8 @@ function buildTrees(city, profiles) {
         ok = false;
       // none on a stair, its landings or its edges (stair walk, 18 Dec 2026: a tree at the foot of stair 7)
       if (ok && isRome() && stairBayAt(x, z, 2.5)) ok = false;
+      // nor under or beside a metro viaduct, whose deck its crown would grow through
+      if (ok && typeof metroAirNear === 'function' && metroAirNear(x, z, METRO.HW + 4)) ok = false;
       if (ok)
         trees.push({
           x,
@@ -361,6 +363,7 @@ function buildTrees(city, profiles) {
         if (M.carA[Math.min(ZN - 1, (z / ZC) | 0) * ZN + Math.min(ZN - 1, (x / ZC) | 0)] > 30) continue;
         if (kerbBayAt(x, z, 2.5)) continue; // a kerb bay for the flying craft (sky-craft.js)
         if (W3.clearings && W3.clearings.some(c => Math.hypot(x - c[0], z - c[1]) < c[2])) continue; // a forecourt
+        if (typeof metroAirNear === 'function' && metroAirNear(x, z, METRO.HW + 4)) continue;
         trees.push({
           x,
           z,

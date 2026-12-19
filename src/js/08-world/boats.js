@@ -205,10 +205,14 @@ function buildBoats(city) {
           along = (X - B.x) * B.ex + (Z - B.z) * B.ez;
         // the opening it crosses if the boat fits through it, else the nearest free opening of the same arcade (on the
         // same line, side by side) that it fits through; either way the lane is moved to run through its middle
-        const fits = C => !used.has(C) && C.half >= hw + 0.5 && C.top >= H;
+        // an opening another lane already runs through is shared when no free one fits (the barges' lane, the last one
+        // steered, ran through the river viaduct's piers: walkthrough of 19 Dec 2026)
+        let shared = false;
+        // only openings over the river bed: an arcade's end arches stand on the banks
+        const fits = C => (shared || !used.has(C)) && C.half >= hw + 0.5 && C.top >= H && hAt(C.x, C.z) < 0.5;
         let best = Math.abs(along) <= B.half && fits(B) ? B : null,
           bd = Infinity;
-        if (!best)
+        for (let pass = 0; pass < 2 && !best; pass++, shared = true)
           for (const C of near) {
             if (!fits(C)) continue;
             if (Math.abs(C.ex * B.ex + C.ez * B.ez) < 0.95) continue;

@@ -706,10 +706,10 @@ function makeMaterials() {
       for (let x = 10; x < 56; x += 6) g.fillRect(x, 72, 1, 18);
     })
   });
+  // a cut-out (alpha-tested, writing depth), not a transparent sheet: a transparent one was drawn under the water
+  // whenever water lay behind it (the railings of every viaduct over the river and the harbour looked missing)
   m.wall.iron = new L({
-    transparent: true,
-    alphaTest: 0.04,
-    depthWrite: false,
+    alphaTest: 0.5,
     map: canvasTex(
       64,
       64,

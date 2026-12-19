@@ -1233,6 +1233,17 @@ function crowdGiveWay(T) {
   }
   const obs = near.map(q => [q[1], q[2], q[3], 0.45, q[0]]);
   if (P && !(P.flying && P.y - surfaceAt(P.x, P.z, P.y) > 2.5)) obs.push([P.x, P.y - 1.6, P.z, 0.55, null]);
+  /* tram cars near the camera: figures on the street step out of their way, and one a car has reached is pushed
+     aside at once (cars are 2 x TRAM_DIMS.L long, their group sits at the car's middle) */
+  const cars = [];
+  for (const t of W3.trams || [])
+    for (const g of t.cars) {
+      const q = g.position;
+      if ((q.x - c.x) ** 2 + (q.z - c.z) ** 2 > (30 + 8) ** 2) continue;
+      cars.push([q.x, q.y, q.z, Math.cos(g.rotation.y), -Math.sin(g.rotation.y)]);
+      for (let u = -4.5; u <= 4.5; u += 1.5)
+        obs.push([q.x + Math.cos(g.rotation.y) * u, q.y, q.z - Math.sin(g.rotation.y) * u, TRAM_DIMS.OW, 'tram']);
+    }
   for (const [w, x, y, z] of near) {
     if (w.spot || w.mode !== 'lane' || T >= w.tEnd || (w.avoidT && T - w.avoidT < 0.6)) continue;
     const sp = Math.hypot(w.vx, w.vz);
@@ -1254,6 +1265,17 @@ function crowdGiveWay(T) {
         best = a;
         hit = b;
       }
+    }
+    // inside a car's footprint: out of its way now, whichever way the figure faces
+    for (const [qx, qy, qz, ux, uz] of cars) {
+      const dx = x - qx,
+        dz = z - qz;
+      if (
+        Math.abs(qy - y) < 1.5 &&
+        Math.abs(dx * ux + dz * uz) < TRAM_DIMS.L + 0.4 &&
+        Math.abs(dz * ux - dx * uz) < TRAM_DIMS.OW + 0.3
+      )
+        hit = dz * fx - dx * fz > 0 ? -0.01 : 0.01;
     }
     if (hit === null) {
       if (w.waits && T - w.avoidT > 3) w.waits = 0;
