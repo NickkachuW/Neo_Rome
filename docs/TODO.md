@@ -548,6 +548,18 @@
   `bathKit` scans the ground over the baths' 104 x 70 m footprint for the pool hall too (keep in mind if the pool hall
   sits on a slope); the brief template for subagents.
 
+- **Megastructure summit after Erik's drawing** (built 19 Dec 2026, `61-megastructure.js`; sketches in the project's
+  megastructure-erik folder, Nicolas chose the empty top level). 8 lattice struts at 40 degrees from piers of the top
+  arcade to a platform at about 621 m, 4 steep legs from the top floor, a drum of columns round warm lantern glass, the
+  copper coil (R 62, tube 18, turns in the `copperCoil` texture), the mast with the red beam at about 771 m; an open
+  gilded lattice bowl with the red marble equipment inside; curved ribs gathered in a bronze collar the 16 m neon core
+  hangs from. The top level has no buildings. At night three point lights on the core (one per two levels, `MEGA_LAMP`
+  in build-world.js) light the inside, so the arches glow and the outer faces stay dark. Open:
+  - the lights are per-vertex (Lambert): big deck quads light unevenly; some arcade piers' inner faces light less on
+    one side; the island just outside the ring catches a little of the light;
+  - the light passes through the decks (no shadows), so every level gets light from the lights above and below;
+  - nothing to stand on at the summit (no collision above the top floor except the legs' plinths); the coil's
+    inner hole has a flat cap at its bottom.
 - **Imperial megastructure: follow-ups** (built 6 Dec 2026 in `07-buildings/61-megastructure.js`, growth rules
   `megaGrowth(n)` in `00-core/constants.js`, the new built-in "megastructure city" in `02-cities/mega-city.js`).
   - **Lifts between levels** (user's choice over ramps): lifts in the steel columns or the ring wall. Not built yet,
