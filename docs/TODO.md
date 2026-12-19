@@ -687,3 +687,17 @@ the Roman city builder; the visuals above can be built now.
 - Aqueduct streaks on the arcade are faint at Low graphics; the lime/damp texture could be stronger.
 - Steel bridges: no lamps or fascia inscription yet; the old see-through rail stays behind the new balustrade; abutments have no collision (like the arcades).
 - templeTower porches (50-skyline) get the new pediment through pediment(); their entablatures are still plain boxes.
+
+## Walkthrough 19 Dec 2026 (beauty, Roman cyberpunk, all transport ridden)
+Sheets in project files walkthrough-1219/ (0-bugs.png, 1-7 sketches), waiting for Nicolas's choice.
+Bugs: water drawn over viaduct railings (transparency order); M1 gorge viaduct against the triumphal bridge's east arcade
+(1719 2080); change stairs: lower hall name board across the stair at head height and a daylight slit near the top (all 4);
+station stairs blocked/squeezed at the top: Portus E (738.9 802), Porta Meridiana S (1682.9 2728), Ripa N (2686 1603),
+Porta Sept. M3 E (1778.8 967.5); building box in the M3 tunnel (1192 2437 34.5); tree canopy on the M3 ramp (1048 2297);
+coast line through a stair railing (~725 2080) and dead end near the Rotunda (~964 2100) with doors shut; barge lane
+through the river viaduct piers (x 2809-2912 z 1242, x 2823-2894 / 3062-3134 z 1168); trams sweep through kiosks,
+stalls and plinths (triumphal way near the metro exits, 2205-2215 420-550, 535-600 860-880); crowd inside trams;
+mirrored street sign seen from behind (2335.9 1024.9); blank station name boards; black door windows in all vehicles;
+tram doors 55-60 cm above the street.
+Ideas sketched: 1 coloured neon at night, 2 station names and entrances, 3 lit bridges/viaducts, 4 tram rails, wires
+and raised stops, 5 Roman crowns on towers, 6 holograms on the triumphal way, 7 car interiors.
