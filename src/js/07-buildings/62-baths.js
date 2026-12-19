@@ -1,99 +1,20 @@
-  /* ----- what the bath buildings share (62-baths.js, 63-pool-hall.js): a level floor that clears the ground, textured
-     floors and ceilings, walls with doorways and a material per face, steps down to the street -----
-     M: the default materials { floor, ceil, wall }. */
+  /* ----- what the bath buildings share (62-baths.js, 63-pool-hall.js): the walk-in kit (62-walk-in-kit.js) on a floor
+     that clears the ground, the street face of an outer wall, steps at the doors, pools sunk into the floor -----
+     M: the default materials { floor, ceil, wall, jamb, head }. */
   const bathKit = (mk, g, pt, M) => {
     // the floor clears the highest ground under the building; steps at every outer door run down to the lowest
-    let gHi = g,
-      gLo = g;
-    for (let u = -52; u <= 52; u += 13)
-      for (let v = -35; v <= 36; v += 11.8) {
-        const q = pt(u, v),
-          h = Math.max(hAt(q[0], q[1]), SHORE);
-        gHi = Math.max(gHi, h);
-        gLo = Math.min(gLo, h);
-      }
-    const yF = gHi + 0.4, // the ground floor
+    const gr = walkGround(pt, walkRange(-52, 52, 13), walkRange(-35, 36, 11.8), g);
+    const yF = gr.hi + 0.4, // the ground floor
       yG = yF + 7, // gallery, lounge and library
-      yB = gLo - 3, // the footing
+      yB = gr.lo - 3, // the footing
       T = 0.8; // wall thickness
     (W3.baths || (W3.baths = [])).push({ t: mk.t, x: mk.x, z: mk.y, a: mk.a, floor: yF });
-    const R4 = (u0, u1, v0, v1) => [pt(u0, v0), pt(u1, v0), pt(u1, v1), pt(u0, v1)];
-    // a level rectangle with its texture laid out in the building's own metres; down: seen from below
-    const tile = (key, u0, u1, v0, v1, y, down, sc) => {
-      const k = sc || 1,
-        P3 = (u, v) => [pt(u, v)[0], y, pt(u, v)[1]],
-        c = [
-          [u0, v0],
-          [u1, v0],
-          [u1, v1],
-          [u0, v1]
-        ];
-      if (!down) c.reverse(); // this order faces down
-      quad('R:' + key, ...c.map(q => P3(q[0], q[1])), ...c.map(q => [q[0] * k, q[1] * k]));
-    };
-    const ceil = (u0, u1, v0, v1, y) => tile(M.ceil, u0, u1, v0, v1, y, true);
-    // a floor on its footing (a pool sunk into it is left out by the caller)
-    const floor = (u0, u1, v0, v1, key) => {
-      solid(box('marble', pt, u0, u1, v0, v1, yB, yF), yB, yF);
-      tile(key || M.floor, u0, u1, v0, v1, yF);
-    };
-    // a slab you can stand on: an upper floor (marble on top) or a roof (key: its covering), coffered underneath
-    const slab = (u0, u1, v0, v1, y, th, key) => {
-      solid(box('marble', pt, u0, u1, v0, v1, y - th, y, key), y - th, y);
-      if (!key) tile(M.floor, u0, u1, v0, v1, y);
-      ceil(u0, u1, v0, v1, y - th);
-    };
-    // what a wall face is made of: one material, or bands [[up to this height, material], ...]
-    const bands = (spec, y0, y1, each) => {
-      if (typeof spec === 'string') return each(spec, y0, y1);
-      let y = y0;
-      for (const [top, key] of spec) {
-        if (top > y) each(key, y, Math.min(top, y1));
-        y = Math.max(y, top);
-        if (y >= y1) break;
-      }
-    };
-    // a straight wall along u (ax 0, at v = c) or along v (ax 1, at u = c), from a0 to a1. kA is the face toward
-    // lower v (or lower u), kB the other one. doors: [from, to, height]; their jambs are marble (or M.jamb, with
-    // M.head over the door).
-    const run = (ax, a0, a1, c, yb, yt, doors, kA, kB) => {
-      const Q = (s, d) => (ax ? pt(c + d, s) : pt(s, c + d)),
-        h = T / 2;
-      const piece = (s0, s1, y0, y1) => {
-        if (s1 - s0 < 0.05 || y1 - y0 < 0.05) return;
-        // a wall drawn from p to q faces the left of that direction (in u, v)
-        const fa = ax ? [Q(s0, -h), Q(s1, -h)] : [Q(s1, -h), Q(s0, -h)],
-          fb = ax ? [Q(s1, h), Q(s0, h)] : [Q(s0, h), Q(s1, h)];
-        bands(kA || M.wall, y0, y1, (k, lo, hi) => wall(k, fa[0], fa[1], lo, hi, yF));
-        bands(kB || M.wall, y0, y1, (k, lo, hi) => wall(k, fb[0], fb[1], lo, hi, yF));
-        wall(M.jamb || 'marble', fa[1], fb[0], y0, y1, yF);
-        wall(M.jamb || 'marble', fb[1], fa[0], y0, y1, yF);
-        const r = ax ? [c - h, c + h, s0, s1] : [s0, s1, c - h, c + h];
-        flat('travRoof', R4(r[0], r[1], r[2], r[3]), y1);
-        if (y0 > yb) flat(M.head || 'travRoof', R4(r[0], r[1], r[2], r[3]).reverse(), y0);
-        solid(R4(r[0], r[1], r[2], r[3]), y0, y1);
-      };
-      let s = a0;
-      for (const [d0, d1, dh] of (doors || []).slice().sort((p, q) => p[0] - q[0])) {
-        piece(s, d0, yb, yt);
-        piece(d0, d1, yb + dh, yt);
-        s = d1;
-      }
-      piece(s, a1, yb, yt);
-    };
+    const kit = walkInKit(pt, yF, yB, T, M),
+      { R4, tile, floor } = kit;
     // the street face of an outer wall, with its windows: p to q, seen from the right of that direction
     const face = (u0, v0, u1, v1, yb, yt) => wall('brickArch', pt(u0, v0), pt(u1, v1), yb, yt, yb);
     // steps down from an outer door at v to the ground, as many as the slope needs (dir -1: the street is toward -v)
-    const stoop = (u0, u1, v, dir) => {
-      for (let k = 0; k < 14; k++) {
-        const a = v + dir * k * 0.6,
-          b = v + dir * (k + 1) * 0.6,
-          y = yF - 0.37 * (k + 1),
-          q = pt((u0 + u1) / 2, b);
-        solid(box('marble', pt, u0, u1, Math.min(a, b), Math.max(a, b), yB, y, 'travRoof'), yB, y);
-        if (y <= Math.max(hAt(q[0], q[1]), SHORE) + 0.3) break;
-      }
-    };
+    const stoop = (u0, u1, v, dir) => kit.steps(pt, u0, u1, v, dir);
     // a pool sunk 1.2 m into the floor: bottom, sides, water
     const pool = (u0, u1, v0, v1) => {
       const q = R4(u0, u1, v0, v1);
@@ -111,7 +32,7 @@
       pool(p[0], p[1], p[2], p[3]);
     };
 
-    return { yF, yG, yB, T, R4, tile, ceil, floor, slab, bands, run, face, stoop, pool, floorPool };
+    return { yF, yG, yB, T, ...kit, face, stoop, pool, floorPool };
   };
 
   /* ----- the baths (docs/bath-house.md): a building you walk into -----

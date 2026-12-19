@@ -56,17 +56,9 @@
       pt = frame(x, y, ang),
       arms = short ? [0] : [-20, 0, 20].map(u => (u * Lh) / MHALL.full);
     // the floor clears the highest ground under the hall
-    let gHi = -Infinity,
-      gLo = Infinity;
-    for (let i = 0; i <= 8; i++)
-      for (let j = 0; j <= 5; j++) {
-        const q = pt(-H + (2 * H * i) / 8, vf + ((hw - vf) * j) / 5),
-          h = Math.max(hAt(q[0], q[1]), SHORE);
-        gHi = Math.max(gHi, h);
-        gLo = Math.min(gLo, h);
-      }
-    const yF = gHi + 0.15,
-      y0 = gLo - 1.5,
+    const gr = walkGround(pt, walkSpread(-H, H, 8), walkSpread(vf, hw, 5));
+    const yF = gr.hi + 0.15,
+      y0 = gr.lo - 1.5,
       yG = yF + MKT.gf,
       yA = yF + MHALL.yA,
       yS = yF + MHALL.yS,
@@ -99,17 +91,9 @@
       bays: [] // (the people standing at them: crowd-interiors.js)
     };
     (W3.mhalls || (W3.mhalls = [])).push(rec);
-    // a level rectangle textured in the hall's own metres, seen from above (or from below with down)
-    const tile = (key, u0, u1, v0, v1, yy, down) => {
-      const c = [
-        [u0, v0],
-        [u1, v0],
-        [u1, v1],
-        [u0, v1]
-      ];
-      if (!down) c.reverse(); // this order faces down
-      quad('R:' + key, ...c.map(q => P3(pt(q[0], q[1]), yy)), ...c);
-    };
+    // the walk-in kit (62-walk-in-kit.js): level rectangles textured in the hall's own metres, steps at the doors
+    const kit = walkInKit(pt, yF, y0, T),
+      tile = kit.tile;
     // a front on the street side of the aisle: plinth, arcade, neon, brick to the top, a stone coping
     const shopFront = (P, Q, out, yTop) => {
       const len = Math.hypot(Q[0] - P[0], Q[1] - P[1]);
@@ -154,18 +138,7 @@
     };
     /* steps down from a door to the ground, as many as the slope needs: across c0..c1 at s, going dir along the axis
        (ax 'v': s is a v, the steps run along v; ax 'u': along u) */
-    const stoop = (c0, c1, s, dir, ax) => {
-      const at = (c, d) => (ax === 'v' ? pt(c, d) : pt(d, c));
-      for (let k = 0; k < 14; k++) {
-        const a = s + dir * k * 0.6,
-          b = s + dir * (k + 1) * 0.6,
-          yy = yF - 0.37 * (k + 1),
-          q = at((c0 + c1) / 2, b),
-          F = (c, d) => at(c, d);
-        solid(box('marble', F, c0, c1, Math.min(a, b), Math.max(a, b), y0, yy, 'travRoof'), y0, yy);
-        if (yy <= Math.max(hAt(q[0], q[1]), SHORE) + 0.3) break;
-      }
-    };
+    const stoop = (c0, c1, s, dir, ax) => kit.steps(ax === 'v' ? pt : (c, d) => pt(d, c), c0, c1, s, dir);
     /* A barrel vault cut where another vault runs into it (a groin): F(s, x) is the ground point s along its axis and x
        across it; segment k of N takes keyOf(k); cuts(a) lists the stretches of s, sorted, left open at the angle a up
        from the springing (each stretch keeps its place in the list at every angle). */

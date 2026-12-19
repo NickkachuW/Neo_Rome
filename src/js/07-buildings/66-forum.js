@@ -78,17 +78,9 @@
       UP = [0, 1, 0],
       DN = [0, -1, 0];
     // the level: clears the highest ground under the forum; the footing reaches below the lowest
-    let gHi = g,
-      gLo = g;
-    for (let u = -U; u <= U + 0.01; u += U / 6)
-      for (let v = -V; v <= V + 0.01; v += V / 4) {
-        const q = pt(u, v),
-          y = Math.max(hAt(q[0], q[1]), SHORE);
-        gHi = Math.max(gHi, y);
-        gLo = Math.min(gLo, y);
-      }
-    const yF = gHi + 0.45,
-      yB = gLo - 3,
+    const gr = walkGround(pt, walkRange(-U, U + 0.01, U / 6), walkRange(-V, V + 0.01, V / 4), g);
+    const yF = gr.hi + 0.45,
+      yB = gr.lo - 3,
       yL = yF + (big ? 6.6 : 5.4), // the colonnade's upper floor
       yU = yL + 0.5 + (big ? 4.8 : 4.0), // the colonnade's roof slab
       yA = yU, // the basilica's aisles are as tall as the two storeys of the colonnade
@@ -97,70 +89,18 @@
       vc = (Vb + V) / 2, // the nave's axis
       uA = U - 2 * T - Rn - 0.2, // where the apse opens
       cs = big ? 6 : 5; // column spacing in the basilica, and the bays of its front
-    const R4 = (u0, u1, v0, v1) => [pt(u0, v0), pt(u1, v0), pt(u1, v1), pt(u0, v1)],
+    // the walk-in kit (62-walk-in-kit.js): walls of thickness T with doors (run), level rectangles in any frame (tileF)
+    const kit = walkInKit(pt, yF, yB, T),
+      { R4, run } = kit,
       R4f = (pf, s0, s1, d0, d1) => [pf(s0, d0), pf(s1, d0), pf(s1, d1), pf(s0, d1)],
       P3f = (pf, s, d, y) => {
         const q = pf(s, d);
         return [q[0], y, q[1]];
-      };
-    // a level rectangle in frame pf, its texture in metres, seen from above (or from below: down)
-    const tileF = (pf, key, s0, s1, d0, d1, y, down, sc) => {
-      const k = sc || 1;
-      oquad(
-        'R:' + key,
-        P3f(pf, s0, d0, y),
-        P3f(pf, s1, d0, y),
-        P3f(pf, s1, d1, y),
-        P3f(pf, s0, d1, y),
-        down ? DN : UP,
-        [
-          [s0 * k, d0 * k],
-          [s1 * k, d0 * k],
-          [s1 * k, d1 * k],
-          [s0 * k, d1 * k]
-        ]
-      );
-    };
-    // a straight wall of thickness T along u (ax 0, at v = c) or along v (ax 1, at u = c), from a0 to a1, with doors
-    // [from, to, height]; kA is the face toward lower v (or u), kB the other (as the baths' walls, 62-baths.js)
-    const run = (ax, a0, a1, c, yb, yt, doors, kA, kB) => {
-      const Q = (s, d) => (ax ? pt(c + d, s) : pt(s, c + d));
-      const piece = (s0, s1, y0, y1) => {
-        if (s1 - s0 < 0.05 || y1 - y0 < 0.05) return;
-        const fa = ax ? [Q(s0, -h), Q(s1, -h)] : [Q(s1, -h), Q(s0, -h)],
-          fb = ax ? [Q(s1, h), Q(s0, h)] : [Q(s0, h), Q(s1, h)];
-        wall(kA, fa[0], fa[1], y0, y1, yF);
-        wall(kB, fb[0], fb[1], y0, y1, yF);
-        wall('marble', fa[1], fb[0], y0, y1, yF);
-        wall('marble', fb[1], fa[0], y0, y1, yF);
-        const r = ax ? R4(c - h, c + h, s0, s1) : R4(s0, s1, c - h, c + h);
-        flat('travRoof', r, y1);
-        if (y0 > yb) flat('travRoof', r.slice().reverse(), y0);
-        solid(r, y0, y1);
-      };
-      let s = a0;
-      for (const [d0, d1, dh] of (doors || []).slice().sort((p, q) => p[0] - q[0])) {
-        piece(s, d0, yb, yt);
-        piece(d0, d1, yb + dh, yt);
-        s = d1;
-      }
-      piece(s, a1, yb, yt);
-    };
+      },
+      tileF = kit.tileIn;
     // steps down from the level to the ground: along s from a0 to a1, starting at d = d0 and going toward sg
-    const steps = (pf, a0, a1, d0, sg) => {
-      for (let k = 0; k < 14; k++) {
-        const da = d0 + sg * k * 0.42,
-          db = d0 + sg * (k + 1) * 0.42,
-          y = yF - 0.16 * (k + 1);
-        solid(box('marble', pf, a0, a1, Math.min(da, db), Math.max(da, db), yB, y, 'travRoof'), yB, y);
-        let gm = -Infinity;
-        for (let i = 0; i <= 4; i++) {
-          const q = pf(a0 + ((a1 - a0) * i) / 4, db);
-          gm = Math.max(gm, Math.max(hAt(q[0], q[1]), SHORE));
-        }
-        if (y <= gm + 0.05) break;
-      }
-    };
+    const steps = (pf, a0, a1, d0, sg) =>
+      kit.steps(pf, a0, a1, d0, sg, { tread: 0.42, rise: 0.16, clear: 0.05, probes: 4 });
     // a bronze lamp post with a lantern (lit at night)
     const lampPost = (u, v) => {
       const H = big ? 4.4 : 3.8;
