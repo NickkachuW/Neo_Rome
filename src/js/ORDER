@@ -24,7 +24,14 @@
 04-world/guild-mats.js
 04-world/state-mats.js
 04-world/signs-r2.js
-04-world/wallart.js
+04-world/wallart/10-helpers.js
+04-world/wallart/20-side-walls.js
+04-world/wallart/30-ad-walls.js
+04-world/wallart/40-myths-1.js
+04-world/wallart/50-myths-2.js
+04-world/wallart/60-graffiti.js
+04-world/wallart/70-myths-relief.js
+04-world/wallart/80-in-game.js
 04-world/materials/10-facades.js
 04-world/materials/20-rome.js
 04-world/materials/30-mega-vines-paving.js
