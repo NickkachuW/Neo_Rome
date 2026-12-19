@@ -8,7 +8,7 @@ from common import build_page, open_page, load_city, draw_now, capture, OUT
 from playwright.async_api import async_playwright
 
 async def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('city', nargs='?', default='show'); ap.add_argument('--tram', action='store_true'); ap.add_argument('--boat', action='store_true', help='a water bus or the ferry'); ap.add_argument('--metro', action='store_true', help='a metro train in a station'); ap.add_argument('--line', default='', help='with --metro: M1 or M2')
+    ap = argparse.ArgumentParser(); ap.add_argument('city', nargs='?', default='show'); ap.add_argument('--tram', action='store_true'); ap.add_argument('--boat', action='store_true', help='a water bus or the ferry'); ap.add_argument('--metro', action='store_true', help='a metro train in a station'); ap.add_argument('--line', default='', help='with --metro: M1, M2 or M3')
     ap.add_argument('--high', action='store_true'); ap.add_argument('--sun', type=float, default=16.5)
     ap.add_argument('--region', default='', help='x,z,r: build only the blocks near there ("none" builds no blocks)')
     a = ap.parse_args()

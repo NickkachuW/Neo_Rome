@@ -74,3 +74,30 @@ ground parts, given the elevation differences"). Concept sketches in `docs/trans
 - Open: the west viaduct runs through a tall quarter and is hard to see from the street except under Litus; no
   through-running between the lines; Litus's stairs both leave from its east end (the west end is boxed in by the
   coast line's station).
+
+## Built: metro M3, the loop (19 Dec 2026, Nicolas chose the loop, v3)
+- Plan: `metroPlanM3()` in `01-map/metro.js`: 16 stations in loop order, each hall straight for 86 m, joined by
+  cubic curves (tightest radius about 75 m). The plan has `loop: true`; `metroFinish` and `metroAt` wrap round, the
+  line starts and ends at the seam between Pagoda and Macellum Australe. Length about 6.8 km.
+- Stations: Macellum Australe, Pagoda Orientalis, Amphitheatrum (change to M2), Ripa, Porta Aquilonia, Templum,
+  Census, Porta Septentrionalis (change to M1), Nymphaeum, Portus, Megastructura, Colossus, Rotunda, Thermae, Circus
+  (change to M1), Pagoda. Sketch's Macellum was dropped (too close to Thermae and Circus), so 16, not 17.
+- Track: 24 m on the low west side (viaduct from Nymphaeum's portal round past Portus, through the megastructure and
+  down the coast to Rotunda), 33 m under M1's halls, 35 m under M2's, 40 to 45 m under the plateau. Over the river
+  mouth and the harbour the piers stand in water; long open stretches get steel arches (up to about 257 m).
+- Megastructure: the line passes through two arches of the lowest ring, near the bay middles at -45 and +45 degrees.
+  Megastructura is a hall on the viaduct over the ground-level town; its stairs come down into the town. Town blocks
+  and steel columns under the line are left out (`metroOverBlock`, `metroOff` in 61-megastructure.js), and a plain
+  block under the viaduct elsewhere is skipped (80-blocks.js).
+- Change stairs: `ixPlan(hi, lo, name)` in 98-metro.js finds one for each pair (Forum M1/M2, Porta Septentrionalis
+  and Circus M1/M3, Amphitheatrum M2/M3): it leaves the lower hall through a doorway in its side wall and comes up
+  through a railed opening in the upper platform. `W3.metroIXs`, `W3.metroLog.changes`.
+- Trains: four on the loop, two each way, spread round; they never reverse.
+- Fixes on the way: M2's height rule had a bug in the falling branch (M2 never falls, so it was unaffected); station
+  stairs refuse to come up into a sunken lane or trench, and stairs down from a viaduct hall refuse water.
+- Tests: all 52 station stairs and the 4 change stairs walk up and back; boarding works on M3 (`board.py --metro
+  --line M3`); the trains run round both ways and stop at every station; streets: no new faults.
+- Open: no through-running between lines; the tightest curves (about 75 m) are sharp for a metro, trains do not
+  slow for them; some town blocks in the megastructure's ground level are gone under the line; the west viaduct is
+  mostly at 24 m between low houses, so it is very visible (intended, but not yet looked at from every street).
+  As-built map: /mnt/project-files/transport/metro-map-m3.png (project files, not in the repo).

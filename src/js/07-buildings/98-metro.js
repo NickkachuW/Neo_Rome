@@ -10,48 +10,82 @@
   if (ROME && REST && typeof metroLines === 'function' && metroLines().length) {
     W3.metroLog = { tunnel: 0, open: 0, stations: 0, elev: 0, stairs: 0, piers: 0 };
     W3.metroStairs = []; // the stairs built, for the test tools
-    /* The change at the Forum: M2's hall lies 12 m under M1's, across it. A stair climbs from M2's north platform
-       straight up along M1's west platform, through M2's north wall and the ground between, and comes out through a
-       railed opening in M1's platform, beside the foot of M1's own stair to the street. IX: where it is. */
-    const IX = (() => {
-      const L1 = metroLines().find(l => l.id === 'M1'),
-        L2 = metroLines().find(l => l.id === 'M2'),
-        a = L1 && L1.stations.find(t => t.name === 'Forum'),
-        b = L2 && L2.stations.find(t => t.name === 'Forum');
-      if (!a || !b || a.elev || b.elev) return null;
-      const v1 = -METRO.STAIR,
-        near2 = L2.pts.filter(p => p.s > b.s0 - 20 && p.s < b.s1 + 20),
+    W3.metroIXs = [];
+    /* The changes where one line's hall lies 12 m under another's, across it (the Forum: M2 under M1; M3 under M1 at
+       Porta Septentrionalis and Circus, under M2 at Amphitheatrum). A stair climbs from a platform of the lower hall
+       straight up along a platform of the upper one, through the lower hall's side wall and the ground between, and
+       comes out through a railed opening in the upper platform. ixPlan(hi, lo, name): where it is, or null. It tries
+       either platform of the upper hall, either way along it and either platform of the lower one, in that order, and
+       takes the first that fits: the stair's foot on the lower platform (7.5 m out), its head inside the upper hall. */
+    const ixPlan = (hiId, loId, name) => {
+      const L1 = metroLines().find(l => l.id === hiId),
+        L2 = metroLines().find(l => l.id === loId),
+        a = L1 && L1.stations.find(t => t.name === name),
+        b = L2 && L2.stations.find(t => t.name === name);
+      if (!a || !b || a.elev || b.elev || Math.abs(a.y - b.y - 12) > 0.01) return null;
+      const near2 = L2.pts.filter(p => Math.abs(p.s - b.s) < METRO.HALL + 20),
         v2At = q => {
           let best = near2[0];
           for (const p of near2)
             if ((p.x - q[0]) ** 2 + (p.y - q[1]) ** 2 < (best.x - q[0]) ** 2 + (best.y - q[1]) ** 2) best = p;
           return [(q[0] - best.x) * best.nx + (q[1] - best.y) * best.ny, best.s];
         };
-      let sB = null,
-        bd = 1e9;
-      for (let s = a.s0; s <= a.s1; s += 0.25) {
-        const d = Math.abs(v2At(metroAt(L1, s, v1))[0] - 7.5);
-        if (d < bd) {
-          bd = d;
-          sB = s;
-        }
-      }
       const rise = a.y - b.y,
         run = rise / 0.5,
-        sT = sB - run;
-      if (bd > 1 || sT < a.s0 + 1) return null;
-      // where the stair's middle passes M2's north wall (v = HW), in M2's s
-      let sW = null;
-      for (let u = 0; u < run; u += 0.1) {
-        const [v, s2] = v2At(metroAt(L1, sB - u, v1));
-        if (v >= METRO.HW) {
-          sW = s2;
-          break;
-        }
-      }
-      const uOpen = (a.y - 0.3 - 0.3 - 3.2 - (b.y + 1.05)) / 0.5; // from here on, the stair is open into M1's hall
-      return { L1, L2, v1, sB, sT, run, sW, yB: b.y + 1.05, yT: a.y + 1.05, hole: [sB - run - 0.2, sB - uOpen + 0.2] };
-    })();
+        uOpen = (a.y - 0.3 - 0.3 - 3.2 - (b.y + 1.05)) / 0.5; // from here on, the stair is open into the upper hall
+      for (const v1 of [-METRO.STAIR, METRO.STAIR])
+        for (const dir of [-1, 1])
+          for (const side of [1, -1]) {
+            let sB = null,
+              bd = 1e9;
+            for (let s = a.s0; s <= a.s1; s += 0.25) {
+              const d = Math.abs(v2At(metroAt(L1, s, v1))[0] - side * 7.5);
+              if (d < bd) {
+                bd = d;
+                sB = s;
+              }
+            }
+            const sT = sB + dir * run;
+            if (bd > 1 || sT < a.s0 + 1 || sT > a.s1 - 1) continue;
+            // where the stair's middle passes the lower hall's side wall (v = side * HW), in the lower line's s
+            let sW = null;
+            for (let u = 0; u < run; u += 0.1) {
+              const [v, s2] = v2At(metroAt(L1, sB + dir * u, v1));
+              if (v * side >= METRO.HW) {
+                sW = s2;
+                break;
+              }
+            }
+            if (sW === null) continue;
+            const hole = dir < 0 ? [sB - run - 0.2, sB - uOpen + 0.2] : [sB + uOpen - 0.2, sB + run + 0.2];
+            return {
+              L1,
+              L2,
+              hi: hiId,
+              lo: loId,
+              name,
+              v1,
+              dir,
+              side,
+              sB,
+              sT,
+              run,
+              sW,
+              uOpen,
+              yB: b.y + 1.05,
+              yT: a.y + 1.05,
+              hole
+            };
+          }
+      return null;
+    };
+    const IXS = [
+      ixPlan('M1', 'M2', 'Forum'),
+      ixPlan('M1', 'M3', 'Porta Septentrionalis'),
+      ixPlan('M1', 'M3', 'Circus'),
+      ixPlan('M2', 'M3', 'Amphitheatrum')
+    ].filter(Boolean);
+    W3.metroLog.changes = IXS.map(x => x.name + ' ' + x.hi + '/' + x.lo);
     for (const MP of metroLines()) {
       // Y: the top of the rails where the piece being built is (the track climbs between stations on M2)
       let Y = METRO.Y;
@@ -176,6 +210,7 @@
           yP = Y + 1.05,
           SW = 1.5,
           clearDown = t => {
+            if (t.top < SHORE + 0.5 || t.run >= 59.5) return false; // not down into the water (nor where no ground is found)
             const q0 = metroAt(MP, t.sA + t.dir * t.d, t.side * METRO.STAIR),
               f = frame(q0[0], q0[1], Math.atan2(q0[5], q0[4]) + (t.dir < 0 ? Math.PI : 0));
             for (let u = 0; u <= t.run + 4; u += 1)
@@ -302,14 +337,14 @@
             PL = METRO.PLAT,
             yP = Y + 1.05;
           strip('gravel', s0, s1, -PL, PL, Y - 0.3);
-          const SWX = 1.6,
-            holeHere = IX && MP.id === 'M1' && s1 > IX.hole[0] && s0 < IX.hole[1];
+          const SWX = 1.6;
           for (const sd of [-1, 1]) {
             const v0 = Math.min(sd * PL, sd * H),
-              v1 = Math.max(sd * PL, sd * H);
+              v1 = Math.max(sd * PL, sd * H),
+              IX = IXS.find(x => x.hi === MP.id && Math.sign(x.v1) === sd && s1 > x.hole[0] && s0 < x.hole[1]);
             neonQuad('neonC', A(s0, sd * (PL + 0.01)), A(s1, sd * (PL + 0.01)), yP - 0.14, yP - 0.04);
-            if (holeHere && sd < 0) {
-              // the opening for the stair up from M2: the platform round it in pieces
+            if (IX) {
+              // the opening for the change stair up from the hall below: the platform round it in pieces
               const hv0 = IX.v1 - SWX,
                 hv1 = IX.v1 + SWX,
                 pieces = [
@@ -326,16 +361,23 @@
             }
             solid(box('nymStone', F(s0), 0, s1 - s0 + 0.02, v0, v1, Y - 0.3, yP, 'nymFloor'), Y - 0.3, yP);
           }
-          wall('nymWall', A(s0, -H), A(s1, -H), yP, Y + 6, yP);
-          if (IX && MP.id === 'M2' && s1 > IX.sW - 2.4 && s0 < IX.sW + 2.4) {
-            // the doorway of the stair up to M1 in the north wall, with the wall over it
-            const w0 = IX.sW - 2.2,
-              w1 = IX.sW + 2.2,
-              yL = Math.min(Y + 6, yP + (IX.uW || 3.5) * 0.5 + 3.3);
-            if (s0 < w0) wall('nymWall', A(w0, H), A(s0, H), yP, Y + 6, yP);
-            if (s1 > w1) wall('nymWall', A(s1, H), A(w1, H), yP, Y + 6, yP);
-            wall('nymWall', A(Math.min(s1, w1), H), A(Math.max(s0, w0), H), yL, Y + 6, yP);
-          } else wall('nymWall', A(s1, H), A(s0, H), yP, Y + 6, yP);
+          for (const sd of [-1, 1]) {
+            // each side wall faces the hall: drawn from s1 to s0 on the left (+v), s0 to s1 on the right
+            const W = (sa, sb, ya, yb) =>
+              sd > 0
+                ? wall('nymWall', A(sb, H), A(sa, H), ya, yb, yP)
+                : wall('nymWall', A(sa, -H), A(sb, -H), ya, yb, yP);
+            const IX = IXS.find(x => x.lo === MP.id && x.side === sd && s1 > x.sW - 2.4 && s0 < x.sW + 2.4);
+            if (IX) {
+              // the doorway of the change stair up to the hall above, with the wall over it
+              const w0 = IX.sW - 2.2,
+                w1 = IX.sW + 2.2,
+                yL = Math.min(Y + 6, yP + (IX.uW || 3.5) * 0.5 + 3.3);
+              if (s0 < w0) W(s0, w0, yP, Y + 6);
+              if (s1 > w1) W(w1, s1, yP, Y + 6);
+              W(Math.max(s0, w0), Math.min(s1, w1), yL, Y + 6);
+            } else W(s0, s1, yP, Y + 6);
+          }
           const vy = [Y + 6, Y + 7.6, Y + 8.6, Y + 9.0],
             vv = [H, H * 0.72, H * 0.4, 0];
           for (let k = 0; k < 3; k++)
@@ -370,6 +412,9 @@
             for (const v of [-SW - 0.4, 0, SW + 0.4]) {
               const q = f(u, v);
               if (solidAt(q[0], q[1], o => o.y1 > t.top + 0.8 && o.y0 < t.top + 2.5)) return false;
+              // nor into a sunken lane or a trench beside it (another pit, its floor 1.5 to 8 m under the ground; the tunnels lie deeper)
+              const pf = pitAt(q[0], q[1], t.top - 2.5);
+              if (pf !== null && pf < t.top - 1.5 && pf > t.top - 8) return false;
             }
           return true;
         };
@@ -501,29 +546,44 @@
           }
         }
       }
-      // ---- the change at the Forum (IX), built with M2 ----
-      if (IX && MP.id === 'M2') {
+      // ---- the changes (IXS), each built with its lower line ----
+      for (const IX of IXS.filter(x => x.lo === MP.id)) {
         const L1 = IX.L1,
           q0 = metroAt(L1, IX.sB, IX.v1),
-          f = frame(q0[0], q0[1], Math.atan2(q0[5], q0[4]) + Math.PI),
+          f = frame(q0[0], q0[1], Math.atan2(q0[5], q0[4]) + (IX.dir < 0 ? Math.PI : 0)),
           SWX = 1.5,
           N = Math.ceil(IX.run / 0.5),
           yB = IX.yB,
           yT = IX.yT,
           uW = (() => {
-            // how far up the stair M2's north wall is
+            // how far up the stair the lower hall's side wall is
             const q = metroAt(L1, IX.sB, IX.v1);
             for (let u = 0; u < IX.run; u += 0.1) {
               const p = f(u, 0),
                 c = metroAt(MP, IX.sW, 0);
-              if ((p[0] - c[0]) * c[2] + (p[1] - c[1]) * c[3] >= METRO.HW) return u;
+              if (((p[0] - c[0]) * c[2] + (p[1] - c[1]) * c[3]) * IX.side >= METRO.HW) return u;
             }
             return 3.5 + 0 * q[0];
           })(),
-          uOpen = IX.sB - IX.hole[1];
+          uOpen = IX.uOpen - 0.2;
         IX.uW = uW;
-        W3.metroIX = { sB: IX.sB, run: IX.run, v1: IX.v1, yB, yT, uW, uOpen }; // for the test tools
-        W3.metroLog.change = Math.round(IX.run);
+        // for the test tools: each change, and the Forum's as W3.metroIX
+        const rec = {
+          name: IX.name,
+          hi: IX.hi,
+          lo: IX.lo,
+          sB: IX.sB,
+          dir: IX.dir,
+          run: IX.run,
+          v1: IX.v1,
+          yB,
+          yT,
+          uW,
+          uOpen
+        };
+        (W3.metroIXs = W3.metroIXs || []).push(rec);
+        if (IX.name === 'Forum') W3.metroIX = rec;
+        W3.metroLog.change = (W3.metroLog.change || 0) + Math.round(IX.run);
         for (let k = 0; k < N; k++) {
           const y = Math.min(yT, yB + (k + 1) * 0.25);
           solid(box('nymStep', f, k * 0.5, (k + 1) * 0.5 + 0.02, -SWX, SWX, yB - 0.3, y, 'nymStep'), yB - 0.3, y);
@@ -609,14 +669,22 @@
       }
       // ---- the gorge viaduct ----
       const quays = S.paths.filter(p => p.kind === 'quay').map(p => samplePath(p));
+      // the river's two embankments (boatPlan, 01-map/boats.js), not the harbour's or the seafront's quays
+      const bp = typeof boatPlan === 'function' ? boatPlan() : null,
+        riverQ = bp ? bp.quays.map(o => o.sm || samplePath(o.q)) : [],
+        riverNear = (x, y) =>
+          riverQ.some(sm => {
+            for (let i = 0; i < sm.n; i += 2) if ((sm.x[i] - x) ** 2 + (sm.y[i] - y) ** 2 < 120 * 120) return true;
+            return false;
+          });
       const nearQuay = (x, y) =>
         quays.some(sm => {
           for (let i = 0; i < sm.n; i += 2) if ((sm.x[i] - x) ** 2 + (sm.y[i] - y) ** 2 < 20 * 20) return true;
           return false;
         });
-      // nor on a street or alley that passes under the viaduct
+      // nor on a street, an alley or a rail line that passes under the viaduct (M3 crosses the coast line)
       const streets = S.paths
-        .filter(p => p.kind !== 'quay' && p.kind !== 'rail' && p.level === 'ground')
+        .filter(p => p.kind !== 'quay' && (p.level === 'ground' || p.kind === 'rail'))
         .map(p => [KINDS[p.kind], samplePath(p)]);
       const onStreet = (x, y) =>
         streets.some(([K, sm]) => {
@@ -655,10 +723,18 @@
             box('bronzeP', f, 0, 0.12, sd * T - 0.06, sd * T + 0.06, Y + 1.0, Y + 4.2, 'bronzeR');
             box('aquaFall', f, -0.12, 0.24, sd * T - 0.18, sd * T + 0.18, Y + 4.2, Y + 4.6, 'aquaGlow');
           }
-        // a pier on dry ground every 32 m or so, never in the river or on a quay
+        // a pier on dry ground every 32 m or so, never in the river or on a quay; M3's piers also stand in the sea
+        // round the megastructure's island (seaPier: no river quay within 120 m)
         const q = A(s0, 0),
-          gy = hAt(q[0], q[1]);
-        if (s0 - lastPier > 30 && gy > SHORE + 0.6 && gy < Y - 4 && !nearQuay(q[0], q[1]) && !onStreet(q[0], q[1])) {
+          gy = hAt(q[0], q[1]),
+          seaPier = MP.id === 'M3' && gy <= SHORE + 0.6 && !riverNear(q[0], q[1]);
+        if (
+          s0 - lastPier > 30 &&
+          (gy > SHORE + 0.6 || seaPier) &&
+          gy < Y - 4 &&
+          !nearQuay(q[0], q[1]) &&
+          !onStreet(q[0], q[1])
+        ) {
           piers.push([s0, gy]);
           lastPier = s0;
           W3.metroLog.piers++;
@@ -668,17 +744,26 @@
       }
       /* over the river the piers are far apart: the widest gap gets a steel arch under the deck, two ribs springing from
        the piers either side, with struts up to the girders every 6 m */
-      {
-        let best = null;
-        // between two piers of the same open stretch only (M2 has one west of the hill and one over the gorge)
-        const openBetween = (sa, sb) => pts.every(p => p.s <= sa || p.s >= sb || p.mode === 'open');
-        for (let k = 0; k + 1 < piers.length; k++)
-          if (
-            (!best || piers[k + 1][0] - piers[k][0] > best[1][0] - best[0][0]) &&
-            openBetween(piers[k][0], piers[k + 1][0])
-          )
-            best = [piers[k], piers[k + 1]];
-        if (best && best[1][0] - best[0][0] > 45) {
+      // each open stretch's widest gap (M2 has one stretch west of the hill and one over the gorge; M3 several)
+      const openBetween = (sa, sb) => pts.every(p => p.s <= sa || p.s >= sb || p.mode === 'open');
+      const stretchOf = s => MP.portals.filter(sp => sp <= s).length; // which stretch between portals
+      const widest = new Map();
+      for (let k = 0; k + 1 < piers.length; k++) {
+        if (!openBetween(piers[k][0], piers[k + 1][0])) continue;
+        const key = stretchOf(piers[k][0]),
+          cur = widest.get(key);
+        if (!cur || piers[k + 1][0] - piers[k][0] > cur[1][0] - cur[0][0]) widest.set(key, [piers[k], piers[k + 1]]);
+      }
+      // on M3 every long gap gets its arch (the bay crossings, the river), on M1 and M2 each stretch's widest
+      const gaps =
+        MP.id === 'M3'
+          ? piers
+              .slice(0, -1)
+              .map((p, k) => [p, piers[k + 1]])
+              .filter(([a, b]) => b[0] - a[0] > 60 && openBetween(a[0], b[0]))
+          : [...widest.values()];
+      for (const best of gaps) {
+        if (best[1][0] - best[0][0] > 45) {
           const [[sa, ga], [sb, gb]] = best,
             span = sb - sa;
           Y = MP.yAt((sa + sb) / 2);

@@ -108,6 +108,7 @@
     const meets = Dn => 2 * pole.r - 2 * Dn < 8,
       lotDepth = Dn => (meets(Dn) ? Math.min(Dn + 4, pole.r - 0.3) : Dn);
     const plain = (fl, key, roof) => {
+      if (metroOverBlock(b.outer)) return; // one solid over the whole block would stand in the metro viaduct's way
       const yTop = yF + 4.8 + (fl - 1) * 3.3;
       addSolid(b.outer, b.holes, y0, yTop, key, roof, yF);
       edgeDoors(b.outer, yF, 8, 2.2, 3.3, 'arcDoor', 0);

@@ -607,10 +607,13 @@
           quarters.reduce((m, c) => Math.max(m, Math.exp(-((Math.hypot(p[0] - c[0], p[1] - c[1]) / 95) ** 2))), 0) *
             1.15
         );
+      // on the lowest level the blocks keep off the metro (M3 crosses it on a viaduct, its station's stairs come down
+      // here); asked before GROUND_OVR is set, which switches the keep-out off
+      const blocks = plan.blocks.filter(bl => k !== 0 || !metroOverBlock(bl.outer));
       GROUND_OVR = floorY;
       HEIGHT_CAP = top ? null : ceilY - floorY - 12;
       try {
-        for (const bl of plan.blocks) {
+        for (const bl of blocks) {
           const d = clamp(dense([bl.pole.x, bl.pole.y]) + (hash2(bl.seed * 31, k) - 0.5) * 0.3, 0, 1);
           let t = zone,
             floors;
@@ -648,6 +651,7 @@
           const d = 10,
             q = [nd.p[0] + Math.cos(plan.rot + Math.PI / 4) * d, nd.p[1] + Math.sin(plan.rot + Math.PI / 4) * d];
           if (k === 0 && !offAxis(q, AXW + 2)) continue; // none on the gate's street
+          if (k === 0 && metroOff(q[0], q[1])) continue; // nor in M3's way (its viaduct and station cross level 0)
           solid(
             box('megaSteel', frame(q[0], q[1], plan.rot), -1.5, 1.5, -1.5, 1.5, floorY, ceilY, null),
             floorY,

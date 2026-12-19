@@ -1,7 +1,7 @@
-/* ---------- metro trains on lines M1 and M2 (plans in 01-map/metro.js, tunnels and stations in 07-buildings/98-metro.js) ----------
-   On each line one train on each track, three "Metro of the Empire" cars with a front window at both ends, shuttling between the
+/* ---------- metro trains on lines M1, M2 and M3 (plans in 01-map/metro.js, tunnels and stations in 07-buildings/98-metro.js) ----------
+   On M1 and M2 one train on each track, three "Metro of the Empire" cars with a front window at both ends, shuttling between the
    line's end stations and stopping at every station for 16 s with its doors open on the platform's side. They go
-   ahead one way and back the other, as the ferry does. They are in W3.metro, which walking.js counts among the
+   ahead one way and back the other, as the ferry does. M3 is a loop: four trains, two going round each way, never turning. They are in W3.metro, which walking.js counts among the
    vehicles you can walk into. */
 function buildMetro(city) {
   W3.metro = [];
@@ -19,11 +19,26 @@ function metroTrains(city, MP, li) {
     trainCarGroup(trainCarTpl('metro', ['gang', 'gang'], 0, D)),
     trainCarGroup(trainCarTpl('metro', ['gang', 'glass'], 0, D))
   ];
-  const trains = [
-    // the left track's train starts at the line's start, going on; the right track's starts at its end, coming back
-    { v: METRO.TRACK, s: stops[0], dir: 1, next: 1, doorSide: -1 },
-    { v: -METRO.TRACK, s: stops[stops.length - 1], dir: -1, next: stops.length - 2, doorSide: 1 }
-  ].map((o, k) => {
+  const NS = stops.length,
+    plan = MP.loop
+      ? // a loop (M3): four trains, two each way round, spread half the loop apart; the left track runs on, the right back
+        [0, 1, 2, 3].map(k => {
+          const dir = k < 2 ? 1 : -1,
+            at = (Math.round((k % 2) * (NS / 2)) + (dir < 0 ? Math.round(NS / 4) : 0)) % NS;
+          return {
+            v: dir > 0 ? METRO.TRACK : -METRO.TRACK,
+            s: stops[at],
+            dir,
+            next: (at + dir + NS) % NS,
+            doorSide: dir > 0 ? -1 : 1
+          };
+        })
+      : [
+          // the left track's train starts at the line's start, going on; the right track's starts at its end, coming back
+          { v: METRO.TRACK, s: stops[0], dir: 1, next: 1, doorSide: -1 },
+          { v: -METRO.TRACK, s: stops[NS - 1], dir: -1, next: NS - 2, doorSide: 1 }
+        ];
+  const trains = plan.map((o, k) => {
     const cars = make();
     cars.forEach(g => city.add(g));
     const t = Object.assign(o, {
@@ -62,16 +77,21 @@ function metroTrains(city, MP, li) {
       } else if (t.doors > 0.01) want = false;
       else {
         const target = stops[t.next],
-          left = Math.abs(target - t.s),
+          // on a loop the way to the next stop may run on past the end (s = len is s = 0 again)
+          left = MP.loop ? (((t.dir * (target - t.s)) % MP.len) + MP.len) % MP.len : Math.abs(target - t.s),
           vlim = Math.min(16, Math.sqrt(2 * 0.9 * left) + 0.2);
         t.speed = t.speed < vlim ? Math.min(vlim, t.speed + 0.9 * dt) : Math.max(vlim, t.speed - 1.6 * dt);
         t.s += t.dir * t.speed * dt;
+        if (MP.loop) t.s = ((t.s % MP.len) + MP.len) % MP.len;
         if (left - t.speed * dt <= 0.05) {
           t.s = target;
           t.speed = 0;
           t.wait = 16;
-          if (t.next === stops.length - 1 || t.next === 0) t.dir = -t.dir;
-          t.next += t.dir;
+          if (MP.loop) t.next = (t.next + t.dir + stops.length) % stops.length;
+          else {
+            if (t.next === stops.length - 1 || t.next === 0) t.dir = -t.dir;
+            t.next += t.dir;
+          }
         }
       }
       trainDoorsStep(t, dt, want);
