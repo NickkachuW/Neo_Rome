@@ -39,7 +39,10 @@
   const mayBuildOut = (pt, u0, u1, reach) => {
     if (GROUND_OVR !== null) return true;
     for (const t of [0.5, 0.25, 0.75]) if (narrowFront(...pt(u0 + (u1 - u0) * t, -1))) return false;
-    for (const t of [0.1, 0.5, 0.9]) if (hillStripAt(...pt(u0 + (u1 - u0) * t, -1), 0.6)) return false; // small buildings stand there (71-hill-rooms.js)
+    // small buildings stand there (71-hill-rooms.js); looked for every 1.5 m, at the wall and where the columns would stand
+    // (three looks along a long front missed a room, and a portico column stood in a home's doorway: stair walk, 18 Dec 2026)
+    for (let i = 0, n = Math.max(2, Math.ceil((u1 - u0) / 1.5)); i <= n; i++)
+      for (const v of [-1, -reach + 0.4]) if (hillStripAt(...pt(u0 + ((u1 - u0) * i) / n, v), 0.6)) return false;
     if (bayFront(pt, u0, u1)) return false; // the flying craft set down there (12-craft-spots.js)
     const n = Math.max(2, Math.ceil((u1 - u0) / 3));
     for (let i = 0; i <= n; i++) if (inCarriageway(...pt(u0 + ((u1 - u0) * i) / n, -reach))) return false;

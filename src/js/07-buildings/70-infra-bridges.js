@@ -42,6 +42,18 @@
     // ends = which ends meet a wall and get a wall flange (1 = A, 2 = B)
     const pipe = (key, A, B, r, wn, ends) => pipes[key].push([A, B, r, wn || null, ends || 0]);
     const at = (a, u, off, y) => [a.c[0] + a.t[0] * u + a.n[0] * off, y, a.c[1] + a.t[1] * u + a.n[1] * off];
+    // the foot of a pipe down the front: on the steps where a stair climbs past the house, not buried in them (stair walk,
+    // 18 Dec 2026: drainpipes ending in the treads, a valve's hand wheel at tread level)
+    // no pipe comes down in front of a door (stair walk, 18 Dec 2026: a thick riser stood in a doorway like a column)
+    const doors = PLACES.pend.filter(d => d.kind === 'door' && d.tag === placesTag()).map(d => d.data),
+      atDoor = (q, r) =>
+        doors.some(d => Math.hypot(d[0] - q[0], d[1] - q[2]) < d[5] / 2 + r + 0.3 && Math.abs(d[2] - q[1]) < 3.5);
+    const foot = (a, u, off, y) => {
+      const q = at(a, u, off, y),
+        b = stairBayAt(q[0], q[2], 1.4);
+      if (b && b.y > y) q[1] = b.y;
+      return q;
+    };
     L.forEach((a, ia) => {
       const cx = (a.c[0] / cell) | 0,
         cy = (a.c[1] / cell) | 0,
@@ -73,7 +85,7 @@
             r = 0.22 + 0.25 * hash2(h, 3),
             A = at(a, a.w * 0.3, 0, y),
             B = at(b, -b.w * 0.3, 0, y);
-          if (clash(A, B, y - 1, y + 2)) continue;
+          if (clash(A, B, y - 1, y + 2) || atDoor(at(a, a.w * 0.3, 0, a.yF), 0.5)) continue;
           // the crossing and its riser meet in a curved elbow of radius 2r
           const dx = B[0] - A[0],
             dz = B[2] - A[2],
@@ -81,7 +93,7 @@
             e = 2 * r,
             A1 = [A[0] + (dx / dl) * e, y, A[2] + (dz / dl) * e];
           pipe(key, A1, B, r, null, 2);
-          pipe(key, [A[0], y - e, A[2]], at(a, a.w * 0.3, 0, a.yF), r);
+          pipe(key, [A[0], y - e, A[2]], foot(a, a.w * 0.3, 0, a.yF), r);
           elbows[key].push([A, [dx / dl, 0, dz / dl], e, r]);
           if (h > 0.84) pipe(key, [A[0], y + 0.9, A[2]], [B[0], y + 0.9, B[2]], r * 0.6, null, 3);
         }
@@ -92,10 +104,10 @@
         h2 = hash2(a.c[1] * 0.9, a.c[0] * 4.1),
         dn = dens(a),
         side = h2 > 0.5 ? 1 : -1;
-      if (dn && h < 0.15 + 0.55 * dn)
+      if (dn && h < 0.15 + 0.55 * dn && !atDoor(at(a, side * (a.w / 2 - 0.55), 0.25, a.yF), 0.17))
         pipe(
           h2 > 0.7 ? 'pipeCu' : 'pipeSt',
-          at(a, side * (a.w / 2 - 0.55), 0.25, a.yF),
+          foot(a, side * (a.w / 2 - 0.55), 0.25, a.yF),
           at(a, side * (a.w / 2 - 0.55), 0.25, a.top + 0.8),
           0.11 + 0.06 * h2,
           [a.n[0], a.n[1], 0.25]
@@ -110,13 +122,14 @@
           yy = Math.min(a.top - 1, y + 6 * h2);
         sag(at(a, -a.w / 2 + 0.3, 0.12, yy), at(a, a.w / 2 - 0.3, 0.12, y), 0.8, false);
         sag(at(a, -a.w / 2 + 0.3, 0.14, yy - 0.3), at(a, a.w / 2 - 0.3, 0.14, y - 0.2), 1.1, false);
-        pipe(
-          'pipeSt',
-          at(a, -side * (a.w / 2 - 0.9), 0.2, a.yG),
-          at(a, -side * (a.w / 2 - 0.9), 0.2, a.top + 0.5),
-          0.08,
-          [a.n[0], a.n[1], 0.2]
-        );
+        if (!atDoor(at(a, -side * (a.w / 2 - 0.9), 0.2, a.yG), 0.08))
+          pipe(
+            'pipeSt',
+            foot(a, -side * (a.w / 2 - 0.9), 0.2, a.yG),
+            at(a, -side * (a.w / 2 - 0.9), 0.2, a.top + 0.5),
+            0.08,
+            [a.n[0], a.n[1], 0.2]
+          );
       }
     });
     if (cab.length) {

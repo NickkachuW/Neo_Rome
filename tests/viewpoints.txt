@@ -36,11 +36,26 @@ dead-end-fountain   | show | 2240.6 772 61.5 -1.62 -0.15 12
 dead-end-adverts    | show | 2452.9 1034.8 59.5 1.52 0.3 21.5
 dead-end-terrace    | show | 859.1 379.4 62.0 -2.85 -0.05 12
 dead-end-park       | show | 2020.4 768.2 61.4 -1.67 -0.15 12
+# landmarks that arrive (18 Dec 2026): the via into the forum's porch, both market hall gateways, the column down the diagonal, the capitol's back, the colossus, the arena's passage
+via-forum-porch     | show | 1691 1462 57.5 1.5708 0.12 12
+mhall-d3-gateway    | show | 2293 2604 57.5 1.5708 0.1 15
+mhall-c1-gateway    | show | 617 1770 7 1.5708 0.1 11
+column-diagonal     | show | 1740 2522 56.5 -2.48 0.12 15
+capitol-back        | show | 1479.0 1396.0 56.8 0.44 0.00 15
+colossus-pedestal   | show | 478 1720 6.2 -2.1 0.35 11
+arena-passage       | show | 2582.0 1914.0 56.0 -1.74 0.00 15
 # the working water edge (89-water-edge.js, 18 Dec 2026): river vaults from the lower walk, the seafront quay and its sheds
 river-vaults        | show | 2783.7 1230.3 2.4 1.14 -0.05 15
 river-vaults-night  | show | 2783.7 1230.3 2.4 1.14 -0.05 21.5
 seafront-quay       | show | 470 1880 30 1.57 -0.5 11
 seafront-sheds      | show | 430 1900 12 -0.6 -0.25 11
+# the further landmark fixes (proposals 7 to 13, 18 Dec 2026)
+palace-gatehouse-from-avenue | show | 2209 700 73 -1.5708 0.15 11
+palace-stair        | show | 2209 520 120 -1.5708 0.1 11
+census-forecourt    | show | 1866 762 63 0 0.15 11
+rotunda-axis        | show | 993.6 2049.8 8.7 1.63 0.18 11
+sanctuary-forecourt | show | 1539 2925 82.2 1.57 0.2 11
+c1-hall-obelisk     | show | 617 1770 7 1.5708 0.1 11
 mega-gate           | show | 599.7 1143.0 3.8 3.14 0.15 16
 mega-axis           | show | 450 1142.9 4.5 3.14 0.05 16
 viaduct-rooms-night | show | 1760 2100 12 3.14 0.0 21.5

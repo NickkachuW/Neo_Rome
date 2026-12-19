@@ -945,9 +945,13 @@ function makeMaterials() {
       g => {
         g.fillStyle = '#000';
         g.fillRect(0, 0, 256, 256);
+        // the shop behind the arch glows; its head (the infill over the opening) only faintly: at full glow the whole
+        // arch shone like a lamp (stair walk, 18 Dec 2026)
         const gr = g.createLinearGradient(0, 30, 0, 256);
-        gr.addColorStop(0, '#ffcf80');
-        gr.addColorStop(1, '#a8582a');
+        gr.addColorStop(0, '#6a4626');
+        gr.addColorStop(0.42, '#8a5a30');
+        gr.addColorStop(0.5, '#d89a58');
+        gr.addColorStop(1, '#8a4622');
         g.fillStyle = gr;
         g.beginPath();
         g.moveTo(46, 256);
@@ -976,12 +980,12 @@ function makeMaterials() {
       1 / 3.6,
       1 / 4.8
     );
-  m.wall.arcR1 = glowing(arcR('#ff3a1e'), arcGlow('#ff3a1e'), 1.1);
-  m.wall.arcR2 = glowing(arcR('#ff7a1a'), arcGlow('#ff7a1a'), 1.1);
-  m.wall.arcR3 = glowing(arcR(null), arcGlow(null), 1.0);
-  m.wall.arcR1O = glowing(arcR('#ff3a1e', 1), arcGlow('#ff3a1e'), 1.1);
-  m.wall.arcR2O = glowing(arcR('#ff7a1a', 2), arcGlow('#ff7a1a'), 1.1);
-  m.wall.arcR3O = glowing(arcR(null, 3), arcGlow(null), 1.0);
+  m.wall.arcR1 = glowing(arcR('#ff3a1e'), arcGlow('#ff3a1e'), 0.9);
+  m.wall.arcR2 = glowing(arcR('#ff7a1a'), arcGlow('#ff7a1a'), 0.9);
+  m.wall.arcR3 = glowing(arcR(null), arcGlow(null), 0.85);
+  m.wall.arcR1O = glowing(arcR('#ff3a1e', 1), arcGlow('#ff3a1e'), 0.9);
+  m.wall.arcR2O = glowing(arcR('#ff7a1a', 2), arcGlow('#ff7a1a'), 0.9);
+  m.wall.arcR3O = glowing(arcR(null, 3), arcGlow(null), 0.85);
   m.bay.arcR1 = m.bay.arcR2 = m.bay.arcR3 = m.bay.arcR1O = m.bay.arcR2O = m.bay.arcR3O = 3.6;
   facadesR2(m); // round 2 facades, ground floors and their glow (facades-r2.js)
   villaMats(m); // the villa quarter's finishes, fresco, lit glass and verdigris (villa-mats.js)
@@ -1436,6 +1440,66 @@ function makeMaterials() {
       for (let r = 0; r < 8; r++) g.fillRect(0, r * 32 + 2, 256, 1);
     })
   });
+  /* temple stone: the same travertine in courses of about 0.6 m, blocks breaking joint, a faint drafted margin on each;
+     for podiums, cellas and pedestals, which showed a house facade's windows (street walk of 17 Dec 2026) */
+  m.wall.templeStone = new L({
+    map: canvasTex(
+      256,
+      256,
+      g => {
+        g.fillStyle = '#e0d2b2';
+        g.fillRect(0, 0, 256, 256);
+        speckle(g, 256, 256, 2400, 0.08);
+        for (let r = 0; r < 8; r++)
+          for (let c = -1; c < 4; c++) {
+            const x = c * 80 + (r % 2) * 40,
+              h = hash2(c * 2.3 + 1, r * 4.1 + 5);
+            g.fillStyle = 'rgba(' + (h < 0.5 ? '150,124,86' : '255,246,224') + ',' + (0.04 + 0.08 * h).toFixed(3) + ')';
+            g.fillRect(x + 2, r * 32 + 2, 78, 30);
+          }
+        g.fillStyle = 'rgba(112,90,60,.7)';
+        for (let r = 0; r < 8; r++) {
+          g.fillRect(0, r * 32, 256, 2);
+          for (let x = (r % 2) * 40; x < 256; x += 80) g.fillRect(x, r * 32, 2, 32);
+        }
+        g.fillStyle = 'rgba(255,250,236,.4)';
+        for (let r = 0; r < 8; r++) g.fillRect(0, r * 32 + 2, 256, 1);
+      },
+      1 / 5,
+      1 / 5
+    )
+  });
+  /* weathered bronze for the colossus: green streaks running down from the folds and plate seams, in world space (the
+     figures have no texture coordinates) */
+  {
+    const mt = new L({ color: lin(0x7a5a36) });
+    mt.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+          #ifdef USE_INSTANCING
+            vWP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+          #else
+            vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;
+          #endif`
+      );
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+          float lane = floor((vWP.x + vWP.z) * 2.2);
+          float r = fract(sin(lane * 12.9898) * 43758.5453);
+          float run = fract(sin(lane * 78.233) * 12345.678);
+          float streak = step(0.55, r) * smoothstep(0.0, 1.0, fract(vWP.y * 0.07 + run) * 1.4);
+          float seam = 1.0 - smoothstep(0.0, 0.06, abs(fract(vWP.y * 0.5) - 0.5));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.36, 0.28), clamp(streak * 0.75 + 0.15, 0.0, 0.85));
+          diffuseColor.rgb *= 1.0 - 0.35 * seam;`
+        );
+    };
+    mt.customProgramCacheKey = () => 'bronzeV';
+    m.wall.bronzeV = mt;
+  }
   m.wall.holoC = new L({
     color: lin(0xffe2b0),
     transparent: true,
@@ -2148,6 +2212,19 @@ function makeMaterials() {
     mt.emissiveMap = mt.map;
     mt.emissiveIntensity = 0;
     mt.userData.paving = v;
+    m.paving.push(mt);
+  }
+  /* The hill stairs (91-level-roads-processional.js): their own travertine treads and stone risers, faintly lit by the
+     city at night like the paving. With the roof travertine and wall stone they were unlit, and at night every riser
+     showed as a dark blue line between lamps (stair walk, 18 Dec 2026). */
+  for (const [mt, v] of [
+    [(m.roof.stepTread = m.roof.travRoof.clone()), 0.16],
+    [(m.wall.stepRiser = m.wall.blockStone.clone()), 0.2]
+  ]) {
+    mt.emissive = lin(0xe6ccb0);
+    mt.emissiveMap = mt.map;
+    mt.emissiveIntensity = 0;
+    mt.userData = { paving: v };
     m.paving.push(mt);
   }
   m.lampPool = new THREE.MeshBasicMaterial({
