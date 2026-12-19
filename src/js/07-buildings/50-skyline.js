@@ -421,7 +421,18 @@
   /* Imperial skyline towers, each on a two-storey Roman portico. pt(u, v) has its front at v0, facing toward smaller v.
      0: a fluted column with a capital and a gold dome or tholos; 1: a classical-Gothic setback tower with pinnacles and a gilded spire;
      2: an ivory slab with an arched top and a glass bay; 3: a smooth white sculptural tower, tapering and leaning. */
+  /* a steady red lamp on top of each tall tower (walkthrough of 19 Dec 2026, idea 3: the skyline reads at night), on a
+     mast from the middle of its roof (the shafts narrow in tiers, so the plot's corners lie out in the air; the leaning tower,
+     kind 3, has its top elsewhere and gets none); drawn as one cloud of points when the buckets are flushed
+     (99-hand-landmarks.js) */
+  const avLamps = [];
   const skyTower = (kind, pt, u0, u1, v0, v1, yF, y0, H, hs, hs2) => {
+    if (H > 90 && kind !== 3) {
+      const uc = (u0 + u1) / 2,
+        vc = (v0 + v1) / 2;
+      box('metal', pt, uc - 0.12, uc + 0.12, vc - 0.12, vc + 0.12, yF + H - 6, yF + H + 9, null); // a mast for it
+      avLamps.push(...pt(uc, vc), yF + H + 9.3);
+    }
     const o0 = pt(0, 0),
       o1 = pt(0, -1),
       nOut = [o1[0] - o0[0], o1[1] - o0[1]],

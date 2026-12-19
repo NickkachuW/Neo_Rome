@@ -762,6 +762,33 @@
       box('metal', pt, us - 0.06, us + 0.2, sv0 + 0.2, sv0 - 0.02 + (sv0 < -1 ? 2.4 : 0.4), ys1 - 0.4, ys1 - 0.2, null);
     }
     if (at.band) neonQuad(at.band, pt(u0 + 0.4, -0.37), pt(u1 - 0.4, -0.37), yG - 0.62, yG - 0.42);
+    /* a neon shop board under the cornice: a Latin trade word in magenta, cyan or acid green tube, and a pool of the
+       same colour on the pavement at night (walkthrough of 19 Dec 2026, idea 1). About 2 lots in 5 in the Stacked
+       insulae, fewer where the light rule allows less neon, none in the Villas or the Academy. */
+    const hN = hash2(u0 * 2.9 + F0[1] * 0.37, F0[0] * 0.71 + 13);
+    if (!o.inner && !sunk && !builtOut && len > 4.5 && GF > 3 && hN < 0.4 * lightK('neon')) {
+      const ci = (hash2(F0[0] * 3.7, u1 * 1.3 + 2) * R2SIGNS.FASC_N) | 0,
+        bw = Math.min(len - 2, 3.4 + hN * 6),
+        uc = (u0 + u1) / 2 + 0.3,
+        yb1 = yG - (at.band ? 0.72 : 0.42),
+        yb0 = yb1 - Math.min(0.9, bw * 0.19);
+      decal('fascN', pt, uc - bw / 2, uc + bw / 2, -0.75, yb0, yb1, 0, R2SIGNS.cell('fascN', ci));
+      if (W3.fascLog) W3.fascLog.push([...pt(uc + 2, -7), ...pt(uc, 0), yS]);
+      box('metal', pt, uc - bw / 2 - 0.04, uc + bw / 2 + 0.04, -0.79, -0.02, yb1, yb1 + 0.05, null); // its hood, out over the door's lamp
+      const sp = ['spillM', 'spillC', 'spillG'][ci % 3];
+      const ys = yS + 0.06;
+      quad(
+        'R:' + sp,
+        P3(pt(uc - bw / 2 - 1.2, -0.3), ys),
+        P3(pt(uc + bw / 2 + 1.2, -0.3), ys),
+        P3(pt(uc + bw / 2 + 1.2, -3.6), ys),
+        P3(pt(uc - bw / 2 - 1.2, -3.6), ys),
+        [0, 0.98],
+        [1, 0.98],
+        [1, 0.02],
+        [0, 0.02]
+      );
+    }
     {
       const t1 = pt(1, 0);
       // the party walls, for dressing where they stand above a lower neighbour (partyDress, 36-roofs.js)

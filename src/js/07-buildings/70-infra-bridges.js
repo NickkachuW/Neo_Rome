@@ -2,11 +2,17 @@
      between facing buildings, drainpipes, conduits and service runs on the fronts. Densest in the Subura.
      Pipes have flanged joints every 4 m (up to 12 m above their foot), wall brackets with clamps, curved elbows where a crossing turns down the
      wall, flanges where they meet a wall, and now and then a valve with a hand wheel. */
+  // bulb colours on the strings of lights: magenta, cyan, amber, green, and the warm white of the plain strings
+  const STRING_COLS = [0xff3cc8, 0x34e8ff, 0xffb43c, 0x8cff3c, 0xffc27a].map(c => {
+    const k = new THREE.Color(c);
+    return [k.r, k.g, k.b];
+  });
   const infra = () => {
     const L = W3.ranch;
     if (!L.length) return;
     const cab = [],
       lights = [],
+      lightCol = [],
       pipes = { pipeCu: [], pipeSt: [], pipeRu: [] },
       elbows = { pipeCu: [], pipeSt: [], pipeRu: [] },
       // the light rule (04-world/light-rule.js): cables and pipes by the shade of the lot's block (the Stacked insulae,
@@ -31,10 +37,14 @@
       }
       if (light) {
         const len = Math.hypot(B[0] - A[0], B[2] - A[2]),
-          m = Math.max(4, Math.round(len / 1.4));
+          m = Math.max(4, Math.round(len / 1.4)),
+          // one string in three is coloured: magenta, cyan, amber and green bulbs in turn (walkthrough of 19 Dec
+          // 2026, idea 1); the rest stay warm
+          coloured = hash2(A[0] * 0.37 + B[2] * 0.11, A[2] * 0.29 + 5.5) < 0.34;
         for (let i = 1; i < m; i++) {
           const q = P(i / m);
           lights.push(q[0], q[1] - 0.12, q[2]);
+          lightCol.push(...(coloured ? STRING_COLS[i % 4] : STRING_COLS[4]));
         }
       }
     };
@@ -140,7 +150,8 @@
     if (lights.length) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(lights, 3));
-      const pts = new THREE.Points(g, W3.mats.strings);
+      g.setAttribute('color', new THREE.Float32BufferAttribute(lightCol, 3));
+      const pts = new THREE.Points(g, W3.mats.stringsC);
       pts.renderOrder = 5;
       city.add(pts);
     }

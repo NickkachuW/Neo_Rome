@@ -296,11 +296,13 @@ function setSun(t) {
   for (const k in M3.wall) {
     const mt = M3.wall[k];
     if (mt.userData.lit) mt.emissiveIntensity = mt.userData.lit * nf;
+    else if (mt.userData.spill) mt.opacity = mt.userData.spill * smooth01((nf - 0.2) / 0.6);
     else if (mt.userData.neon) mt.color.copy(mt.userData.neon).multiplyScalar(0.55 + 0.45 * nf);
   }
   for (const k in M3.roof) {
     const mt = M3.roof[k];
     if (mt.userData.lit) mt.emissiveIntensity = mt.userData.lit * nf;
+    else if (mt.userData.spill) mt.opacity = mt.userData.spill * smooth01((nf - 0.2) / 0.6);
   }
   M3.steam.color.setHex(nf > 0.3 ? 0xffb070 : 0xf2f2ee);
   M3.steam.opacity = 0.22 + 0.08 * nf;
@@ -314,7 +316,8 @@ function setSun(t) {
   // the emitter's beam shows only as the haze thickens, and mostly at night
   HOLO_SU.uBeam.value = smooth01(((W3.haze || 0) - 20) / 80) * (0.25 + 0.75 * nf);
   if (W3.mats.holoPool) W3.mats.holoPool.opacity = 0.06 + 0.2 * nf;
-  M3.strings.opacity = 0.2 + 0.8 * nf;
+  M3.strings.opacity = M3.stringsC.opacity = 0.2 + 0.8 * nf;
+  M3.avLamp.opacity = 0.35 + 0.65 * nf;
   M3.lampHead.color.setHex(nf > 0.2 ? 0xffd9a0 : 0xfff1c9);
   W3.renderer.toneMappingExposure = 1;
   fogVolUpdate();

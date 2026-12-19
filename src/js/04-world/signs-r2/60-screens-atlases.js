@@ -177,7 +177,8 @@
     trades: [3, 6, 512, 256],
     blades: [9, 2, 128, 512],
     bannerR2: [2, 1, 128, 384],
-    vsR2: [2, 1, 96, 512]
+    vsR2: [2, 1, 96, 512],
+    fascN: [3, 12, 512, 96]
   };
   // the UV rectangle [u0, v0, u1, v1] of design i in an atlas (row 0 at the top of the canvas)
   const cell = (key, i) => {
@@ -203,8 +204,11 @@
     });
   };
   const NEON3 = ['#ff3a1e', '#ff7a1a', '#ffb43c'];
+  /* the cold tubes of the night layer (walkthrough of 19 Dec 2026, idea 1, Nicolas's choice): magenta, cyan and acid
+     green, a minority beside the warm ones, so night still reads Roman */
+  const COLD3 = ['#ff3cc8', '#34e8ff', '#8cff3c'];
   const bladeNeon = (g, i, name) => {
-    const neon = NEON3[i % 3],
+    const neon = i % 3 === 2 ? COLD3[((i / 3) | 0) % 3] : NEON3[i % 3],
       word = name.replace(' ', ''),
       n = Math.min(word.length, 12),
       step = 330 / n;
@@ -227,6 +231,59 @@
     g.restore();
   };
 
+  const FASC_WORDS = [
+    'TABERNA',
+    'CAVPONA',
+    'THERMOPOLIVM',
+    'TONSTRINA',
+    'POPINA',
+    'PISTRINVM',
+    'VINARIA',
+    'OFFICINA',
+    'LIBRARIA',
+    'MEDICVS',
+    'GARVM · XII',
+    'NOCTE · DIEQVE'
+  ];
+  // one neon board: i % 3 the colour, i / 3 the word; glow: the emissive map (black board, the tubes alone)
+  const fascPaint = (g, i, w, h, glow) => {
+    const col = COLD3[i % 3],
+      word = FASC_WORDS[(i / 3) | 0];
+    g.fillStyle = glow ? '#000' : '#141018';
+    g.fillRect(0, 0, w, h);
+    if (!glow) {
+      g.strokeStyle = '#3a3440';
+      g.lineWidth = 4;
+      g.strokeRect(4, 4, w - 8, h - 8);
+    }
+    g.save();
+    const size = Math.min(62, (w - 40) / (word.length * 0.72));
+    g.font = `bold ${size}px Georgia, serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    const tw = g.measureText(word).width,
+      sx = Math.min(1, (w - 36) / tw);
+    g.translate(w / 2, h / 2 + 2);
+    g.scale(sx, 1);
+    g.lineJoin = 'round';
+    for (const [lw, a] of glow
+      ? [
+          [16, 0.16],
+          [8, 0.35],
+          [3.5, 1]
+        ]
+      : [[3.5, 0.75]]) {
+      g.globalAlpha = a;
+      g.strokeStyle = col;
+      g.lineWidth = lw;
+      g.strokeText(word, 0, 0);
+    }
+    g.globalAlpha = 1;
+    g.strokeStyle = glow ? '#ffffff' : shade(col, 0.5);
+    g.lineWidth = 1.2;
+    g.strokeText(word, 0, 0);
+    g.restore();
+  };
   function make(m) {
     // T1-T18: trade frescoes, one atlas; at night the icon vignette glows softly, the LVPANAR lamp strongly
     const fr = atlas('trades', 18, 1, (g, i) => TRADEF['T' + (i + 1)].draw(g, rng(1000 + i * 17)));
@@ -353,6 +410,12 @@
       }
     });
     m.wall.vsR2 = mat(tex(vs), tex(vsE), 1.0, true);
+    /* neon shop boards: a Latin trade word bent in glass tube on a black board, in one of the cold colours (column
+       = colour, row = word). By day the tubes show pale on the board; at night only they glow. 30-rome-lot.js hangs them
+       under the ground floor's cornice. */
+    const fn = atlas('fascN', FASC_WORDS.length * 3, 1, (g, i, w, h) => fascPaint(g, i, w, h, false));
+    const fnE = atlas('fascN', FASC_WORDS.length * 3, 1, (g, i, w, h) => fascPaint(g, i, w, h, true));
+    m.wall.fascN = mat(tex(fn), tex(fnE), 1.4);
     // X3 news and X4 garum screens: 2 x 3 frames each, picked by texture offset; the screen is its own light
     const frames = paint => {
       const t = tex(
@@ -442,5 +505,5 @@
         if (!show.near[k] && Math.hypot(x - cp.x, z - cp.z) < 300) show.near[k] = true;
     show(w, t, false);
   }
-  return { make, step, cell };
+  return { make, step, cell, FASC_N: FASC_WORDS.length * 3 };
 })();

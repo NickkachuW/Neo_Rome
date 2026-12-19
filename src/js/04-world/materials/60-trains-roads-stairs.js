@@ -260,6 +260,14 @@
       return new THREE.CanvasTexture(c);
     })()
   });
+  // the same bulbs, each its own colour (the strings across the streets, 70-infra-bridges.js)
+  m.stringsC = m.strings.clone();
+  m.stringsC.color.setHex(0xffffff);
+  m.stringsC.vertexColors = true;
+  // the red lamps on the tall towers' corners (50-skyline.js)
+  m.avLamp = m.strings.clone();
+  m.avLamp.color.setHex(0xff2a1a);
+  m.avLamp.size = 2.6;
   m.cable = new THREE.LineBasicMaterial({ color: 0x15171b });
   m.pipeCu = new L({ color: lin(0xa8673a) });
   m.pipeSt = new L({ color: lin(0x8b9196) });

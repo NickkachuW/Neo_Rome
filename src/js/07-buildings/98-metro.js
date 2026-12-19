@@ -9,6 +9,7 @@
      dry ground only, none in the river or on the quays. Built once, in the rest pass. */
   if (ROME && REST && typeof metroLines === 'function' && metroLines().length) {
     W3.metroLog = { tunnel: 0, open: 0, stations: 0, elev: 0, stairs: 0, piers: 0 };
+    W3.metroGates = []; // each street entrance: [x, z in front of it, x, z of its arch, street height] (for test views)
     W3.metroStairs = []; // the stairs built, for the test tools
     W3.metroIXs = [];
     /* The changes where one line's hall lies 12 m under another's, across it (the Forum: M2 under M1; M3 under M1 at
@@ -277,6 +278,89 @@
         });
         mt.userData.lit = 0.7;
         mt.emissiveIntensity = 0.7 * (W3.night || 0);
+        MW[key] = mt;
+        return key;
+      };
+      /* the entrance's lit board (gold METROPOLITANA on dark bronze-green) and its crest (a red disc, gold M; cut out
+         round), made once */
+      const gateMats = () => {
+        const MW = W3.mats.wall;
+        if (!MW.mGateBoard) {
+          const board = on => g => {
+            g.fillStyle = on ? '#000' : '#1d2a22';
+            g.fillRect(0, 0, 1024, 128);
+            if (!on) {
+              g.strokeStyle = '#c89a48';
+              g.lineWidth = 6;
+              g.strokeRect(6, 6, 1012, 116);
+            }
+            fitText(g, 'METROPOLITANA', 512, 68, 940, 84, on ? '#ffc060' : '#e8c26a');
+          };
+          const crest = on => g => {
+            g.clearRect(0, 0, 256, 256);
+            g.beginPath();
+            g.arc(128, 128, 118, 0, 7);
+            g.fillStyle = on ? '#5a1010' : '#b81e18';
+            g.fill();
+            g.lineWidth = 12;
+            g.strokeStyle = on ? '#ffc060' : '#e0b458';
+            g.stroke();
+            g.font = '700 150px Georgia, serif';
+            g.textAlign = 'center';
+            g.textBaseline = 'middle';
+            g.fillStyle = on ? '#ffe2a8' : '#f6e2b0';
+            g.fillText('M', 128, 136);
+          };
+          const mk = (w, h, paint, lit, cut) => {
+            const mt = new THREE.MeshLambertMaterial({
+              map: canvasTex(w, h, paint(false), 1, 1),
+              emissiveMap: canvasTex(w, h, paint(true), 1, 1),
+              emissive: 0xffffff,
+              emissiveIntensity: lit * (W3.night || 0),
+              alphaTest: cut ? 0.5 : 0
+            });
+            mt.userData.lit = lit;
+            return mt;
+          };
+          MW.mGateBoard = mk(1024, 128, board, 0.8, false);
+          MW.mGateCrest = mk(256, 256, crest, 0.6, true);
+        }
+        return { board: 'mGateBoard', crest: 'mGateCrest' };
+      };
+      // the pylon's panel: the roundels of the given lines one over the other, lit from inside at night
+      const pylonMat = lines => {
+        const MW = W3.mats.wall,
+          key = 'mPylon' + lines.join('');
+        if (MW[key]) return key;
+        const RGB = { M1: '#c8261e', M2: '#2453b8', M3: '#2f8f45' },
+          h = 128 * lines.length + 32,
+          paint = on => g => {
+            g.fillStyle = on ? '#000' : '#151515';
+            g.fillRect(0, 0, 128, h);
+            lines.forEach((id, k) => {
+              const cy = h - 16 - 64 - k * 128;
+              g.beginPath();
+              g.arc(64, cy, 54, 0, 7);
+              g.fillStyle = on ? RGB[id] : RGB[id];
+              g.fill();
+              g.lineWidth = 6;
+              g.strokeStyle = on ? '#ffd080' : '#e0b458';
+              g.stroke();
+              g.font = '700 52px Georgia, serif';
+              g.textAlign = 'center';
+              g.textBaseline = 'middle';
+              g.fillStyle = '#fff';
+              g.fillText(id, 64, cy + 2);
+            });
+          };
+        const mt = new THREE.MeshLambertMaterial({
+          map: canvasTex(128, h, paint(false), 1, 1),
+          emissiveMap: canvasTex(128, h, paint(true), 1, 1),
+          emissive: 0xffffff,
+          emissiveIntensity: 0
+        });
+        mt.userData.lit = 1.0;
+        mt.emissiveIntensity = W3.night || 0;
         MW[key] = mt;
         return key;
       };
@@ -700,31 +784,119 @@
             dig(mouth);
             mouth.top = top; // (and no paving at street height drawn over it: 99-hand-landmarks)
             W3.wellHoles.push(mouth); // no street deck over the open stair (surfaceAt)
-            // the kiosk: bronze posts, glass sides, a back over the deep end, a verdigris roof, a red disc on a pole
+            /* the entrance (walkthrough of 19 Dec 2026, idea 2, Nicolas's choice; it replaced a glass kiosk with a
+               verdigris roof): a bronze balustrade round the open mouth, and over the way in from the street a bronze
+               arch with the METROPOLITANA board between its posts and the red M crest on its crown; beside it a pylon
+               with the roundels of the lines that stop here, lit at night, seen down the street */
             const k0 = uOpen - 1.2,
               k1 = stair.run + 0.6,
               KW = SW + 0.35;
             for (const sd of [-1, 1]) {
-              for (let u = k0; u <= k1 + 0.01; u += (k1 - k0) / 3)
-                box('bronzeP', f, u - 0.07, u + 0.07, sd * KW - 0.07, sd * KW + 0.07, top - 0.2, top + 3, 'bronzeR');
-              box('iron', f, k0, k1, sd * KW - 0.03, sd * KW + 0.03, top + 0.9, top + 2.8, 'glassDeck');
-              box('bronzeP', f, k0, k1, sd * KW - 0.05, sd * KW + 0.05, top + 0.85, top + 0.95, 'bronzeR');
+              for (let u = k0; u <= k1 + 0.01; u += (k1 - k0) / Math.max(2, Math.round((k1 - k0) / 1.3)))
+                box('bronzeP', f, u - 0.06, u + 0.06, sd * KW - 0.06, sd * KW + 0.06, top - 0.2, top + 1.05, 'bronzeR');
+              box('iron', f, k0, k1, sd * KW - 0.02, sd * KW + 0.02, top + 0.1, top + 0.95, 'bronzeR');
+              box(
+                'bronzeP',
+                f,
+                k0 - 0.05,
+                k1 + 0.05,
+                sd * KW - 0.06,
+                sd * KW + 0.06,
+                top + 0.95,
+                top + 1.05,
+                'bronzeR'
+              );
               solid(
                 [f(k0, sd * KW - 0.1), f(k1, sd * KW - 0.1), f(k1, sd * KW + 0.1), f(k0, sd * KW + 0.1)],
                 top - 0.5,
-                top + 3
+                top + 1.1
               );
             }
-            // the back, over the deep end of the stair: from head height over the steps up to the roof
-            const yBack = Math.min(top, yP + k0 * 0.5 + 3.2);
-            solid(box('iron', f, k0 - 0.06, k0 + 0.06, -KW, KW, yBack, top + 3, 'glassDeck'), yBack, top + 3);
-            box('patina', f, k0 - 0.3, k1 + 0.4, -KW - 0.35, KW + 0.35, top + 3, top + 3.25, 'patina');
-            box('patina', f, k0, k1 + 0.1, -KW + 0.2, KW - 0.2, top + 3.25, top + 3.7, 'patina');
-            box('neonC', f, k0 - 0.3, k1 + 0.4, -KW - 0.36, -KW - 0.33, top + 3.02, top + 3.12, 'neonCore');
-            box('neonC', f, k0 - 0.3, k1 + 0.4, KW + 0.33, KW + 0.36, top + 3.02, top + 3.12, 'neonCore');
-            box('bronzeP', f, k1 + 0.9, k1 + 1.04, -KW - 0.07, -KW + 0.07, top - 0.2, top + 4.2, 'bronzeR');
-            box('porteRed', f, k1 + 0.95, k1 + 0.99, -KW - 0.45, -KW + 0.45, top + 3.6, top + 4.5, 'goldR');
-            lantern(f, k1 + 0.1, k1 + 0.4, -0.15, 0.15, top + 2.6, top + 2.95);
+            // the balustrade across the deep end
+            box('iron', f, k0 - 0.02, k0 + 0.02, -KW, KW, top + 0.1, top + 0.95, 'bronzeR');
+            box('bronzeP', f, k0 - 0.06, k0 + 0.06, -KW - 0.06, KW + 0.06, top + 0.95, top + 1.05, 'bronzeR');
+            solid([f(k0 - 0.1, -KW), f(k0 + 0.1, -KW), f(k0 + 0.1, KW), f(k0 - 0.1, KW)], top - 0.5, top + 1.1);
+            // the arch: two posts, a half ring of bronze springing at yA
+            const yA = top + 2.5,
+              uA = k1;
+            W3.metroGates.push([...f(k1 + 9, 1.5), ...f(k1, 0), top]);
+            for (const sd of [-1, 1])
+              solid(
+                box('bronzeP', f, uA - 0.11, uA + 0.11, sd * KW - 0.11, sd * KW + 0.11, top - 0.2, yA, 'bronzeR'),
+                top - 0.2,
+                yA
+              );
+            const NR = 14,
+              rP = (r, k, uu) => {
+                const t = (Math.PI * k) / NR;
+                return [...f(uu, r * Math.cos(t)), yA + r * Math.sin(t)];
+              },
+              Q3 = q => [q[0], q[2], q[1]];
+            for (let k = 0; k < NR; k++)
+              for (const [r0, r1, ua, ub] of [
+                [KW + 0.1, KW + 0.1, uA - 0.09, uA + 0.09], // the outside
+                [KW - 0.1, KW - 0.1, uA + 0.09, uA - 0.09], // the inside
+                [KW - 0.1, KW + 0.1, uA + 0.09, uA + 0.09], // the street face
+                [KW + 0.1, KW - 0.1, uA - 0.09, uA - 0.09] // the stair face
+              ]) {
+                const a = Q3(rP(r0, k, ua)),
+                  b = Q3(rP(r1, k, ub)),
+                  c = Q3(rP(r1, k + 1, ub)),
+                  d = Q3(rP(r0, k + 1, ua));
+                quad('W:bronzeP', a, b, c, d, Z2, Z2, Z2, Z2);
+                quad('W:bronzeP', d, c, b, a, Z2, Z2, Z2, Z2);
+              }
+            // the board between the posts and the crest on the crown, reading the right way from either side
+            const face = (key, u, w, ya, yb, uv) => {
+              for (const sg of [1, -1]) {
+                const A = f(u + sg * 0.1, sg * w),
+                  B = f(u + sg * 0.1, -sg * w);
+                quad(
+                  'W:' + key,
+                  P3(A, ya),
+                  P3(B, ya),
+                  P3(B, yb),
+                  P3(A, yb),
+                  [uv[0], uv[1]],
+                  [uv[2], uv[1]],
+                  [uv[2], uv[3]],
+                  [uv[0], uv[3]]
+                );
+              }
+            };
+            const gm = gateMats();
+            box('bronzeP', f, uA - 0.08, uA + 0.08, -KW + 0.1, KW - 0.1, yA - 0.42, yA + 0.12, 'bronzeR');
+            face(gm.board, uA, KW - 0.12, yA - 0.38, yA + 0.08, [0, 0, 1, 1]);
+            face(gm.crest, uA, 0.42, yA + KW + 0.02, yA + KW + 0.86, [0, 0, 1, 1]);
+            lantern(f, uA - 0.6, uA - 0.3, -0.15, 0.15, yA - 0.1, yA + 0.25);
+            // the pylon with the roundels, by the arch
+            const lines = metroLines()
+                .filter(l => l.stations.some(t => t.name === st.name))
+                .map(l => l.id),
+              pk = pylonMat(lines),
+              hP = 0.8 * lines.length + 0.2;
+            solid(
+              box('bronzeP', f, k1 + 0.85, k1 + 1.05, -KW - 0.1, -KW + 0.1, top - 0.2, top + 3.4, 'bronzeR'),
+              top - 0.2,
+              top + 3.4
+            );
+            box('bronzeP', f, k1 + 0.88, k1 + 1.02, -KW - 0.46, -KW + 0.46, top + 3.4, top + 3.4 + hP, 'bronzeR');
+            for (const sg of [1, -1]) {
+              const u = k1 + 0.95 + sg * 0.08,
+                A = f(u, -KW + sg * 0.42),
+                B = f(u, -KW - sg * 0.42);
+              quad(
+                'W:' + pk,
+                P3(A, top + 3.45),
+                P3(B, top + 3.45),
+                P3(B, top + 3.35 + hP),
+                P3(A, top + 3.35 + hP),
+                [0, 0],
+                [1, 0],
+                [1, 1],
+                [0, 1]
+              );
+            }
           }
         }
       }
@@ -898,7 +1070,17 @@
             v1 = Math.max(sd * (T - 0.15), sd * T);
           solid(box('iron', f, 0, L, v0, v1, Y - 0.3, Y + 1.0, 'megaSteel'), Y - 0.3, Y + 1.0);
           box('iron', f, 0, L, sd * (T - 0.7) - 0.25, sd * (T - 0.7) + 0.25, Y - 2.8, Y - 1.0, 'megaSteel');
-          neonQuad('neonC', A(s0, sd * (T + 0.01)), A(s1, sd * (T + 0.01)), Y - 0.9, Y - 0.8);
+          // the tube along the deck's edge: cyan where the deck stands high over the street (idea 3), warm in a cutting
+          const high = Y - hAt(...A((s0 + s1) / 2, sd * T)) > 4;
+          neonQuad(high ? 'neonCy' : 'neonC', A(s0, sd * (T + 0.01)), A(s1, sd * (T + 0.01)), Y - 0.9, Y - 0.8);
+          if (high) {
+            // and a line of it under the deck, lighting the girders from below
+            const a = A(s0, sd * (T - 0.35)),
+              b = A(s1, sd * (T - 0.35)),
+              c = A(s1, sd * (T - 0.45)),
+              d = A(s0, sd * (T - 0.45));
+            quad('W:neonCy', P3(a, Y - 1.02), P3(b, Y - 1.02), P3(c, Y - 1.02), P3(d, Y - 1.02), Z2, Z2, Z2, Z2);
+          }
         }
         if (Math.round(s0) % 20 < 4)
           for (const sd of [-1, 1]) {
@@ -922,6 +1104,19 @@
           W3.metroLog.piers++;
           solid(box('blockStone', f, -1.4, 1.4, -3.2, 3.2, gy - 1, Y - 2.8, 'travRoof'), gy - 1, Y - 2.8);
           box('marble', f, -1.7, 1.7, -3.5, 3.5, Y - 3.4, Y - 2.8, 'travRoof');
+          // warm light washing up the pier from its foot, on its four faces (idea 3)
+          const yU = gy + Math.min(10, Y - 3.4 - gy);
+          for (const [u0, v0, u1, v1] of [
+            [-1.42, -3.22, -1.42, 3.22],
+            [1.42, 3.22, 1.42, -3.22],
+            [-1.42, 3.22, 1.42, 3.22],
+            [1.42, -3.22, -1.42, -3.22]
+          ]) {
+            const p = f(u0, v0),
+              q = f(u1, v1);
+            quad('W:upAmber', P3(p, gy), P3(q, gy), P3(q, yU), P3(p, yU), [0, 0], [1, 0], [1, 1], [0, 1]);
+            quad('W:upAmber', P3(q, gy), P3(p, gy), P3(p, yU), P3(q, yU), [1, 0], [0, 0], [0, 1], [1, 1]);
+          }
         }
       }
       /* over the river the piers are far apart: the widest gap gets a steel arch under the deck, two ribs springing from

@@ -158,6 +158,58 @@
       loft([oct(0.5, g + 33.2, 0), oct(0.1, g + 38.5, 0)], 'trimGold', 'dark', g);
     }
   }
+  /* Power beams (Nicolas, 19 Dec 2026: red lasers shooting into space, a source of power; from the imperial buildings,
+     not the shorter towers; some at an angle). From the top of the palace, the megastructure's summit, the census hall,
+     the baths, the giant-order and bridging temples: a bronze emitter with a red ring, and a beam to the sky, about one
+     in two leaning 10-25 degrees its own way. Steady, like all the city's light (no sweeping or blinking: the light
+     rule, 04-world/light-rule.js); seen from dusk on (userData.spill). The top is the highest point built within a few
+     metres of the landmark's centre, found in the buckets before they are flushed; the megastructure places its own
+     beam on its spire (powerBeam, 61-megastructure.js). */
+  if (ROME && REST && S.marks && W3.mats.wall.laserR) {
+    const KINDS_L = ['mast', 'census', 'thermae', 'temple', 'strand'],
+      src = S.marks.filter(m => KINDS_L.includes(m.t)),
+      tops = src.map(() => -Infinity),
+      R = 6;
+    for (const key in B) {
+      const P = B[key].pos;
+      for (let j = 0; j < P.length; j += 3) {
+        const x = P[j],
+          z = P[j + 2];
+        for (let k = 0; k < src.length; k++)
+          if (Math.abs(x - src[k].x) < R && Math.abs(z - src[k].y) < R && P[j + 1] > tops[k]) tops[k] = P[j + 1];
+      }
+    }
+    // every second beam leans (in the order the landmarks were placed); the megastructure's stands straight
+    let n = 0;
+    src.forEach((m, k) => {
+      if (isFinite(tops[k])) powerBeam(m.t, m.x, m.y, tops[k], n++ % 2 === 1);
+    });
+  }
+  /* the beams are one mesh for the whole city, in the scene itself: a tile that is dropped when you walk away keeps
+     its landmark's beam in the sky (the megastructure is built with its tile). Made again when a beam is added. */
+  if (W3.beamSet && W3.beamSet.size !== (W3.beamMesh ? W3.beamMesh.userData.n : 0)) {
+    const pos = [],
+      uv = [];
+    for (const planes of W3.beamSet.values())
+      for (let i = 0; i < planes.length; i += 4)
+        for (const j of [0, 1, 2, 0, 2, 3]) {
+          const q = planes[i + j];
+          pos.push(q[0], q[1], q[2]);
+          uv.push(q[3], q[4]);
+        }
+    if (W3.beamMesh) {
+      W3.beamMesh.geometry.dispose();
+      W3.beamMesh.parent && W3.beamMesh.parent.remove(W3.beamMesh);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    const beams = (W3.beamMesh = new THREE.Mesh(g, W3.mats.wall.laserR));
+    beams.userData.n = W3.beamSet.size;
+    beams.renderOrder = 6;
+    beams.frustumCulled = false;
+    W3.scene.add(beams);
+  }
   reliefFlush(city);
   streetFlush();
   W3.eagleNow = null; // eagleAtGate (94-state-eyes) queues again from here on
@@ -190,7 +242,21 @@
     const mat = key[0] === 'R' ? W3.mats.roof[key.slice(2)] : W3.mats.wall[key.slice(2)],
       m = new THREE.Mesh(g, mat || W3.mats.roof.grey);
     if (!mat) console.warn('Neo Rome: no material for', key);
-    m.castShadow = m.receiveShadow = true;
+    // glows added over what lies under them (light pools, uplights) cast no shadow and take none
+    m.castShadow = m.receiveShadow = !(mat && mat.blending === THREE.AdditiveBlending);
     city.add(m);
+  }
+  if (avLamps.length) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute(
+        avLamps.flatMap((v, i) => (i % 3 === 2 ? [] : i % 3 === 0 ? [v, avLamps[i + 2], avLamps[i + 1]] : [])),
+        3
+      )
+    );
+    const pts = new THREE.Points(g, W3.mats.avLamp);
+    pts.renderOrder = 5;
+    city.add(pts);
   }
 }

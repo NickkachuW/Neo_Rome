@@ -701,3 +701,13 @@ mirrored street sign seen from behind (2335.9 1024.9); blank station name boards
 tram doors 55-60 cm above the street.
 Ideas sketched: 1 coloured neon at night, 2 station names and entrances, 3 lit bridges/viaducts, 4 tram rails, wires
 and raised stops, 5 Roman crowns on towers, 6 holograms on the triumphal way, 7 car interiors.
+Nicolas chose the bugs and ideas 1, 2, 3, then asked for red power beams from the imperial buildings (some leaning).
+Done on claude/project-thread-o32aex: water over railings, station name boards, door windows, street plaques, trees and
+the M3 arch out of the coast line, barges through river openings only, crowd steps out of trams, stairs kept clear of
+lots (Ripa, Porta Sept.); idea 1 (Latin neon boards fascN, cold blade colours, coloured bulb strings, pavement pools),
+idea 2 (bronze arch entrances, METROPOLITANA board, M crest, pylon of line roundels), idea 3 (cyan strips on metro
+viaducts, pier uplights, red mast lamps on skyline towers over 90 m), power beams (powerBeam in 61-megastructure.js).
+Still open: Porta Meridiana S stair top blocked by a SETBACK block box (1678-1718, 2729-2743) whose builder ignores the
+keep; Thermae station stair steps cut into the curved M3 tunnel (1192 2437 34.5); coast line dead end near the Rotunda;
+trams through kiosks and stalls; tram step height; census hall has no beam (its top is not found where the beams are
+made); lit lanterns in road-bridge arches and backlit posters from idea 3/1 not built. Ideas 4-7 not chosen yet.

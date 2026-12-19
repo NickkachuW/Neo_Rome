@@ -218,6 +218,103 @@
     m.wall[k] = new THREE.MeshBasicMaterial({ color: c });
     m.wall[k].userData.neon = new THREE.Color(c);
   }
+  /* the pools of coloured light that a neon shop board throws on the pavement (30-rome-lot.js): a soft-edged patch,
+     added to what lies under it, brightest by the wall; dark by day (userData.spill: its strength at full night) */
+  const spillTex = canvasTex(128, 128, g => {
+    const gr = g.createLinearGradient(0, 0, 0, 128);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.35, 'rgba(255,255,255,0.45)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 128, 128);
+    g.globalCompositeOperation = 'destination-in';
+    const gx = g.createLinearGradient(0, 0, 128, 0);
+    gx.addColorStop(0, 'rgba(0,0,0,0)');
+    gx.addColorStop(0.25, 'rgba(0,0,0,1)');
+    gx.addColorStop(0.75, 'rgba(0,0,0,1)');
+    gx.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gx;
+    g.fillRect(0, 0, 128, 128);
+  });
+  for (const [k, c] of [
+    ['spillM', 0xff3cc8],
+    ['spillC', 0x34e8ff],
+    ['spillG', 0x8cff3c]
+  ]) {
+    m.roof[k] = new THREE.MeshBasicMaterial({
+      color: c,
+      map: spillTex,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2
+    });
+    m.roof[k].userData.spill = 0.5;
+  }
+  /* the lit bridges and viaducts at night (walkthrough of 19 Dec 2026, idea 3): a cyan tube along the metro viaducts'
+     decks, and warm uplights washing up the piers from their feet (a glow brightest at the foot, dark by day) */
+  m.wall.neonCy = new THREE.MeshBasicMaterial({ color: 0x34e8ff, side: THREE.DoubleSide });
+  m.wall.neonCy.userData.neon = new THREE.Color(0x34e8ff);
+  const upTex = canvasTex(64, 128, g => {
+    const gr = g.createLinearGradient(0, 128, 0, 0);
+    gr.addColorStop(0, 'rgba(255,255,255,0.95)');
+    gr.addColorStop(0.3, 'rgba(255,255,255,0.4)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 128);
+    g.globalCompositeOperation = 'destination-in';
+    const gx = g.createLinearGradient(0, 0, 64, 0);
+    gx.addColorStop(0, 'rgba(0,0,0,0.2)');
+    gx.addColorStop(0.5, 'rgba(0,0,0,1)');
+    gx.addColorStop(1, 'rgba(0,0,0,0.2)');
+    g.fillStyle = gx;
+    g.fillRect(0, 0, 64, 128);
+  });
+  m.wall.upAmber = new THREE.MeshBasicMaterial({
+    color: 0xffb060,
+    map: upTex,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2
+  });
+  m.wall.upAmber.userData.spill = 0.55;
+  // the power beams from the imperial buildings (99-hand-landmarks.js): red, brightest along the middle, fading upward
+  m.wall.laserR = new THREE.MeshBasicMaterial({
+    color: 0xff2414,
+    map: canvasTex(64, 256, g => {
+      const gx = g.createLinearGradient(0, 0, 64, 0);
+      gx.addColorStop(0, 'rgba(255,255,255,0)');
+      gx.addColorStop(0.42, 'rgba(255,255,255,0.35)');
+      gx.addColorStop(0.5, 'rgba(255,255,255,1)');
+      gx.addColorStop(0.58, 'rgba(255,255,255,0.35)');
+      gx.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gx;
+      g.fillRect(0, 0, 64, 256);
+      g.globalCompositeOperation = 'destination-in';
+      const gy = g.createLinearGradient(0, 256, 0, 0);
+      gy.addColorStop(0, 'rgba(0,0,0,1)');
+      gy.addColorStop(0.6, 'rgba(0,0,0,0.7)');
+      gy.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gy;
+      g.fillRect(0, 0, 64, 256);
+    }),
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    fog: false
+  });
+  m.wall.laserR.map.wrapS = m.wall.laserR.map.wrapT = THREE.ClampToEdgeWrapping;
+  m.wall.laserR.userData.spill = 1;
   for (const [k, c] of [
     ['marble', 0xebe4d4],
     ['bronzeP', 0x7a5a36],

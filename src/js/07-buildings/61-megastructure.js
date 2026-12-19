@@ -6,6 +6,72 @@
      The top level is open to the sky. On its floor stands a steel frame carrying an inverted red marble dome (the
      electrical equipment) and above it the temple of the god of lightning; the neon light hangs from the dome the full
      height of the core. */
+  /* a power beam (Nicolas, 19 Dec 2026): a bronze emitter with a red ring on top of a landmark at height top, and a red
+     beam 3 km into the sky, leaning 10-25 degrees its own way if lean; the beams are drawn as one mesh when the buckets
+     are flushed (99-hand-landmarks.js) */
+  if (REST) {
+    W3.laserLog = [];
+    W3.beamSet = new Map(); // key -> the beam's planes: kept for the whole city, whichever tile built them
+    if (W3.beamMesh) {
+      W3.beamMesh.geometry.dispose();
+      W3.scene.remove(W3.beamMesh);
+      W3.beamMesh = null;
+    }
+  }
+  let beamPlanes = null;
+  const powerBeam = (t, x, z, top, lean) => {
+    const y0 = top + 1.2,
+      tilt = lean ? ((10 + 15 * hash2(x * 0.7, z * 0.3)) * Math.PI) / 180 : 0,
+      az = hash2(z * 0.41 + 1, x * 0.17 + 9) * Math.PI * 2,
+      dir = [Math.sin(tilt) * Math.cos(az), Math.cos(tilt), Math.sin(tilt) * Math.sin(az)],
+      Lb = 3000,
+      e = [x + dir[0] * Lb, y0 + dir[1] * Lb, z + dir[2] * Lb];
+    const bkey = t + Math.round(x) + ',' + Math.round(z),
+      fresh = !W3.beamSet.has(bkey);
+    if (fresh) W3.laserLog.push([t, Math.round(x), Math.round(z), Math.round(y0), Math.round((tilt * 180) / Math.PI)]);
+    beamPlanes = [];
+    if (fresh) W3.beamSet.set(bkey, beamPlanes);
+    // the emitter: a bronze drum on the top, a red ring round its mouth
+    box('bronzeP', (u, v) => [x + u, z + v], -1.4, 1.4, -1.4, 1.4, top - 0.6, y0, 'bronzeR');
+    for (const [u0, v0, u1, v1] of [
+      [-1.45, -1.45, 1.45, -1.45],
+      [1.45, -1.45, 1.45, 1.45],
+      [1.45, 1.45, -1.45, 1.45],
+      [-1.45, 1.45, -1.45, -1.45]
+    ])
+      quad(
+        'W:neonV',
+        [x + u0, y0 - 0.35, z + v0],
+        [x + u1, y0 - 0.35, z + v1],
+        [x + u1, y0 - 0.1, z + v1],
+        [x + u0, y0 - 0.1, z + v0],
+        Z2,
+        Z2,
+        Z2,
+        Z2
+      );
+    // the beam: three planes round its axis, so it shows a width from every side; brightest along its middle
+    const s0 = Math.abs(dir[1]) > 0.99 ? [1, 0, 0] : [dir[2], 0, -dir[0]],
+      n0 = Math.hypot(...s0),
+      side0 = s0.map(c => c / n0),
+      cr = [
+        dir[1] * side0[2] - dir[2] * side0[1],
+        dir[2] * side0[0] - dir[0] * side0[2],
+        dir[0] * side0[1] - dir[1] * side0[0]
+      ],
+      hw = 4;
+    for (let a = 0; a < 3; a++) {
+      const c = Math.cos((a * Math.PI) / 3),
+        sn = Math.sin((a * Math.PI) / 3),
+        w = [0, 1, 2].map(i => side0[i] * c + cr[i] * sn);
+      beamPlanes.push(
+        [x - w[0] * hw, y0 - w[1] * hw, z - w[2] * hw, 0, 0],
+        [x + w[0] * hw, y0 + w[1] * hw, z + w[2] * hw, 1, 0],
+        [e[0] + w[0] * hw * 4, e[1] + w[1] * hw * 4, e[2] + w[2] * hw * 4, 1, 1],
+        [e[0] - w[0] * hw * 4, e[1] - w[1] * hw * 4, e[2] - w[2] * hw * 4, 0, 1]
+      );
+    }
+  };
   const megaStructure = (mk, g) => {
     const G = megaGrowth(mk.n),
       n = G.n,
@@ -834,6 +900,7 @@
     const yDome = Yp + 1.2 + 22 * 0.95 + 1.5 + 22 * 0.75 + 0.5 + 22 * 0.45;
     box('bronzeP', cpt, -0.35, 0.35, -0.35, 0.35, yDome + 1.4, yDome + 16, 'bronzeR');
     W3.megaCores.push({ x: cx, z: cz });
+    powerBeam('mega', cx, cz, yDome + 16, false); // from the spire's tip, straight up
     // its floors, for the crowd's height above the ground (crowds.js, crowdGround)
     W3.megaFloors = (W3.megaFloors || []).filter(f => f.x !== cx || f.z !== cz);
     W3.megaFloors.push({ x: cx, z: cz, lv: plans.map((pl, k) => [pl.ri, k ? yb + k * LH : g]) });
