@@ -4,6 +4,7 @@
 01-map/hill-stairs.js
 01-map/boats.js
 01-map/metro.js
+01-map/hanging.js
 01-map/polygons.js
 01-map/blocks.js
 01-map/street-corner.js
@@ -103,6 +104,7 @@
 07-buildings/96-water-landmarks.js
 07-buildings/97-boat-stops.js
 07-buildings/98-metro.js
+07-buildings/98-hanging.js
 07-buildings/99-hand-landmarks.js
 08-world/streets-trees-lamps.js
 08-world/columns.js
@@ -112,6 +114,7 @@
 08-world/trains-movers.js
 08-world/boats.js
 08-world/metro.js
+08-world/hanging.js
 08-world/crowd-figures.js
 08-world/crowds.js
 08-world/crowd-places.js

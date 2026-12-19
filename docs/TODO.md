@@ -711,3 +711,7 @@ Still open: Porta Meridiana S stair top blocked by a SETBACK block box (1678-171
 keep; Thermae station stair steps cut into the curved M3 tunnel (1192 2437 34.5); coast line dead end near the Rotunda;
 trams through kiosks and stalls; tram step height; census hall has no beam (its top is not found where the beams are
 made); lit lanterns in road-bridge arches and backlit posters from idea 3/1 not built. Ideas 4-7 not chosen yet.
+
+Hanging railway (19 Dec 2026, branch claude/project-thread-cbr3wo): built, all eight lines. Open: cars run
+independently (not cable-coupled pairs); no night lights on arches or stations yet; station houses are plain boxes
+in brick and stone (no signs or name boards); not checked against the zigzag-stairs thread's changes.
