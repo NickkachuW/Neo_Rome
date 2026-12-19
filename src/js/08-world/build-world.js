@@ -1,3 +1,145 @@
+/* the open mouth of each metro stair (W3.wellHoles, from 98-metro.js): level paving laid over it at street height,
+   by the streets (roads.js) or the builders, is cut out of the finished meshes so the steps show. Each mesh's own
+   attributes are carried over, interpolated where a triangle is cut. */
+function wellCut(city) {
+  const keep = new Set(['nymStep', 'nymFloor', 'nymCeil', 'patina'].map(k => W3.mats.roof[k]));
+  const holes = (W3.wellHoles || [])
+    .filter(h => h.top != null)
+    .map(h => {
+      let x0 = Infinity,
+        x1 = -Infinity,
+        z0 = Infinity,
+        z1 = -Infinity,
+        ar = 0;
+      h.forEach((p, k) => {
+        const q = h[(k + 1) % h.length];
+        x0 = Math.min(x0, p[0]);
+        x1 = Math.max(x1, p[0]);
+        z0 = Math.min(z0, p[1]);
+        z1 = Math.max(z1, p[1]);
+        ar += p[0] * q[1] - q[0] * p[1];
+      });
+      return { h, top: h.top, x0, x1, z0, z1, sg: ar > 0 ? 1 : -1 };
+    });
+  if (!holes.length) return;
+  // > 0: outside edge k of the mouth
+  const side = (H, k, x, z) => {
+    const p = H.h[k],
+      q = H.h[(k + 1) % H.h.length];
+    return -H.sg * ((q[0] - p[0]) * (z - p[1]) - (q[1] - p[1]) * (x - p[0]));
+  };
+  const meshes = [];
+  city.traverse(o => {
+    // (not the ground, which the stair already digs through its own mask; not moved or turned pieces)
+    if (
+      o.isMesh &&
+      !o.isInstancedMesh &&
+      !(o.material && o.material.userData && o.material.userData.exTex) &&
+      o.geometry &&
+      o.geometry.attributes.position &&
+      !keep.has(o.material) &&
+      (o.updateMatrix(), o.matrix.equals(new THREE.Matrix4()))
+    )
+      meshes.push(o);
+  });
+  for (const m of meshes) {
+    if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+    const bb = m.geometry.boundingBox,
+      hs = holes.filter(
+        H =>
+          bb.min.x < H.x1 &&
+          bb.max.x > H.x0 &&
+          bb.min.z < H.z1 &&
+          bb.max.z > H.z0 &&
+          bb.min.y < H.top + 1.2 &&
+          bb.max.y > H.top - 0.15
+      );
+    if (!hs.length) continue;
+    let g = m.geometry;
+    const P0 = g.index ? g.index.count : g.attributes.position.count,
+      idx = k => (g.index ? g.index.getX(k) : k),
+      pos = g.attributes.position;
+    // which triangles to cut: level ones in a mouth's box, at its height
+    const hitOf = t => {
+      const a = idx(t * 3),
+        b = idx(t * 3 + 1),
+        c = idx(t * 3 + 2),
+        xs = [pos.getX(a), pos.getX(b), pos.getX(c)],
+        ys = [pos.getY(a), pos.getY(b), pos.getY(c)],
+        zs = [pos.getZ(a), pos.getZ(b), pos.getZ(c)];
+      if (
+        Math.max(...ys) - Math.min(...ys) >
+        0.3 * Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs))
+      )
+        return null;
+      return hs.find(
+        H =>
+          Math.min(...xs) < H.x1 &&
+          Math.max(...xs) > H.x0 &&
+          Math.min(...zs) < H.z1 &&
+          Math.max(...zs) > H.z0 &&
+          Math.min(...ys) > H.top - 0.15 &&
+          Math.max(...ys) < H.top + 1.2
+      );
+    };
+    const T = P0 / 3,
+      hits = [];
+    for (let t = 0; t < T; t++) {
+      const H = hitOf(t);
+      if (H) hits.push([t, H]);
+    }
+    if (!hits.length) continue;
+    const names = Object.keys(g.attributes),
+      out = Object.fromEntries(names.map(n => [n, []])),
+      hitMap = new Map(hits),
+      vert = k =>
+        names.map(n => {
+          const A = g.attributes[n],
+            v = [];
+          for (let c = 0; c < A.itemSize; c++) v.push(A.array[k * A.itemSize + c]);
+          return v;
+        }),
+      emit = v => names.forEach((n, i) => out[n].push(...v[i])),
+      mix = (a, b, t) => a.map((arr, i) => arr.map((c, j) => c + (b[i][j] - c) * t)),
+      pi = names.indexOf('position');
+    for (let t = 0; t < T; t++) {
+      const tri = [0, 1, 2].map(k => vert(idx(t * 3 + k))),
+        H = hitMap.get(t);
+      if (!H) {
+        tri.forEach(emit);
+        continue;
+      }
+      // the triangle less the (convex) mouth: peel off the part outside each edge in turn
+      let rem = tri;
+      for (let k = 0; k < H.h.length && rem.length >= 3; k++) {
+        const o = [],
+          n = [];
+        for (let q = 0; q < rem.length; q++) {
+          const a = rem[q],
+            c = rem[(q + 1) % rem.length],
+            da = side(H, k, a[pi][0], a[pi][2]),
+            dc = side(H, k, c[pi][0], c[pi][2]);
+          (da > 0 ? o : n).push(a);
+          if (da > 0 !== dc > 0) {
+            const v = mix(a, c, da / (da - dc));
+            o.push(v);
+            n.push(v);
+          }
+        }
+        for (let q = 1; q + 1 < o.length; q++) [o[0], o[q], o[q + 1]].forEach(emit);
+        rem = n;
+      }
+    }
+    const ng = new THREE.BufferGeometry();
+    names.forEach(n => ng.setAttribute(n, new THREE.Float32BufferAttribute(out[n], g.attributes[n].itemSize)));
+    ng.computeBoundingBox();
+    ng.computeBoundingSphere();
+    m.geometry = ng;
+    g.dispose();
+    W3.wellCuts = (W3.wellCuts || 0) + hits.length;
+  }
+}
+
 /* ---------- build everything ---------- */
 function buildWorld() {
   if (W3.city) {
@@ -60,6 +202,7 @@ function buildWorld() {
       W3.buildPart = null;
       W3.markOk = null;
     }
+    wellCut(city);
     buildRomeStreets(city, profiles);
     buildColumns(city);
     buildLamps(city, profiles);
@@ -67,6 +210,7 @@ function buildWorld() {
     tilesUpdate(R ? R.x : S.spawn.x, R ? R.z : S.spawn.y, true);
   } else {
     buildBuildings(city, extractBlocks().filter(near));
+    wellCut(city);
     buildRomeStreets(city, profiles);
     buildColumns(city);
     buildTrees(city, profiles);
