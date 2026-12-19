@@ -94,6 +94,8 @@
   m.wall.patina = m.roof.patina = new L({ color: lin(0x77806a), emissive: 0xffc890, emissiveIntensity: 0 });
   m.wall.patina.userData.lit = 0.12;
   m.wall.neonCore = m.roof.neonCore = new THREE.MeshBasicMaterial({ color: 0xff6428 });
+  // the small flames of the metro's chandeliers and lanterns (98-metro.js): always alight, underground
+  m.wall.flameW = m.roof.flameW = new THREE.MeshBasicMaterial({ color: 0xffd98c });
   m.wall.neonCore.userData.neon = new THREE.Color(0xff6428);
   m.megaGlow = new THREE.MeshBasicMaterial({
     color: 0xff6428,

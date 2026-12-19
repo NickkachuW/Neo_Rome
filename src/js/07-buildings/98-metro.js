@@ -154,6 +154,71 @@
           [0, 2]
         );
       };
+      // a bronze lantern with a flame inside, in place of a lamp box: the same footprint and height
+      const lantern = (f, u0, u1, v0, v1, y0, y1) => {
+        const e = 0.04;
+        box('flameW', f, u0 + e, u1 - e, v0 + e, v1 - e, y0 + e, y1 - e, 'flameW');
+        box('bronzeP', f, u0 - e, u1 + e, v0 - e, v1 + e, y1 - e, y1 + 0.06, 'bronzeR');
+        box('bronzeP', f, u0, u1, v0, v1, y0 - 0.05, y0 + e, 'bronzeR');
+        for (const [u, v] of [
+          [u0, v0],
+          [u1, v0],
+          [u1, v1],
+          [u0, v1]
+        ])
+          box('bronzeP', f, u - 0.02, u + 0.02, v - 0.02, v + 0.02, y0, y1, 'bronzeR');
+      };
+      /* a two-tier bronze ring chandelier hung from the vault (Nicolas chose these, 19 Dec 2026): the lower ring at y,
+         the upper one 0.6 m higher, small flames standing round both, a rod up to the vault at yTop */
+      const chandelier = (c, y, yTop, f) => {
+        const ring = (R, yr, N) => {
+          const L = 2 * R * Math.sin(Math.PI / N);
+          for (let k = 0; k < N; k++) {
+            const a = (2 * Math.PI * (k + 0.5)) / N,
+              g = frame(c[0] + R * Math.cos(a), c[1] + R * Math.sin(a), a + Math.PI / 2);
+            box('trimGold', g, -L / 2 - 0.02, L / 2 + 0.02, -0.035, 0.035, yr - 0.04, yr + 0.04, 'goldR');
+            box('flameW', g, -0.035, 0.035, -0.035, 0.035, yr + 0.04, yr + 0.2, 'flameW');
+          }
+        };
+        ring(1.3, y, 12);
+        ring(0.8, y + 0.6, 8);
+        const g = frame(c[0], c[1], 0);
+        // hangers from the lower ring up to a three-armed spider under the rod
+        for (const a of [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3]) {
+          box(
+            'trimGold',
+            frame(c[0] + 1.3 * Math.cos(a), c[1] + 1.3 * Math.sin(a), 0),
+            -0.02,
+            0.02,
+            -0.02,
+            0.02,
+            y,
+            y + 1.2,
+            'goldR'
+          );
+          box(
+            'trimGold',
+            frame(c[0] + 0.65 * Math.cos(a), c[1] + 0.65 * Math.sin(a), a),
+            -0.65,
+            0.65,
+            -0.02,
+            0.02,
+            y + 1.18,
+            y + 1.22,
+            'goldR'
+          );
+        }
+        box('trimGold', g, -0.035, 0.035, -0.035, 0.035, y + 1.2, yTop, 'goldR');
+        box('trimGold', g, -0.1, 0.1, -0.1, 0.1, y - 0.18, y + 0.04, 'goldR');
+        // its glow, seen from along the platform and from across the hall
+        for (const [du, dv] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1]
+        ])
+          sdGlow((u, v) => f(1.95 + du * -v + dv * u, c.v + dv * -v - du * u), 0, 0, y + 0.3, 2.4);
+      };
       const rails = (s0, s1) => {
         const f = F(s0),
           L = s1 - s0;
@@ -188,7 +253,7 @@
         if (Math.round(s0) % 8 < 2)
           for (const sd of [-1, 1]) {
             box('bronzeP', f, 0, 0.16, sd * (H - 0.6) - 0.08, sd * (H - 0.6) + 0.08, yP, yP + 4.2, 'bronzeR');
-            box('aquaFall', f, -0.2, 0.36, sd * 7 - 0.3, sd * 7 + 0.3, yP + 3.9, yP + 4.2, 'aquaGlow');
+            lantern(f, -0.2, 0.36, sd * 7 - 0.3, sd * 7 + 0.3, yP + 3.9, yP + 4.2);
             if (Math.round(s0) % 24 < 2)
               box('bandR', f, -1.6, 1.6, sd * 7 - 0.03, sd * 7 + 0.03, yP + 2.9, yP + 3.7, 'goldR');
           }
@@ -345,7 +410,7 @@
           for (const sd of [-1, 1]) neonQuad('neonC', A(s0, sd * (T - 0.02)), A(s1, sd * (T - 0.02)), Y + 0.9, Y + 1.0);
           if (Math.round(s0) % 24 < 4) {
             const sd = Math.round(s0 / 24) % 2 ? 1 : -1;
-            box('aquaFall', F(s0), 1, 1.5, sd * (T - 0.35), sd * (T - 0.05), Y + 3.6, Y + 4.0, 'aquaGlow');
+            lantern(F(s0), 1, 1.5, sd * (T - 0.35), sd * (T - 0.05), Y + 3.6, Y + 4.0);
           }
           addPit(A(s0, 0), A(s1, 0), T, Y - 0.3, Y - 0.3, a.g, b.g);
         } else {
@@ -402,8 +467,7 @@
             for (const sd of [-1, 1]) band('nymCeil', s0, s1, sd * vv[k], vy[k], sd * vv[k + 1], vy[k + 1]);
           if (Math.round(s0) % 12 < 4) {
             for (const sd of [-1, 1]) {
-              box('bronzeP', F(s0), 1.9, 2.0, sd * 7 - 0.02, sd * 7 + 0.02, Y + 4.3, Y + 8.3, 'bronzeR');
-              box('aquaFall', F(s0), 1.65, 2.25, sd * 7 - 0.3, sd * 7 + 0.3, Y + 3.8, Y + 4.3, 'aquaGlow');
+              chandelier(Object.assign(F(s0)(1.95, sd * 7), { v: sd * 7 }), Y + 4.6, Y + 7.9, F(s0));
               // a name board on the wall: red with a gold rim
               box('bandR', F(s0), 0.4, 3.6, sd * (H - 0.06) - 0.03, sd * (H - 0.06) + 0.03, Y + 3.0, Y + 3.9, 'goldR');
             }
@@ -475,7 +539,7 @@
                 solid([g(0, sd * SW), g(D, sd * SW), g(D, sd * (SW + 0.3)), g(0, sd * (SW + 0.3))], yP - 0.3, yP + 3.2);
               }
               box('nymCeil', g, 0, D, -SW, SW, yP + 3.2, yP + 3.35, 'nymCeil');
-              for (let u = 3; u < D; u += 6) box('aquaFall', g, u, u + 0.6, -0.3, 0.3, yP + 3.0, yP + 3.2, 'aquaGlow');
+              for (let u = 3; u < D; u += 6) lantern(g, u, u + 0.6, -0.3, 0.3, yP + 3.0, yP + 3.2);
               const ga = g(-1, 0),
                 gb = g(D, 0);
               addPit(ga, gb, SW, yP, yP, hAt(ga[0], ga[1]), hAt(gb[0], gb[1]));
@@ -565,7 +629,7 @@
             box('neonC', f, k0 - 0.3, k1 + 0.4, KW + 0.33, KW + 0.36, top + 3.02, top + 3.12, 'neonCore');
             box('bronzeP', f, k1 + 0.9, k1 + 1.04, -KW - 0.07, -KW + 0.07, top - 0.2, top + 4.2, 'bronzeR');
             box('porteRed', f, k1 + 0.95, k1 + 0.99, -KW - 0.45, -KW + 0.45, top + 3.6, top + 4.5, 'goldR');
-            box('aquaFall', f, k1 + 0.1, k1 + 0.4, -0.15, 0.15, top + 2.6, top + 2.95, 'aquaGlow');
+            lantern(f, k1 + 0.1, k1 + 0.4, -0.15, 0.15, top + 2.6, top + 2.95);
           }
         }
       }
@@ -744,7 +808,7 @@
         if (Math.round(s0) % 20 < 4)
           for (const sd of [-1, 1]) {
             box('bronzeP', f, 0, 0.12, sd * T - 0.06, sd * T + 0.06, Y + 1.0, Y + 4.2, 'bronzeR');
-            box('aquaFall', f, -0.12, 0.24, sd * T - 0.18, sd * T + 0.18, Y + 4.2, Y + 4.6, 'aquaGlow');
+            lantern(f, -0.12, 0.24, sd * T - 0.18, sd * T + 0.18, Y + 4.2, Y + 4.6);
           }
         // a pier on dry ground every 32 m or so, never in the river or on a quay; M3's piers also stand in the sea
         // round the megastructure's island (seaPier: no river quay within 120 m)
