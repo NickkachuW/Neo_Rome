@@ -20,7 +20,7 @@
       cab = [],
       steam = [],
       log = (W3.hillRoomLog = W3.hillRoomLog || {});
-    if (!P.mods.length) return;
+    if (!P.mods.length && !P.pipes.length) return;
     /* ---- pieces in the world's own coordinates ---- */
     const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
       crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
@@ -176,9 +176,13 @@
     };
 
     /* ---- the pipes along each flight, first: they look for the house walls, before any room stands in front ---- */
-    const H0 = 3.9;
-    P.runs.forEach((R, ri) => {
-      const { o, dir, sd, zt } = R,
+    const H1 = 3.9,
+      H0 = H1;
+    P.runs.concat(P.pipes).forEach((R, ri) => {
+      let sd = R.sd;
+      const { o, dir, zt } = R,
+        H0 = R.kit ? 5.6 : H1, // on a level street over the doors, signs and galleries
+        works = R.kit === 'works', // the Works: mains and tanks, nobody taps them
         half = KINDS[o.p.kind].road / 2 + KINDS[o.p.kind].walk,
         len = Math.abs(R.b - R.a),
         hh = (a, b) => hash2(a * 1.37 + ri * 3.1, b * 2.11 + 7.7),
@@ -195,12 +199,32 @@
       )
         return;
       // how far out the house wall stands at t on side sg (null: none)
+      // the nearest thing standing at head height on side sg: a house wall, or the piers of a gallery or portico in front
+      // (looked for 2 m either way: between the piers of an arcade there is nothing at head height)
+      const front1 = (t, sg) => {
+        for (let v = Math.max(1, half - 3); v < half + 3.6; v += 0.1) {
+          const p = at(t, sg * v, 1.6);
+          if (solidAt(p[0], p[2], b => b.y0 < p[1] && b.y1 > p[1] + 1)) return v;
+        }
+        return null;
+      };
+      const frontV = (t, sg) => {
+        let m = null;
+        for (let d = -2; d <= 2.01; d += 0.5) {
+          const k = 'f' + (Math.round((t + d) * 2) / 2).toFixed(1) + sg;
+          if (!seen.has(k)) seen.set(k, front1(Math.round((t + d) * 2) / 2, sg));
+          const v = seen.get(k);
+          if (v !== null && (m === null || v < m)) m = v;
+        }
+        return m;
+      };
       const wallV = (t, sg) => {
         const k = t.toFixed(2) + sg;
         if (seen.has(k)) return seen.get(k);
         let w = null;
-        for (let v = half - 0.7; v < half + 1.6; v += 0.1) {
-          const p = at(t, sg * v, 1.6);
+        // on a level street the wall is looked for over the doors, past any gallery or portico in front of it
+        for (let v = half - 0.7; v < half + (R.kit ? 3.6 : 1.6); v += 0.1) {
+          const p = at(t, sg * v, R.kit ? 5.2 : 1.6);
           if (solidAt(p[0], p[2], b => b.y0 < p[1] && b.y1 > p[1] + 2)) {
             w = v;
             break;
@@ -209,14 +233,47 @@
         seen.set(k, w);
         return w;
       };
-      const vM = (t, off) => sd * (Math.min(wallV(t, sd) || half, half + 0.1) - off),
+      // on a level street the main goes along whichever side has more house wall, and nowhere if neither has much
+      if (R.kit) {
+        let nA = 0,
+          nB = 0,
+          n = 0;
+        for (let t = 1.5; t < len; t += 6) {
+          if (!inTile(hillAt(o, R.a + dir * t, 0))) continue; // the houses of other tiles are not built yet
+          n++;
+          if (wallV(t, sd)) nA++;
+          if (wallV(t, -sd)) nB++;
+        }
+        if (nB > nA) [sd, nA] = [-sd, nB];
+        if (!n || nA < n * 0.4) {
+          log['pipesBare_' + R.kit] = (log['pipesBare_' + R.kit] || 0) + 1;
+          return;
+        }
+        log['pipesRun_' + R.kit] = (log['pipesRun_' + R.kit] || 0) + 1;
+      }
+      // on a level street the main hangs on the house wall, or on the face of the gallery or portico in front of it
+      const vM = (t, off) =>
+          sd *
+          ((R.kit
+            ? Math.min(wallV(t, sd) || half, frontV(t, sd) || Infinity)
+            : Math.min(wallV(t, sd) || half, half + 0.1)) -
+            off),
         here = t => inTile(hillAt(o, R.a + dir * t, 0));
+      // over a gallery or portico on a level street the main climbs 1.6 m, clear of its railing and of the people on it
+      const lift = t => {
+        if (!R.kit) return 0;
+        const f = frontV(t, sd),
+          w = wallV(t, sd);
+        return f !== null && w !== null && w - f > 1 ? 1.6 : 0;
+      };
       const main = (cell, h, r, off) => {
         for (let t = 0; t < len - 0.5; t += 3) {
           const t1 = Math.min(len, t + 3);
           if (!here((t + t1) / 2)) continue;
-          const a = at(t, vM(t, off), h + (hh(t, r) - 0.5) * 0.12),
-            b = at(t1, vM(t1, off), h + (hh(t1, r) - 0.5) * 0.12),
+          // on a level street only along house walls (a park, a yard or a retaining wall gets none)
+          if (R.kit && !(wallV(t, sd) && wallV(t1, sd))) continue;
+          const a = at(t, vM(t, off), h + lift(t) + (hh(t, r) - 0.5) * 0.12),
+            b = at(t1, vM(t1, off), h + lift(t1) + (hh(t1, r) - 0.5) * 0.12),
             d = unit(sub(b, a));
           tube(cell, a, b, r, 10);
           tube('old', mix(a, b, 0.975), mix(a, b, 1.02), r * 1.5, 10);
@@ -233,7 +290,7 @@
             );
           }
           const w = wallV(t1, sd);
-          if (w) tube('iron', b, at(t1, sd * (w + 0.1), h + 0.04), 0.045, 5);
+          if (w) tube('iron', b, at(t1, sd * (w + 0.1), h + lift(t1) + 0.04), 0.045, 5);
           else if (Math.round(t) % 9 === 0) {
             // a post up to it where no wall is near; never through a terrace or a room (stair walk, 18 Dec 2026: an
             // iron pole stood in the middle of a terrace, by its rail)
@@ -243,15 +300,15 @@
         }
       };
       main('bronze', H0, 0.2, 0.45);
-      if (R.level > 1) main('copper', H0 + 0.75, 0.12, 0.3);
+      if (R.level > 1) main(works ? 'lead' : 'copper', H0 + 0.75, works ? 0.16 : 0.12, 0.3);
       // what the houses opposite have tapped: over the stairs, down the wall, through a meter
-      for (let t = 2 + hh(1, 2) * 2, n = 0; t < len - 1; t += (R.level > 1 ? 5.4 : 10) + hh(t, 8), n++) {
+      for (let t = 2 + hh(1, 2) * 2, n = 0; !works && t < len - 1; t += (R.level > 1 ? 5.4 : 10) + hh(t, 8), n++) {
         const w = wallV(t, -sd);
         if (!here(t) || !w) continue;
         const cell = ['copper', 'lead', 'bronze', 'green'][(hh(t, 9) * 4) | 0],
           r = 0.045 + 0.035 * hh(t, 4),
           t1 = t + (hh(t, 2) - 0.5) * 1.4,
-          a = at(t, vM(t, 0.45), H0),
+          a = at(t, vM(t, 0.45), H0 + lift(t)),
           b = hi(a, 0.55),
           vw = -sd * (w - 0.12),
           q = at(t1, vw, 0),
@@ -316,7 +373,7 @@
         pipe('copper', [hi(a, -0.1), hi(a, -0.6), at(t + 0.5, -sd * (w - 0.1), 3.9)], 0.045);
       }
       // cables across, and the washing on them
-      for (let t = 4; t < len - 2; t += R.level > 1 ? 11 : 19) {
+      for (let t = 4; !works && t < len - 2; t += R.level > 1 ? 11 : 19) {
         const t1 = t + (hh(t, 21) - 0.5) * 4,
           w0 = wallV(t, sd),
           w1 = wallV(t1, -sd);

@@ -23,7 +23,7 @@ const HSTAIR = {
 };
 function hillPlan() {
   if (W3.hillPlan && W3.hillPlan.for === W3.profiles) return W3.hillPlan;
-  const plan = (W3.hillPlan = { for: W3.profiles, mods: [], runs: [], grid: new Map() });
+  const plan = (W3.hillPlan = { for: W3.profiles, mods: [], runs: [], pipes: [], grid: new Map() });
   if (!isRome()) return plan;
   const POOR = new Set([ZT.OLD, ZT.SETBACK, ZT.WORKS]),
     ends = deadEnds(),
@@ -143,6 +143,68 @@ function hillPlan() {
       }
       if (run.mods) plan.runs.push(run);
     }
+  });
+  /* Pipe kit B on the level streets of the poor quarters (Nicolas, 18 Dec 2026: "as written"): the same tapped main
+     along one house wall, at three strengths by shade: Stacked insulae full (two mains, a tap to the house opposite
+     every 5 m or so, tanks, cables and washing across), Stepped insulae light (one main, a tap every 10 m, few tanks
+     and cables), Works mains and tanks only. A stretch is a street or alley on the ground climbing under 12 %, at
+     least 18 m long, between the roads it meets, beside one of these shades and off the hill stairs' own runs.
+     plan.pipes: { o, a, b, dir: 1, sd, zt, level, kit: 'full' | 'light' | 'works' } (a < b, metres along the road) */
+  plan.pipes = [];
+  const KIT = { [ZT.OLD]: 'full', [ZT.SETBACK]: 'light', [ZT.WORKS]: 'works' },
+    KRANK = { full: 3, works: 2, light: 1 };
+  W3.profiles.forEach((o, j) => {
+    const p = o.p,
+      pr = o.pr,
+      K = KINDS[p.kind];
+    if ((p.kind !== 'alley' && p.kind !== 'street') || (p.level || 'ground') !== 'ground') return;
+    const half = K.road / 2 + K.walk,
+      L = pr.sm.len,
+      mine = plan.runs.filter(r => r.o === o).map(r => [Math.min(r.a, r.b) - 6, Math.max(r.a, r.b) + 6]),
+      step = 3,
+      look = s => {
+        if (s < 8 || s > L - 8) return null;
+        if (Math.abs(profileY(pr, s + 1.5) - profileY(pr, s - 1.5)) / 3 >= 0.12) return null;
+        if (mine.some(([x, y]) => s > x && s < y)) return null;
+        for (const sg of [1, -1]) {
+          const w = hillAt(o, s, sg * (half - 0.3));
+          if (other(w[0], w[1], j)) return null;
+        }
+        const kL = KIT[zoneTypeAt(...hillAt(o, s, half + 7))],
+          kR = KIT[zoneTypeAt(...hillAt(o, s, -half - 7))];
+        if (!kL && !kR) return null;
+        // the main along the side of the stronger kit (Stacked over Works over Stepped), else by the road's own hash
+        const sd =
+          kL && kR && KRANK[kL] === KRANK[kR]
+            ? hash2(j * 1.3 + 5, 7.1) < 0.5
+              ? 1
+              : -1
+            : (KRANK[kL] || 0) > (KRANK[kR] || 0)
+              ? 1
+              : -1;
+        return { sd, kit: sd > 0 ? kL : kR, zt: zoneTypeAt(...hillAt(o, s, sd * (half + 7))) };
+      };
+    let cur = null;
+    const close = e => {
+      if (cur && e - cur.a >= 18)
+        plan.pipes.push({
+          o,
+          a: cur.a,
+          b: e,
+          dir: 1,
+          sd: cur.sd,
+          zt: cur.zt,
+          kit: cur.kit,
+          level: cur.kit === 'light' ? 1 : 2
+        });
+      cur = null;
+    };
+    for (let s = 0; s <= L; s += step) {
+      const q = look(s);
+      if (!q || (cur && (q.sd !== cur.sd || q.kit !== cur.kit))) close(s - step / 2);
+      if (q && !cur) cur = { a: s, sd: q.sd, kit: q.kit, zt: q.zt };
+    }
+    close(L - 8);
   });
   for (const m of plan.mods)
     for (let t = 0; t <= HSTAIR.mod; t += 1.5) {
