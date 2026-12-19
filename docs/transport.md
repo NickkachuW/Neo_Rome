@@ -101,3 +101,7 @@ ground parts, given the elevation differences"). Concept sketches in `docs/trans
   slow for them; some town blocks in the megastructure's ground level are gone under the line; the west viaduct is
   mostly at 24 m between low houses, so it is very visible (intended, but not yet looked at from every street).
   As-built map: /mnt/project-files/transport/metro-map-m3.png (project files, not in the repo).
+- Fixes 19 Dec (from Nicolas's screenshots): every tunnel's roof and haunches faced up, so from inside the city showed
+  through (now wound to face down, haunches both ways); where a hall's last piece reaches past its end wall the tunnel
+  begins with a wall of its own, and the end walls show from both sides; level paving drawn over a stair's open mouth
+  (a raised street's walk and road at Porta Meridiana) is cut out of the finished meshes (`wellCut` in build-world.js).

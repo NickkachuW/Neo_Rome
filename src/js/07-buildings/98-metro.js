@@ -321,9 +321,27 @@
           strip('gravel', s0, s1, -T, T, Y - 0.3);
           wall('blockStone', A(s0, -T), A(s1, -T), Y - 0.3, Y + 4.6, Y);
           wall('blockStone', A(s1, T), A(s0, T), Y - 0.3, Y + 4.6, Y);
-          band('blockStone', s0, s1, -T, Y + 4.6, -T + 1.5, Y + 6.1);
-          band('blockStone', s0, s1, T, Y + 4.6, T - 1.5, Y + 6.1);
-          strip('bitumen', s0, s1, -T + 1.5, T - 1.5, Y + 6.1);
+          // the haunches, wound both ways (seen from below whichever way the line runs), and the roof facing down
+          for (const v of [-T, T]) {
+            band('blockStone', s0, s1, v, Y + 4.6, v - Math.sign(v) * 1.5, Y + 6.1);
+            band('blockStone', s1, s0, v, Y + 4.6, v - Math.sign(v) * 1.5, Y + 6.1);
+          }
+          strip('bitumen', s0, s1, T - 1.5, -T + 1.5, Y + 6.1);
+          // where a hall's last piece reaches past its end wall, the tunnel begins with a wall of its own: the hall's
+          // section closed round the tunnel's, so nothing shows over or beside the tunnel's roof
+          for (const [q, pm] of [
+            [a, i >= 2 ? pts[i - 2].mode : null],
+            [b, i + 4 < n ? pts[i + 4].mode : null]
+          ])
+            if (pm === 'station' || (q === b && b.mode === 'station')) {
+              const sq = q.s,
+                cap = (p1, p2, yb, yt) => {
+                  wall('nymWall', p1, p2, yb, yt, Y + 1.05);
+                  wall('nymWall', p2, p1, yb, yt, Y + 1.05);
+                };
+              cap(A(sq, -T), A(sq, T), Y + 4.6, Y + 9);
+              for (const sd of [-1, 1]) cap(A(sq, sd * T), A(sq, sd * METRO.HW), Y - 0.3, Y + 9);
+            }
           for (const sd of [-1, 1]) neonQuad('neonC', A(s0, sd * (T - 0.02)), A(s1, sd * (T - 0.02)), Y + 0.9, Y + 1.0);
           if (Math.round(s0) % 24 < 4) {
             const sd = Math.round(s0 / 24) % 2 ? 1 : -1;
@@ -423,7 +441,12 @@
         W3.metroLog.moved = (W3.metroLog.moved || 0) + use.filter((t, i) => t !== st.stairs[i]).length;
         W3.metroLog.blocked = (W3.metroLog.blocked || 0) + use.filter(t => !clear(t)).length;
         for (const sE of [st.s0, st.s1]) {
-          const here = use.filter(t => t.sA === sE);
+          const here = use.filter(t => t.sA === sE),
+            // the end walls are seen from the hall and from the stairs and tunnel beyond: both faces
+            endWall = (p, q, yb, yt) => {
+              wall('nymWall', p, q, yb, yt, yP);
+              wall('nymWall', q, p, yb, yt, yP);
+            };
           // the end wall from the tunnel's sides out to the hall's, leaving the stairways open, and over the tunnel
           for (const sd of [-1, 1]) {
             const open = here.some(t => t.side === sd),
@@ -433,11 +456,10 @@
                     [METRO.STAIR + SW, H]
                   ]
                 : [[T, H]];
-            for (const [v0, v1] of pieces) wall('nymWall', A(sE, sd * v0), A(sE, sd * v1), Y - 0.3, Y + 9, yP);
-            if (open)
-              wall('nymWall', A(sE, sd * (METRO.STAIR - SW)), A(sE, sd * (METRO.STAIR + SW)), yP + 3.2, Y + 9, yP);
+            for (const [v0, v1] of pieces) endWall(A(sE, sd * v0), A(sE, sd * v1), Y - 0.3, Y + 9);
+            if (open) endWall(A(sE, sd * (METRO.STAIR - SW)), A(sE, sd * (METRO.STAIR + SW)), yP + 3.2, Y + 9);
           }
-          wall('nymWall', A(sE, -T), A(sE, T), Y + 6.1, Y + 9, yP);
+          endWall(A(sE, -T), A(sE, T), Y + 4.6, Y + 9); // a lintel over the tunnel mouth, its haunches included
           // (the stairs follow)
           for (const stair of here) {
             W3.metroLog.stairs++;
@@ -517,6 +539,7 @@
               f(uOpen - 0.2, SW - 0.1)
             ];
             dig(mouth);
+            mouth.top = top; // (and no paving at street height drawn over it: 99-hand-landmarks)
             W3.wellHoles.push(mouth); // no street deck over the open stair (surfaceAt)
             // the kiosk: bronze posts, glass sides, a back over the deep end, a verdigris roof, a red disc on a pole
             const k0 = uOpen - 1.2,
