@@ -47,7 +47,7 @@
       emissive: 0xff8a3c,
       emissiveIntensity: 0
     });
-    mt.side = THREE.DoubleSide; // as every wall and roof material (materials.js)
+    mt.side = THREE.DoubleSide; // as every wall and roof material (04-world/materials/)
     mt.userData.lit = 0.2;
     mt.emissiveIntensity = 0.2 * (W3.night || 0); // made during a build: lit at once if it is night already
     MR.arenaSand = mt;

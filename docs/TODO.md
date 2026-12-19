@@ -539,8 +539,14 @@
   - alpha cards (washing, aerials) cast no shadow; no night lamps in the alleys yet
   - frame rate not measured on Nicolas's machine
 - **Glass towers facade depth** (mockup test-out/facade_proposal_glass.png): proud slab edges only, fins read as concrete.
-- **Phase 3 of the restructure:** split src/js/04-world/materials.js and src/js/07-buildings/60-landmarks.js further;
-  brief template for subagents.
+- **Phase 3 of the restructure: done 19 Dec 2026** (branch claude/project-thread-ac6r3n). materials.js, wallart.js
+  and signs-r2.js are now pieces in folders under 04-world/ (the joined script is unchanged); the large landmarks of
+  60-landmarks.js are a function each in 60-marks-*.js; the baths, pool hall, forum and market hall share one walk-in
+  kit (07-buildings/62-walk-in-kit.js). Build check identical after each step. Left for later, when a feature takes us
+  there: the other very large functions (`buildPaths` in roads.js, `buildCraft` in sky-craft.js, `statueGeo` in
+  statues.js, crowds.js); about 420 global functions and 155 fields on `W3` (a slow risk of clashes, not urgent);
+  `bathKit` scans the ground over the baths' 104 x 70 m footprint for the pool hall too (keep in mind if the pool hall
+  sits on a slope); the brief template for subagents.
 
 - **Imperial megastructure: follow-ups** (built 6 Dec 2026 in `07-buildings/61-megastructure.js`, growth rules
   `megaGrowth(n)` in `00-core/constants.js`, the new built-in "megastructure city" in `02-cities/mega-city.js`).

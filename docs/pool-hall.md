@@ -3,7 +3,7 @@
 Started 11 Dec 2026 from a picture Nicolas found (someone's dream: a vast hall of thick tiled columns, winding pools,
 warm lamps, palms, a shop at the end). Same footprint as the baths (104 x 70 m), built as its own landmark
 (`poolhall`, label "Pool hall"; the name Nymphaeum was already taken by the fountain landmark `nymph`).
-Code: `src/js/07-buildings/63-pool-hall.js`, materials `nym*` at the end of `04-world/materials.js`.
+Code: `src/js/07-buildings/63-pool-hall.js`, materials `nym*` in `04-world/materials/90-pool-hall.js`.
 
 Sketches he approved ("OMG yes this is gorgeous", 12 Dec): `docs/pool-hall/01...03`.
 

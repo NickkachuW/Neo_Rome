@@ -160,7 +160,7 @@
     t.anisotropy = W3.renderer.capabilities.getMaxAnisotropy();
     return t;
   };
-  // a lit material as glow2() in materials.js makes them: emissive at night by userData.lit, alphaTest for cut-out signs
+  // a lit material as glow2() in materials/40-decals-stone-water.js makes them: emissive at night by userData.lit, alphaTest for cut-out signs
   const mat = (map, emis, k, transp) => {
     const mt = new THREE.MeshLambertMaterial({
       map,
