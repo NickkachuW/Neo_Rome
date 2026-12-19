@@ -67,6 +67,8 @@ ground parts, given the elevation differences"). Concept sketches in `docs/trans
   your feet where pits overlap).
 - The ring line's arcade crosses over M2's west viaduct: raised roads and rails treat a metro viaduct below like a
   road (`somethingBelow` in roads.js), so a steel span stands there instead of a pier. Viaduct piers keep off streets.
+- A paved square with a stair exit in it is left as plain ground (`metroOverBlock(poly, true)` in 78-paved-squares.js):
+  its raised steps capped M1's west Forum stair after the merge of 19 Dec.
 - Tests: all 20 stairs of both lines and the change stair walk up and down; boarding works on both lines
   (`board.py --metro --line M2`); streets: no new faults.
 - Open: the west viaduct runs through a tall quarter and is hard to see from the street except under Litus; no

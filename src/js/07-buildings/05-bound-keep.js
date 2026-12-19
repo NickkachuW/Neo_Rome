@@ -73,7 +73,7 @@
           const v = sr.side * METRO.STAIR,
             a = metroAt(M, sr.sA + sr.dir * (sr.d + (sr.down ? -2 : Math.max(0, sr.run - 9))), v),
             b = metroAt(M, sr.sA + sr.dir * (sr.d + sr.run + 5), v);
-          segs.push([a[0], a[1], b[0], b[1], 3.4]);
+          segs.push([a[0], a[1], b[0], b[1], 3.4, true]); // [5]: a stair exit
         }
     }
     if (!segs.length) return () => false;
@@ -95,17 +95,18 @@
           if (!l) G.set(k, (l = []));
           l.push(g);
         }
-    return (x, y) => {
+    // stairOnly: only the stairs' exits count (metroStairIn)
+    return (x, y, stairOnly) => {
       if (GROUND_OVR !== null) return false;
       const l = G.get(Math.floor(x / c) * 8192 + Math.floor(y / c));
       if (!l) return false;
-      for (const g of l) if (distSeg(x, y, g[0], g[1], g[2], g[3]) < g[4]) return true;
+      for (const g of l) if ((!stairOnly || g[5]) && distSeg(x, y, g[0], g[1], g[2], g[3]) < g[4]) return true;
       return false;
     };
   })();
   const keptOff = (x, y) => boundOff(x, y) || metroOff(x, y);
-  // true when the metro's kept strip crosses a block's outline (sampled every 3 m inside it)
-  const metroOverBlock = poly => {
+  // true when the metro's kept strip crosses a block's outline (sampled every 3 m inside it); stairOnly: a stair's exit
+  const metroOverBlock = (poly, stairOnly) => {
     let x0 = Infinity,
       y0 = Infinity,
       x1 = -Infinity,
@@ -117,6 +118,6 @@
       y1 = Math.max(y1, q[1]);
     }
     for (let x = x0; x <= x1; x += 3)
-      for (let y = y0; y <= y1; y += 3) if (metroOff(x, y) && pointInPoly(x, y, poly)) return true;
+      for (let y = y0; y <= y1; y += 3) if (metroOff(x, y, stairOnly) && pointInPoly(x, y, poly)) return true;
     return false;
   };
