@@ -1,12 +1,16 @@
-/* ---------- metro trains on line M1 (plan in 01-map/metro.js, tunnels and stations in 07-buildings/98-metro.js) ----------
-   One train on each track, three "Metro of the Empire" cars with a front window at both ends, shuttling between the
+/* ---------- metro trains on lines M1 and M2 (plans in 01-map/metro.js, tunnels and stations in 07-buildings/98-metro.js) ----------
+   On each line one train on each track, three "Metro of the Empire" cars with a front window at both ends, shuttling between the
    line's end stations and stopping at every station for 16 s with its doors open on the platform's side. They go
    ahead one way and back the other, as the ferry does. They are in W3.metro, which walking.js counts among the
    vehicles you can walk into. */
 function buildMetro(city) {
   W3.metro = [];
-  const MP = typeof metroPlan === 'function' ? metroPlan() : null;
-  if (!MP || MP.stations.length < 2) return;
+  const lines = typeof metroLines === 'function' ? metroLines() : [];
+  lines.forEach((MP, li) => metroTrains(city, MP, li));
+  W3.metroLog = Object.assign(W3.metroLog || {}, { trains: W3.metro.length });
+}
+function metroTrains(city, MP, li) {
+  if (MP.stations.length < 2) return;
   const D = TRAIN_DIMS,
     pitch = 2 * D.L + 0.6,
     stops = MP.stations.map(st => st.s).sort((a, b) => a - b);
@@ -16,24 +20,33 @@ function buildMetro(city) {
     trainCarGroup(trainCarTpl('metro', ['gang', 'glass'], 0, D))
   ];
   const trains = [
-    // the east track's train starts north, going south; the west track's starts south, going north
+    // the left track's train starts at the line's start, going on; the right track's starts at its end, coming back
     { v: METRO.TRACK, s: stops[0], dir: 1, next: 1, doorSide: -1 },
     { v: -METRO.TRACK, s: stops[stops.length - 1], dir: -1, next: stops.length - 2, doorSide: 1 }
   ].map((o, k) => {
     const cars = make();
     cars.forEach(g => city.add(g));
-    const t = Object.assign(o, { kind: 'metro', cars, speed: 0, wait: 10 + k * 6, doors: 1, id: 950 + k, pitch });
+    const t = Object.assign(o, {
+      kind: 'metro',
+      cars,
+      speed: 0,
+      wait: 10 + k * 6,
+      doors: 1,
+      id: 950 + li * 10 + k,
+      line: MP.id,
+      pitch
+    });
     W3.metro.push(t);
     return t;
   });
   const place = t => {
     t.cars.forEach((g, k) => {
-      // car 0 is the southern one; the cars face south whichever way the train goes
+      // car 0 is the one furthest on; the cars face onwards whichever way the train goes, tilted with the track
       const s = t.s + (1 - k) * pitch,
         a = metroAt(MP, s, t.v),
         b = metroAt(MP, s + 1.5, t.v);
-      g.position.set(a[0], METRO.Y, a[1]);
-      g.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]);
+      g.position.set(a[0], MP.yAt(s), a[1]);
+      g.rotation.set(0, -Math.atan2(b[1] - a[1], b[0] - a[0]), Math.atan2(MP.yAt(s + 3) - MP.yAt(s - 3), 6));
       const cp = W3.camera.position,
         d2 = (a[0] - cp.x) ** 2 + (a[1] - cp.z) ** 2;
       g.userData.inner.visible = d2 < 40000;
@@ -67,5 +80,4 @@ function buildMetro(city) {
   };
   step(0);
   W3.movers.push(step);
-  W3.metroLog = Object.assign(W3.metroLog || {}, { trains: trains.length });
 }

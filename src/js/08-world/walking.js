@@ -3,6 +3,7 @@
 function pitAt(x, z, feet) {
   const l = W3.pitGrid && W3.pitGrid.get(((x / 12) | 0) * 1024 + ((z / 12) | 0));
   if (!l) return null;
+  let best = null;
   for (const e of l) {
     if (e.poly) {
       // a dug bowl with one floor height and a polygon for its outline (the sunken arena, 67-sunken-arena.js)
@@ -21,9 +22,14 @@ function pitAt(x, z, feet) {
       const lid = e[7] + (e[8] - e[7]) * t;
       if (feet >= lid - 1.2 && !(W3.pitHoles || []).some(h => pointInPoly(x, z, h))) return lid;
     }
-    return e[5] + (e[6] - e[5]) * t;
+    // pits can lie one over another (M2's halls under M1's): the highest floor under your feet, unless this pit
+    // goes first (the stair between them, which runs through both)
+    const fl = e[5] + (e[6] - e[5]) * t;
+    if (e.first) return fl;
+    if (best === null || (fl <= feet + 1.2 && (best > feet + 1.2 || fl > best)) || (best > feet + 1.2 && fl < best))
+      best = fl;
   }
-  return null;
+  return best;
 }
 function surfaceAt(x, z, feet) {
   let g = Math.max(hAt(x, z), WATER - 0.7);

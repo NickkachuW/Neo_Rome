@@ -5,11 +5,11 @@
   Known: one portico column starts 0.9 m up near 2069, 697.
 
 ## Next up
-- **Transport: boats and metro M1 built, M2 next** (18 Dec 2026, Nicolas: "boats first, then M1"; sketches and notes
-  in docs/transport.md, docs/transport/). Boats: water buses with 8 pontoon stops, taxis, barges, the harbour ferry to
-  the megastructure island. M1: north-south under the via triumphalis at 45 m, five stations with stairs and kiosks,
-  out through two portals onto its own viaduct over the gorge (not the gallery in the triumphal bridge from the
-  sketch), two three-car trains. Next: M2 west-east. Open items in docs/transport.md.
+- **Transport: boats, metro M1 and M2 built** (18-19 Dec 2026; sketches and notes in docs/transport.md,
+  docs/transport/). Boats: water buses with 8 pontoon stops, taxis, barges, the harbour ferry to the megastructure
+  island. M1: north-south under the via triumphalis at 45 m, its own viaduct over the gorge. M2: west-east from Litus
+  (a hall on a viaduct) into the hill, under the Forum (stair to M1), over the gorge to Porta Orientalis. Open items
+  in docs/transport.md.
 - **People in the big masonry** (18 Dec 2026, street walk item 4b, sketches approved by Nicolas: `docs/arch-homes/`).
   Built: the crowd walks every street of the megastructure on all six levels (crowd-places.js `plMega`; the crowd's
   height above ground counts its floors); the drum turned half a bay so its gate arch faces the bridge avenue, with one

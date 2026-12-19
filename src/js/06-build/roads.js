@@ -963,6 +963,16 @@ function buildPaths(city, profiles) {
       ptSeg(dx, dz, ax, az, bx, bz)
     );
   };
+  // the metro's viaducts (01-map/metro.js) pass below a raised road or rail like a road does: no pier on them
+  const metroSegs = [];
+  if (typeof metroLines === 'function')
+    for (const M of metroLines())
+      for (let i = 1; i < M.pts.length; i++) {
+        const a = M.pts[i - 1],
+          b = M.pts[i];
+        if (a.mode === 'open' || a.mode === 'elev' || b.mode === 'open' || b.mode === 'elev')
+          metroSegs.push([a.x, a.y, b.x, b.y, Math.max(a.ty, b.ty)]);
+      }
   const somethingBelow = (pi, sm, i, hw, deckY, pad) => {
     const ox = sm.nx[i] * hw * sm.ms[i],
       oz = sm.ny[i] * hw * sm.ms[i],
@@ -974,6 +984,9 @@ function buildPaths(city, profiles) {
       c1 = ((Math.max(ax, bx) + 20) / 16) | 0,
       r0 = Math.max(0, ((Math.min(az, bz) - 20) / 16) | 0),
       r1 = ((Math.max(az, bz) + 20) / 16) | 0;
+    for (const g of metroSegs)
+      if (g[4] + 6.5 < deckY && segDist(ax, az, bx, bz, g[0], g[1], g[2], g[3]) < METRO.TW + 2.5 + (pad || 0))
+        return true;
     for (let c = c0; c <= c1; c++)
       for (let r = r0; r <= r1; r++) {
         const l = SH.get(c * 1024 + r);

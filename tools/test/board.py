@@ -1,6 +1,6 @@
 """Trains and trams you can get on: runs the vehicles until one stands with its doors open, then photographs it from
 the platform (or street), walks the player in through the door and out again, and checks both worked.
-  python3 tools/test/board.py [city] [--tram | --boat | --metro] [--high]
+  python3 tools/test/board.py [city] [--tram | --boat | --metro [--line M2]] [--high]
 Images: test-out/board_*.png"""
 import asyncio, os, sys, argparse, json
 sys.path.insert(0, os.path.dirname(__file__))
@@ -8,7 +8,7 @@ from common import build_page, open_page, load_city, draw_now, capture, OUT
 from playwright.async_api import async_playwright
 
 async def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('city', nargs='?', default='show'); ap.add_argument('--tram', action='store_true'); ap.add_argument('--boat', action='store_true', help='a water bus or the ferry'); ap.add_argument('--metro', action='store_true', help='an M1 metro train in a station')
+    ap = argparse.ArgumentParser(); ap.add_argument('city', nargs='?', default='show'); ap.add_argument('--tram', action='store_true'); ap.add_argument('--boat', action='store_true', help='a water bus or the ferry'); ap.add_argument('--metro', action='store_true', help='a metro train in a station'); ap.add_argument('--line', default='', help='with --metro: M1 or M2')
     ap.add_argument('--high', action='store_true'); ap.add_argument('--sun', type=float, default=16.5)
     ap.add_argument('--region', default='', help='x,z,r: build only the blocks near there ("none" builds no blocks)')
     a = ap.parse_args()
@@ -24,7 +24,7 @@ async def main():
         # run everything until a vehicle of this kind stands with its doors open
         found = await pg.evaluate(f'''() => {{
             S.sun = {a.sun}; setSun({a.sun}); syncSun();
-            const list = '{kind}' === 'tram' ? (W3.trams || []) : '{kind}' === 'boat' ? (W3.boats || []) : '{kind}' === 'metro' ? (W3.metro || []) : W3.trains;
+            const list = '{kind}' === 'tram' ? (W3.trams || []) : '{kind}' === 'boat' ? (W3.boats || []) : '{kind}' === 'metro' ? (W3.metro || []).filter(t => !'{a.line}' || t.line === '{a.line}') : W3.trains;
             for (let i = 0; i < 3000; i++) {{
                 for (const t of W3.trains) stepTrain(t, 0.1, W3.ride.kmh / 3.6);
                 for (const m of W3.movers) m(0.1);

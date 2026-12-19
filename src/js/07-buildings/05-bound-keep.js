@@ -48,39 +48,58 @@
     };
   })();
 
-  /* The metro's open stretch (01-map/metro.js) is kept the same way: a strip METRO_KEEP either side of the viaduct, from
-     a little before one portal to a little after the other, so the deck flies over a clear strip on the gorge's slopes
-     instead of through the buildings there; and so is the top of every station stair, where its kiosk stands. */
+  /* The metro's lines in the open air (01-map/metro.js) are kept the same way: a strip METRO_KEEP either side of each
+     viaduct (wider along a hall on the viaduct), from a little before each portal, so the deck flies over a clear
+     strip instead of through the buildings; and so is the top of every station stair, where its kiosk stands (the
+     whole of a stair that goes down from a hall on the viaduct). */
   const METRO_KEEP = 8;
   const metroOff = (() => {
-    const M = typeof metroPlan === 'function' ? metroPlan() : null;
-    const o = M ? M.pts.filter(p => p.mode === 'open') : [];
-    if (!o.length) return () => false;
-    // and where each station stair comes up: the kiosk over its upper end and room to walk out of it
-    const exits = [];
-    for (const st of M.stations)
-      for (const sr of st.stairs) {
-        const v = sr.side * METRO.STAIR,
-          a = metroAt(M, sr.sA + sr.dir * (sr.d + Math.max(0, sr.run - 9)), v),
-          b = metroAt(M, sr.sA + sr.dir * (sr.d + sr.run + 5), v);
-        exits.push([a[0], a[1], b[0], b[1]]);
+    const lines = typeof metroLines === 'function' ? metroLines() : [],
+      segs = [];
+    for (const M of lines) {
+      const air = M.pts.map(p => p.mode === 'open' || p.mode === 'elev');
+      for (let i = 1; i < M.pts.length; i++) {
+        // within 12 m (6 points) of open air
+        let near = false;
+        for (let k = Math.max(0, i - 6); k <= Math.min(M.pts.length - 1, i + 6) && !near; k++) near = air[k];
+        if (!near) continue;
+        const a = M.pts[i - 1],
+          b = M.pts[i],
+          r = a.mode === 'elev' || b.mode === 'elev' ? METRO.HW + 2 : METRO_KEEP;
+        segs.push([a.x, a.y, b.x, b.y, r]);
       }
-    const s0 = o[0].s - 12,
-      s1 = o[o.length - 1].s + 12,
-      q = M.pts.filter(p => p.s >= s0 && p.s <= s1),
-      bb = [Infinity, Infinity, -Infinity, -Infinity];
-    for (const p of q) {
-      bb[0] = Math.min(bb[0], p.x - METRO_KEEP);
-      bb[1] = Math.min(bb[1], p.y - METRO_KEEP);
-      bb[2] = Math.max(bb[2], p.x + METRO_KEEP);
-      bb[3] = Math.max(bb[3], p.y + METRO_KEEP);
+      for (const st of M.stations)
+        for (const sr of st.stairs) {
+          const v = sr.side * METRO.STAIR,
+            a = metroAt(M, sr.sA + sr.dir * (sr.d + (sr.down ? -2 : Math.max(0, sr.run - 9))), v),
+            b = metroAt(M, sr.sA + sr.dir * (sr.d + sr.run + 5), v);
+          segs.push([a[0], a[1], b[0], b[1], 3.4]);
+        }
     }
+    if (!segs.length) return () => false;
+    const G = new Map(),
+      c = 16;
+    for (const g of segs)
+      for (
+        let gx = Math.floor((Math.min(g[0], g[2]) - g[4]) / c);
+        gx <= Math.floor((Math.max(g[0], g[2]) + g[4]) / c);
+        gx++
+      )
+        for (
+          let gy = Math.floor((Math.min(g[1], g[3]) - g[4]) / c);
+          gy <= Math.floor((Math.max(g[1], g[3]) + g[4]) / c);
+          gy++
+        ) {
+          const k = gx * 8192 + gy;
+          let l = G.get(k);
+          if (!l) G.set(k, (l = []));
+          l.push(g);
+        }
     return (x, y) => {
       if (GROUND_OVR !== null) return false;
-      for (const e of exits) if (distSeg(x, y, e[0], e[1], e[2], e[3]) < 3.4) return true;
-      if (x < bb[0] || x > bb[2] || y < bb[1] || y > bb[3]) return false;
-      for (let i = 1; i < q.length; i++)
-        if (distSeg(x, y, q[i - 1].x, q[i - 1].y, q[i].x, q[i].y) < METRO_KEEP) return true;
+      const l = G.get(Math.floor(x / c) * 8192 + Math.floor(y / c));
+      if (!l) return false;
+      for (const g of l) if (distSeg(x, y, g[0], g[1], g[2], g[3]) < g[4]) return true;
       return false;
     };
   })();

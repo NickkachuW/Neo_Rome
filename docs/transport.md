@@ -2,7 +2,7 @@
 
 Nicolas asked for more transport, specifically boats and an underground metro ("some underground parts, and above
 ground parts, given the elevation differences"). Concept sketches in `docs/transport/` (scripts that drew them in
-`docs/transport/tools/`, reading a dump of the showcase city). Nicolas chose boats first, then M1 (18 Dec 2026). Boats and M1 are built (below); M2 is not.
+`docs/transport/tools/`, reading a dump of the showcase city). Nicolas chose boats first, then M1 (18 Dec 2026). Boats, M1 and M2 are built (below).
 
 ## Metro
 - M1 north-south along the via triumphalis axis (x 1691), 1.8 km, track level at 45 m the whole way: tunnel under the
@@ -52,5 +52,23 @@ ground parts, given the elevation differences"). Concept sketches in `docs/trans
 - Walking: the open mouth of a stair (`W3.wellHoles`) cuts through street and road decks in `surfaceAt`; the street
   over the underground part of a stair stays walkable. All 10 stairs walk up and back down; boarding works.
 - Open: interiors are lit by the sun's light setting, not by their own lamps, in Low graphics; the stairs can only
-  leave along the line (no side exits); M2 west-east not started; no metro map or signs at street level beyond the
-  red disc.
+  leave along the line (no side exits); no metro map or signs at street level beyond the red disc.
+
+## Built: metro M2 (19 Dec 2026, Nicolas: "Start second line")
+- Plan: `metroPlanM2()` in `01-map/metro.js`: a polyline from the coast line's station (Litus) through the forum and a
+  bend beyond the gorge to the ring's eastern station, corners rounded (600 and 350 m). Both lines come from
+  `metroLines()`; `metroFinish()` gives each point its track height (`ty`) and mode, and each station its stairs.
+- Track: 13.5 m at Litus (the coast line's height), climbing at 3.4 % to 33 m under the Capitolium and the Forum (3 m
+  under M1's hall), climbing again to 47 m (2 m over M1's level, so the alleys on the gorge's east slope pass under
+  the viaduct), level to Porta Orientalis. Stations: Litus (a hall on the viaduct: platforms, canopies, stairs down
+  to the street), Capitolium, Forum, Amphitheatrum, Porta Orientalis.
+- Change at the Forum: a stair from M2's north platform up along M1's west platform, through a railed opening in
+  M1's platform (`IX` in 98-metro.js; its pit goes first in `pitAt`, which otherwise takes the highest floor under
+  your feet where pits overlap).
+- The ring line's arcade crosses over M2's west viaduct: raised roads and rails treat a metro viaduct below like a
+  road (`somethingBelow` in roads.js), so a steel span stands there instead of a pier. Viaduct piers keep off streets.
+- Tests: all 20 stairs of both lines and the change stair walk up and down; boarding works on both lines
+  (`board.py --metro --line M2`); streets: no new faults.
+- Open: the west viaduct runs through a tall quarter and is hard to see from the street except under Litus; no
+  through-running between the lines; Litus's stairs both leave from its east end (the west end is boxed in by the
+  coast line's station).

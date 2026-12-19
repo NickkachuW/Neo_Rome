@@ -5,13 +5,19 @@
    cliff on a light viaduct of its own beside the triumphal bridge, 45 m over the river, and back into the south
    plateau. Where the track would pass under the bridge's own arcade the line swings out to the east (METRO.SWING)
    on a long S curve before the gorge and back after it.
-   metroPlan() works it out once per city version from the two ring stations that lie due north and south of the forum:
-     pts: the line's middle, every 2 m, each { x, y (map), s (metres from the north end), nx, ny (unit, to the east of
-       the way south), g (the ground), mode: 'tunnel', 'station' or 'open' };
-     stations: { name, s (middle), s0, s1 (the hall), stairs: [{ side (+1 east, -1 west), sA (the hall end it
-       leaves from), dir (+1 south), d (a level passage first), run (metres), top (ground) }], alts: for each
-       of them, the others to try in order };
-     portals: s of each change from tunnel to open; len. Null when the city has no such pair of stations. */
+   M2 (19 Dec 2026, Nicolas: "Start second line") runs west to east: from the coast line's station (Litus) on a
+   viaduct over the low west quarter, climbing, into the hill, under the Capitolium and the forum (3 m under M1's
+   hall), climbing again to the east cliff, over the gorge on its own viaduct at 45 m, to the Amphitheatrum and the
+   ring line's eastern station. Its track rises and falls between stations (yAt), never steeper than METRO.GRADE.
+   metroLines() works both out once per city version (metroPlan() is M1 alone); each plan is
+     { id, pts, stations, portals, len, yAt(s) }:
+     pts: the line's middle, every 2 m, each { x, y (map), s (metres from the start: north end, west end), nx, ny (unit,
+       to the left of the way on: east for M1, north for M2), g (the ground), ty (the top of the rails), mode:
+       'tunnel', 'station' (a hall underground), 'elev' (a hall on the viaduct) or 'open' };
+     stations: { name, s (middle), s0, s1 (the hall), y (the rails), elev, stairs: [{ side (+1 left, -1 right), sA
+       (the hall end it leaves from), dir (+1 onwards), d (a level passage first), run (metres), top (the ground it
+       meets), down (from a hall on the viaduct) }], alts: for each of them, the others to try in order };
+     portals: s of each change between underground and open air; len. Null when the city has no such stations. */
 const METRO = {
   Y: 45, // the top of the rails
   TRACK: 2.4, // each track's middle, metres either side of the line's
@@ -21,16 +27,36 @@ const METRO = {
   TW: 5, // half a tunnel's width
   STAIR: 8.5, // the middle of a stair, metres out (on the platform's outer part)
   SWING: 30, // how far east the line runs over the gorge
-  COVER: 3 // ground less than this over the rails is open air: viaduct, or a cutting at a portal
+  COVER: 3, // ground less than this over the rails is open air: viaduct, or a cutting at a portal
+  GRADE: 0.034 // the steepest a line climbs (the ring and coast lines keep under 3.5 %)
 };
-let _metroPlan = null,
-  _metroPlanV = -1;
+let _metroLines = null,
+  _metroLinesV = -1;
+function metroLines() {
+  if (_metroLinesV === cityVersion) return _metroLines;
+  _metroLinesV = cityVersion;
+  _metroLines = isRome() ? [metroPlanM1(), metroPlanM2()].filter(Boolean) : [];
+  return _metroLines;
+}
 function metroPlan() {
-  if (_metroPlanV === cityVersion) return _metroPlan;
-  _metroPlanV = cityVersion;
-  _metroPlan = null;
+  return metroLines().find(l => l.id === 'M1') || null;
+}
+// points every 2 m along a path given every half metre or so: [{ x, y, s }]
+function metroResample(dense) {
+  const pts = [];
+  let s = 0,
+    prev = null;
+  for (const [x, y] of dense) {
+    if (prev) s += Math.hypot(x - prev[0], y - prev[1]);
+    if (!prev || s - pts[pts.length - 1].s >= 2 - 1e-6) pts.push({ x, y, s });
+    prev = [x, y];
+  }
+  return pts;
+}
+// M1, north to south at a level 45 m
+function metroPlanM1() {
   const fo = S.marks.find(m => m.t === 'forum');
-  if (!fo || !isRome()) return null;
+  if (!fo) return null;
   const col = S.stations.filter(st => Math.abs(st.x - fo.x) < 8),
     north = col.filter(st => st.y < fo.y).sort((a, b) => b.y - a.y)[0],
     south = col.filter(st => st.y > fo.y).sort((a, b) => a.y - b.y)[0];
@@ -65,53 +91,175 @@ function metroPlan() {
     }
     prev = [x, y];
   }
+  const near = y => {
+    let b = 0;
+    for (let i = 0; i < pts.length; i++) if (Math.abs(pts[i].y - y) < Math.abs(pts[b].y - y)) b = i;
+    return pts[b].s;
+  };
+  const names = ['Porta Septentrionalis', 'Porta Capitolina', 'Forum', 'Circus', 'Porta Meridiana'],
+    ys = [north.y + 45, (north.y + 45 + fo.y) / 2 + 20, fo.y, (gB || fo.y) + 290, south.y - 45];
+  return metroFinish(
+    'M1',
+    pts,
+    () => METRO.Y,
+    ys.map((y, k) => ({ name: names[k], s: near(y) }))
+  );
+}
+/* M2, west to east: a polyline through the coast line's station, the forum, a bend on the far side of the gorge and
+   the ring's eastern station, its corners rounded; the track at the coast line's height at Litus, 33 m under the
+   capitol and the forum, 47 m from the gorge on */
+function metroPlanM2() {
+  const fo = S.marks.find(m => m.t === 'forum');
+  if (!fo) return null;
+  const pick = (x, y) =>
+    S.stations
+      .filter(st => Math.hypot(st.x - x, st.y - y) < 300)
+      .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+  const W = pick(fo.x - 920, fo.y - 370),
+    E = pick(fo.x + 1400, fo.y + 130);
+  if (!W || !E) return null;
+  const C = [
+      [W.x, W.y],
+      [fo.x, fo.y],
+      [fo.x + 849, fo.y + 228],
+      [E.x, E.y]
+    ],
+    R = [0, 600, 350, 0];
+  // the corners' arcs: for each inner corner the points where its straight legs meet the arc
+  const unit = (a, b) => {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+  };
+  const dense = [];
+  let from = C[0];
+  const arcs = [];
+  for (let k = 1; k < C.length; k++) {
+    const B = C[k],
+      d1 = unit(from, B);
+    if (k === C.length - 1) {
+      const L = Math.hypot(B[0] - from[0], B[1] - from[1]);
+      for (let t = 0; t <= L; t += 0.5) dense.push([from[0] + d1[0] * t, from[1] + d1[1] * t]);
+      break;
+    }
+    const d2 = unit(B, C[k + 1]),
+      th = Math.acos(clamp(d1[0] * d2[0] + d1[1] * d2[1], -1, 1)),
+      tl = R[k] * Math.tan(th / 2),
+      P = [B[0] - d1[0] * tl, B[1] - d1[1] * tl],
+      L = Math.hypot(P[0] - from[0], P[1] - from[1]);
+    for (let t = 0; t < L; t += 0.5) dense.push([from[0] + d1[0] * t, from[1] + d1[1] * t]);
+    // the arc: turn the heading from d1 to d2 over R * th metres
+    const turn = Math.sign(d1[0] * d2[1] - d1[1] * d2[0]),
+      a0 = Math.atan2(d1[1], d1[0]),
+      len = R[k] * th;
+    let x = P[0],
+      y = P[1];
+    arcs.push(dense.length);
+    for (let t = 0; t < len; t += 0.5) {
+      dense.push([x, y]);
+      const a = a0 + (turn * th * (t + 0.25)) / len;
+      x += Math.cos(a) * 0.5;
+      y += Math.sin(a) * 0.5;
+    }
+    arcs.push(dense.length);
+    from = [x, y];
+  }
+  // start 12 m on from the coast line's station, end 12 m short of the ring's
+  const all = metroResample(dense),
+    s0 = 12,
+    s1 = all[all.length - 1].s - 12,
+    pts = all.filter(p => p.s >= s0 && p.s <= s1).map(p => ({ x: p.x, y: p.y, s: p.s - s0 }));
+  const sOf = i => {
+    let s = 0;
+    for (let j = 1; j <= i; j++) s += Math.hypot(dense[j][0] - dense[j - 1][0], dense[j][1] - dense[j - 1][1]);
+    return s - s0;
+  };
+  const proj = (x, y) => {
+    let b = 0;
+    for (let i = 0; i < pts.length; i++)
+      if ((pts[i].x - x) ** 2 + (pts[i].y - y) ** 2 < (pts[b].x - x) ** 2 + (pts[b].y - y) ** 2) b = i;
+    return pts[b].s;
+  };
+  const len = pts[pts.length - 1].s,
+    cap = S.marks.find(m => m.t === 'capitol'),
+    amph = S.marks.find(m => m.t === 'amph'),
+    sF = proj(fo.x, fo.y),
+    sC = Math.min(cap ? proj(cap.x, cap.y) : sF - 200, sF - 170),
+    bendEnd = sOf(arcs[3]),
+    sA = Math.max(amph ? proj(amph.x, amph.y) : 0, bendEnd + 48),
+    st = [
+      { name: 'Litus', s: 58, y: 13.5 },
+      { name: 'Capitolium', s: sC, y: 33 },
+      { name: 'Forum', s: sF, y: 33 },
+      // 2 m over M1's level: the alleys on the gorge's east slope pass under the viaduct with headroom
+      { name: 'Amphitheatrum', s: sA, y: METRO.Y + 2 },
+      { name: 'Porta Orientalis', s: len - 58, y: METRO.Y + 2 }
+    ];
+  // the track: level through each hall; between two, it climbs as soon as it may (or falls as late as it may), never
+  // steeper than METRO.GRADE, straight from one height to the next where that is too steep
+  const yAt = s => {
+    for (let k = 0; k < st.length; k++) if (Math.abs(s - st[k].s) <= METRO.HALL) return st[k].y;
+    if (s < st[0].s) return st[0].y;
+    if (s > st[st.length - 1].s) return st[st.length - 1].y;
+    let k = 0;
+    while (st[k + 1].s < s) k++;
+    const a = st[k].s + METRO.HALL,
+      b = st[k + 1].s - METRO.HALL,
+      ya = st[k].y,
+      yb = st[k + 1].y,
+      G = METRO.GRADE;
+    if (Math.abs(yb - ya) > G * (b - a)) return ya + ((yb - ya) * (s - a)) / (b - a);
+    return yb > ya ? Math.min(yb, ya + G * (s - a)) : Math.max(yb, ya - G * (b - s));
+  };
+  return metroFinish('M2', pts, yAt, st);
+}
+// normals, ground, track and mode for every point; the stations' halls and stairs; the portals
+function metroFinish(id, pts, yAt, list) {
   for (let i = 0; i < pts.length; i++) {
     const a = pts[Math.max(0, i - 1)],
       b = pts[Math.min(pts.length - 1, i + 1)],
       dx = b.x - a.x,
       dy = b.y - a.y,
       l = Math.hypot(dx, dy) || 1;
-    // east of the way south: (dx, dy) = (0, 1) gives (1, 0)
+    // to the left of the way on: (dx, dy) = (0, 1) gives (1, 0)
     pts[i].nx = dy / l;
     pts[i].ny = -dx / l;
     pts[i].g = hAt(pts[i].x, pts[i].y);
-    pts[i].mode = pts[i].g < METRO.Y + METRO.COVER ? 'open' : 'tunnel';
+    pts[i].ty = yAt(pts[i].s);
+    pts[i].mode = pts[i].g < pts[i].ty + METRO.COVER ? 'open' : 'tunnel';
   }
   const len = pts[pts.length - 1].s,
-    near = y => {
-      let b = 0;
-      for (let i = 0; i < pts.length; i++) if (Math.abs(pts[i].y - y) < Math.abs(pts[b].y - y)) b = i;
-      return pts[b].s;
-    };
-  const names = ['Porta Septentrionalis', 'Porta Capitolina', 'Forum', 'Circus', 'Porta Meridiana'],
-    ys = [north.y + 45, (north.y + 45 + fo.y) / 2 + 20, fo.y, (gB || fo.y) + 290, south.y - 45];
-  const stations = ys.map((y, k) => {
-    const sc = near(y),
-      st = { name: names[k], s: sc, s0: sc - METRO.HALL, s1: sc + METRO.HALL, stairs: [] };
-    // a stair from each platform: the east one out of the hall's north end, the west one out of its south end; each
-    // climbs along the line at half a metre per quarter metre up to the ground it meets. alts: the same platform's
-    // stair out of the other end, and both again after a level passage of 12 or 24 m (d), which the build takes in
-    // that order where the first one would come up under a building
+    P = { id, pts, yAt };
+  const stations = list.map(o => {
+    const sc = o.s,
+      y = yAt(sc),
+      c = metroAt(P, sc, 0),
+      elev = hAt(c[0], c[1]) < y + METRO.COVER,
+      st = { name: o.name, s: sc, s0: sc - METRO.HALL, s1: sc + METRO.HALL, y, elev, stairs: [] },
+      yP = y + 1.05;
+    // a stair from each platform: the left one out of the hall's near end, the right one out of its far end; each
+    // climbs (or, from a hall on the viaduct, goes down) along the line at half a metre per metre to the ground it
+    // meets. alts: the same platform's stair out of the other end, and both again after a level passage of 12 or
+    // 24 m (d), which the build takes in that order where the first one would come up under a building
     const stairOut = (side, sA, dir, d) => {
       let run = 0,
-        top = METRO.Y + 1.05;
-      // walk outwards until the stair, rising 0.5 per metre, has reached the ground over it
+        top = yP;
       for (; run < 60; run += 0.5) {
-        const q = metroAt({ pts }, sA + dir * (d + run), side * METRO.STAIR),
-          y = METRO.Y + 1.05 + run * 0.5;
-        if (y >= hAt(q[0], q[1]) - 0.02) {
-          top = hAt(q[0], q[1]);
+        const q = metroAt(P, sA + dir * (d + run), side * METRO.STAIR),
+          g = hAt(q[0], q[1]),
+          yy = elev ? yP - run * 0.5 : yP + run * 0.5;
+        if (elev ? yy <= g + 0.02 : yy >= g - 0.02) {
+          top = g;
           break;
         }
       }
-      return { side, sA, dir, d, run, top };
+      return { side, sA, dir, d, run, top, down: elev };
     };
     // a stair must not come up on a landmark's ground (a column, the forum's halls)
+    const near = S.marks.filter(m => Math.hypot(m.x - c[0], m.y - c[1]) < 400).map(m => markShape(m));
     const exitOnMark = t => {
-      const near = S.marks.filter(m => Math.hypot(m.x - X, m.y - (yA + t.sA)) < 400).map(m => markShape(m));
       for (let u = Math.max(0, t.run - 8); u <= t.run + 4; u += 1)
         for (const v of [-2, 0, 2]) {
-          const q = metroAt({ pts }, t.sA + t.dir * (t.d + u), t.side * METRO.STAIR + v);
+          const q = metroAt(P, t.sA + t.dir * (t.d + u), t.side * METRO.STAIR + v);
           if (near.some(sh => sh && sh.length > 2 && (pointInPoly(q[0], q[1], sh) || distToPoly(q[0], q[1], sh) < 3)))
             return true;
         }
@@ -133,18 +281,21 @@ function metroPlan() {
           0,
           all.findIndex(t => !exitOnMark(t))
         );
-      st.stairs.push(all[k]);
       for (const t of all) t.onMark = exitOnMark(t);
+      st.stairs.push(all[k]);
       st.alts.push(all.filter((t, j) => j !== k));
     }
-    for (const p of pts) if (p.s >= st.s0 - 2 && p.s <= st.s1 + 2 && p.mode === 'tunnel') p.mode = 'station';
+    for (const p of pts)
+      if (p.s >= st.s0 - 2 && p.s <= st.s1 + 2) {
+        if (elev) p.mode = 'elev';
+        else if (p.mode === 'tunnel') p.mode = 'station';
+      }
     return st;
   });
-  const portals = [];
-  for (let i = 1; i < pts.length; i++)
-    if ((pts[i].mode === 'open') !== (pts[i - 1].mode === 'open')) portals.push(pts[i].s);
-  _metroPlan = { pts, stations, portals, len, X };
-  return _metroPlan;
+  const under = p => p.mode === 'tunnel' || p.mode === 'station',
+    portals = [];
+  for (let i = 1; i < pts.length; i++) if (under(pts[i]) !== under(pts[i - 1])) portals.push(pts[i].s);
+  return Object.assign(P, { stations, portals, len });
 }
 // a map point on the line at s, v metres east of its middle; out = [x, y, nx, ny, tx, ty]
 function metroAt(P, s, v) {
