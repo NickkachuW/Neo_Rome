@@ -13,8 +13,6 @@
   if (REST) {
     // set afresh by every build of what is not a block, so nothing is left over from the city before
     W3.deadLog = [];
-    W3.clearings = []; // [x, z, r]: no forest tree is planted here (buildTrees)
-    W3.restTrees = []; // trees planted by this pass, drawn by the tile they stand in (buildTrees)
     W3.deadTrim = new Map(); // road -> [metres at its start, at its end] the crowd keeps off (crowdBuildNet)
   }
   if (ROME && REST) {

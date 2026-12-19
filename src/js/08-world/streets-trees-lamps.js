@@ -223,9 +223,13 @@ function buildTrees(city, profiles) {
       else if (zt === ZT.WORKS)
         ok = r < 0.012 && !solidAt(x, z, () => true); // works yards: a stray tree, no more
       else if (zt === ZT.MARKET || zt === ZT.WORKS) ok = r < 0.04 && !solidAt(x, z, () => true);
-      else if (zt === ZT.PLAZA) ok = r < 0.025;
+      else if (zt === ZT.PLAZA)
+        ok = r < 0.025 && !(S.courtClear && S.courtClear.some(c => Math.hypot(x - c[0], z - c[1]) < c[2])); // a landmark's forecourt stays open (showcase-city-3.js)
       else if (zt === ZT.ACADEMY || zt === ZT.SKY) ok = r < 0.03 && !solidAt(x, z, () => true);
       else if (zt === ZT.OLD) ok = r < 0.05 && !solidAt(x, z, () => true);
+      // a landmark's forecourt (60-landmarks.js) stays clear whatever the zone
+      if (ok && zt !== ZT.FOREST && W3.clearings && W3.clearings.some(c => Math.hypot(x - c[0], z - c[1]) < c[2]))
+        ok = false;
       // none on a stair, its landings or its edges (stair walk, 18 Dec 2026: a tree at the foot of stair 7)
       if (ok && isRome() && stairBayAt(x, z, 2.5)) ok = false;
       if (ok)
@@ -256,6 +260,7 @@ function buildTrees(city, profiles) {
         if (x < 0 || z < 0 || x >= WORLD || z >= WORLD || !inR(x, z)) continue;
         if (M.carA[Math.min(ZN - 1, (z / ZC) | 0) * ZN + Math.min(ZN - 1, (x / ZC) | 0)] > 30) continue;
         if (kerbBayAt(x, z, 2.5)) continue; // a kerb bay for the flying craft (sky-craft.js)
+        if (W3.clearings && W3.clearings.some(c => Math.hypot(x - c[0], z - c[1]) < c[2])) continue; // a forecourt
         trees.push({
           x,
           z,

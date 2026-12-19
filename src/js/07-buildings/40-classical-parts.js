@@ -273,6 +273,43 @@
   // one of the fourteen figures of 08-world/statues.js, picked by place; opts.wide also allows the seated, mounted and
   // animal ones. Recorded here, drawn (instanced) by statueFlush at the end of buildBuildings.
   const statue = (pt, u, v, y, s, key, opts) => statueAdd(pt, u, v, y, s, key, opts);
+  /* a market stall at (u, v) of frame pt, its counter along v, facing +u (sx 1) or -u (sx -1): counter, posts, a
+     sloping striped awning, a small lamp; standing on the ground there */
+  const marketStall = (pt, u, v, sx, k) => {
+    const awn = ['awnR', 'awnB', 'awnG', 'awnY', 'awnW'],
+      c = awn[(((k | 0) % 5) + 5) % 5],
+      y = Math.max(hAt(...pt(u, v)), SHORE);
+    solid(box('ochreR', pt, u - 0.6, u + 0.6, v - 1.5, v + 1.5, y, y + 1.0, 'travRoof'), y, y + 1.0);
+    for (const dv of [-1.6, 1.6])
+      box('bronzeP', pt, u - sx * 0.9 - 0.05, u - sx * 0.9 + 0.05, v + dv - 0.05, v + dv + 0.05, y, y + 2.6, 'bronzeR');
+    quad(
+      'W:' + c,
+      P3(pt(u - sx * 1.1, v - 1.7), y + 2.6),
+      P3(pt(u - sx * 1.1, v + 1.7), y + 2.6),
+      P3(pt(u + sx * 1.6, v + 1.7), y + 2.0),
+      P3(pt(u + sx * 1.6, v - 1.7), y + 2.0),
+      Z2,
+      Z2,
+      Z2,
+      Z2
+    );
+    box(
+      k % 2 ? 'neonC' : 'neonV',
+      pt,
+      u + sx * 0.8 - 0.12,
+      u + sx * 0.8 + 0.12,
+      v - 0.12,
+      v + 0.12,
+      y + 1.7,
+      y + 1.95,
+      null
+    );
+  };
+  /* a stone bench along v at (u, v) */
+  const bench = (pt, u, v) => {
+    const y = Math.max(hAt(...pt(u, v)), SHORE);
+    solid(box('marble', pt, u - 0.3, u + 0.3, v - 1.1, v + 1.1, y, y + 0.45, 'travRoof'), y, y + 0.45);
+  };
   /* a fire bowl on a bronze stand */
   const brazier = (pt, u, v, y) => {
     box('bronzeP', pt, u - 0.15, u + 0.15, v - 0.15, v + 0.15, y, y + 0.9, null);
