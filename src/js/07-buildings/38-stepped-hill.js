@@ -621,6 +621,7 @@
               quad(bk2, P3(A, ys0), P3(B2, ys0), P3(B2, ys1), P3(A, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
               quad(bk2, P3(B3, ys0), P3(A2, ys0), P3(A2, ys1), P3(B3, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
               wall('metal', B2, B3, ys0, ys1, ys0);
+              avoidBlade(A, B2, ys0, ys1);
               flat('grey', [A, B2, B3, A2], ys1);
               flat('grey', [A, B2, B3, A2], ys0);
               box('metal', pt, us - 0.06, us + 0.2, sv0 + 0.2, sv0 + 2.38, ys1 - 0.4, ys1 - 0.2, null);

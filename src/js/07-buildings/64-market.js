@@ -8,7 +8,7 @@
      street as the block's anchor, free on its other three sides, with open lanes round it.
      Light rule (item 63): neon 2 (one line per front), cables 1 (the Stepped insulae's density of pipes), signs 2 (blade
      signs on some fronts). Counts for the test tools in W3.marketLog when it is set to an object before a build. */
-  const MKT = { lane: 6, gf: 4.8, fh: 3.3, cells: [5.6, 6.4, 7.2, 8.4] };
+  const MKT = { lane: 6, gf: 4.8, fh: 3.3, cells: [5.6, 6.4, 7.2, 8.4], board: [2.75, 3.3] };
   const mkLog = (k, n) => {
     if (W3.marketLog) W3.marketLog[k] = (W3.marketLog[k] || 0) + (n === undefined ? 1 : n);
   };
@@ -310,7 +310,15 @@
       y1 = y + 0.5,
       secs = [C(r, y - 0.1), C(r, y1)];
     for (const a of [0.5, 0.95, 1.25]) secs.push(C(r * Math.cos(a), y1 + r * k * Math.sin(a)));
-    loft(secs, key, 'megaLamp', y, true);
+    // item 8 (20 Dec 2026): the eye lit in the drifting colours, and a thin neon ring of the same round the drum
+    const dk = 'mkDome',
+      ringO = C(r * 1.02, y1 - 0.14),
+      ringT = C(r * 1.02, y1 - 0.02);
+    loft(secs, key, dk, y, true);
+    for (let i = 0; i < segs; i++) {
+      const j = (i + 1) % segs;
+      quad('W:' + dk, ringO[i], ringO[j], ringT[j], ringT[i], Z2, Z2, Z2, Z2);
+    }
     mkLog('domes');
   };
   // a warm lamp hung from a vault on a bronze rod
@@ -319,8 +327,128 @@
     box('bronzeP', I, X[0] - 0.04, X[0] + 0.04, X[1] - 0.04, X[1] + 0.04, yTop - drop, yTop, null);
     box('megaLamp', I, X[0] - 0.24, X[0] + 0.24, X[1] - 0.24, X[1] + 0.24, yTop - drop - 0.55, yTop - drop, 'megaLamp');
   };
-  // a blade sign standing out from a street front at s along P..Q (signs 2)
-  const mkBlade = (P, Q, out, s, yb, yTop) => {
+  /* ---- the night lights (Nicolas, 20 Dec 2026: items 1, 2, 4, 5, 8 and 10 of the sketches in
+     /mnt/project-files/market-cyberpunk; the materials and their movement are in 04-world/market-lights.js) ---- */
+  // a string of paper lanterns from A to B ([x, y, z]) sagging s in its middle, about one every gap metres; a string in
+  // two or three is warm (amber and red in turn), the rest run through all five colours. Drawn by marketLights.
+  const mkString = (A, B, s, gap) => {
+    const len = Math.hypot(B[0] - A[0], B[2] - A[2]),
+      n = Math.max(2, Math.round(len / gap)),
+      h = hash2(A[0] * 0.37 + B[2] * 0.11, A[2] * 0.29 + B[0] * 0.05),
+      o = (h * 50) | 0,
+      P = t => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t - s * 4 * t * (1 - t), A[2] + (B[2] - A[2]) * t],
+      // the string swings across itself, most in its middle: on its own beat (ph), the more the longer it hangs
+      sw = {
+        ph: h * 6.283,
+        amp: Math.min(0.35, 0.04 + 0.012 * len),
+        pd: [-(B[2] - A[2]) / (len || 1), (B[0] - A[0]) / (len || 1)]
+      };
+    W3.mkLamps.cords.push([A, B, s, sw]);
+    if (W3.mkCordLog) W3.mkCordLog.push([A, B]); // for the test tools
+    for (let i = 1; i < n; i++) {
+      const q = P(i / n);
+      W3.mkLamps.lamps.push([
+        q[0],
+        q[1] - 0.2,
+        q[2],
+        h < 0.4 ? (i + o) % 2 : (i + o) % MKTLIGHT.LAMP_COLS.length,
+        i / n,
+        sw
+      ]);
+    }
+    mkLog('lanterns', n - 1);
+  };
+  // whether a cord from A to B sagging s, with its lanterns under it, keeps clear of every blade sign and pipe noted so far
+  const mkClear = (A, B, s) => {
+    const len = Math.hypot(B[0] - A[0], B[2] - A[2]),
+      n = Math.max(4, Math.ceil(len / 0.3)),
+      x0 = Math.min(A[0], B[0]) - 2,
+      x1 = Math.max(A[0], B[0]) + 2,
+      z0 = Math.min(A[2], B[2]) - 2,
+      z1 = Math.max(A[2], B[2]) + 2,
+      inBox = (P, Q) =>
+        Math.max(P[0], Q[0]) > x0 &&
+        Math.min(P[0], Q[0]) < x1 &&
+        Math.max(P[P.length - 1], Q[Q.length - 1]) > z0 &&
+        Math.min(P[P.length - 1], Q[Q.length - 1]) < z1,
+      boxes = W3.mkAvoid.boxes.filter(b => inBox(b[0], b[1])),
+      pipes = W3.mkAvoid.pipes.filter(p => inBox(p[0], p[1]));
+    if (!boxes.length && !pipes.length) return true;
+    // distance from (x, z) to the segment P..Q seen from above, and where along it (0..1)
+    const seg2 = (x, z, P, Q) => {
+      const dx = Q[0] - P[0],
+        dz = Q[1] - P[1],
+        t = clamp(((x - P[0]) * dx + (z - P[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+      return [Math.hypot(x - P[0] - dx * t, z - P[1] - dz * t), t];
+    };
+    for (let i = 0; i <= n; i++) {
+      const t = i / n,
+        x = A[0] + (B[0] - A[0]) * t,
+        y = A[1] + (B[1] - A[1]) * t - s * 4 * t * (1 - t),
+        z = A[2] + (B[2] - A[2]) * t;
+      for (const [P, Q, y0, y1] of boxes) if (y > y0 - 0.25 && y - 0.6 < y1 && seg2(x, z, P, Q)[0] < 0.35) return false;
+      for (const [P, Q, r] of pipes) {
+        const [d, u] = seg2(x, z, [P[0], P[2]], [Q[0], Q[2]]),
+          yp = P[1] + (Q[1] - P[1]) * u;
+        if (d < r + 0.35 && y > yp - r - 0.3 && y - 0.6 < yp + r) return false;
+      }
+    }
+    return true;
+  };
+  /* item 10: a market gateway's lights on its street face: a gold tube round the arch (radius ro, springing at ys, its
+     legs down to yLeg) and M E R C A T V S in tube letters on a board from yL0 to yL1, at most hw either side of the
+     middle. G(u, v): u across the gate, v into it (the street at v < 0). The letters light one by one. */
+  const mkGateLights = (G, ro, ys, yLeg, yL0, yL1, hw) => {
+    const v = -0.08,
+      wq = 0.1,
+      N = 24,
+      k = 'W:mkGold',
+      A = (a, rr) => P3(G(Math.cos(a) * rr, v), ys + Math.sin(a) * rr);
+    for (let i = 0; i < N; i++) {
+      const a0 = (Math.PI * i) / N,
+        a1 = (Math.PI * (i + 1)) / N;
+      quad(k, A(a0, ro), A(a1, ro), A(a1, ro + wq), A(a0, ro + wq), Z2, Z2, Z2, Z2);
+    }
+    for (const sx of [-1, 1])
+      quad(
+        k,
+        P3(G(sx * ro, v), yLeg),
+        P3(G(sx * (ro + wq), v), yLeg),
+        P3(G(sx * (ro + wq), v), ys),
+        P3(G(sx * ro, v), ys),
+        Z2,
+        Z2,
+        Z2,
+        Z2
+      );
+    const C = G(0, v - 0.02),
+      F0 = G(0, 0),
+      F1 = G(0, 1),
+      fl = Math.hypot(F1[0] - F0[0], F1[1] - F0[1]) || 1,
+      rt = [-(F1[1] - F0[1]) / fl, (F1[0] - F0[0]) / fl],
+      nL = MKTLIGHT.WORD.length,
+      W = Math.min(2 * hw - 0.4, (yL1 - yL0) * 0.72 * nL),
+      cw = W / nL;
+    for (let i = 0; i < nL; i++) {
+      const Lq = [C[0] + rt[0] * (-W / 2 + i * cw), C[1] + rt[1] * (-W / 2 + i * cw)],
+        Rq = [Lq[0] + rt[0] * cw, Lq[1] + rt[1] * cw];
+      quad(
+        'W:mkLet',
+        P3(Lq, yL0),
+        P3(Rq, yL0),
+        P3(Rq, yL1),
+        P3(Lq, yL1),
+        [i / nL, 0],
+        [(i + 1) / nL, 0],
+        [(i + 1) / nL, 1],
+        [i / nL, 1]
+      );
+    }
+    mkLog('gateLights');
+  };
+  // a blade sign standing out from a street front at s along P..Q (signs 2); low: keep it at the shop's head even on a
+  // tall front (the second blade of a long front)
+  const mkBlade = (P, Q, out, s, yb, yTop, low) => {
     const pool = TRADE_BY.m,
       len = Math.hypot(Q[0] - P[0], Q[1] - P[1]);
     if (!pool.length || len < 1) return;
@@ -333,16 +461,18 @@
       B = [bx + out[0] * 1.75, bz + out[1] * 1.75],
       A2 = [A[0] + tx * 0.14, A[1] + tz * 0.14],
       B2 = [B[0] + tx * 0.14, B[1] + tz * 0.14],
-      tall = yTop - yb > 8,
+      tall = !low && yTop - yb > 8,
       ys0 = yb + (tall ? 5.5 : 2.6),
       ys1 = ys0 + (tall ? Math.min(4.6, yTop - ys0 - 0.6) : 2.0);
     const [c0, c1, c2, c3] = R2SIGNS.cell('blades', ti),
-      bk2 = movingNeonKey('blades', hash2(bx * 1.3, bz * 2.1));
+      // item 2: in the market every blade is the moving neon (letters lighting one by one)
+      bk2 = lightAnim() ? 'W:bladesA' + (hash2(bx * 1.3, bz * 2.1) < 0.5 ? 0 : 1) : 'W:blades';
     quad(bk2, P3(A, ys0), P3(B, ys0), P3(B, ys1), P3(A, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
     quad(bk2, P3(B2, ys0), P3(A2, ys0), P3(A2, ys1), P3(B2, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
     wall('metal', B, B2, ys0, ys1, ys0);
     flat('grey', [A, B, B2, A2], ys1);
     flat('grey', [A, B, B2, A2], ys0);
+    avoidBlade(A, B, ys0, ys1);
     mkLog('signs');
   };
   /* A shop front from P to Q facing out: the plinth, an arcade of lit shops (arcR3, with its stone frames from
@@ -368,12 +498,55 @@
       const [N0, N1] = o(0.37);
       neonQuad(neonK, N0, N1, yA - 0.62, yA - 0.42);
     }
+    // item 1: a lit board in the head of each shop arch, a trade in neon tube (the moving shop boards, fascNA)
+    if (len >= 3.0 && yTop >= yA) {
+      const n = Math.max(1, Math.round(len / 3.6)),
+        pitch = len / n,
+        tx = (Q[0] - P[0]) / len,
+        tz = (Q[1] - P[1]) / len,
+        rt = [out[1], -out[0]],
+        bw = Math.min(2.2, pitch * 0.6);
+      for (let i = 0; i < n; i++) {
+        const sc = (i + 0.5) * pitch,
+          C = [P[0] + tx * sc + out[0] * 0.3, P[1] + tz * sc + out[1] * 0.3],
+          Lq = [C[0] - (rt[0] * bw) / 2, C[1] - (rt[1] * bw) / 2],
+          Rq = [C[0] + (rt[0] * bw) / 2, C[1] + (rt[1] * bw) / 2],
+          hb = hash2(C[0] * 1.7, C[1] * 2.3),
+          [c0, c1, c2, c3] = R2SIGNS.cell('fascN', (hb * R2SIGNS.FASC_N) | 0),
+          k = lightAnim() ? 'W:fascNA' + (hash2(C[1] * 0.9, C[0] * 0.3) < 0.5 ? 0 : 1) : 'W:fascN';
+        quad(
+          k,
+          P3(Lq, yb + MKT.board[0]),
+          P3(Rq, yb + MKT.board[0]),
+          P3(Rq, yb + MKT.board[1]),
+          P3(Lq, yb + MKT.board[1]),
+          [c0, c1],
+          [c2, c1],
+          [c2, c3],
+          [c0, c3]
+        );
+        mkLog('boards');
+      }
+    }
     const [C0, C1] = o(0.14);
     mkWall('marble', C0, C1, yTop - 0.4, yTop + 0.05, yTop, out);
     flat('travRoof', [P, Q, C1, C0], yTop + 0.05);
+    const hs = hash2(P[0] * 0.71 + Q[1] * 0.13, P[1] * 0.37 + Q[0] * 0.29);
+    // item 2: a blade on most fronts, and on a long one more, about 8 m apart, all but the first at the shops' height
+    if (len >= 5 && hs < 0.85) {
+      const nB = Math.max(1, Math.floor((len - 2.35) / 8) + 1);
+      for (let i = 0; i < nB; i++)
+        mkBlade(
+          P,
+          Q,
+          out,
+          nB === 1 ? (hs < 0.42 ? 1.1 : len - 1.25) : 1.1 + (i * (len - 2.35)) / (nB - 1),
+          yb,
+          yTop,
+          i > 0
+        );
+    }
     if (len >= 7) {
-      const hs = hash2(P[0] * 0.71 + Q[1] * 0.13, P[1] * 0.37 + Q[0] * 0.29);
-      if (hs < 0.42) mkBlade(P, Q, out, hs < 0.21 ? 1.1 : len - 1.25, yb, yTop);
       W3.ranch.push({
         c: [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2],
         n: out,
@@ -384,6 +557,170 @@
         top: yTop,
         kind: 'market'
       });
+    }
+  };
+  /* After the blocks (80-blocks.js, beside infra): item 4, a line of lanterns across a market street every 6.5 m or so,
+     from a market range's front to the front facing it (any kind), above the shops; then every lantern and cord of
+     the Market quarter, drawn as instanced meshes (the lanterns swing in their shader, 04-world/market-lights.js). */
+  const marketLights = () => {
+    const F = W3.ranch,
+      ML = W3.mkLamps,
+      G = new Map(),
+      cell = 40,
+      gk = (x, z) => Math.floor(x / cell) * 8192 + Math.floor(z / cell),
+      tile = W3.tileId || 0;
+    F.forEach((f, i) => {
+      const k = gk(f.c[0], f.c[1]);
+      let l = G.get(k);
+      if (!l) G.set(k, (l = []));
+      l.push(i);
+    });
+    // the far end of a line from A straight out along n: the first solid of this tile (a building of any kind) it meets
+    // at height y, 6 to 32 m out; its face found to 5 cm. Only this tile's own solids, so a line does not depend on which
+    // tiles happen to be built already.
+    const across = (A, n, y) => {
+      const hit = d =>
+        solidAt(A[0] + n[0] * d, A[2] + n[1] * d, so => (so.t || 0) === tile && so.y0 < y - 0.5 && so.y1 > y + 0.8);
+      let d = 6;
+      while (d <= 32 && !hit(d)) d += 0.5;
+      if (d > 32) return null;
+      let lo = d - 0.5,
+        hi = d;
+      while (hi - lo > 0.05) {
+        const m = (lo + hi) / 2;
+        if (hit(m)) hi = m;
+        else lo = m;
+      }
+      return [A[0] + n[0] * (lo - 0.1), y, A[2] + n[1] * (lo - 0.1)];
+    };
+    // a line at u along the front a, tried a little to either side when a sign or pipe stands in its way
+    const line = (a, u0, y, far) => {
+      for (const du of [0, 0.8, -0.8, 1.6, -1.6]) {
+        const u = u0 + du;
+        if (Math.abs(u) > a.w / 2 - 1.2) continue;
+        const A = [a.c[0] + a.t[0] * u + a.n[0] * 0.15, y, a.c[1] + a.t[1] * u + a.n[1] * 0.15],
+          B = far(A);
+        if (!B) return false;
+        const span = Math.hypot(B[0] - A[0], B[2] - A[2]),
+          sg = 0.3 + 0.025 * span;
+        if (clash(A, B, y - 0.7, y + 0.3) || !mkClear(A, B, sg)) continue;
+        mkString(A, B, sg, 1.3);
+        return true;
+      }
+      return false;
+    };
+    F.forEach((a, ia) => {
+      if (a.kind !== 'market' || a.w < 7) return;
+      let best = null;
+      const cx = Math.floor(a.c[0] / cell),
+        cz = Math.floor(a.c[1] / cell);
+      for (let dx = -1; dx <= 1; dx++)
+        for (let dz = -1; dz <= 1; dz++)
+          for (const ib of G.get((cx + dx) * 8192 + cz + dz) || []) {
+            const f = F[ib];
+            if (ib === ia || f.w < 4 || (f.kind === 'market' && ib < ia)) continue;
+            const ex = f.c[0] - a.c[0],
+              ez = f.c[1] - a.c[1],
+              d = ex * a.n[0] + ez * a.n[1],
+              ub = ex * a.t[0] + ez * a.t[1];
+            if (d < 8 || d > 32 || -(f.n[0] * a.n[0] + f.n[1] * a.n[1]) < 0.85) continue;
+            const s0 = Math.max(-a.w / 2, ub - f.w / 2) + 1.8,
+              s1 = Math.min(a.w / 2, ub + f.w / 2) - 1.8;
+            if (s1 - s0 < 0 || (best && best.d < d)) continue;
+            best = { f, d, s0, s1 };
+          }
+      const yA = a.yG + 1.2 + 0.6 * hash2(a.c[0] * 0.3, a.c[1] * 0.7);
+      let made = 0;
+      if (best) {
+        // a Roman front faces it: the lines run to that front
+        const { f, s0, s1 } = best,
+          n = Math.floor((s1 - s0) / 6.5) + 1;
+        if (yA <= Math.min(a.top, f.top) - 0.6)
+          for (let i = 0; i < n; i++) {
+            const far = A => {
+              const tB =
+                  ((f.c[0] - A[0]) * f.n[0] + (f.c[1] - A[2]) * f.n[1]) / (a.n[0] * f.n[0] + a.n[1] * f.n[1]) - 0.15,
+                B = [A[0] + a.n[0] * tB, yA, A[2] + a.n[1] * tB];
+              return Math.abs((B[0] - f.c[0]) * f.t[0] + (B[2] - f.c[1]) * f.t[1]) > f.w / 2 - 0.5 ? null : B;
+            };
+            if (line(a, (s0 + s1) / 2 + (i - (n - 1) / 2) * 6.5, yA, far)) made++;
+          }
+      } else if (yA <= a.top - 0.6) {
+        // any other building across the street (a tower, a hall, a landmark): the lines run to its wall
+        const n = Math.max(1, Math.floor((a.w - 3.6) / 6.5) + 1);
+        for (let i = 0; i < n; i++) if (line(a, (i - (n - 1) / 2) * 6.5, yA, A => across(A, a.n, yA))) made++;
+      }
+      if (made) return;
+      // nothing to tie to across the street (a square, a park, the river): lanterns swag along its own front
+      const y = a.yG + 0.9,
+        n = Math.max(1, Math.round((a.w - 4) / 3.6));
+      for (let i = 0; i < n; i++) {
+        const u0 = -a.w / 2 + 2 + ((a.w - 4) * i) / n,
+          u1 = -a.w / 2 + 2 + ((a.w - 4) * (i + 1)) / n,
+          E = u => [a.c[0] + a.t[0] * u + a.n[0] * 0.55, y, a.c[1] + a.t[1] * u + a.n[1] * 0.55];
+        if (mkClear(E(u0), E(u1), 0.45)) mkString(E(u0), E(u1), 0.45, 1.2);
+      }
+    });
+    // the swing of each instance (64-market's strings, the shader in 04-world/market-lights.js): mkSw = where along
+    // its string the instance's foot and head lie (0..1), its beat and its reach; mkPd = the way it swings
+    const swing = (im, rows) => {
+      const sw = new Float32Array(rows.length * 4),
+        pd = new Float32Array(rows.length * 2);
+      rows.forEach(([t0, t1, o], i) => {
+        sw.set([t0, t1, o.ph, o.amp], i * 4);
+        pd.set(o.pd, i * 2);
+      });
+      im.geometry.setAttribute('mkSw', new THREE.InstancedBufferAttribute(sw, 4));
+      im.geometry.setAttribute('mkPd', new THREE.InstancedBufferAttribute(pd, 2));
+    };
+    if (ML.lamps.length) {
+      // one instanced mesh for all colours (its instance colours), so a tile adds one draw call for them
+      const geo = new THREE.CylinderGeometry(0.15, 0.12, 0.32, 6),
+        im = new THREE.InstancedMesh(geo, W3.mats.wall.mkLamp, ML.lamps.length),
+        mx = new THREE.Matrix4(),
+        col = new THREE.Color();
+      ML.lamps.forEach((l, i) => {
+        im.setMatrixAt(i, mx.makeTranslation(l[0], l[1], l[2]));
+        im.setColorAt(i, col.setHex(MKTLIGHT.LAMP_COLS[l[3]]));
+      });
+      swing(
+        im,
+        ML.lamps.map(l => [l[4], l[4], l[5]])
+      );
+      city.add(im);
+    }
+    if (ML.cords.length) {
+      const segsN = 6,
+        geo = new THREE.CylinderGeometry(1, 1, 1, 3, 1, true),
+        im = new THREE.InstancedMesh(geo, W3.mats.wall.mkCable, ML.cords.length * segsN),
+        up = new THREE.Vector3(0, 1, 0),
+        dir = new THREE.Vector3(),
+        qt = new THREE.Quaternion(),
+        mx = new THREE.Matrix4(),
+        rows = [];
+      let j = 0;
+      for (const [A, B, s, sw] of ML.cords) {
+        const P = t => [
+          A[0] + (B[0] - A[0]) * t,
+          A[1] + (B[1] - A[1]) * t - s * 4 * t * (1 - t),
+          A[2] + (B[2] - A[2]) * t
+        ];
+        for (let i = 0; i < segsN; i++) {
+          const p = P(i / segsN),
+            q = P((i + 1) / segsN),
+            l = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
+          qt.setFromUnitVectors(up, dir.set(q[0] - p[0], q[1] - p[1], q[2] - p[2]).normalize());
+          mx.compose(
+            new THREE.Vector3((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2),
+            qt,
+            new THREE.Vector3(0.015, l, 0.015)
+          );
+          im.setMatrixAt(j++, mx);
+          rows.push([i / segsN, (i + 1) / segsN, sw]);
+        }
+      }
+      swing(im, rows);
+      city.add(im);
     }
   };
   /* HOOK (zoning item 35): the automata stable hall, written by another job, may appear now and then in a market block.
@@ -979,6 +1316,7 @@
           G = (x, dd) => Fv(q + dir * dd, x),
           yb = s.yf - 1.5;
         mkArchWall('megaB2', P, Q, yb, yP, owP, ysP, null, dn, 0.9, true);
+        mkGateLights(G, owP / 2 + 0.04, ysP, s.yf + 0.15, ysP + owP / 2 + 0.3, yP - 0.2, r);
         for (const sx of [-1, 1]) {
           const Pa = G(sx * (r + 0.03), 0),
             Pb = G(sx * (r + 0.03), 0.9);
@@ -989,6 +1327,36 @@
         box('marble', G, -r - 0.25, r + 0.25, -0.25, 1.15, yP, yP + 0.45, 'travRoof');
         solid([G(-r, 0), G(r, 0), G(r, 0.9), G(-r, 0.9)], ysP + owP / 2, yP);
         mkLog('gateways');
+      }
+    }
+    /* item 5: strings of lanterns zigzag down each lane from side to side, just over the shops' arches and under the
+       vault's spring, with a cloth banner hanging from one string in three */
+    for (const s of segs) {
+      if (!s.vault || s.floor.length < 3) continue;
+      const yS = Math.min(yL - 0.3, s.yf + 5.6);
+      if (yS < s.yf + 5.0) continue;
+      const [v0, v1] = s.vault,
+        n = Math.max(1, Math.round((v1 - v0 - 1.2) / 3.6)),
+        dq = (v1 - v0 - 1.2) / n,
+        xs = r - 0.2,
+        hz = hash2(s.x0 * 1.3 + b.seed, s.r0 * 0.7) < 0.5 ? 1 : -1;
+      for (let i = 0; i < n; i++) {
+        const q0 = v0 + 0.6 + i * dq,
+          q1 = q0 + dq,
+          x0 = (i % 2 ? -1 : 1) * hz * xs,
+          A = s.F(q0, x0),
+          B2 = s.F(q1, -x0);
+        mkString([A[0], yS, A[1]], [B2[0], yS, B2[1]], 0.3, 1.35);
+        if ((i + (b.seed | 0)) % 3) continue;
+        const qm = (q0 + q1) / 2,
+          c = pick(['awnR', 'awnB', 'awnG', 'awnY'], hash2(qm * 0.37, s.x0 + b.seed)),
+          E0 = s.F(qm, -0.35),
+          E1 = s.F(qm, 0.35),
+          yt = yS - 0.33,
+          yb2 = yt - 1.2;
+        quad('W:' + c, P3(E0, yb2), P3(E1, yb2), P3(E1, yt), P3(E0, yt), [0, 0], [0.7, 0], [0.7, 1.2], [0, 1.2]);
+        quad('W:' + c, P3(E1, yb2), P3(E0, yb2), P3(E0, yt), P3(E1, yt), [0, 0], [0.7, 0], [0.7, 1.2], [0, 1.2]);
+        mkLog('banners');
       }
     }
     /* a lantern over each crossing of vaulted lanes: a brick drum with an arch to each lane, a glass pyramid, a lamp */
