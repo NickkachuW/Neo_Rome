@@ -1,4 +1,4 @@
-  // R2SIGNS, part 2 of 6: the trade list and the first nine trade icons. The parts are pieces of one function, joined in src/js/ORDER.
+  // R2SIGNS, part 2 of 7: the trade list and the first nine trade icons. The parts are pieces of one function, joined in src/js/ORDER.
   // Trade frescoes (drawn 512 x 256, twice the game's 256 x 128) and blade signs (128 x 512, twice 64 x 256), more detail.
   const TR18 = [
     ['PISTOR', 'PANIS · COTIDIE · RECENS', '#e9c48a'],

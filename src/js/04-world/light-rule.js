@@ -2,7 +2,8 @@
    How much neon, how many cables and pipes, and how many signs each shade gets, from 0 (none) to 3 (as dense as the
    Stacked insulae, the densest today). Builders scale their rate by lightK(cat): a level of 3 keeps today's densest
    rate, 0 builds none. Decided by Nicolas on 12 Dec 2026 (docs/ZONING.md, item 63; picture in docs/zoning/).
-   Neon is red-orange only. Nothing that blinks, sweeps or scans.
+   Neon is red-orange only. Nothing that blinks, sweeps or scans. (Since changed by Nicolas: cold neon colours on 19 Dec
+   2026, and on 19 Dec 2026 moving signs, see lightAnim below.)
    Shades not in the table (and anything built outside a block: landmarks, stations) keep today's rates.
    Audit and before/after numbers: docs/zoning/light-audit.md. */
 const LIGHT_RULE = {
@@ -23,6 +24,12 @@ const LIGHT = { z: null };
 function lightLevel(zt, cat) {
   const r = LIGHT_RULE[zt];
   return r ? r[LIGHT_CAT[cat]] : 3;
+}
+/* The moving, brightly lit signs (Nicolas, 19 Dec 2026: light mosaics, neon that lights letter by letter, giant wall
+   mosaics, advertising columns): his ask overrides "nothing blinks" for them, but they go only where the rule allows the
+   most signs, a signs level of 2 or 3 (Stacked and Stepped insulae, the Market, and anything outside a block). */
+function lightAnim(zt) {
+  return lightLevel(zt === undefined ? LIGHT.z : zt, 'signs') >= 2;
 }
 // the same as a rate multiplier 0..1, for the block being built unless a shade is given
 function lightK(cat, zt) {

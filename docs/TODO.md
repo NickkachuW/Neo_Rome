@@ -548,6 +548,18 @@
   `bathKit` scans the ground over the baths' 104 x 70 m footprint for the pool hall too (keep in mind if the pool hall
   sits on a slope); the brief template for subagents.
 
+- **Megastructure summit after Erik's drawing** (built 19 Dec 2026, `61-megastructure.js`; sketches in the project's
+  megastructure-erik folder, Nicolas chose the empty top level). 8 lattice struts at 40 degrees from piers of the top
+  arcade to a platform at about 621 m, 4 steep legs from the top floor, a drum of columns round warm lantern glass, the
+  copper coil (R 62, tube 18, turns in the `copperCoil` texture), the mast with the red beam at about 771 m; an open
+  gilded lattice bowl with the red marble equipment inside; curved ribs gathered in a bronze collar the 16 m neon core
+  hangs from. The top level has no buildings. At night three point lights on the core (one per two levels, `MEGA_LAMP`
+  in build-world.js) light the inside, so the arches glow and the outer faces stay dark. Open:
+  - the lights are per-vertex (Lambert): big deck quads light unevenly; some arcade piers' inner faces light less on
+    one side; the island just outside the ring catches a little of the light;
+  - the light passes through the decks (no shadows), so every level gets light from the lights above and below;
+  - nothing to stand on at the summit (no collision above the top floor except the legs' plinths); the coil's
+    inner hole has a flat cap at its bottom.
 - **Imperial megastructure: follow-ups** (built 6 Dec 2026 in `07-buildings/61-megastructure.js`, growth rules
   `megaGrowth(n)` in `00-core/constants.js`, the new built-in "megastructure city" in `02-cities/mega-city.js`).
   - **Lifts between levels** (user's choice over ramps): lifts in the steel columns or the ring wall. Not built yet,
@@ -688,6 +700,20 @@ the Roman city builder; the visuals above can be built now.
 - Steel bridges: no lamps or fascia inscription yet; the old see-through rail stays behind the new balustrade; abutments have no collision (like the arcades).
 - templeTower porches (50-skyline) get the new pediment through pediment(); their entablatures are still plain boxes.
 
+## Signs that move and glow (19 Dec 2026, Nicolas chose items 1, 2, 5, 6 of /mnt/project-files/animated-signs)
+
+- Built: light mosaics (`SIGNANIM` in 04-world/signs-anim.js: four 48 x 24 tessera scenes, chariot race, eagle with
+  S P Q R, gladiators, a ship into Ostia; 4 frames at 4 a second, two phases) on half the old screens (scr0..2) via
+  `screenDecal` and on the dead-end walls of adverts; giant ones over a scrolling ticker on about one in five exposed
+  party walls (`partyDress`, needs 8 m of width); moving neon (signs-r2/65-moving-neon.js: `bladesA0/1`, `fascNA0/1`,
+  `vsR2A0/1`, six glow frames picked in the shader, about 2 in 5 blades and shop boards); advertising columns at about
+  one crossing in two (`adColumn` in 92-street-life.js, spiral band `colBand` climbing). All only where `lightAnim()`
+  allows (signs level 2 or 3). Positions in `W3.colLog`, `W3.mosLog`.
+- Open: the neon moves only at night (by day the tubes are the painted picture); the vs0..vs3 verticals and the
+  hill-room blades do not move; scenes are stepped for all copies of one phase together; columns can stand close to
+  a lamp post or tree; the existing party-wall frescoes may be mirrored on half the walls (the giant mosaics had this
+  and were fixed by the wall's `right`); not looked at on a GPU or at High graphics.
+
 ## Walkthrough 19 Dec 2026 (beauty, Roman cyberpunk, all transport ridden)
 Sheets in project files walkthrough-1219/ (0-bugs.png, 1-7 sketches), waiting for Nicolas's choice.
 Bugs: water drawn over viaduct railings (transparency order); M1 gorge viaduct against the triumphal bridge's east arcade
@@ -711,3 +737,7 @@ Still open: Porta Meridiana S stair top blocked by a SETBACK block box (1678-171
 keep; Thermae station stair steps cut into the curved M3 tunnel (1192 2437 34.5); coast line dead end near the Rotunda;
 trams through kiosks and stalls; tram step height; census hall has no beam (its top is not found where the beams are
 made); lit lanterns in road-bridge arches and backlit posters from idea 3/1 not built. Ideas 4-7 not chosen yet.
+
+Hanging railway (19 Dec 2026, branch claude/project-thread-cbr3wo): built, all eight lines. Open: cars run
+independently (not cable-coupled pairs); no night lights on arches or stations yet; station houses are plain boxes
+in brick and stone (no signs or name boards); not checked against the zigzag-stairs thread's changes.

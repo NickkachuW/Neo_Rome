@@ -359,7 +359,8 @@
       D,
       yF,
       top,
-      dress
+      dress,
+      z: LIGHT.z
     });
   };
   const partyDress = () => {
@@ -396,9 +397,53 @@
         wo = right ? 1 : -1, // the sign of w that points out of the wall
         h = hash2(P[0] * 0.37 + y1, P[1] * 0.71 + 3.3);
       wall('plasterP', P, Q, y0, y1, 0);
-      // one fitted fresco on the exposed wall, if there is room for it
-      const H = y1 - y0;
-      if (H > 7 && len > 7) {
+      // one fitted fresco on the exposed wall, if there is room for it; or, on about one in five where the light rule
+      // allows moving signs, a giant light mosaic over a news ticker (signs-anim.js; Nicolas, 19 Dec 2026)
+      const H = y1 - y0,
+        hg = hash2(P[1] * 0.53 + 7.1, P[0] * 0.29 + y0),
+        gw = Math.min(len - 2, 2 * (H - 2.4), 18);
+      if (lightAnim(A.z) && hg < 0.2 && gw >= 8) {
+        const gh = gw / 2,
+          hb = Math.max(0.5, gh * 0.11),
+          a0 = (len - gw) / 2,
+          yb = y0 + hb + 0.5 + (H - gh - hb - 1.3) * (0.5 + 0.3 * h),
+          [w0, w1] = wo > 0 ? [0, 0.12] : [-0.12, 0],
+          // left to right as seen from outside (the wall's own direction runs right to left on half of them)
+          M0 = fr(right ? a0 : a0 + gw, 0.14 * wo),
+          M1 = fr(right ? a0 + gw : a0, 0.14 * wo);
+        box('bronzeP', fr, a0 - 0.2, a0 + gw + 0.2, w0, w1, yb - hb - 0.3, yb + gh + 0.2, 'bronzeR');
+        quad(
+          'W:' + SIGNANIM.key(hg / 0.2),
+          [M0[0], yb, M0[1]],
+          [M1[0], yb, M1[1]],
+          [M1[0], yb + gh, M1[1]],
+          [M0[0], yb + gh, M0[1]],
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 1]
+        );
+        const ut = gw / (32 * hb);
+        quad(
+          'W:mosTick',
+          [M0[0], yb - hb - 0.1, M0[1]],
+          [M1[0], yb - hb - 0.1, M1[1]],
+          [M1[0], yb - 0.1, M1[1]],
+          [M0[0], yb - 0.1, M0[1]],
+          [0, 0],
+          [ut, 0],
+          [ut, 1],
+          [0, 1]
+        );
+        (W3.mosLog = W3.mosLog || []).push([
+          +M0[0].toFixed(1),
+          +M0[1].toFixed(1),
+          +M1[0].toFixed(1),
+          +M1[1].toFixed(1),
+          +yb.toFixed(1),
+          +gh.toFixed(1)
+        ]);
+      } else if (H > 7 && len > 7) {
         const fh = Math.min(10, H * 0.5, (len - 3) / 1.28),
           fw = fh * 1.28,
           a0 = (len - fw) / 2,

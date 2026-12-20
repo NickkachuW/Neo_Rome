@@ -1,4 +1,4 @@
-  // R2SIGNS, part 5 of 6: banners X1 X2, screens X3 X4, vertical neon X5 X6. The parts are pieces of one function, joined in src/js/ORDER.
+  // R2SIGNS, part 5 of 7: banners X1 X2, screens X3 X4, vertical neon X5 X6. The parts are pieces of one function, joined in src/js/ORDER.
   const SIGNS = {};
   function fringe(g, x, y, w, col) {
     for (let k = 0; k < w; k += 4) {

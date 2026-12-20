@@ -12,7 +12,6 @@ villa-hill          | show | saved 8
 core-night          | show | saved 9
 bridged-alleys      | show | saved 10
 city-from-sea       | show | saved 11
-megastructure       | show | saved 12
 # lift towers on roads steeper than 45 % (16 Dec 2026): a gorge alley from its foot and from the bridge's landing
 lift-alley-foot     | show | 2172 1543 19 -2.97 0.3 12
 lift-bridge-landing | show | 2103 1531.5 42.6 0.164 -0.3 12
@@ -26,11 +25,6 @@ coast-arch-above    | show | 470 1500 40 1.45 -0.45 11
 # the Embankment as a road: the houses stand on its paving (16 Dec 2026)
 embankment-north    | show | 1960 2010 14 -0.42 -0.35 11
 embankment-south    | show | 1973 1990 6 1.5708 0.12 11
-# the showcase city with street plan v5 (show2): its own viewpoints (0-9 are the first city's that it shares)
-show2-diagonal      | show2 | saved 10
-show2-terraces      | show2 | saved 11
-show2-ring-avenue   | show2 | saved 12
-show2-core-above    | show2 | saved 13
 # dead ends (16 Dec 2026): the fountain niche, the wall of adverts at night, a terrace in the pines with its spring, the pocket park
 dead-end-fountain   | show | 2240.6 772 61.5 -1.62 -0.15 12
 dead-end-adverts    | show | 2452.9 1034.8 59.5 1.52 0.3 21.5
@@ -70,3 +64,16 @@ harbour-dusk        | show | 520 600 40 1.15 -0.08 18.5
 mega-night-se       | show | 700 1500 60 -2.60 -0.12 22
 m3-viaduct-lagoon   | show | 500 893 26 0.30 -0.05 10
 river-arches-dusk   | show | 2740.0 1212.0 2.5 -0.10 0.15 18.4
+hang-ripa-templi-foot | show | 1534.4 2026.6 7.0 -1.35 -0.02 15
+hang-ripa-templi-top  | show | 1583 1836 58 1.83 -0.28 15
+hang-ripa-templi-quay | show | 1545 1985 22 1.82 -0.15 15
+hang-scalae-river     | show | 2046.0 1989.8 44.7 2.69 -0.4 15
+hang-mons-litoris     | show | 696.5 2712.0 59.0 1.43 -0.12 15
+# the megastructure's summit after Erik's drawing, the empty top level and the core as a lantern at night (19 Dec 2026)
+mega-summit-day     | show | 944 790 520 2.62 0.12 10
+mega-lantern-night  | show | 1300 600 420 2.62 0.02 22
+mega-top-deck-night | show | 282 1000 420 1.5708 0.25 22
+# signs that move and glow (19 Dec 2026, signs-anim.js): a giant light mosaic over its ticker on a party wall, an advertising column at a crossing
+giant-mosaic-night  | show | 1905.65 1647.05 106.7 -1.146 0 21.5
+ad-column-day       | show | 1020.2 1004 37.0 3.1416 0.05 15
+ad-column-night     | show | 1020.2 1004 37.0 3.1416 0.05 21.5

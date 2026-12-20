@@ -238,8 +238,9 @@ function trainCarTpl(type, ends, front, D) {
   const fx = front || 1, // the cab end of an engine
     cabX = fx * 4.2; // the cab's back wall
   // underframe, bogies and wheels, floor slab and floor
-  B(D.stripe, -L + 1, L - 1, tram ? 0.12 : 0.2, tram ? 0.3 : 0.9, -OW + 0.3, OW - 0.3);
-  for (const bx of tram ? [-3.2, 3.2] : [-L + 2.6, L - 2.6]) {
+  // (a hanging car, D.hang, has none: it hangs from its bogie on the roof, 08-world/hanging.js)
+  if (!D.hang) B(D.stripe, -L + 1, L - 1, tram ? 0.12 : 0.2, tram ? 0.3 : 0.9, -OW + 0.3, OW - 0.3);
+  for (const bx of D.hang ? [] : tram ? [-3.2, 3.2] : [-L + 2.6, L - 2.6]) {
     const r = tram ? 0.3 : 0.42,
       wy = tram ? 0.02 + r : 0.1 + r;
     B('railM', bx - 1.4, bx + 1.4, wy - 0.1, wy + 0.2, -OW + 0.35, OW - 0.35);
@@ -905,6 +906,8 @@ function buildMovers(city, profiles) {
   buildBoats(city);
   // the metro's trains (metro.js)
   buildMetro(city);
+  // the hanging funiculars' cars (hanging.js)
+  buildHanging(city);
   // airships: long envelopes with neon bands and screens on the flanks, a gondola underneath, circling slowly
   const scr = k => M3.wall['scr' + k] || M3.mDark;
   [

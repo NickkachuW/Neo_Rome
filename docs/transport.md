@@ -109,3 +109,22 @@ ground parts, given the elevation differences"). Concept sketches in `docs/trans
   chandeliers with small flames hang every 12 m over each platform (`chandelier` in 98-metro.js, with soft glows); the
   pale lamp boxes in tunnels, passages, viaduct halls and kiosks are small bronze lanterns with a flame (`lantern`,
   material `flameW`). The halls' own lighting is unchanged: the chandeliers glow but do not light the walls.
+
+## Built: hanging railway (19 Dec 2026, Nicolas: "I agree to the routes")
+
+An original suspended line in the spirit of Wuppertal and Dresden: cars hang under steel girders carried by riveted
+steel arches that spring from posts in the house fronts. Steep streets (39-49 %) rule out wheel-on-rail climbing, so the
+lines are drawn as funiculars: each car shuttles end to end on its own girder and stops at every station. Cabins hang
+from a pivot and stay level, which a line that goes down to the river and up again needs.
+
+- Eight straight lines (`HANG_ROUTES` in `src/js/01-map/hanging.js`): four gorge crossings on the twin grand stairs
+  (Ripa Templi 500 m, Scalae Rubrae 549 m, Gradus Magni 468 m, Ripa Media 420 m, plateau to plateau, over the river on
+  two parabolic steel ribs) and four mountain streets (Mons Septentrionalis, Occidentalis, Australis, Litoris).
+- Rails follow the street smoothed, at least 9 m over it (about 11.5 m most of the way). Arches every 13 m, width from
+  the median street width.
+- Stations: near both ends where the street stops climbing, and on crossings 16 m back from each quay. Each is a pair
+  of houses, one each side, with an inside stair up from a street door, the platform at car-floor height, an open
+  loggia and a steel gallery out to the car. Lots keep off them (`hangOff`); street pipes keep off the line.
+- Cars: oxblood cabins with cream bands, glass at both ends, two per line; walk in through the door on the station side
+  (`W3.hang` counted by `rideVehicles`). Test: `python3 tools/test/board.py --hang --line "Ripa Templi"`.
+- Sketches: /mnt/project-files/hanging-railway/ (route plan, sections, gorge crossing).

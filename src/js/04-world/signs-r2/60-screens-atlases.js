@@ -1,4 +1,4 @@
-  // R2SIGNS, part 6 of 6: the animated screens' frames, the atlases and the materials, and the end of the R2SIGNS scope. The parts are pieces of one function, joined in src/js/ORDER.
+  // R2SIGNS, part 6 of 7: the animated screens' frames, the atlases and the materials. The parts are pieces of one function, joined in src/js/ORDER.
   /* ---------- animated screens: the frames of anim.js painted once into an atlas (no per-frame redraws) ---------- */
   const HEAD = [
     ['AQVAEDVCTVS · NOVVS', 'APERITVR · KAL · OCT'],
@@ -207,7 +207,8 @@
   /* the cold tubes of the night layer (walkthrough of 19 Dec 2026, idea 1, Nicolas's choice): magenta, cyan and acid
      green, a minority beside the warm ones, so night still reads Roman */
   const COLD3 = ['#ff3cc8', '#34e8ff', '#8cff3c'];
-  const bladeNeon = (g, i, name) => {
+  // lit: how many letters glow (the moving neon of 55-moving-neon.js lights them one by one); all by default
+  const bladeNeon = (g, i, name, lit = 99) => {
     const neon = i % 3 === 2 ? COLD3[((i / 3) | 0) % 3] : NEON3[i % 3],
       word = name.replace(' ', ''),
       n = Math.min(word.length, 12),
@@ -216,7 +217,7 @@
     g.font = `bold ${Math.min(40, step * 0.95)}px Georgia, serif`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    for (let k = 0; k < n; k++) {
+    for (let k = 0; k < Math.min(n, lit); k++) {
       const y = 172 + step * (k + 0.5);
       g.shadowColor = neon;
       g.shadowBlur = 12;
@@ -246,7 +247,8 @@
     'NOCTE · DIEQVE'
   ];
   // one neon board: i % 3 the colour, i / 3 the word; glow: the emissive map (black board, the tubes alone)
-  const fascPaint = (g, i, w, h, glow) => {
+  // frac (0..1): the share of the word lit, from the left (the moving neon); all by default
+  const fascPaint = (g, i, w, h, glow, frac = 1) => {
     const col = COLD3[i % 3],
       word = FASC_WORDS[(i / 3) | 0];
     g.fillStyle = glow ? '#000' : '#141018';
@@ -265,6 +267,11 @@
       sx = Math.min(1, (w - 36) / tw);
     g.translate(w / 2, h / 2 + 2);
     g.scale(sx, 1);
+    if (frac < 1) {
+      g.beginPath();
+      g.rect(-tw / 2 - 20, -h, (tw + 40) * frac, 2 * h);
+      g.clip();
+    }
     g.lineJoin = 'round';
     for (const [lw, a] of glow
       ? [
@@ -283,6 +290,97 @@
     g.lineWidth = 1.2;
     g.strokeText(word, 0, 0);
     g.restore();
+  };
+  // the glow of X5 THERMAE (i 0) or X6 CAVPONA (i 1): lit letters, and ph (0..5) the frame of the moving neon:
+  // THERMAE's steam tubes rise, CAVPONA's arrow comes on with the last letters
+  const vsGlow = (g, i, lit = 99, ph = 5) => {
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, 96, 512);
+    if (!i) {
+      neonLine(
+        g,
+        [
+          [30, 92],
+          [66, 92]
+        ],
+        '#ffb43c',
+        2
+      );
+      for (let k = 0; k < 3; k++) {
+        const s = (ph + k) % 2 ? -1 : 1,
+          dy = ph < 5 ? ((ph + k) % 3) * 4 : 0;
+        neonLine(
+          g,
+          [
+            [34 + k * 14, 86 - dy],
+            [34 + k * 14 - 4 * s, 70 - dy],
+            [34 + k * 14 + 4 * s, 56 - dy],
+            [34 + k * 14, 40 - dy]
+          ],
+          '#ffb43c',
+          2
+        );
+      }
+      'THERMAE'
+        .split('')
+        .forEach((ch, k) => k < lit && tubeLetter(g, ch, 48, 140 + k * 50, 40, k % 2 ? '#ff7a1a' : '#ff3a1e'));
+    } else {
+      neonLine(
+        g,
+        [
+          [30, 40],
+          [66, 40],
+          [60, 76],
+          [36, 76],
+          [30, 40]
+        ],
+        '#ff7a1a',
+        2
+      );
+      neonLine(
+        g,
+        [
+          [48, 76],
+          [48, 92]
+        ],
+        '#ff7a1a',
+        2
+      );
+      neonLine(
+        g,
+        [
+          [36, 94],
+          [60, 94]
+        ],
+        '#ff7a1a',
+        2
+      );
+      'CAVPONA'.split('').forEach((ch, k) => k !== 4 && k < lit && tubeLetter(g, ch, 48, 140 + k * 48, 38, '#ffb43c'));
+      if (lit >= 6)
+        neonLine(
+          g,
+          [
+            [24, 488],
+            [72, 488],
+            [60, 476],
+            [72, 488],
+            [60, 500]
+          ],
+          '#ff3a1e',
+          2.5
+        );
+    }
+  };
+  // the glow of blade sign i: the medallion rim and the neon letters (lit of them)
+  const bladeE = (g, i, lit) => {
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, 128, 512);
+    g.strokeStyle = '#d8a450';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.arc(64, 108, 40, 0, 7);
+    g.stroke();
+    bladeNeon(g, i, TR18[i][0], lit);
   };
   function make(m) {
     // T1-T18: trade frescoes, one atlas; at night the icon vignette glows softly, the LVPANAR lamp strongly
@@ -311,16 +409,7 @@
     m.wall.trades = mat(tex(fr), tex(frE), 1);
     // K1-K18: blade signs, one atlas; the neon letters and the medallion rim glow, the iron bracket stays dark
     const bl = atlas('blades', 18, 1, (g, i) => BLADE['K' + (i + 1)].draw(g, rng(2000 + i * 13)));
-    const blE = atlas('blades', 18, 1, (g, i) => {
-      g.fillStyle = '#000';
-      g.fillRect(0, 0, 128, 512);
-      g.strokeStyle = '#d8a450';
-      g.lineWidth = 4;
-      g.beginPath();
-      g.arc(64, 108, 40, 0, 7);
-      g.stroke();
-      bladeNeon(g, i, TR18[i][0]);
-    });
+    const blE = atlas('blades', 18, 1, (g, i) => bladeE(g, i));
     m.wall.blades = mat(tex(bl), tex(blE), 1.3, true);
     // X1 legion vexillum and X2 festival banner: backlit cloth, the gold lettering brighter
     const bn = atlas('bannerR2', 2, 1, (g, i) => SIGNS['X' + (i + 1)].draw(g, rng(3001 + i)));
@@ -337,78 +426,7 @@
     m.wall.bannerR2 = mat(tex(bn), tex(bnE), 0.3, true);
     // X5 THERMAE and X6 CAVPONA: the dark box stays dark, the tubes glow (the dead O of CAVPONA too stays dark)
     const vs = atlas('vsR2', 2, 1, (g, i) => SIGNS['X' + (i + 5)].draw(g, rng(3005 + i)));
-    const vsE = atlas('vsR2', 2, 1, (g, i) => {
-      g.fillStyle = '#000';
-      g.fillRect(0, 0, 96, 512);
-      if (!i) {
-        neonLine(
-          g,
-          [
-            [30, 92],
-            [66, 92]
-          ],
-          '#ffb43c',
-          2
-        );
-        for (let k = 0; k < 3; k++)
-          neonLine(
-            g,
-            [
-              [34 + k * 14, 86],
-              [30 + k * 14, 70],
-              [38 + k * 14, 56],
-              [34 + k * 14, 40]
-            ],
-            '#ffb43c',
-            2
-          );
-        'THERMAE'.split('').forEach((ch, k) => tubeLetter(g, ch, 48, 140 + k * 50, 40, k % 2 ? '#ff7a1a' : '#ff3a1e'));
-      } else {
-        neonLine(
-          g,
-          [
-            [30, 40],
-            [66, 40],
-            [60, 76],
-            [36, 76],
-            [30, 40]
-          ],
-          '#ff7a1a',
-          2
-        );
-        neonLine(
-          g,
-          [
-            [48, 76],
-            [48, 92]
-          ],
-          '#ff7a1a',
-          2
-        );
-        neonLine(
-          g,
-          [
-            [36, 94],
-            [60, 94]
-          ],
-          '#ff7a1a',
-          2
-        );
-        'CAVPONA'.split('').forEach((ch, k) => k !== 4 && tubeLetter(g, ch, 48, 140 + k * 48, 38, '#ffb43c'));
-        neonLine(
-          g,
-          [
-            [24, 488],
-            [72, 488],
-            [60, 476],
-            [72, 488],
-            [60, 500]
-          ],
-          '#ff3a1e',
-          2.5
-        );
-      }
-    });
+    const vsE = atlas('vsR2', 2, 1, (g, i) => vsGlow(g, i));
     m.wall.vsR2 = mat(tex(vs), tex(vsE), 1.0, true);
     /* neon shop boards: a Latin trade word bent in glass tube on a black board, in one of the cold colours (column
        = colour, row = word). By day the tubes show pale on the board; at night only they glow. 30-rome-lot.js hangs them
@@ -459,6 +477,7 @@
     tick.wrapS = THREE.RepeatWrapping;
     tick.repeat.set(480 / (tw / 2), 1);
     m.wall.scrTick = mat(tick, tick, 0.9);
+    movingNeon(m);
     show(m.wall, 1, true);
   }
 
@@ -496,7 +515,10 @@
   show.near = [];
   function step(dt) {
     const w = W3.mats.wall;
-    if (W3.moving && !W3.moving.visible) return show(w, 1, true);
+    if (W3.moving && !W3.moving.visible) {
+      neonStep(w, 0, true);
+      return show(w, 1, true);
+    }
     const t = (W3.scrT = (W3.scrT || 0) + dt),
       cp = W3.camera.position;
     show.near.fill(false);
@@ -504,6 +526,5 @@
       for (const [x, z, k] of W3.scrPos.values())
         if (!show.near[k] && Math.hypot(x - cp.x, z - cp.z) < 300) show.near[k] = true;
     show(w, t, false);
+    neonStep(w, t, false);
   }
-  return { make, step, cell, FASC_N: FASC_WORDS.length * 3 };
-})();

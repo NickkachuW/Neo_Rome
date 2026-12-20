@@ -1,4 +1,4 @@
-// R2SIGNS, part 1 of 6: the header and the drawing helpers. The parts are pieces of one function, joined in src/js/ORDER.
+// R2SIGNS, part 1 of 7: the header and the drawing helpers. The parts are pieces of one function, joined in src/js/ORDER.
 /* Round 2 signs (9 Dec 2026): the approved drawings of tools/city2/audit/r2/proposals/js (trades.js, signs.js, anim.js
    and the helpers they use from draw.js and myth.js), ported line for line into their own scope.
    - trades: T1-T18 trade frescoes (512 x 256 each) in one atlas, replacing fr0..fr17

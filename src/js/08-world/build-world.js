@@ -187,6 +187,8 @@ function buildWorld() {
   const R = W3.testRegion,
     near = b => !R || b.outer.some(q => Math.hypot(q[0] - R.x, q[1] - R.z) < R.r);
   W3.megaCores = [];
+  for (const l of W3.megaLights || []) W3.scene.remove(l);
+  W3.megaLights = [];
   W3.megaFloors = [];
   W3.scrPos = new Map();
   W3.sunkLots = [];
@@ -220,7 +222,7 @@ function buildWorld() {
   const moving = (W3.moving = new THREE.Group());
   city.add(moving);
   buildTrains(moving, profiles);
-  W3.movers = [R2SIGNS.step];
+  W3.movers = [R2SIGNS.step, SIGNANIM.step];
   if (W3.megaCores.length || (W3.tiles && S.marks.some(m => m.t === 'mega'))) W3.movers.push(megaCoreFlicker);
   buildMovers(moving, profiles);
   buildCrowds(moving, profiles); // people and automata on the pavements near the player (crowds.js)
@@ -236,12 +238,14 @@ function buildWorld() {
 
 /* The neon of the megastructure's core: low power by day, a constant shimmer, now and then a stutter and a crackle of
    arcs at the dome. Steady while the test tools hide everything that moves, so their renders compare cleanly. */
+const MEGA_LAMP = 2; // the core's lights at full night (61-megastructure.js)
 function megaCoreFlicker(dt) {
   const mt = W3.mats.wall.neonCore,
     nf = W3.night || 0,
     lvl = 0.5 + 0.5 * nf;
   if (W3.moving && !W3.moving.visible) {
     mt.color.copy(mt.userData.neon).multiplyScalar(lvl);
+    for (const l of W3.megaLights || []) l.intensity = MEGA_LAMP * nf;
     for (const a of W3.megaArcs) a.visible = false;
     return;
   }
@@ -254,6 +258,7 @@ function megaCoreFlicker(dt) {
   if (nf < 0.5 && f2 > 0.6 && f1 > 0.82) fl *= 0.55;
   mt.color.copy(mt.userData.neon).multiplyScalar(lvl * fl);
   W3.mats.megaGlow.opacity = 0.16 * lvl * fl;
+  for (const l of W3.megaLights || []) l.intensity = MEGA_LAMP * nf * fl;
   const on = f2 > 0.86 && hash2(k, 3.3) > 0.55;
   for (const a of W3.megaArcs) a.visible = on;
 }

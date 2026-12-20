@@ -253,6 +253,24 @@
           if (Math.hypot(q[0] - x, q[1] - z) < 8) return true;
     return false;
   };
+  // the hanging lines (01-map/hanging.js): their arches, girders and hanging cars, and the station houses
+  const hangL = ROME ? hangLines() : [];
+  const hangClash = (x, z, ylo, yhi) => {
+    for (const L of hangL) {
+      const dx = x - L.pts[0].x,
+        dz = z - L.pts[0].y,
+        s = dx * L.ax + dz * L.ay,
+        v = dx * L.nx + dz * L.ny;
+      if (s < -4 || s > L.len + 4) continue;
+      const av = Math.abs(v);
+      if (av > L.half + HANG.DEEP + 2) continue;
+      for (const st of L.stations) if (Math.abs(s - st.s) < HANG.HOUSE + 2 && ylo < st.F + 12) return true;
+      if (av > L.half + 1.5) continue;
+      const rr = hangRail(L, clamp(s, 0, L.len));
+      if (ylo < rr + 6 && yhi > rr - 8) return true;
+    }
+    return false;
+  };
   const clashI = (A, B, ylo, yhi) => {
     const ax = A[0],
       az = A.length > 2 ? A[2] : A[1],
@@ -265,6 +283,7 @@
         z = lerp(az, bz, k / n),
         cx = (x / 12) | 0,
         cz = (z / 12) | 0;
+      if (hangClash(x, z, ylo, yhi)) r.hit = true; // never through a hanging line, its cars or stations
       for (const [m, sh] of markShapes)
         if (
           Math.hypot(x - m.x, z - m.y) < (MARKS[m.t] || MARKS.gate).r + 14 &&
