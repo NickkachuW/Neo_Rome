@@ -823,3 +823,14 @@ Open, before Unreal beats three.js at night:
 - instance colours on glowing materials are lost (dome eyes white instead of coloured; neon colours)
 - sky at night: stars, haze; distant tile massing towers come in as blank boxes
 - export per building instead of 180 m merged meshes (Lumen cards, culling)
+
+## Unreal test B (street rebuilt from data), 20 Dec
+
+Level /Game/NeoRome/StreetB on Nicolas's PC: 54 insula lots near the Market (export --street 100), 8-piece kit, 3,226
+pieces, axes read from the cornice bounds (x->X, up->Z, out->Y), test A wall materials on the kit's WALL slot.
+Placement matches test A (71 % of front points within 2 m). GPU 2.3-2.9 ms + 1.4-1.8 ms async at night.
+Sheet: project files unreal/test-b/1-test-b.jpg. Open:
+- only frontLots lots are recorded (W3.lotRec): market halls, towers, landmarks, streets, trees, lamps are not in the
+  data yet, so views away from the insulae are empty
+- kit glass reflects the sky (white checker by day); ground is a flat plane, lot bases at 3.6-5 m
+- the kit is plain boxes; a real modular art kit (or Fab) can replace pieces by name
