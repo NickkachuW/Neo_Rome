@@ -163,7 +163,7 @@ their density is dosed by district and age.
   by leaf close up (blended to its average farther off) climbing in tongues from where the forgotten floors begin, about
   2 m after months, 11 m after years, the whole wall after decades. In romeLot (stacked and twin houses; `ngGrowth`,
   the CPU twin): leaf-card bushes on the ledges the ivy has reached after years, weeds at the foot of the front and moss
-  on the pavement, one or two trees on the roof after decades. Cost: +41 draw calls, +30 k triangles.
+  on the pavement (all Roman fronts; low bushes at the foot after decades), trees on the roof (two to four after decades, one on some houses after years). Cost: +54 draw calls, +100 k triangles.
 - Not yet: other building types' balconies (stacked towers, villas), nature by age beyond the
   terraces, hidden life beyond the light slivers, Clivus Desertus's rooftop shacks, the megastructure's sealed level.
   Shop fronts on the ground floor (their own materials) stay lit everywhere. Whole-dead-building clustering for "rots

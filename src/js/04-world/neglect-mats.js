@@ -391,8 +391,7 @@ function neglectDetailMats(m) {
     )
   });
   m.roof.ngMoss = new L({
-    transparent: true,
-    depthWrite: false,
+    alphaTest: 0.3,
     polygonOffset: true,
     polygonOffsetFactor: -2,
     map: canvasTex(
@@ -400,15 +399,29 @@ function neglectDetailMats(m) {
       256,
       g => {
         g.clearRect(0, 0, 256, 256);
-        for (let i = 0; i < 520; i++) {
-          const x = 256 * hash2(i, 1),
-            y = 256 * hash2(i, 2),
-            s = 4 + 22 * hash2(i, 3) ** 2,
+        // moss in clumps and in the joints, bare stone between
+        for (let i = 0; i < 700; i++) {
+          const c = (i % 7) | 0,
+            cx = 256 * hash2(c, 11),
+            cy = 256 * hash2(c, 12),
+            r = 50 * Math.sqrt(hash2(i, 6)),
+            a = hash2(i, 7) * 6.283,
+            x = (cx + Math.cos(a) * r + 256) % 256,
+            y = (cy + Math.sin(a) * r * 0.8 + 256) % 256,
+            s = 6 + 14 * hash2(i, 3) ** 2,
             t = hash2(i, 4);
-          g.fillStyle = `rgba(${(40 + 40 * t) | 0},${(70 + 50 * t) | 0},${(25 + 15 * t) | 0},${0.45 + 0.4 * hash2(i, 5)})`;
+          g.fillStyle = `rgba(${(40 + 40 * t) | 0},${(70 + 50 * t) | 0},${(25 + 15 * t) | 0},${0.7 + 0.3 * hash2(i, 5)})`;
           g.beginPath();
           g.ellipse(x, y, s, s * 0.7, t * 3, 0, Math.PI * 2);
           g.fill();
+        }
+        g.strokeStyle = 'rgba(60,95,35,0.5)';
+        g.lineWidth = 2;
+        for (let k = 0; k < 256; k += 32) {
+          g.beginPath();
+          g.moveTo(0, k + 3);
+          g.lineTo(256, k + 3);
+          g.stroke();
         }
       },
       1 / 4,
