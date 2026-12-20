@@ -718,6 +718,21 @@ the Roman city builder; the visuals above can be built now.
   a lamp post or tree; the existing party-wall frescoes may be mirrored on half the walls (the giant mosaics had this
   and were fixed by the wall's `right`); not looked at on a GPU or at High graphics.
 
+## Market quarter night lights (20 Dec 2026, Nicolas chose items 1, 2, 4, 5, 8, 10 of /mnt/project-files/market-cyberpunk)
+
+- Built: a moving neon shop board (fascNA) in the head of every street-front shop arch; blade signs on most street
+  fronts, about every 8 m on long ones, all moving neon; lantern lines across market streets every 6.5 m to the front
+  facing it, or swags along the front where no front faces it; zigzag lantern strings and cloth banners down the
+  vaulted lanes; dome eyes and a thin ring round each drum in five colours drifting as a wave across the roofs (also the
+  hall's small domes); the gateways (lane gates and the hall courts' gates) a gold tube round the arch and M E R C A T V S
+  in letters that light one by one. Materials and movement in 04-world/market-lights.js (MKTLIGHT), builders in
+  64-market.js. Cost in the build check: +106 draw calls, +158 k triangles (lanterns and cords instanced).
+- Not chosen: 3 pasted posters, 6 lane wall posters and mosaic screen, 7 pier blades, 9 rooftop billboards, 11 gate pier
+  screens and column. Cables across streets were removed earlier everywhere else; these lantern cords are the exception.
+- Open: lantern cords are drawn straight through a blade or pipe where one stands in the way (only the hanging railway
+  and skybridges are checked); lanterns swing a few cm, their cord stays still; the lane strings need a vault segment
+  (a lane with no vaulted stretch gets none); not looked at on a GPU.
+
 ## Walkthrough 19 Dec 2026 (beauty, Roman cyberpunk, all transport ridden)
 Sheets in project files walkthrough-1219/ (0-bugs.png, 1-7 sketches), waiting for Nicolas's choice.
 Bugs: water drawn over viaduct railings (transparency order); M1 gorge viaduct against the triumphal bridge's east arcade

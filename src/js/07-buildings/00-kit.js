@@ -13,6 +13,7 @@ function buildBuildings(city, blocks) {
   for (const m of S.marks) markShapes.set(m, markShape(m));
   W3.rbr = [];
   W3.ranch = [];
+  W3.mkLamps = { lamps: [], cords: [] }; // the Market quarter's lanterns and their cords, drawn once the blocks are built (64-market.js)
   const ROME = isRome();
   const B = {},
     BAY = W3.mats.bay,

@@ -762,4 +762,5 @@
     skybridges();
     hillRooms(); // the small buildings and the pipes along the hill stairs (71-hill-rooms.js)
     infra();
+    marketLights(); // the Market quarter's lantern lines, and all its lanterns and cords (64-market.js)
   }

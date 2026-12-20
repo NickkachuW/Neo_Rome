@@ -36,7 +36,10 @@
       solid([G(sx * hw, 0), G((sx * ow) / 2, 0), G((sx * ow) / 2, 0.9), G(sx * hw, 0.9)], yb, yt);
     solid([G(-hw, 0), G(hw, 0), G(hw, 0.9), G(-hw, 0.9)], ys + ow / 2, yt);
     box('marble', G, -hw - 0.3, hw + 0.3, -0.3, 1.2, yt, yt + 0.5, 'travRoof');
-    for (const v of [-0.06, 0.96]) neonQuad('neonP', G(-ow / 2, v), G(ow / 2, v), yt - 1.3, yt - 1.05);
+    // the street face: the gold tube round the arch and the market's name in lit letters (64-market.js, item 10 of
+    // 20 Dec 2026); the court face keeps its line of light
+    mkGateLights(G, ow / 2 + 0.05, ys, g + 0.15, ys + ow / 2 + 0.35, yt - 0.3, hw);
+    neonQuad('neonP', G(-ow / 2, 0.96), G(ow / 2, 0.96), yt - 1.3, yt - 1.05);
     // stalls down both sides, facing the middle: a counter, posts, a striped awning, a small lamp
     const awn = ['awnR', 'awnB', 'awnG', 'awnY', 'awnW'];
     let k = 0;
