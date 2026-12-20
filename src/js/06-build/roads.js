@@ -1043,13 +1043,17 @@ function buildPaths(city, profiles) {
       p.level === 'ground' &&
       (p.kind === 'street' || p.kind === 'avenue' || p.kind === 'alley' || p.kind === 'triumph');
     if (LEVEL) levelRoad(p, pr, sm, n, tot);
+    o.lay = lay;
+    // along zigzag stairs the road goes out of sight under them (01-map/zigzag-stairs.js)
+    const ZS = LEVEL && zigPlan().by.has(o);
     const pt = (i, off, liftY, o5) => {
       const x = sm.x[i] + sm.nx[i] * off * sm.ms[i],
         z = sm.y[i] + sm.ny[i] * off * sm.ms[i],
         w = clamp(pr.e[i] / 0.6, 0, 1);
       o5[0] = x;
       o5[2] = z;
-      o5[1] = (w >= 1 ? pr.d[i] : lerp(LEVEL ? pr.t[i] : hAt(x, z), pr.d[i], w)) + liftY;
+      o5[1] =
+        (w >= 1 ? pr.d[i] : lerp(LEVEL ? pr.t[i] : hAt(x, z), pr.d[i], w)) + liftY - (ZS ? zigSink(o, sm.s[i]) : 0);
     };
     const nc = Math.max(2, Math.ceil(K.road / 4) + 1);
     if (isRail)

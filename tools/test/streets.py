@@ -15,7 +15,7 @@ async def run(box=None):
     async with async_playwright() as pw:
         b, pg, errs = await open_page(pw, 320, 200)
         await load_city(pg, page, 'show')
-        await pg.evaluate('() => { if (!W3.scene) initWorld(); buildWorld(); }')
+        await pg.evaluate('() => { if (!W3.scene) initWorld(); W3.stairTowerLog = []; buildWorld(); }')  # the towers log their way up for the walk
         await pg.add_script_tag(path=os.path.join(ROOT, 'tools/test/streetcheck.js'))
         r = await pg.evaluate('box => streetChecks({ box })', box); await b.close(); return r, errs
 

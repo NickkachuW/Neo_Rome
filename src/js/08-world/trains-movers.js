@@ -794,18 +794,21 @@ function levelRoad(p, pr, sm, n, tot) {
     /* the ground cut under this piece of road, and both of its sides. Whether a side really cuts into the ground, and
        what closes it (a retaining wall, a terrace wall, a step down to another road), is decided once every level road
        is known (07-buildings/91-level-roads-processional.js) */
+    // under zigzag stairs the cut goes deeper, out of sight under them (01-map/zigzag-stairs.js)
+    const z0 = zigSink({ pr }, sm.s[i]),
+      z1 = zigSink({ pr }, sm.s[i + 1]);
     W3.cutQuads.push([
       E(i, -tot - 0.2),
       E(i + 1, -tot - 0.2),
       E(i + 1, tot + 0.2),
       E(i, tot + 0.2),
-      pr.t[i],
-      pr.t[i + 1],
+      pr.t[i] - z0,
+      pr.t[i + 1] - z1,
       tot,
       p,
       // the road's own heights: [4] and [5] are the floor's, which may be lowered under a lower carriageway (roads.js)
-      pr.t[i],
-      pr.t[i + 1]
+      pr.t[i] - z0,
+      pr.t[i + 1] - z1
     ]);
     for (const sg of [-1, 1])
       W3.retain.push({

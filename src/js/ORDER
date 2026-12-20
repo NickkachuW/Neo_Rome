@@ -2,6 +2,7 @@
 00-core/state.js
 01-map/heights-paths.js
 01-map/hill-stairs.js
+01-map/zigzag-stairs.js
 01-map/boats.js
 01-map/metro.js
 01-map/polygons.js

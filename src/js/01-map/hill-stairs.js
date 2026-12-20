@@ -91,6 +91,12 @@ function hillPlan() {
         const s0 = a + sg * q * HSTAIR.mod,
           rise = profileY(pr, s0 + sg * HSTAIR.mod) - profileY(pr, s0);
         let bad = rise < 1.9;
+        // none within 3 m of a zigzag stair's or stair tower's end, so its first and last landings open on to the road
+        for (const st of zigPlan().by.get(o) || []) {
+          const lo = Math.min(st.sLo, st.sHi) - 3,
+            hi = Math.max(st.sLo, st.sHi) + 3;
+          if (Math.max(s0, s0 + sg * HSTAIR.mod) > lo && Math.min(s0, s0 + sg * HSTAIR.mod) < hi) bad = true;
+        }
         {
           // a room is straight: none on a bend, where it would reach into the stairs
           const p = [0, 4.5, 9].map(t => hillAt(o, s0 + sg * t, sd * (half - HSTAIR.wide / 2)));
