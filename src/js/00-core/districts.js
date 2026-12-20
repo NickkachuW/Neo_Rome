@@ -64,7 +64,9 @@ function blockDistrict(outer, pole) {
   }
   return best;
 }
-/* What the shader reads for each district id: [pattern code, line, flood line or share, 0]. A district not in the
+// how long ago the state let go, as the shader's growth reads it (neglect-light.js, ngGrow): 2.5 is years or decades by building
+const NG_AGE = { months: 1, years: 2, 'years-decades': 2.5, decades: 3 };
+/* What the shader reads for each district id: [pattern code, line, flood line or share, age code]. A district not in the
    list (or id 0) is intact. */
 function districtParams() {
   const out = [];
@@ -72,7 +74,7 @@ function districtParams() {
   for (const d of S.districts) {
     if (!(d.id >= 1 && d.id <= DISTRICT_MAX)) continue;
     const c = (NEGLECT[d.pattern] || NEGLECT.intact)[0];
-    out[d.id] = [c, +d.line || 0, c === 3 ? +d.flood || 0 : c === 4 ? +d.share || 0 : 0, 0];
+    out[d.id] = [c, +d.line || 0, c === 3 ? +d.flood || 0 : c === 4 ? +d.share || 0 : 0, NG_AGE[d.age] || 0];
   }
   return out;
 }
@@ -122,6 +124,28 @@ const NG = { d: 0, y0: null, seed: 0 };
 function ngLot(p, yF) {
   NG.y0 = yF;
   NG.seed = hash2(p[0] * 0.731 + 17.3, p[1] * 0.419 + 5.1);
+}
+/* Growth on floor fl (the shader's ngGrow, neglect-light.js, on the CPU): [reach in metres, floor it climbs from], or
+   null where nothing grows. Ivy reaches about 2 m after months, 11 m after years, everything after decades. */
+function ngGrowth(fl, d = NG.d, seed = NG.seed) {
+  const D = districtById(d);
+  if (!D || W3.ngOff) return null;
+  let age = NG_AGE[D.age] || 0;
+  if (!age) return null;
+  if (age === 2.5) age = Math.fround(seed) < 0.5 ? 2 : 3;
+  const st = ngFloorState(fl, d, seed),
+    L = age < 1.5 ? 2.2 : age < 2.5 ? 11 : 45;
+  switch (D.pattern) {
+    case 'bottom':
+      return st >= 1 ? [L, 0, age] : null;
+    case 'top':
+      return st >= 2 ? [L, +D.line || 0, age] : null;
+    case 'both':
+      return st === 2 ? [L, +D.line || 0, age] : null;
+    case 'everywhere':
+      return Math.fround(seed) < (+D.share || 0) ? [L, 0, age] : null;
+  }
+  return null;
 }
 // the shader's hash (04-world/neglect-light.js, ngHash) in 32-bit steps, so both sides draw the same floors
 function ngHash(x, y, z) {

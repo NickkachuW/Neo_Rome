@@ -158,6 +158,12 @@ their density is dosed by district and age.
   also a run of one to four bays gone, one slab hanging on its bars, a heap below), made safe (a third of the fraying
   houses: some bites patched with planks, a green net strapped over a stretch, no rubble). `W3.ngLog` lists them
   ('crown1..3'). Cost: +82 draw calls, about +110 k triangles. Not on the stepped houses' parapets or the towers.
+- **Nature by age** (same day, from sketch 7-nature-by-age-sketch.jpg in the project files; branch only so far). In the
+  wall shader (`ngGrow`, neglect-light.js; age code in `ngD.w` from `NG_AGE`): moss low on the wall, and ivy drawn leaf
+  by leaf close up (blended to its average farther off) climbing in tongues from where the forgotten floors begin, about
+  2 m after months, 11 m after years, the whole wall after decades. In romeLot (stacked and twin houses; `ngGrowth`,
+  the CPU twin): leaf-card bushes on the ledges the ivy has reached after years, weeds at the foot of the front and moss
+  on the pavement, one or two trees on the roof after decades. Cost: +41 draw calls, +30 k triangles.
 - Not yet: other building types' balconies (stacked towers, villas), nature by age beyond the
   terraces, hidden life beyond the light slivers, Clivus Desertus's rooftop shacks, the megastructure's sealed level.
   Shop fronts on the ground floor (their own materials) stay lit everywhere. Whole-dead-building clustering for "rots
