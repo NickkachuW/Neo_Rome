@@ -574,7 +574,8 @@
           {
             const sm = (s0 + s1) / 2,
               gs = [-T - 0.5, 0, T + 0.5].map(v => hAt(...A(sm, v)));
-            if (Math.min(...gs) < Y + 6.5) {
+            // (not under a street: its surface covers the roof, and a slab would stand in the way)
+            if (Math.min(...gs) < Y + 6.5 && ![-T, 0, T].some(v => inRoadStrip(...A(sm, v)))) {
               const f = F(s0),
                 L = s1 - s0 + 0.02;
               solid(box('blockStone', f, 0, L, -T - 0.45, T + 0.45, Y + 6.12, Y + 6.5, 'travRoof'), Y + 6.12, Y + 6.5);

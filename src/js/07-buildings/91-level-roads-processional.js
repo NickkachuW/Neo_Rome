@@ -655,28 +655,6 @@
                 box('hedge', fr, -r, r, -r, r, y - 0.3, y + 0.5 + r, 'hedgeTop');
               }
             }
-          /* two rows of hedge across the planted ground, a third and two thirds of the way up, so the ramp between the
-             legs cannot be climbed straight up past the stair (4 of 132 short zigzags could be; the flights' sides are
-             closed at rail height, so the hedges close the way) */
-          for (const t of [1 / 3, 2 / 3]) {
-            const sm0 = a0 + (a1 - a0) * t,
-              free = v => [-0.35, 0, 0.35].every(d => underNear(sm0 + d, v) === Infinity),
-              y = ground(sm0);
-            let v0 = null;
-            for (let v = -half + 0.05; v <= half + 1e-6; v += 0.1) {
-              const f = v < half - 0.05 && free(v);
-              if (f && v0 === null) v0 = v;
-              if (!f && v0 !== null) {
-                if (v - v0 > 0.15)
-                  solid(
-                    box('hedge', M, sm0 - 0.3, sm0 + 0.3, v0, v - 0.1, y - 0.5, y + 1.4, 'hedgeTop'),
-                    y - 0.5,
-                    y + 1.4
-                  );
-                v0 = null;
-              }
-            }
-          }
           if (W3.zigLog)
             W3.zigLog.push([...M(st.sLo, 0), st.yLo, st.yHi - st.yLo, n, lanes.length].map(v => +v.toFixed(1)));
         };
