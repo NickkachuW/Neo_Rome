@@ -1,7 +1,8 @@
 /* ---------- the hanging funiculars' cars (plans in 01-map/hanging.js, girders, arches and station houses in
    07-buildings/98-hanging.js) ----------
-   Two cars on each line, one on each girder: an oxblood cabin with cream bands and glass at both ends, hanging from a
-   bogie on its roof by a pivot, so it stays level however steep the line. Each shuttles from one end of its line to
+   Two cars on each line, one on each girder: an oxblood cabin with cream bands and glass at both ends, hanging from two
+   bogies by hangers of different length, so it stays level however steep the line (the rails are raised on steep
+   stretches for that: 01-map/hanging.js). Each shuttles from one end of its line to
    the other and back, stopping at every station for 14 s with its doors open on its station houses' side (the left
    girder's car on the left, the right one's on the right). They are in W3.hang, which walking.js counts among the
    vehicles you can walk into. */
@@ -28,7 +29,9 @@ function buildHanging(city) {
   }
   const tpl = trainCarTpl('tram', ['glass', 'glass'], 0, HANG_DIMS),
     D = HANG_DIMS;
-  // the bogie and the hanger over the roof: a dark steel frame up to the girder's lower flange
+  // the bogies and the hangers over the roof: a dark steel beam on the roof, and at each end a hanger up to a bogie
+  // that runs inside its girder. The cabin hangs level, so on a slope the uphill hanger is the longer; place() sets
+  // their lengths each frame.
   const bogie = () => {
     const g = new THREE.Group(),
       m = M3.wall.hangSteel || M3.mDark,
@@ -37,21 +40,23 @@ function buildHanging(city) {
         me.position.set(x, y, z);
         me.castShadow = true;
         g.add(me);
-      },
-      top = HANG.HANGY - 1.15; // the girder's underside, over the car's origin
+        return me;
+      };
     add(2 * D.L - 1.2, 0.18, 0.5, 0, D.CE + 0.09, 0); // the roof beam
-    for (const x of [-D.L + 1.4, D.L - 1.4]) {
-      add(0.22, top - D.CE, 0.22, x, (D.CE + top) / 2, 0); // the hangers
-      add(1.6, 0.35, 0.6, x, top + 0.1, 0); // the bogies, their wheels inside the girder
-    }
+    g.userData.ends = [-D.L + 1.4, D.L - 1.4].map(x => ({
+      x,
+      hanger: add(0.22, 1, 0.22, x, 0, 0),
+      truck: add(1.6, 0.35, 0.6, x, 0, 0) // the bogie, its wheels inside the girder
+    }));
     return g;
   };
   let id = 990;
   for (const L of lines) {
     const stops = L.stations.map(st => st.s);
     for (const sd of [1, -1]) {
-      const g = trainCarGroup(tpl);
-      g.add(bogie());
+      const g = trainCarGroup(tpl),
+        bg = bogie();
+      g.add(bg);
       city.add(g);
       const t = {
         kind: 'hang',
@@ -72,7 +77,17 @@ function buildHanging(city) {
       W3.hang.push(t);
       const place = () => {
         const a = hangAt(L, t.s, t.v);
-        g.position.set(a[0], hangRail(L, t.s) - HANG.HANGY, a[1]);
+        const y0 = hangCarY(L, t.s);
+        g.position.set(a[0], y0, a[1]);
+        // each hanger from the roof beam up to the girder's underside over it (local +x is along the line)
+        for (const e of bg.userData.ends) {
+          const top = hangRail(L, clamp(t.s + e.x, 0, L.len)) - 1.15 - y0,
+            bot = D.CE + 0.18,
+            h = Math.max(0.05, top - bot);
+          e.hanger.scale.y = h;
+          e.hanger.position.y = bot + h / 2;
+          e.truck.position.y = top + 0.1;
+        }
         g.rotation.set(0, -Math.atan2(L.ay, L.ax), 0);
         const cp = W3.camera.position,
           d2 = (a[0] - cp.x) ** 2 + (a[1] - cp.z) ** 2;

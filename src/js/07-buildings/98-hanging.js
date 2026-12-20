@@ -646,6 +646,180 @@
         beam(P(u - 0.12, wF - 0.1), P(u + 0.12, wF - 0.1), 0.3, yDoor, yHead + 0.3, yDoor, yHead + 0.3);
       beam(P(cLo - 0.2, wF - 0.1), P(cHi + 0.2, wF - 0.1), 0.3, yHead, yHead + 0.35, yHead, yHead + 0.35);
     };
+    /* ----- the cars' way: nothing the city built may stand in it (Nicolas, 20 Dec 2026) -----
+       Along each line, in 2 m pieces, a box from just under the cars' floors to just under the girders and
+       CAR_W either side of the line's middle (both cars, with a few centimetres to spare) is cut out of what this pass
+       built: signs, balconies, relief, pipes, lamps, and where a straight line runs through a house, the house too.
+       There the cut is lined (stone sides, a floor and a soffit), so the cars pass through it as through an arch. */
+    const CAR_W = HANG.GIRD + 1.24 + 0.03;
+    const clearWay = (L, rest) => {
+      const fr = frameOf(L, { s: 0 }, 1),
+        R4 = rectOf(fr, 1),
+        s0 = Math.max(0, L.stations[0].s - HANG.CARL - 1),
+        s1 = Math.min(L.len, L.stations[L.stations.length - 1].s + HANG.CARL + 1),
+        n = Math.ceil((s1 - s0) / 2),
+        boxes = [];
+      for (let k = 0; k < n; k++) {
+        const a = s0 + 2 * k,
+          b = Math.min(s1, a + 2);
+        // over the water the rails hang from cross beams: nothing to clear there but the beams' own posts
+        if (L.water && b > L.water[0] - 1 && a < L.water[1] + 1) continue;
+        boxes.push({
+          u0: a,
+          u1: b,
+          w0: -CAR_W,
+          w1: CAR_W,
+          y0: Math.min(hangCarY(L, a), hangCarY(L, b)) - 0.25,
+          y1: Math.min(hangRail(L, a), hangRail(L, b)) - 1.22
+        });
+      }
+      if (!boxes.length) return;
+      // which pieces run through a house: a solid of this pass under the line's middle at the cars' height
+      const t = W3.tileId || 0,
+        inHouse = boxes.map(bx => {
+          const m = fr.P((bx.u0 + bx.u1) / 2, 0),
+            y = (bx.y0 + bx.y1) / 2;
+          for (const s of solidsNear(m[0], m[1], 3))
+            if (s.t === t && s.y0 < y && s.y1 > y && s.y1 - s.y0 > 4 && pointInPoly(m[0], m[1], s.outer)) return true;
+          return false;
+        });
+      // the triangles: one pass over everything, each piece of each triangle tested against the boxes it reaches
+      const cs = boxes.flatMap(bx => [fr.P(bx.u0, -CAR_W), fr.P(bx.u1, CAR_W)]),
+        X0 = Math.min(...cs.map(c => c[0])) - 3,
+        X1 = Math.max(...cs.map(c => c[0])) + 3,
+        Z0 = Math.min(...cs.map(c => c[1])) - 3,
+        Z1 = Math.max(...cs.map(c => c[1])) + 3;
+      let cut = 0;
+      for (const key in B) {
+        if (key === 'W:hangSteel' || key === 'R:hangSteel') continue;
+        const bb = B[key],
+          P = bb.pos,
+          N = bb.nor,
+          U = bb.uv;
+        let any = false;
+        const flags = new Uint8Array(P.length / 9);
+        for (let j = 0, q = 0; j < P.length; j += 9, q++) {
+          const x0 = Math.min(P[j], P[j + 3], P[j + 6]),
+            x1 = Math.max(P[j], P[j + 3], P[j + 6]),
+            z0 = Math.min(P[j + 2], P[j + 5], P[j + 8]),
+            z1 = Math.max(P[j + 2], P[j + 5], P[j + 8]);
+          if (x1 < X0 || x0 > X1 || z1 < Z0 || z0 > Z1) continue;
+          let vmin = Infinity,
+            vmax = -Infinity;
+          for (let k = 0; k < 3; k++) {
+            const w = fr.loc(P[j + k * 3], P[j + k * 3 + 2])[1];
+            vmin = Math.min(vmin, w);
+            vmax = Math.max(vmax, w);
+          }
+          if (vmin < CAR_W && vmax > -CAR_W) {
+            flags[q] = 1;
+            any = true;
+          }
+        }
+        if (!any) continue;
+        const np = [],
+          nn = [],
+          nu = [];
+        for (let j = 0, i = 0, q = 0; j < P.length; j += 9, i += 6, q++) {
+          let polys = [
+            [0, 1, 2].map(k => {
+              const x = P[j + k * 3],
+                y = P[j + k * 3 + 1],
+                z = P[j + k * 3 + 2],
+                l = fr.loc(x, z);
+              return [x, y, z, U[i + k * 2], U[i + k * 2 + 1], l[0], l[1]];
+            })
+          ];
+          if (flags[q]) {
+            const tri = polys[0],
+              umin = Math.min(...tri.map(p => p[5])),
+              umax = Math.max(...tri.map(p => p[5])),
+              ymin = Math.min(...tri.map(p => p[1])),
+              ymax = Math.max(...tri.map(p => p[1]));
+            for (const bx of boxes) {
+              if (bx.u1 <= umin || bx.u0 >= umax || bx.y1 <= ymin || bx.y0 >= ymax) continue;
+              const pl = boxPlanes(bx),
+                next = [];
+              for (const poly of polys) {
+                let outside = false;
+                for (const f of pl) if (poly.every(p => f(p) >= -1e-6)) outside = true;
+                if (outside) {
+                  next.push(poly);
+                  continue;
+                }
+                cut++;
+                let rem = poly;
+                for (const f of pl) {
+                  const o = clipPoly(rem, f, true);
+                  if (o.length >= 3) next.push(o);
+                  rem = clipPoly(rem, f, false);
+                  if (rem.length < 3) break;
+                }
+              }
+              polys = next;
+              if (!polys.length) break;
+            }
+          }
+          for (const poly of polys)
+            for (let k = 1; k < poly.length - 1; k++)
+              for (const p of [poly[0], poly[k], poly[k + 1]]) {
+                np.push(p[0], p[1], p[2]);
+                nn.push(N[j], N[j + 1], N[j + 2]);
+                nu.push(p[3], p[4]);
+              }
+        }
+        bb.pos = np;
+        bb.nor = nn;
+        bb.uv = nu;
+      }
+      // the solids, relief and roof props in the way
+      boxes.forEach(bx => {
+        const m = fr.P((bx.u0 + bx.u1) / 2, 0);
+        carveSolids(fr, bx, solidsNear(m[0], m[1], 6));
+      });
+      // relief and roof props: each is [x, y (its foot), z, turn, length, height, depth]; dropped if any of it, taken
+      // as length either way along the line and height up from its foot, reaches into a box
+      if (!rest)
+        for (const T of [typeof RF === 'object' ? RF : null, typeof RO === 'object' ? RO : null])
+          if (T)
+            for (const k in T) {
+              const l = T[k];
+              let n = 0;
+              for (const e of l) {
+                const [u, w] = fr.loc(e[0], e[2]),
+                  hl = Math.abs(e[4] || 1) / 2 + 0.2,
+                  h = Math.abs(e[5] || 1);
+                let hit = false;
+                if (Math.abs(w) < CAR_W + 0.35 && u + hl > s0 && u - hl < s1)
+                  for (const bx of boxes)
+                    if (u + hl > bx.u0 && u - hl < bx.u1 && e[1] - 0.3 < bx.y1 && e[1] + h > bx.y0) {
+                      hit = true;
+                      break;
+                    }
+                if (!hit) l[n++] = e;
+              }
+              l.length = n;
+            }
+      // through a house: stone sides, a floor and a soffit
+      boxes.forEach((bx, k) => {
+        if (!inHouse[k]) return;
+        for (const e of [-1, 1])
+          wall(
+            'blockStone',
+            fr.P(bx.u0, e * CAR_W),
+            fr.P(bx.u1, e * CAR_W),
+            bx.y0,
+            bx.y1,
+            bx.y0,
+            fr.P((bx.u0 + bx.u1) / 2, e * (CAR_W + 1))
+          );
+        flat('travRoof', R4(bx.u0, bx.u1, -CAR_W, CAR_W), bx.y0);
+        flat('travRoof', R4(bx.u0, bx.u1, -CAR_W, CAR_W).slice().reverse(), bx.y1);
+      });
+      HL.wayCuts = (HL.wayCuts || 0) + cut;
+      HL.wayHouse = (HL.wayHouse || 0) + inHouse.filter(Boolean).length;
+    };
+    for (const L of hangLines()) clearWay(L, REST);
     // a station is built in the pass that builds the block its middle stands in; where it stands in no block at all,
     // in the rest pass, with a plain house
     if (REST && PART === 'rest') {

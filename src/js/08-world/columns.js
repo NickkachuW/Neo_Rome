@@ -248,6 +248,7 @@ function buildColumns(city) {
   };
   const R = t => 1 - 0.14 * Math.pow(t, 1.5); // the shaft's radius at height t (0 to 1), as flutedShaft
   for (const [x, z, yb, yt, r, imp, ang] of L) {
+    if (isRome() && typeof hangInWay === 'function' && hangInWay(x, z, yb, yt, r)) continue; // not in a hanging car's way
     const H = yt - yb,
       ped = imp ? Math.min(H * 0.13, 3.4) : 0,
       y0 = yb + ped,
