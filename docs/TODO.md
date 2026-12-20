@@ -6,7 +6,7 @@
 
 ## Next up
 - **Transport: boats, metro M1, M2 and the M3 loop built** (18-19 Dec 2026; sketches and notes in docs/transport.md,
-  docs/transport/). Boats: water buses with 8 pontoon stops, taxis, barges, the harbour ferry to the megastructure
+  docs/transport/). Boats: water buses along the whole river (20 Dec) with 12 pontoon stops, taxis, barges, the harbour ferry to the megastructure
   island. M1: north-south under the via triumphalis at 45 m, its own viaduct over the gorge. M2: west-east from Litus
   (a hall on a viaduct) into the hill, under the Forum (stair to M1), over the gorge to Porta Orientalis. M3: a 6.8 km loop
   with 16 stations round the city, through the megastructure (station Megastructura), changes to M1 at Porta

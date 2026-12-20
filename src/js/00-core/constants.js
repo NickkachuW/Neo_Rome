@@ -25,7 +25,8 @@ function setWorld(W) {
 }
 const WATER = 0,
   SHORE = 0.35,
-  DECK_CLEAR = 3.2;
+  DECK_CLEAR = 3.2,
+  STONE_HUMP = 0.27; // a stone bridge's rise at its middle, per metre of span over 4 (06-build/roads.js)
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
