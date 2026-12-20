@@ -569,6 +569,27 @@
             band('blockStone', s1, s0, v, Y + 4.6, v - Math.sign(v) * 1.5, Y + 6.1);
           }
           strip('bitumen', s0, s1, T - 1.5, -T + 1.5, Y + 6.1);
+          // where the hill over the line is thinner than the vault (near portals, on a cross slope) the tunnel stands
+          // out as a stone box: an outer skin to each side the ground falls away from, and a slab over the roof
+          {
+            const sm = (s0 + s1) / 2,
+              gs = [-T - 0.5, 0, T + 0.5].map(v => hAt(...A(sm, v)));
+            if (Math.min(...gs) < Y + 6.5) {
+              const f = F(s0),
+                L = s1 - s0 + 0.02;
+              solid(box('blockStone', f, 0, L, -T - 0.45, T + 0.45, Y + 6.12, Y + 6.5, 'travRoof'), Y + 6.12, Y + 6.5);
+              for (const [sd, g] of [
+                [-1, gs[0]],
+                [1, gs[2]]
+              ])
+                if (g < Y + 6.5) {
+                  const y0 = Math.max(Y - 0.3, g - 0.6),
+                    v0 = sd * (T + 0.05),
+                    v1 = sd * (T + 0.45);
+                  solid(box('blockStone', f, 0, L, Math.min(v0, v1), Math.max(v0, v1), y0, Y + 6.12), y0, Y + 6.12);
+                }
+            }
+          }
           // where a hall's last piece reaches past its end wall, the tunnel begins with a wall of its own: the hall's
           // section closed round the tunnel's, so nothing shows over or beside the tunnel's roof
           for (const [q, pm] of [
