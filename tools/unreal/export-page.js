@@ -95,25 +95,59 @@ function nrExportScene(cx, cz, r, views, quad) {
   let unnamed = 0,
     tris = 0,
     skipped = {};
+  // the game's painted-on light (pools under lamps, light cones, spill on walls) is left out: Lumen lights for real
+  const fakeLight = (m, name) => (m.userData && m.userData.spill) || /lampPool|cone|spill|haze|shaft/i.test(name);
   const matFor = m => {
     if (expMat.has(m)) return expMat.get(m);
     let name = names.get(m);
     if (!name) name = 'other.' + (m.name || m.type) + '.' + unnamed++;
+    if (fakeLight(m, name)) {
+      expMat.set(m, null);
+      return null;
+    }
     const k = nrKind(name),
       basic = m.isMeshBasicMaterial,
-      e = basic
-        ? new THREE.MeshBasicMaterial({ color: m.color, map: m.map || null })
-        : new THREE.MeshStandardMaterial({
-            color: m.color,
-            map: m.map || null,
-            emissive: m.emissive || new THREE.Color(0),
-            emissiveMap: m.emissiveMap || null,
-            emissiveIntensity: m.userData && m.userData.lit ? m.userData.lit : 1,
-            roughness: k.rough,
-            metalness: k.metal
-          });
+      ud = m.userData || {};
+    // emissive strength by day and at night (KHR_materials_emissive_strength, set by export_unreal.py): neon and
+    // other always-bright materials glow strongly, lit windows only at night, the paving's night tint not at all
+    let day = 1,
+      night = 1,
+      e;
+    if (basic) {
+      const c = m.color.clone();
+      e = new THREE.MeshStandardMaterial({
+        color: c.clone().multiplyScalar(0.15),
+        map: m.map || null,
+        emissive: c,
+        emissiveMap: m.map || null,
+        roughness: 0.4,
+        metalness: 0
+      });
+      day = 4;
+      night = 25;
+    } else {
+      const glow = !ud.paving && (m.emissiveMap || (m.emissive && m.emissive.getHex() !== 0));
+      e = new THREE.MeshStandardMaterial({
+        color: m.color,
+        map: m.map || null,
+        emissive: glow ? m.emissive || new THREE.Color(0xffffff) : new THREE.Color(0),
+        emissiveMap: glow ? m.emissiveMap || null : null,
+        roughness: k.rough,
+        metalness: k.metal
+      });
+      if (glow && ud.lit) {
+        day = 0;
+        night = 10 * ud.lit;
+      } else if (glow) {
+        day = 1;
+        night = 6;
+      } else day = night = 0;
+    }
+    e.userData.day = day;
+    e.userData.night = night;
     e.name = name.replace(/[^A-Za-z0-9_.-]/g, '_');
     e.side = THREE.DoubleSide;
+    e.userData.see = !!(m.transparent || m.alphaTest);
     if (m.transparent) {
       e.transparent = true;
       e.opacity = m.opacity;
@@ -136,8 +170,9 @@ function nrExportScene(cx, cz, r, views, quad) {
     return e;
   };
   const add = (mesh, geo, mat, world, icol) => {
-    const e = matFor(mat),
-      rep = e.userData.rep;
+    const e = matFor(mat);
+    if (!e) return;
+    const rep = e.userData.rep;
     if (!groups.has(e)) groups.set(e, { pos: [], nor: [], uv: [], col: [], anyCol: false });
     const G = groups.get(e),
       P = geo.attributes.position,
@@ -161,7 +196,7 @@ function nrExportScene(cx, cz, r, views, quad) {
       mz /= 3;
       if (Math.abs(mx - cx) > r || Math.abs(mz - cz) > r) continue;
       // one quarter of the square only (0..3: -x-z, +x-z, -x+z, +x+z), for files small enough to copy
-      if (quad !== undefined && quad !== null && ((mx >= cx ? 1 : 0) + (mz >= cz ? 2 : 0)) !== quad) continue;
+      if (quad !== undefined && quad !== null && (mx >= cx ? 1 : 0) + (mz >= cz ? 2 : 0) !== quad) continue;
       for (let k = 0; k < 3; k++) {
         const a = I ? I.getX(i + k) : i + k;
         G.pos.push(v[k].x - cx, v[k].y, v[k].z - cz);
@@ -229,32 +264,56 @@ function nrExportScene(cx, cz, r, views, quad) {
     }
     add(o, geo, o.material, o.matrixWorld);
   });
-  for (const [e, G] of groups) {
-    if (!G.pos.length) continue;
+  // vertex colours (tree crowns, relief, roof props) are not used by Unreal's glTF materials: the triangles are
+  // sorted by their colour, rounded to 6 steps a channel, into copies of the material with that colour
+  const sidecar = {};
+  const emit = (e, pos, nor, uv) => {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(G.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(G.nor, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(G.uv, 2));
-    if (G.anyCol) {
-      g.setAttribute('color', new THREE.Float32BufferAttribute(G.col, 3));
-      e.vertexColors = true;
-    }
-    // shared corners once: about half the size
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     const gm = THREE.BufferGeometryUtils ? THREE.BufferGeometryUtils.mergeVertices(g, 1e-4) : g;
     const mesh = new THREE.Mesh(gm, e);
     mesh.name = e.name;
     out.add(mesh);
+    sidecar[e.name] = { day: e.userData.day, night: e.userData.night, see: e.userData.see };
+  };
+  for (const [e, G] of groups) {
+    if (!G.pos.length) continue;
+    if (!G.anyCol) {
+      emit(e, G.pos, G.nor, G.uv);
+      continue;
+    }
+    const buckets = new Map(),
+      q = v => Math.min(5, Math.round(v * 5));
+    for (let t = 0; t < G.pos.length / 9; t++) {
+      const c = t * 9,
+        key = q(G.col[c]) * 36 + q(G.col[c + 1]) * 6 + q(G.col[c + 2]);
+      if (!buckets.has(key)) buckets.set(key, { pos: [], nor: [], uv: [] });
+      const B = buckets.get(key);
+      for (let i = 0; i < 9; i++) {
+        B.pos.push(G.pos[c + i]);
+        B.nor.push(G.nor[c + i]);
+      }
+      for (let i = 0; i < 6; i++) B.uv.push(G.uv[t * 6 + i]);
+    }
+    for (const [key, B] of buckets) {
+      const r = Math.floor(key / 36) / 5,
+        g = (Math.floor(key / 6) % 6) / 5,
+        b = (key % 6) / 5;
+      const ec = e.clone();
+      ec.color = e.color.clone().multiply(new THREE.Color(r, g, b));
+      ec.name = e.name + '_c' + key;
+      ec.userData = { ...e.userData };
+      emit(ec, B.pos, B.nor, B.uv);
+    }
   }
   // the test views as glTF cameras, so the importer places them itself whatever its axis conversion
   for (const [name, x, z, y, yaw, pitch] of views || []) {
     const cam = new THREE.PerspectiveCamera(68, 16 / 9, 0.2, 8000);
     cam.name = 'CAM_' + name;
     cam.position.set(x - cx, y, z - cz);
-    cam.lookAt(
-      x - cx + Math.cos(yaw) * Math.cos(pitch),
-      y + Math.sin(pitch),
-      z - cz + Math.sin(yaw) * Math.cos(pitch)
-    );
+    cam.lookAt(x - cx + Math.cos(yaw) * Math.cos(pitch), y + Math.sin(pitch), z - cz + Math.sin(yaw) * Math.cos(pitch));
     out.add(cam);
   }
   return new Promise(res => {
@@ -264,7 +323,14 @@ function nrExportScene(cx, cz, r, views, quad) {
         const b = new Uint8Array(buf);
         let s = '';
         for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
-        res({ glb: btoa(s), tris, meshes: out.children.filter(m => m.isMesh).length, skipped, materials: out.children.filter(m => m.isMesh).map(m => m.name) });
+        res({
+          glb: btoa(s),
+          sidecar,
+          tris,
+          meshes: out.children.filter(m => m.isMesh).length,
+          skipped,
+          materials: out.children.filter(m => m.isMesh).map(m => m.name)
+        });
       },
       { binary: true, maxTextureSize: 1024 }
     );

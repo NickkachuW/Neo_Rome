@@ -4,12 +4,26 @@
   python3 tools/unreal/export_unreal.py --data-only
 
 Writes test-out/unreal/<name>.glb, <name>.json (what was exported) and city-data.json."""
-import asyncio, sys, os, json, base64, argparse, time
+import asyncio, sys, os, json, base64, argparse, time, struct
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'test'))
 from common import build_page, open_page, load_city, enter_walk, OUT
 from playwright.async_api import async_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+def emissive_strength(glb, sidecar):
+    """Add KHR_materials_emissive_strength (night values) to the glb's materials: three.js r128 can't write it."""
+    n = struct.unpack('<I', glb[12:16])[0]
+    j = json.loads(glb[20:20 + n]); rest = glb[20 + n:]
+    for m in j.get('materials', []):
+        s = sidecar.get(m.get('name'), {}).get('night', 1)
+        if s != 1 and m.get('emissiveFactor'):
+            m.setdefault('extensions', {})['KHR_materials_emissive_strength'] = {'emissiveStrength': s}
+    j.setdefault('extensionsUsed', [])
+    if 'KHR_materials_emissive_strength' not in j['extensionsUsed']: j['extensionsUsed'].append('KHR_materials_emissive_strength')
+    js = json.dumps(j, separators=(',', ':')).encode(); js += b' ' * ((4 - len(js) % 4) % 4)
+    body = struct.pack('<II', len(js), 0x4E4F534A) + js + rest
+    return struct.pack('<III', 0x46546C67, 2, 12 + len(body)) + body
 THREE = os.path.join(HERE, '..', '..', 'node_modules', 'three', 'examples', 'js', 'exporters', 'GLTFExporter.js')
 
 async def main():
@@ -34,7 +48,7 @@ async def main():
             parts = [(a.name, None, views)] if not a.quarters else [(f'{a.name}_{q}', q, views if q == 0 else []) for q in range(4)]
             for fname, q, vw in parts:
                 res = await pg.evaluate(f'() => nrExportScene({a.at[0]}, {a.at[1]}, {a.radius}, {json.dumps(vw)}, {json.dumps(q)})')
-                glb = base64.b64decode(res.pop('glb'))
+                glb = emissive_strength(base64.b64decode(res.pop('glb')), res['sidecar'])
                 open(os.path.join(dst, fname + '.glb'), 'wb').write(glb)
                 res.update(name=fname, centre=a.at, radius=a.radius, quarter=q)
                 open(os.path.join(dst, fname + '.json'), 'w').write(json.dumps(res, indent=1))

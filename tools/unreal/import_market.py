@@ -1,5 +1,5 @@
 """Neo Rome -> Unreal 5, district test A. Run inside the Unreal Editor (Tools > Execute Python Script, or
-UnrealEditor.exe <project> -ExecutePythonScript="<this file>"), with this file next to market.glb (or market_0..3.glb).
+UnrealEditor.exe <project> -ExecCmds="py <this file>"; -ExecutePythonScript closes the editor before the shots), with this file next to market.glb (or market_0..3.glb).
 
 What it does:
  1. makes a new level /Game/NeoRome/MarketTest
@@ -10,6 +10,7 @@ What it does:
  5. saves the level
 
 Everything it does is printed with the prefix [NeoRome], so the Output Log shows how far it got."""
+import json
 import os
 import unreal
 
@@ -36,6 +37,14 @@ DEST = '/Game/NeoRome/Market'
 LEVEL = '/Game/NeoRome/MarketTest'
 SHOTS = os.path.join(HERE, 'shots')
 RES = (1920, 1080)
+# each material's emissive strength by day and at night, and whether it is see-through (from the export's market_*.json)
+MATS = {}
+for _f in os.listdir(HERE):
+    if _f.startswith('market') and _f.endswith('.json'):
+        try:
+            MATS.update(json.load(open(os.path.join(HERE, _f))).get('sidecar', {}))
+        except Exception:
+            pass
 
 
 def log(*a):
@@ -106,7 +115,7 @@ def setup_sky():
     try:
         fc = fog.get_component_by_class(unreal.ExponentialHeightFogComponent)
         fc.set_editor_property('fog_density', 0.01)
-        fc.set_editor_property('volumetric_fog', True)
+        fc.set_editor_property('enable_volumetric_fog', True)  # 5.9 name
     except Exception as e:
         log('fog', e)
     try:
@@ -131,6 +140,75 @@ def set_time(sun, night):
         sc.set_editor_property('intensity', 10.0 if not night else 0.05)
     except Exception:
         pass
+    set_glow(night)
+
+
+def imported_assets(cls):
+    reg = unreal.AssetRegistryHelpers.get_asset_registry()
+    out = []
+    for ad in reg.get_assets_by_path(DEST, recursive=True):
+        try:
+            a = ad.get_asset()
+        except Exception:
+            continue
+        if isinstance(a, cls):
+            out.append(a)
+    return out
+
+
+def mat_info(asset_name):
+    n = asset_name
+    for pre in ('MI_', 'M_', 'SM_', 'MAT_'):
+        if n.startswith(pre):
+            n = n[len(pre):]
+    if n in MATS:
+        return MATS[n]
+    # asset names can't hold dots: compare without them
+    flat = {k.replace('.', '_'): v for k, v in MATS.items()}
+    return flat.get(n)
+
+
+def no_nanite_for_see_through():
+    """Nanite can't draw see-through materials: those meshes are drawn the ordinary way."""
+    n = 0
+    for sm in imported_assets(unreal.StaticMesh):
+        info = mat_info(sm.get_name())
+        if not info or not info.get('see'):
+            continue
+        try:
+            ns = sm.get_editor_property('nanite_settings')
+            if ns.get_editor_property('enabled'):
+                ns.set_editor_property('enabled', False)
+                sm.set_editor_property('nanite_settings', ns)
+                n += 1
+        except Exception as e:
+            log('nanite', sm.get_name(), e)
+    log('nanite turned off on', n, 'see-through meshes')
+
+
+EMISSIVE_PARAMS = ('EmissiveStrength', 'Emissive Strength', 'emissiveStrength', 'EmissiveFactorStrength')
+
+
+def set_glow(night):
+    """Neon and lit windows: strong at night, lit windows off by day (the export's day and night strengths)."""
+    n, missing = 0, set()
+    mel = unreal.MaterialEditingLibrary
+    for mi in imported_assets(unreal.MaterialInstanceConstant):
+        info = mat_info(mi.get_name())
+        if not info:
+            missing.add(mi.get_name())
+            continue
+        v = float(info['night'] if night else info['day'])
+        done = False
+        for p in EMISSIVE_PARAMS:
+            try:
+                if mel.set_material_instance_scalar_parameter_value(mi, p, v):
+                    done = True
+                    break
+            except Exception:
+                pass
+        n += 1 if done else 0
+    log('glow set on', n, 'materials for', 'night' if night else 'day', '; not matched:', len(missing))
 
 
 def cameras():
@@ -184,6 +262,7 @@ def main():
     new_level()
     for f in GLBS:
         import_scene(os.path.join(HERE, f))
+    no_nanite_for_see_through()
     sun = setup_sky()
     set_time(sun, False)
     les.save_current_level()
