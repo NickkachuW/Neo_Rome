@@ -5,6 +5,13 @@
   Known: one portico column starts 0.9 m up near 2069, 697.
 
 ## Next up
+- **Excavated via runs under the crossing streets** (20 Dec 2026, Nicolas's ask, branch claude/project-thread-rfcb5a):
+  both vias (about 400 m and 330 m) are one walkable cut end to end, with a low vaulted passage under each of the 7 + 6
+  crossings (shops go on, bronze ribs, hung lamps, a parapet along the street's edge). Open: the glass-deck via and the
+  cryptoporticus still stop at crossings; a passage is 2 m shorter than the gap the old runs left, so on a skewed
+  crossing its face sits square to the via, not along the street; the first via has 93 m without a stair (s 260 to 353,
+  three crossings close together); the footbridges moved with the joined run (one now sits right under the spot in
+  Nicolas's screenshot).
 - **Transport: boats, metro M1, M2 and the M3 loop built** (18-19 Dec 2026; sketches and notes in docs/transport.md,
   docs/transport/). Boats: water buses with 8 pontoon stops, taxis, barges, the harbour ferry to the megastructure
   island. M1: north-south under the via triumphalis at 45 m, its own viaduct over the gorge. M2: west-east from Litus

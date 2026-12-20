@@ -82,3 +82,6 @@ zig-alley-foot      | show | 2151 1539 18 -2.97 0.35 12
 zig-street-double   | show | 2585 1150 45 -3.0 -0.6 12
 stair-tower-arches  | show | 2079 804.5 65 -1.85 0.45 12
 zig-under-hanging   | show | 982 537 52 -1.25 0.25 12
+trench-passage-night | show | 2165 1113.8 53.0 2.81 0.08 24
+trench-over-crossing | show | 2151.9 1117.1 59.6 -0.248 -0.3 12
+trench-from-above    | show | 2240 1094 66 2.83 -0.45 18.5
