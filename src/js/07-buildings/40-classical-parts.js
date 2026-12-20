@@ -269,6 +269,46 @@
     box('goldR', pt, u - 1.7 * s, u + 1.7 * s, v - 0.12 * s, v + 0.12 * s, y + 1.0 * s, y + 1.45 * s, 'glazedGold');
     box('goldR', pt, u - 0.22 * s, u + 0.22 * s, v - 0.75 * s, v - 0.35 * s, y + 1.5 * s, y + 1.95 * s, 'glazedGold');
   };
+  // a two-sided triangle (thin gilded sheet)
+  const tri2 = (key, a, b, c) => {
+    const k = bk(key);
+    tri3(k, a, b, c, Z2, Z2, Z2);
+    tri3(k, a, c, b, Z2, Z2, Z2);
+  };
+  /* the gilded eagle of the standards and the hall (94-state-eyes.js) and of the tower crowns (towerCrown, 50-skyline.js),
+     wings spread and raised, facing -v; s = 1 is about 1.1 m tall and 2 m across the wings, standing on a short thunderbolt */
+  const WING = [
+    [0.1, 0.3],
+    [0.1, 0.62],
+    [0.35, 0.86],
+    [0.62, 1.02],
+    [0.94, 1.14],
+    [0.88, 0.94],
+    [0.8, 0.74],
+    [0.68, 0.78],
+    [0.6, 0.58],
+    [0.48, 0.62],
+    [0.38, 0.44],
+    [0.24, 0.42]
+  ];
+  const aquila = (pt, u, v, y, s) => {
+    const B = (u0, u1, v0, v1, y0, y1) =>
+      box('goldR', pt, u + u0 * s, u + u1 * s, v + v0 * s, v + v1 * s, y + y0 * s, y + y1 * s, 'glazedGold');
+    B(-0.32, 0.32, -0.05, 0.05, 0, 0.07); // the thunderbolt it stands on
+    for (const d of [-1, 1]) B(d * 0.1 - 0.03, d * 0.1 + 0.03, -0.06, 0.02, 0.06, 0.2); // legs
+    B(-0.13, 0.13, -0.18, 0.2, 0.18, 0.64); // body
+    B(-0.1, 0.1, -0.26, -0.12, 0.32, 0.62); // breast
+    B(-0.08, 0.08, -0.3, -0.12, 0.64, 0.82); // head
+    B(-0.035, 0.035, -0.38, -0.3, 0.68, 0.77); // beak
+    B(-0.12, 0.12, 0.18, 0.36, 0.08, 0.22); // tail
+    // the wings: two flat feathered sheets, the tips swept a little forward
+    for (const d of [-1, 1]) {
+      const P = q => P3(pt(u + d * q[0] * s, v - 0.14 * q[0] * s), y + q[1] * s),
+        c = P([0.42, 0.68]);
+      for (let i = 0; i < WING.length; i++) tri2('W:goldR', c, P(WING[i]), P(WING[(i + 1) % WING.length]));
+    }
+  };
+
   /* a standing figure in a cloak with a raised arm and a standard, about 4 m tall at s = 1 */
   // one of the fourteen figures of 08-world/statues.js, picked by place; opts.wide also allows the seated, mounted and
   // animal ones. Recorded here, drawn (instanced) by statueFlush at the end of buildBuildings.
@@ -317,7 +357,8 @@
     box('neonT', pt, u - 0.35, u + 0.35, v - 0.35, v + 0.35, y + 1.25, y + 1.75, null);
   };
   /* A tower built over two thousand years: an ancient base of stacked arcades, Renaissance palazzo storeys, 1920s setbacks,
-     a glass top. A thin dark glass seam with a neon line marks where each age was built on the last. Some skip ages. */
+     a glass top. A thin dark glass seam with a neon line marks where each age was built on the last. Some skip ages.
+     The glass top ends in a Roman crown (towerCrown) or, on one in five, a hologram statue. */
   const eraTower = (pt, u0, u1, v0, v1, yF, y0, H, hs, hs2) => {
     const VAR = [
         ['A', 'R', 'D', 'F'],
@@ -433,6 +474,8 @@
         y += hF;
         const cu = (a0 + a1) / 2,
           cv = (b0 + b1) / 2;
+        // most get a Roman crown (towerCrown, 50-skyline.js); the rest keep the hologram on a marble ring
+        if (towerCrown(pt, a0, a1, b0, b1, y)) return;
         loft(
           [
             ring(pt, cu, cv, Math.min(a1 - a0, b1 - b0) * 0.35, 16, y),

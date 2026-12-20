@@ -14,12 +14,14 @@
   at 1124.8 2418.7, alley 1014 at 1061.7 276.1. Saved view 'The harbour cluster and the western viaduct' moved 5 m
   onto the street (its old spot is now built).
   Roofs (same day, Nicolas chose ideas 1, 3, 4 and 5 of odd-blocks/2-roof-ideas.png): about half the mitred blocks
-  get one roof of coppi (each lot on a mitred street a slope from one common eave, ridges on the halfway lines, an attic
+  get one roof of coppi (each lot on a mitred street a slope from the block's middle eave (lots up to a storey lower raised to it), ridges on the halfway lines, an attic
   storey on the lower lots, a stone eave, chimneys) with a tholos belvedere with a verdigris dome where the ridges meet
   (two blocks in three, apex over 9 m from a street); the other half keep roof gardens (Stepped terraces, cotto
   terraces on Stacked lots); billboards (screens on steel legs) on the street edge of roofs: about 1 long front in 2
   in the Stacked insulae, 3 in 10 in the Stepped, 1 in 8 elsewhere. Open: the belvedere has no light at night; on
-  steep ground the common eave can give a lot a tall attic.
+  steep ground lots keep their own eaves, so the roof steps.
+- **Streets over the metro** (20 Dec 2026): bridges where M2 (x 1122) and M3 (Ripa) cut through streets; open items in
+  docs/transport.md ("Built: streets over the metro").
 - **Excavated via runs under the crossing streets** (20 Dec 2026, Nicolas's ask, branch claude/project-thread-rfcb5a):
   both vias (about 400 m and 330 m) are one walkable cut end to end, with a low vaulted passage under each of the 7 + 6
   crossings (shops go on, bronze ribs, hung lamps, a parapet along the street's edge). Open: the glass-deck via and the
@@ -785,11 +787,21 @@ viaducts, pier uplights, red mast lamps on skyline towers over 90 m), power beam
 Still open: Porta Meridiana S stair top blocked by a SETBACK block box (1678-1718, 2729-2743) whose builder ignores the
 keep; Thermae station stair steps cut into the curved M3 tunnel (1192 2437 34.5); coast line dead end near the Rotunda;
 trams through kiosks and stalls; tram step height; census hall has no beam (its top is not found where the beams are
-made); lit lanterns in road-bridge arches and backlit posters from idea 3/1 not built. Ideas 4-7 not chosen yet.
+made); lit lanterns in road-bridge arches and backlit posters from idea 3/1 not built. Ideas 4, 6, 7 not chosen yet.
+Idea 5, Roman crowns (20 Dec 2026, branch claude/project-thread-q0saxt): towerCrown in 50-skyline.js crowns the glass tops
+of the era towers (and the rare shaft that ended in a bronze pyramid): temple, round mausoleum with gilded cone, the
+standards' eagle (aquila, moved to 40-classical-parts.js), a mast with a holographic SPQR and a steady red lamp, and on
+towers over 160 m a victory group (Victoria on a chariot between two horsemen; the statue kit has no horse team, so no
+true quadriga). One in five keeps its hologram statue. Not done: the modern towers (20-towers.js) and flat-topped
+skyline slabs are unchanged.
 
 Hanging railway (19 Dec 2026, branch claude/project-thread-cbr3wo): built, all eight lines. Open: cars run
 independently (not cable-coupled pairs); no night lights on arches or stations yet; stations carved into houses
 have no signs or name boards; carving takes only what the block's own pass built; not checked against the zigzag-stairs thread's changes.
+Cars (20 Dec): rails lifted so the long cabin hangs level under them (rails up to 14-19 m over the steepest streets);
+the cars' way is cut through walls, relief, roof props, pipes, cables, lamps and columns (hangInWay). Open: on narrow
+mountain alleys the cars pass very close to house fronts; things built outside buildBuildings (trees, signs from other
+files) are only covered where checked by the ray test (all eight lines clear on 20 Dec).
 
 ## Fog banks (20 Dec 2026)
 

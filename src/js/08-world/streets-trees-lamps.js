@@ -557,6 +557,9 @@ function buildLamps(city, profiles) {
       // zigzag stairs have lamps of their own; none just before or after one, in the way on to it
       if (R && (zigAt(o, sm.s[i]) || zigAt(o, sm.s[i] - 2.5) || zigAt(o, sm.s[i] + 2.5))) continue;
       if (M.carA[Math.min(ZN - 1, (z / ZC) | 0) * ZN + Math.min(ZN - 1, (x / ZC) | 0)] > 30) continue;
+      // none in a hanging car's way (pole and the head reaching 0.5 m out over the street)
+      if (R && hangInWay(x - sm.nx[i] * side * 0.5, z - sm.ny[i] * side * 0.5, o.pr.d[i], o.pr.d[i] + 6.7, 0.4))
+        continue;
       const w = clamp(o.pr.e[i] / 0.6, 0, 1),
         sb = R ? stairBayAt(x, z, 0.3) : null; // beside a stair: on its steps
       lamps.push({

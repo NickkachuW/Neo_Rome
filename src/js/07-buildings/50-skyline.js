@@ -334,6 +334,7 @@
       );
       return;
     }
+    if (towerCrown(pt, p0, p1, q0, q1, yt)) return;
     const sq = (k, y) =>
       [
         [p0, q0],
@@ -353,6 +354,146 @@
       yt + hp + Math.min(24, H * 0.1),
       'dark'
     );
+  };
+  /* Roman crowns on the skyline (walkthrough of 19 Dec 2026, idea 5): the shafts that would end in the plain bronze
+     pyramid get, picked by hash2 of where they stand, a small temple front, a round stepped mausoleum with a gilded cone,
+     the standards' gilded eagle on a plinth, or a mast with a holographic SPQR and a steady red lamp; the tallest (over CROWN_TALL m
+     above their ground) a victory group: a gilded Victoria on a bronze chariot between two horsemen. One in five keeps
+     the pyramid (returns false). The top tier spans p0..p1 (u) by q0..q1 (v), its roof at yt; the front faces -v.
+     W3.crownLog = [] before a build collects [kind, x, z, top, height above ground]. */
+  const CROWN_TALL = 160;
+  const towerCrown = (pt, p0, p1, q0, q1, yt) => {
+    const uc = (p0 + p1) / 2,
+      vc = (q0 + q1) / 2,
+      c = pt(uc, vc),
+      hg = yt - hAt(c[0], c[1]),
+      h = hash2(c[0] * 1.31 + 7.7, c[1] * 0.83 + 2.9),
+      w = Math.min(p1 - p0, q1 - q0),
+      kind =
+        hg > CROWN_TALL
+          ? 'victory'
+          : h < 0.2
+            ? null
+            : h < 0.42
+              ? 'temple'
+              : h < 0.62
+                ? 'mausoleum'
+                : h < 0.8
+                  ? 'eagle'
+                  : 'mast';
+    if (!kind || w < (kind === 'temple' ? 12 : 6)) return false;
+    if (W3.crownLog) W3.crownLog.push([kind, +c[0].toFixed(1), +c[1].toFixed(1), +yt.toFixed(1), +hg.toFixed(1)]);
+    const C = (r, y, n) => ring(pt, uc, vc, r, n || 24, y);
+    if (kind === 'temple') {
+      // a temple standing on the roof, its pediment to the street: podium, columns all round, cella, gable roof
+      // (inset clear of the corner eagles some shafts carry)
+      const a0 = p0 + 2.6,
+        a1 = p1 - 2.6,
+        b0 = q0 + 2.6,
+        b1 = q1 - 2.6,
+        Wt = a1 - a0,
+        Hc = clamp(Wt * 0.45, 5, 10),
+        rc = Hc / 19,
+        ci = rc * 1.6 + 0.4,
+        y1 = yt + 1.4,
+        yE = y1 + Hc;
+      box('marble', pt, a0, a1, b0, b1, yt, y1, 'travRoof');
+      const nf = Math.max(4, Math.round(Wt / 3.4) + 1),
+        ns = Math.max(3, Math.round((b1 - b0) / 3.4));
+      for (let i = 0; i < nf; i++) {
+        const u = a0 + ci + (i * (Wt - 2 * ci)) / (nf - 1);
+        column(pt, u, b0 + ci, y1, yE, rc);
+        column(pt, u, b1 - ci, y1, yE, rc);
+      }
+      for (let j = 1; j < ns; j++) {
+        const v = b0 + ci + (j * (b1 - b0 - 2 * ci)) / ns;
+        column(pt, a0 + ci, v, y1, yE, rc);
+        column(pt, a1 - ci, v, y1, yE, rc);
+      }
+      const ins = ci + rc * 2 + 0.8;
+      box('travR', pt, a0 + ins, a1 - ins, b0 + ins, b1 - ins, y1, yE, null);
+      box('marble', pt, a0, a1, b0, b1, yE, yE + 1.2, 'travRoof');
+      pediment(pt, a0, a1, b0, b1, yE + 1.9, Math.min(Wt * 0.22, 5), 'tile', { group: false });
+      for (const u of [a0 + 0.6, uc, a1 - 0.6]) {
+        const y = yE + 1.9 + (u === uc ? Math.min(Wt * 0.22, 5) : 0);
+        box('goldR', pt, u - 0.35, u + 0.35, b0 + 0.3, b0 + 1, y, y + 1.8, 'glazedGold');
+      }
+    } else if (kind === 'mausoleum') {
+      // round and stepped like the mausoleum of Augustus: a travertine drum with a cornice, a ring of columns round a
+      // second drum, a gilded cone with a finial
+      const R = w * 0.46,
+        h1 = clamp(w * 0.2, 3, 7),
+        y1 = yt + h1,
+        R2 = R * 0.7,
+        h2 = clamp(w * 0.24, 3.5, 8),
+        y2 = y1 + 0.8 + h2;
+      loft([C(R, yt), C(R, y1)], 'travR', 'travRoof', yt);
+      loft([C(R + 0.5, y1), C(R + 0.5, y1 + 0.8)], 'marble', 'travRoof', y1, true);
+      loft([C(R2 * 0.78, y1 + 0.8), C(R2 * 0.78, y2)], 'loggiaDark', 'travRoof', y1 + 0.8);
+      const nc = Math.max(10, Math.round((2 * Math.PI * R2) / 3));
+      for (let k = 0; k < nc; k++) {
+        const a = (k / nc) * 2 * Math.PI;
+        column(pt, uc + Math.cos(a) * R2, vc + Math.sin(a) * R2, y1 + 0.8, y2, Math.max(0.3, h2 / 19));
+      }
+      loft([C(R2 + 0.5, y2), C(R2 + 0.5, y2 + 0.9)], 'marble', 'travRoof', y2, true);
+      const hk = R2 * 1.1;
+      loft([C(R2 * 0.95, y2 + 0.9), C(0.1, y2 + 0.9 + hk)], 'goldR', 'glazedGold', y2 + 0.9);
+      box('goldR', pt, uc - 0.25, uc + 0.25, vc - 0.25, vc + 0.25, y2 + 0.6 + hk, y2 + 2.6 + hk, 'glazedGold');
+    } else if (kind === 'eagle') {
+      // the gilded eagle of the standards (aquila, 40-classical-parts.js), wings spread, on a stepped marble plinth with
+      // a bronze band
+      const s = clamp(w * 0.4, 4.5, 9),
+        pw = Math.max(1.6, s * 0.3),
+        yP = yt + 0.8 + s * 0.35;
+      box('marble', pt, uc - pw * 1.6, uc + pw * 1.6, vc - pw * 1.6, vc + pw * 1.6, yt, yt + 0.8, 'travRoof');
+      box('marble', pt, uc - pw, uc + pw, vc - pw, vc + pw, yt + 0.8, yP - 0.5, 'travRoof');
+      box('bronzeP', pt, uc - pw - 0.1, uc + pw + 0.1, vc - pw - 0.1, vc + pw + 0.1, yP - 0.5, yP, 'bronzeR');
+      aquila(pt, uc, vc, yP, s);
+    } else if (kind === 'mast') {
+      // a steel mast on a bronze base, the holographic SPQR on two crossed planes, a steady red lamp at the tip
+      const hm = clamp(w * 1.6, 18, 36),
+        hw = clamp(w * 0.32, 4, 7),
+        yH = yt + hm * 0.55;
+      box('bronzeP', pt, uc - 1.2, uc + 1.2, vc - 1.2, vc + 1.2, yt, yt + 1.6, 'bronzeR');
+      box('metal', pt, uc - 0.3, uc + 0.3, vc - 0.3, vc + 0.3, yt + 1.6, yt + hm, 'dark');
+      for (const [du, dv] of [
+        [1, 0],
+        [0, 1]
+      ]) {
+        const A = pt(uc - du * hw, vc - dv * hw),
+          B = pt(uc + du * hw, vc + dv * hw);
+        // one face each way, so the letters read the right way round from both sides
+        for (const [L, R] of [
+          [A, B],
+          [B, A]
+        ])
+          quad('W:holoSPQR', P3(L, yH), P3(R, yH), P3(R, yH + hw), P3(L, yH + hw), [0, 0], [1, 0], [1, 1], [0, 1]);
+      }
+      avLamps.push(c[0], c[1], yt + hm + 0.3);
+    } else {
+      // the victory group: a long plinth, a bronze chariot with Victoria in gold, a bronze horseman each side
+      const s = clamp(w * 0.13, 2, 3.6),
+        L = Math.min(p1 - p0 - 2, s * 9),
+        D = Math.min(q1 - q0 - 2, s * 4),
+        yP = yt + 2.4;
+      box('marble', pt, uc - L / 2, uc + L / 2, vc - D / 2, vc + D / 2, yt, yP - 0.5, 'travRoof');
+      box(
+        'bronzeP',
+        pt,
+        uc - L / 2 - 0.1,
+        uc + L / 2 + 0.1,
+        vc - D / 2 - 0.1,
+        vc + D / 2 + 0.1,
+        yP - 0.5,
+        yP,
+        'bronzeR'
+      );
+      box('bronzeP', pt, uc - s * 0.9, uc + s * 0.9, vc - s * 0.5, vc + s * 0.7, yP, yP + s * 0.9, 'bronzeR');
+      statue(pt, uc, vc, yP + s * 0.9, s, 'goldR', { kind: 'victoria' });
+      for (const sg of [-1, 1])
+        statue(pt, uc + sg * L * 0.32, vc, yP, s * 0.9, 'bronzeP', { kind: 'equestrian', wide: true });
+    }
+    return true;
   };
   /* The podium of a skyline tower, 9.6 m: a portico two storeys high. The wall stands PORTICO_D back behind a row of
      columns on a stylobate with a step, antae at the ends, an entablature with the guild's inscription and a marble soffit,
