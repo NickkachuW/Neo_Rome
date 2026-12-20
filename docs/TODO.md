@@ -767,3 +767,8 @@ River fog and Low cloud sliders built (`04-world/fog-banks.js`; sheets in the pr
 - Most towers are lower than the cloud base (95 m at 100 %), so few pierce it.
 - The holograms' own fog takes the banks only at the camera, not along the ray.
 - The fog drifts by the clock; test renders stop it (W3.tileSync).
+
+## Districts and neglect (20 Dec 2026, design decided, nothing built)
+Brief in docs/DISTRICTS.md, data and sketches in docs/districts/. Looks, nature by age and hidden life decided too
+(same brief). Next: build window lights per floor state first, then a district tool in the editor (click road-bounded blocks), districts in
+the city file, and the renderer reading each block's district and floor.
