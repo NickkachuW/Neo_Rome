@@ -624,7 +624,21 @@ function gfxShaft() {
   sh.col.copy(W3.sun.color);
 }
 function renderView() {
-  W3.fogSunCol.w = W3.camera.position.y;
+  const cam = W3.camera,
+    e = cam.matrixWorld.elements,
+    f = W3.fogCam.elements;
+  cam.updateMatrixWorld();
+  W3.fogSunCol.w = cam.position.y;
+  // the camera's rotation for the fog (the upper 3 x 3 of its world matrix, column by column; the camera is never scaled)
+  f[0] = e[0];
+  f[1] = e[1];
+  f[2] = e[2];
+  f[3] = e[4];
+  f[4] = e[5];
+  f[5] = e[6];
+  f[6] = e[8];
+  f[7] = e[9];
+  f[8] = e[10];
   fogBanksFrame();
   if (W3.gfxHigh && GFX.comp) {
     gfxShaft();

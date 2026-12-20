@@ -82,3 +82,4 @@ zig-alley-foot      | show | 2151 1539 18 -2.97 0.35 12
 zig-street-double   | show | 2585 1150 45 -3.0 -0.6 12
 stair-tower-arches  | show | 2079 804.5 65 -1.85 0.45 12
 zig-under-hanging   | show | 982 537 52 -1.25 0.25 12
+river-wires-night   | show | 2079.9 1978.8 12.1 2.07 -0.04 24
