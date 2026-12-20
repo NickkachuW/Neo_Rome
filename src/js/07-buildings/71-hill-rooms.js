@@ -181,6 +181,13 @@
         );
     };
     const cable = (a, b, sag) => {
+      // none across a hanging car's way (01-map/hanging.js)
+      if (ROME)
+        for (let k = 0; k <= 20; k++) {
+          const q = mix(a, b, k / 20);
+          q[1] -= (sag * k * (20 - k)) / 100;
+          if (hangInWay(q[0], q[2], q[1] - 0.05, q[1] + 0.05, 0.05)) return;
+        }
       let p = a;
       for (let k = 1; k <= 10; k++) {
         const q = mix(a, b, k / 10);

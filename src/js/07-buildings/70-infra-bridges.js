@@ -30,7 +30,9 @@
     const sag = (A, B, s, light) => {
       const n = 10,
         P = t => [lerp(A[0], B[0], t), lerp(A[1], B[1], t) - s * 4 * t * (1 - t), lerp(A[2], B[2], t)];
-      if (ROME && (inWay(A, P(0.5), 0.05) || inWay(P(0.5), B, 0.05))) return; // not across a hanging car's way
+      // not across a hanging car's way: every piece of the sagging curve, not just the chords (a chord misses the
+      // curve by up to a quarter of the sag)
+      if (ROME) for (let i = 0; i < n; i++) if (inWay(P(i / n), P((i + 1) / n), 0.05)) return;
       for (let i = 0; i < n; i++) {
         const a = P(i / n),
           b = P((i + 1) / n);
