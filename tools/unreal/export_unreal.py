@@ -52,7 +52,7 @@ async def main():
                 open(os.path.join(dst, fname + '.glb'), 'wb').write(glb)
                 res.update(name=fname, centre=a.at, radius=a.radius, quarter=q)
                 open(os.path.join(dst, fname + '.json'), 'w').write(json.dumps(res, indent=1))
-                print(fname + '.glb', len(glb) // 1024, 'KB,', res['tris'], 'triangles,', res['meshes'], 'materials, skipped', res['skipped'])
+                print(fname + '.glb', len(glb) // 1024, 'KB,', res['tris'], 'triangles,', res['meshes'], 'materials,', res.get('lights', 0), 'lights, skipped', res['skipped'])
         await b.close()
     print('errors:', '\n'.join(errs[:10]) if errs else 'none'); print(f'{time.time() - T:.0f} s')
 

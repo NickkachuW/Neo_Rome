@@ -2,7 +2,7 @@
 UnrealEditor.exe <project> -ExecCmds="py <this file>"; -ExecutePythonScript closes the editor before the shots), with this file next to market.glb (or market_0..3.glb).
 
 What it does:
- 1. makes a new level /Game/NeoRome/MarketTest3
+ 1. makes a new level /Game/NeoRome/MarketTest4
  2. imports market.glb (or the four quarters market_0..3.glb) into it as actors (meshes, materials, textures and the test cameras), through Interchange
  3. adds a sun, sky atmosphere, sky light (real-time capture), height fog, clouds and an unbound post-process volume
     (Lumen lighting and reflections are the UE5 project default)
@@ -32,8 +32,8 @@ def join_parts():
 
 join_parts()
 GLBS = sorted(f for f in os.listdir(HERE) if f.startswith('market') and f.endswith('.glb'))
-DEST = '/Game/NeoRome/Market3'
-LEVEL = '/Game/NeoRome/MarketTest3'
+DEST = '/Game/NeoRome/Market4'
+LEVEL = '/Game/NeoRome/MarketTest4'
 SHOTS = os.path.join(HERE, 'shots')
 RES = (1920, 1080)
 # each material's emissive strength by day and at night, and whether it is see-through (from the export's market_*.json)
@@ -272,6 +272,26 @@ def cameras():
     return cams
 
 
+def setup_lights():
+    # the export's KHR_lights_punctual lights: LIGHT_lamp (street lamps, 150 cd, 20 m) and LIGHT_lantern (market
+    # strings, 25 cd, 7 m). Lanterns cast no shadows (hundreds of them); every light is movable so Lumen sees it.
+    n = {'lamp': 0, 'lantern': 0, 'other': 0}
+    for a in eas.get_all_level_actors():
+        comp = a.get_component_by_class(unreal.PointLightComponent)
+        if not comp:
+            continue
+        label = a.get_actor_label()
+        kind = 'lamp' if 'LIGHT_lamp' in label else 'lantern' if 'LIGHT_lantern' in label else 'other'
+        n[kind] += 1
+        try:
+            comp.set_editor_property('mobility', unreal.ComponentMobility.MOVABLE)
+            comp.set_editor_property('cast_shadows', kind == 'lamp')
+            comp.set_editor_property('source_radius', 0.3 * 100 if kind == 'lamp' else 0.1 * 100)
+        except Exception as e:
+            log('light', label, e)
+    log('point lights from the export:', n)
+
+
 def main():
     if not GLBS:
         log('no market*.glb next to this script in', HERE)
@@ -280,6 +300,7 @@ def main():
     for f in GLBS:
         import_scene(os.path.join(HERE, f))
     no_nanite_for_see_through()
+    setup_lights()
     sun = setup_sky()
     set_time(sun, False)
     les.save_current_level()

@@ -8,7 +8,7 @@ import unreal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SHOTS = os.path.join(HERE, 'shots', 'pass4')
-LEVEL = '/Game/NeoRome/MarketTest3'
+LEVEL = '/Game/NeoRome/MarketTest4'
 
 
 def log(*a):

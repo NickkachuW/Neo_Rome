@@ -4,6 +4,7 @@
    triangles clipped by their middle, instances expanded, texture repeats baked into the UVs, materials as physical
    materials named by their place in W3.mats (wall.brick, paving.0 ...), so Unreal can swap them by name.
    Coordinates: metres, y up, (cx, cz) moved to the origin. */
+const NR_DOME_COLS = [0x34e8ff, 0xff3cc8, 0xffb43c, 0x8cff3c, 0xff5a2a].map(c => new THREE.Color(c).toArray());
 function nrMatNames() {
   const names = new Map(),
     seen = new Set();
@@ -183,7 +184,10 @@ function nrExportScene(cx, cz, r, views, quad) {
       U = geo.attributes.uv,
       I = geo.index,
       C = geo.attributes.color;
-    if (C || icol) G.anyCol = true;
+    // the market domes' eyes get their colour in a shader (04-world/market-lights.js, DOME_COLS): the colour each
+    // triangle shows at time 0, so Unreal gets the same wave of colours standing still
+    const dome = /mkDome$/.test(names.get(mat) || '');
+    if (C || icol || dome) G.anyCol = true;
     nm.getNormalMatrix(world);
     const cnt = I ? I.count : P.count;
     for (let i = 0; i < cnt; i += 3) {
@@ -222,10 +226,38 @@ function nrExportScene(cx, cz, r, views, quad) {
           cg *= icol.g;
           cb *= icol.b;
         }
+        if (dome) {
+          const p = (((mx * 0.11 + mz * 0.083) % 5) + 5) % 5,
+            c = NR_DOME_COLS[Math.round(p) % 5];
+          cr = c[0];
+          cg = c[1];
+          cb = c[2];
+        }
         G.col.push(cr, cg, cb);
       }
       tris++;
     }
+  };
+  // real lights for Lumen where the game paints light on (pools under the lamps, lantern strings): a point light at
+  // each lamp head and lantern, one per 3 m cell, coloured like the glowing material (glTF KHR_lights_punctual)
+  const LIGHTS = [
+    [/^lampHead$/, 150, 20],
+    [/mkLamp|lantern|Lantern/, 25, 7]
+  ];
+  const lightCells = new Map();
+  const lightAt = (m, w, ic) => {
+    const name = names.get(m) || '';
+    const L = LIGHTS.find(l => l[0].test(name));
+    if (!L) return;
+    const x = w.elements[12],
+      y = w.elements[13],
+      z = w.elements[14];
+    if (Math.abs(x - cx) > r || Math.abs(z - cz) > r) return;
+    if (quad !== undefined && quad !== null && (x >= cx ? 1 : 0) + (z >= cz ? 2 : 0) !== quad) return;
+    const key = Math.floor(x / 3) + ',' + Math.floor(y / 3) + ',' + Math.floor(z / 3);
+    if (lightCells.has(key)) return;
+    const c = (m.color ? m.color.clone() : new THREE.Color(1, 0.8, 0.6)).multiply(ic || new THREE.Color(1, 1, 1));
+    lightCells.set(key, [x, y, z, c, L[1], L[2]]);
   };
   W3.scene.updateMatrixWorld(true);
   const im = new THREE.Matrix4(),
@@ -261,6 +293,7 @@ function nrExportScene(cx, cz, r, views, quad) {
         if (Math.abs(ex - cx) > r + 30 || Math.abs(ez - cz) > r + 30) continue;
         let ic = null;
         if (o.instanceColor) ic = new THREE.Color().fromArray(o.instanceColor.array, i * 3);
+        lightAt(o.material, wm, ic);
         add(o, geo, o.material, wm, ic);
       }
       return;
@@ -308,10 +341,19 @@ function nrExportScene(cx, cz, r, views, quad) {
         b = ((key % 11) / 10) ** 2;
       const ec = e.clone();
       ec.color = e.color.clone().multiply(new THREE.Color(r, g, b));
+      // glowing materials take the colour as their glow too (coloured dome eyes, neon), not only as base colour
+      if (ec.emissive && ec.emissive.getHex() !== 0)
+        ec.emissive = e.emissive.clone().multiply(new THREE.Color(r, g, b));
       ec.name = e.name + '_c' + key;
       ec.userData = { ...e.userData };
       emit(ec, B.pos, B.nor, B.uv);
     }
+  }
+  for (const [x, y, z, c, cd, range] of lightCells.values()) {
+    const pl = new THREE.PointLight(c, cd, range, 2);
+    pl.name = 'LIGHT_' + (cd > 50 ? 'lamp' : 'lantern');
+    pl.position.set(x - cx, y - 0.4, z - cz);
+    out.add(pl);
   }
   // the test views as glTF cameras, so the importer places them itself whatever its axis conversion
   for (const [name, x, z, y, yaw, pitch] of views || []) {
@@ -333,6 +375,7 @@ function nrExportScene(cx, cz, r, views, quad) {
           sidecar,
           tris,
           meshes: out.children.filter(m => m.isMesh).length,
+          lights: lightCells.size,
           skipped,
           materials: out.children.filter(m => m.isMesh).map(m => m.name)
         });
