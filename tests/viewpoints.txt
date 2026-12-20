@@ -98,3 +98,7 @@ trench-over-crossing | show | 2151.9 1117.1 59.6 -0.248 -0.3 12
 trench-from-above    | show | 2240 1094 66 2.83 -0.45 18.5
 trench-life-evening  | show | 2200 1104.3 53.0 2.81 0.08 21.5
 trench-life-above    | show | 2212 1101.3 61.5 2.81 -0.5 21.5
+# streets over the metro (20 Dec 2026): Nicolas's view along M2's cutting, its bridge from the south, and Ripa's from the M3 track
+metro-street-m2       | show | 1106 1329.5 27.9 0.38 -0.47 11.45
+metro-street-m2-steps | show | 1123 1374 22.3 -1.57 0.0 11.45
+metro-street-ripa     | show | 2655.5 1424 44.5 1.33 0.0 11.45

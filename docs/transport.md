@@ -115,6 +115,31 @@ ground parts, given the elevation differences"). Concept sketches in `docs/trans
   pale lamp boxes in tunnels, passages, viaduct halls and kiosks are small bronze lanterns with a flame (`lantern`,
   material `flameW`). The halls' own lighting is unchanged: the chandeliers glow but do not light the walls.
 
+## Built: streets over the metro (20 Dec 2026, Nicolas: "This metro goes straight through the street. Maybe we need to raise the road above it a little bit")
+
+Where a line comes out of the hill its open cutting met two streets at their own height, so the cutting's walls stood in
+the paving: M2 at x 1122 z 1335 (rails 1.3 m under the street) and M3 by Ripa at x 2662 z 1457 (a stair street 1.4 m
+over the rails). Lowering the track or moving the portal cannot clear them: both sit on hillsides of 16 to 30 % and the
+lines already climb as steeply as METRO.GRADE allows. Sketch: `docs/transport/metro-street-bridge.png`; Nicolas chose
+"build it, and fix Ripa too".
+
+- `metroHumps` (06-build/roads.js, after gradeAvenues): a street, alley or walkway that crosses an open stretch (or a
+  tunnel next to it) less than METRO_DECK (6 m) over the rails gets a deck METRO_DECK over them for as long as it is
+  within the cutting's reach, as a lift (pr.e). Either side it comes down on a bank (pr.t, walled by the level road
+  machinery) at the gentlest slope from 16 to 44 % that meets its own height before the next junction; levelJunctions
+  leaves those samples alone (pr.hump). Crossings over a tunnel alone, and roads running along a line, are left out.
+  W3.humpLog lists each bridge.
+- Under the deck the raised road's arcade has one great arch, standing on the rails' level, 4.6 m clear over them in
+  its middle (greatArch with metroY); tunnel pieces and portal faces under the deck are left out (`underHump`), with the
+  ground dug and the bed laid.
+- The deck is walked on exactly as long as it is (deck records with hl in W3.deckGrid), so the banks are not overhung
+  by a deck's width of surface.
+- As built: M2's street is up 5.9 m at its lowest sample (deck 29.0), ramps 28 % north, 44 % south; Ripa's deck 48.5,
+  ramps 16 % west, 44 % east. Views `metro-street-*` in tests/viewpoints.txt.
+- Open: the deck has the raised roads' concrete edge and railing, not the stone balustrade and lamps of the sketch; the
+  arch is the arcades' brick. An alley runs along M2's cutting at x 2374 z 1747 (beside the track, not across it), not
+  changed. Several tunnels have less cover than their roof (Y + 6.1) near portals, so the roof can show above the ground.
+
 ## Built: hanging railway (19 Dec 2026, Nicolas: "I agree to the routes")
 
 An original suspended line in the spirit of Wuppertal and Dresden: cars hang under steel girders carried by riveted

@@ -5,6 +5,8 @@
   Known: one portico column starts 0.9 m up near 2069, 697.
 
 ## Next up
+- **Streets over the metro** (20 Dec 2026): bridges where M2 (x 1122) and M3 (Ripa) cut through streets; open items in
+  docs/transport.md ("Built: streets over the metro").
 - **Excavated via runs under the crossing streets** (20 Dec 2026, Nicolas's ask, branch claude/project-thread-rfcb5a):
   both vias (about 400 m and 330 m) are one walkable cut end to end, with a low vaulted passage under each of the 7 + 6
   crossings (shops go on, bronze ribs, hung lamps, a parapet along the street's edge). Open: the glass-deck via and the
