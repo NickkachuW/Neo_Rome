@@ -115,7 +115,8 @@
   const decal = (key, pt, ua, ub, v, ya, yb, facing, uvr) => {
     const o = pt(0, 0),
       t = pt(1, 0),
-      n = pt(0, 1),
+      m = pt(0, -1), // (in front of the street line: a mitred lot's frame is only scaled behind it)
+      n = [2 * o[0] - m[0], 2 * o[1] - m[1]],
       f = facing === 1 ? -1 : 1,
       dx = (n[0] - o[0]) * f,
       dz = (n[1] - o[1]) * f;
@@ -432,7 +433,7 @@
     flat('travRoof', [F0, F1, K1, K0], yBase);
     solid([F0, F1, K1, K0], y0, yBase);
     // a light well: where lots meet back to back in the middle of a block, the floors above the base stop short of the back
-    if (o.well && o.rome === 'step' && !o.inner && D > 13) D -= o.well;
+    if (o.well && o.rome === 'step' && !o.inner && D > 13 && !at.mRoof) D -= o.well; // (not under a mitred block's one roof)
     let rem = at.floors - base,
       yb = yBase,
       top = yBase;
@@ -605,7 +606,7 @@
         if (paved) flatUV('cotto', [A, Bq, T1, T0], yt);
         else flat(last ? 'garden' : 'travRoof', [A, Bq, T1, T0], yt);
         solid([A, Bq, T1, T0], yb, yt);
-        if (last && a1 - a0 > 5 && D - v > 5) {
+        if (last && a1 - a0 > 5 && D - v > 5 && !at.mRoof) {
           const hk = hash2(a0 * 1.3 + F0[0], D * 2.1 + F0[1]),
             c = 0.35,
             pad = craftRoof(pt, a0 + 0.6, a1 - 0.6, v + 0.6, D - 0.6, yt, 3.7); // a roof deck or a perch (12-craft-spots.js)
@@ -697,7 +698,7 @@
         yb = yt;
         top = yt;
       }
-      if (top > yBase + 6 && hz > 0.55 && !TURN) {
+      if (top > yBase + 6 && hz > 0.55 && !TURN && !at.mRoof) {
         const v = Math.min(maxT, Math.max(1, nT)) * o.step + 1.5,
           a0 = u0 + 1.5 + (trim0 ? v : 0),
           a1 = u1 - 1.5 - (trim1 ? v : 0);
@@ -727,7 +728,9 @@
       solid([A, Bq, K1, K0], yb, yt);
       reliefCrown(pt, u0 + (trim0 ? v0 : 0), u1 - (trim1 ? v0 : 0), v0, yt, u0 * 1.3 + F0[0], o);
       // a roof deck or a skiff perch (12-craft-spots.js), or else the roof's own dressing
+      // (a mitred block's one roof of coppi goes on later, 10-lots.js mitreRoofs)
       const roofed =
+        at.mRoof ||
         craftRoof(pt, u0 + (trim0 ? v0 : 0) + 0.5, u1 - (trim1 ? v0 : 0) - 0.5, v0 + 0.5, D - 0.5, yt, 1.9, true) ||
         roofTop(pt, u0 + (trim0 ? v0 : 0), u1 - (trim1 ? v0 : 0), v0, D, yt, at, [A, Bq, K1, K0], nOut);
       if (!roofed) flat('grey', [A, Bq, K1, K0], yt);

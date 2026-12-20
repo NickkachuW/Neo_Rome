@@ -20,6 +20,21 @@
   stand in front of shop arcades on level hillside streets (175 places near 1400 520; needs Nicolas's choice); one tram
   turn loop touches a fountain at 510 2144; two trams can overlap in a junction; accepted in-road: market-hall steps
   1222/1289/1290, hanging station 1728, spill at 1236, market blade over footway 1207 (868.9 1523.5).
+- **Mitred lots in odd-shaped blocks** (20 Dec 2026, Nicolas chose idea A of project files odd-blocks/1-two-ideas.png;
+  branch claude/project-thread-iek1o9): lots meet on the halfway line at corners off square. The two triangles at
+  919, 1306 went from 79 and 72 % built over to 90 and 91 %. Open: pieces still left where a short stub of street
+  sits between two lots, strips where lots stand back from the outline, and the courtyard-less wedge houses have no
+  light wells. City: +4 % triangles. New in the street check (not accepted as known): a corner house cornice and an
+  arcade over the footpath at 1677.6 2931.1, a portico column 1.2 m up at 2683.6 1593.9, the foot of the stair tower
+  at 1124.8 2418.7, alley 1014 at 1061.7 276.1. Saved view 'The harbour cluster and the western viaduct' moved 5 m
+  onto the street (its old spot is now built).
+  Roofs (same day, Nicolas chose ideas 1, 3, 4 and 5 of odd-blocks/2-roof-ideas.png): about half the mitred blocks
+  get one roof of coppi (each lot on a mitred street a slope from the block's middle eave (lots up to a storey lower raised to it), ridges on the halfway lines, an attic
+  storey on the lower lots, a stone eave, chimneys) with a tholos belvedere with a verdigris dome where the ridges meet
+  (two blocks in three, apex over 9 m from a street); the other half keep roof gardens (Stepped terraces, cotto
+  terraces on Stacked lots); billboards (screens on steel legs) on the street edge of roofs: about 1 long front in 2
+  in the Stacked insulae, 3 in 10 in the Stepped, 1 in 8 elsewhere. Open: the belvedere has no light at night; on
+  steep ground lots keep their own eaves, so the roof steps.
 - **Streets over the metro** (20 Dec 2026): bridges where M2 (x 1122) and M3 (Ripa) cut through streets; open items in
   docs/transport.md ("Built: streets over the metro").
 - **Excavated via runs under the crossing streets** (20 Dec 2026, Nicolas's ask, branch claude/project-thread-rfcb5a):
