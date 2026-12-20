@@ -86,3 +86,4 @@ zig-under-hanging   | show | 982 537 52 -1.25 0.25 12
 stone-humpback      | show | 1340 1940 12 3.6 -0.15 12
 footbridge-arch     | show | 828 1598 3 0 0.12 12
 west-stops-viaduct  | show | 915 1615 6 0 0.0 12
+river-wires-night   | show | 2079.9 1978.8 12.1 2.07 -0.04 24
