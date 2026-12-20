@@ -92,7 +92,8 @@ function buildBuildings(city, blocks) {
     const bay = BAY[key] || 0,
       u1 = bay ? Math.max(1, Math.round(len / bay)) * bay : len * sk;
     // the painted shop arches get a stone frame built out from the wall (35-facade-relief), wherever they are drawn
-    if (ARC_KEYS.has(key)) arcFrame(key, p, q, len, Math.round(u1 / bay), yb, yt, yRef);
+    const aKey = key.replace(/_[SB]\d?$/, ''); // a shut or walled-up arch keeps its stone frame (neglect-mats.js)
+    if (ARC_KEYS.has(aKey)) arcFrame(aKey, p, q, len, Math.round(u1 / bay), yb, yt, yRef);
     quad(
       'W:' + key,
       [p[0], yb, p[1]],

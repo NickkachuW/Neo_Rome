@@ -525,7 +525,9 @@
             M = pt((u0 + u1) / 2, 0),
             h = hash2(M[0] * 0.913 + seed, M[1] * 0.577),
             at = romeAttr(h, false, hash2(h * 7919, seed + 3), hash2(h * 104729, seed + 11), Fb, seed, o, M),
-            gKey = at.ground === 'thermG' && len < 6 ? 'tabG' : at.ground;
+            gKey0 = at.ground === 'thermG' && len < 6 ? 'tabG' : at.ground;
+          ngLot(M, yF); // its floors and its ground floor's state (00-core/districts.js)
+          const gKey = ngGroundKey(gKey0, M[0] * 0.37 + M[1] * 0.11) || gKey0;
           wall('plinth', F0, F1, y0, yF, yF);
           wall(gKey, F0, F1, yF, yG, yF);
           wall(at.wall, F0, F1, yG, yBase, yG);

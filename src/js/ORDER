@@ -27,6 +27,7 @@
 04-world/hill-mats.js
 04-world/light-rule.js
 04-world/neglect-light.js
+04-world/neglect-mats.js
 04-world/guild-mats.js
 04-world/state-mats.js
 04-world/signs-r2/10-helpers.js

@@ -133,7 +133,15 @@ their density is dosed by district and age.
   everywhere"): half the windows dark; forgotten: dark, but in one building in four about one window in ten shows a dim
   warm sliver; flooded: dark; Horti (automata): about one window in eight at half strength. Intact, the vertical slum and
   the megastructure (per level) are unchanged. `NG_U.on.value = 0` switches it off (for comparisons).
-- Not yet: street-level states (rolled shutters, graffiti, bricked arches, water line), facade detail by state
+- **Street level** (`04-world/neglect-mats.js`, same day): every Roman ground floor (arcR1..3 and their old versions,
+  tabG, thermG) has three shut versions (`_S`, `_S1`, `_S2`: steel shutters, rust, graffiti, each with other tags) and
+  a walled-up one (`_B`: later brick in the openings, a high-water line about 2.6 m up, tide stain, algae), painted from
+  its own textures (the glow map gives the openings). romeLot and the stepped hill pick them by floor 0's state
+  (`ngGroundKey`, `ngFloorState` in 00-core/districts.js): forgotten and half the fraying ones shut, flooded ones walled
+  up. A dead ground floor gets no neon band, shop board or blade sign. Test hooks: `W3.ngOff = true` before a build
+  gives the city as before neglect; `W3.ngLog = []` lists every shut or walled-up front. Cost: +196 draw calls in the
+  build check (the new materials). Not done: water in Ima's streets, the villa, works and market ground floors.
+- Not yet: facade detail by state
   (scaffolding, boards, broken cornices), nature by age, hidden life beyond the light slivers, Clivus Desertus's
   rooftop shacks, the megastructure's sealed level, and day looks (by day nothing shows yet). Shop fronts on the ground
   floor (their own materials) stay lit everywhere. Whole-dead-building clustering for "rots everywhere" not needed so

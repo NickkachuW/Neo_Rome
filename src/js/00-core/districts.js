@@ -123,3 +123,38 @@ function ngLot(p, yF) {
   NG.y0 = yF;
   NG.seed = hash2(p[0] * 0.731 + 17.3, p[1] * 0.419 + 5.1);
 }
+/* The state of floor fl of the building being built, as the window lights work it out (04-world/neglect-light.js):
+   0 lived in, 1 fraying, 2 forgotten, 3 flooded, 4 kept but empty (automata). "Rots everywhere" uses its own hash
+   here, so a ground floor and the lights above it are each right by the rules but not one draw. */
+function ngFloorState(fl, d = NG.d, seed = NG.seed) {
+  const D = districtById(d);
+  if (!D) return 0;
+  const F = FRAY_FLOORS,
+    L = +D.line || 0;
+  switch (D.pattern) {
+    case 'bottom':
+      return fl < L ? 2 : fl < L + F ? 1 : 0;
+    case 'top':
+      return fl >= L ? 2 : fl >= L - F ? 1 : 0;
+    case 'both':
+      return fl < (+D.flood || 0) ? 3 : fl >= L ? 2 : fl >= L - F ? 1 : 0;
+    case 'everywhere': {
+      const h = hash2(fl * 3.7 + 0.5, seed * 71 + 3.7),
+        s = +D.share || 0;
+      return h < s ? 2 : h < s + 0.15 ? 1 : 0;
+    }
+    case 'automata':
+      return 4;
+  }
+  return 0;
+}
+/* the ground floor's front for its state: shut (forgotten, half the fraying), walled up (flooded), or as it is
+   (04-world/neglect-mats.js); key '' when it stays open */
+function ngGroundKey(key, salt) {
+  const st = ngFloorState(0);
+  if (W3.ngOff || !W3.mats.wall[key + '_S']) return ''; // W3.ngOff: test hook, the city as before neglect
+  if (st === 3) return key + '_B';
+  if (st === 2 || (st === 1 && hash2(NG.seed * 13.1 + salt, 7.7) < 0.5))
+    return key + '_S' + ['', '1', '2'][(hash2(salt * 3.3 + 1.7, NG.seed * 5.9) * 3) | 0];
+  return '';
+}

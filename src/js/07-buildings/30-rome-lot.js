@@ -239,7 +239,12 @@
       inLot = pt((u0 + u1) / 2, D / 2); // party walls face away from it
     const plK = stairFront ? 'stepRiser' : 'plinth'; // on the stairs the base is the steps' own stone
     wall(plK, F0, F1, y0, yS, yS);
-    const gKey = at.ground === 'thermG' && len < 6 ? 'tabG' : at.ground; // the bar wants a wide front
+    const gKey0 = at.ground === 'thermG' && len < 6 ? 'tabG' : at.ground, // the bar wants a wide front
+      // neglect at street level: a forgotten ground floor is shut, a flooded one walled up (00-core/districts.js)
+      gDead = o.inner ? '' : ngGroundKey(gKey0, u0 * 0.37 + F0[0] * 0.011),
+      gKey = gDead || gKey0;
+    // test hook: W3.ngLog = [] collects [x0, z0, x1, z1, floor height, key] for every shut or walled-up ground floor
+    if (gDead && W3.ngLog) W3.ngLog.push([F0[0], F0[1], F1[0], F1[1], yF, gDead]);
     if (sunk) {
       wall(gKey, F0, F1, yS, yS + GF, yS);
       wall('blockStone', F0, F1, yS + GF, yG, yS + GF);
@@ -745,7 +750,7 @@
     if (o.inner) innerCourt(pt, u0, u1, D, yF, yG, yBase, top, at, o, F0);
     // a blade sign standing out from the front, the trade's name in neon letters
     const signP = 0.85 * lightK('signs'); // the light rule (was 0.85 stacked, 0.45 stepped, 0.3 formal)
-    if (!o.inner && len > 5 && top - yG > 6 && hash2(u1 * 1.7 + F0[1], F0[0] * 0.3) < signP) {
+    if (!o.inner && !gDead && len > 5 && top - yG > 6 && hash2(u1 * 1.7 + F0[1], F0[0] * 0.3) < signP) {
       const ti = pool[(hash2(F0[0] * 9.1, u0 * 3.3) * pool.length) | 0],
         us = u0 + 0.7,
         ys0 = yG + 1.4,
@@ -771,12 +776,12 @@
       flat('grey', [A, B, B2, A2], ys0);
       box('metal', pt, us - 0.06, us + 0.2, sv0 + 0.2, sv0 - 0.02 + (sv0 < -1 ? 2.4 : 0.4), ys1 - 0.4, ys1 - 0.2, null);
     }
-    if (at.band) neonQuad(at.band, pt(u0 + 0.4, -0.37), pt(u1 - 0.4, -0.37), yG - 0.62, yG - 0.42);
+    if (at.band && !gDead) neonQuad(at.band, pt(u0 + 0.4, -0.37), pt(u1 - 0.4, -0.37), yG - 0.62, yG - 0.42);
     /* a neon shop board under the cornice: a Latin trade word in magenta, cyan or acid green tube, and a pool of the
        same colour on the pavement at night (walkthrough of 19 Dec 2026, idea 1). About 2 lots in 5 in the Stacked
        insulae, fewer where the light rule allows less neon, none in the Villas or the Academy. */
     const hN = hash2(u0 * 2.9 + F0[1] * 0.37, F0[0] * 0.71 + 13);
-    if (!o.inner && !sunk && !builtOut && len > 4.5 && GF > 3 && hN < 0.4 * lightK('neon')) {
+    if (!o.inner && !sunk && !builtOut && !gDead && len > 4.5 && GF > 3 && hN < 0.4 * lightK('neon')) {
       const ci = (hash2(F0[0] * 3.7, u1 * 1.3 + 2) * R2SIGNS.FASC_N) | 0,
         bw = Math.min(len - 2, 3.4 + hN * 6),
         uc = (u0 + u1) / 2 + 0.3,
