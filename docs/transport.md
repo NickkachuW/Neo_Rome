@@ -129,6 +129,11 @@ from a pivot and stay level, which a line that goes down to the river and up aga
   split, relief dropped), then lined in stone, with a steel loggia and a gallery out to the car. A house lower than
   the hall gets a storey added in its own wall; where no house stands (a few mountain tops), a plain one is put up
   and carved the same way. Street pipes keep off the line.
+- Cars and steep streets (20 Dec, Nicolas chose B: keep the 10.6 m cabin): the cabin hangs level from two bogies on
+  hangers of different length, its roof just under the lowest girder over its length (`hangCarY`); the rails are
+  raised wherever the street under a car would come within 2.6 m of its underside, so steep stretches have rails up to
+  about 14-19 m over the street. The cars' way (both cars, floor to girders) is cleared of everything the city built:
+  triangles and solids cut (`clearWay`), relief, columns, pipes, cables and street lamps left out (`hangInWay`).
 - Cars: oxblood cabins with cream bands, glass at both ends, two per line; walk in through the door on the station side
   (`W3.hang` counted by `rideVehicles`). Test: `python3 tools/test/board.py --hang --line "Ripa Templi"`.
 - Sketches: /mnt/project-files/hanging-railway/ (route plan, sections, gorge crossing).

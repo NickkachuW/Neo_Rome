@@ -13,12 +13,16 @@
        of the rails), wet };
      half: from the street's middle to the house fronts;
      stations: { name, s (where a car stops), F (the platform) }.
-   hangAt(L, s, v): the map point s along the line and v to its left. hangRail(L, s): the rails' height there. */
+   hangAt(L, s, v): the map point s along the line and v to its left. hangRail(L, s): the rails' height there.
+   hangCarY(L, s): a car's origin when it stands at s. */
 const HANG = {
   CL: 11.5, // the rails over the street, smoothed
   MINCL: 9, // never less than this
   GIRD: 1.6, // each girder's middle, either side of the line's
-  HANGY: 4.05, // from the top of the rails down to a car's origin (its floor is 0.55 above that)
+  HANGY: 4.05, // from the top of the rails down to a car's origin on the level (its floor is 0.55 above that)
+  CARL: 5.3, // half a car's length
+  CARDROP: 4.38, // from the lowest top of rail over a car's length down to its origin: the cabin's roof 0.25 under the girders
+  HEAD: 2.6, // a car's underside at least this far over the street anywhere under it
   ARCH: 13, // between arches
   HOUSE: 12, // half a station house's length along the street
   DEEP: 9, // a station house's depth behind the house fronts
@@ -170,7 +174,35 @@ function hangLines() {
       r = r.map((v, i) => Math.max(v, pts[i].g + HANG.MINCL));
       r = boxSmooth(Array.from(r), 4);
     }
-    pts.forEach((p, i) => (p.r = Math.max(r[i], p.g + HANG.MINCL - 0.3)));
+    r = r.map((v, i) => Math.max(v, pts[i].g + HANG.MINCL - 0.3));
+    /* the cabins stay level and are 2 CARL long, so on a steep street the girders over a car's downhill end come
+       down toward its roof and the street under its uphill end comes up toward its floor (Nicolas, 20 Dec 2026: keep
+       the long cabin, raise the rails). Wherever the car would stand, the lowest rail over its length must be
+       CARDROP + HEAD over the highest street under it; the rails are lifted over that stretch, smoothed, and lifted
+       once more without smoothing. */
+    const K = Math.ceil(HANG.CARL),
+      need = HANG.CARDROP + HANG.HEAD,
+      lift = () => {
+        const add = new Float64Array(r.length);
+        for (let i = 0; i < r.length; i++) {
+          let gMax = -Infinity,
+            rMin = Infinity;
+          for (let j = Math.max(0, i - K); j <= Math.min(r.length - 1, i + K); j++) {
+            gMax = Math.max(gMax, pts[j].g);
+            rMin = Math.min(rMin, r[j]);
+          }
+          const d = gMax + need - rMin;
+          if (d > 0)
+            for (let j = Math.max(0, i - K); j <= Math.min(r.length - 1, i + K); j++) add[j] = Math.max(add[j], d);
+        }
+        r = r.map((v, i) => v + add[i]);
+      };
+    for (let it = 0; it < 3; it++) {
+      lift();
+      r = boxSmooth(Array.from(r), 4);
+    }
+    lift();
+    pts.forEach((p, i) => (p.r = r[i]));
     const L = {
       name: R.name,
       pts,
@@ -199,7 +231,7 @@ function hangLines() {
     const names = L.water ? [' (top)', ' (quay)', ' (far quay)', ' (far top)'] : [' (foot)', ' (top)'];
     stops.forEach((s, k) => {
       s = Math.round(s);
-      L.stations.push({ name: R.name + names[k], s, F: hangRail(L, s) - HANG.HANGY + 0.55 });
+      L.stations.push({ name: R.name + names[k], s, F: hangCarY(L, s) + 0.55 });
     });
     _hangLines.push(L);
   }
@@ -213,6 +245,29 @@ function hangRail(L, s) {
     i = clamp(Math.floor(s), 0, P.length - 2),
     t = clamp(s - i, 0, 1);
   return P[i].r + (P[i + 1].r - P[i].r) * t;
+}
+// a car's origin standing at s: level, its roof just under the lowest girder over its length
+function hangCarY(L, s) {
+  let m = Infinity;
+  for (let d = -HANG.CARL; d <= HANG.CARL + 1e-6; d += 0.5) m = Math.min(m, hangRail(L, clamp(s + d, 0, L.len)));
+  return m - HANG.CARDROP;
+}
+// does the box around the map point (x, z), pad wide, from y0 to y1, reach into a car's way (both cars, from just
+// under their floors to just under the girders, where they run)? For things put up outside buildBuildings: lamps, pipes
+function hangInWay(x, z, y0, y1, pad) {
+  if (typeof hangLines !== 'function') return false;
+  const W = HANG.GIRD + 1.24 + 0.03 + (pad || 0);
+  for (const L of hangLines()) {
+    const dx = x - L.pts[0].x,
+      dz = z - L.pts[0].y,
+      s = dx * L.ax + dz * L.ay,
+      v = dx * L.nx + dz * L.ny,
+      a = L.stations[0].s - HANG.CARL - 1,
+      b = L.stations[L.stations.length - 1].s + HANG.CARL + 1;
+    if (s < a || s > b || Math.abs(v) > W) continue;
+    if (y0 < hangRail(L, s) - 1.2 && y1 > hangCarY(L, s) - 0.3) return true;
+  }
+  return false;
 }
 function hangStreet(L, s) {
   const P = L.pts,

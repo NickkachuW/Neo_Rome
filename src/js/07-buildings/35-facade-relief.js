@@ -509,7 +509,45 @@
       const list = RF[k];
       if (!list.length) continue;
       const mat = k === 'shut' ? M3.shutter : k === 'fbox' ? M3.planter : k === 'bloom' ? M3.bloom : M3.stone,
-        im = new THREE.InstancedMesh(RF_GEO[k](), mat, list.length);
+        geo = RF_GEO[k]();
+      // none in a hanging car's way (01-map/hanging.js): each piece's box, turned and scaled, tested at its corners
+      if (ROME && typeof hangInWay === 'function') {
+        geo.computeBoundingBox();
+        const bb = geo.boundingBox,
+          v3 = new THREE.Vector3();
+        let n = 0;
+        for (const e of list) {
+          q.setFromAxisAngle(up, e[3]);
+          mx.compose(new THREE.Vector3(e[0], e[1], e[2]), q, new THREE.Vector3(e[4], e[5], e[6]));
+          let x0 = Infinity,
+            x1 = -Infinity,
+            y0 = Infinity,
+            y1 = -Infinity,
+            z0 = Infinity,
+            z1 = -Infinity;
+          for (let c = 0; c < 8; c++) {
+            v3.set(c & 1 ? bb.max.x : bb.min.x, c & 2 ? bb.max.y : bb.min.y, c & 4 ? bb.max.z : bb.min.z).applyMatrix4(
+              mx
+            );
+            x0 = Math.min(x0, v3.x);
+            x1 = Math.max(x1, v3.x);
+            y0 = Math.min(y0, v3.y);
+            y1 = Math.max(y1, v3.y);
+            z0 = Math.min(z0, v3.z);
+            z1 = Math.max(z1, v3.z);
+          }
+          let hit = false;
+          const nx = Math.max(1, Math.ceil((x1 - x0) / 1.5)),
+            nz = Math.max(1, Math.ceil((z1 - z0) / 1.5));
+          for (let a = 0; a <= nx && !hit; a++)
+            for (let b = 0; b <= nz && !hit; b++)
+              hit = hangInWay(x0 + ((x1 - x0) * a) / nx, z0 + ((z1 - z0) * b) / nz, y0, y1, 0.1);
+          if (!hit) list[n++] = e;
+        }
+        list.length = n;
+        if (!n) continue;
+      }
+      const im = new THREE.InstancedMesh(geo, mat, list.length);
       list.forEach((e, i) => {
         q.setFromAxisAngle(up, e[3]);
         mx.compose(new THREE.Vector3(e[0], e[1], e[2]), q, new THREE.Vector3(e[4], e[5], e[6]));

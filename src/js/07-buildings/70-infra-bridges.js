@@ -30,6 +30,7 @@
     const sag = (A, B, s, light) => {
       const n = 10,
         P = t => [lerp(A[0], B[0], t), lerp(A[1], B[1], t) - s * 4 * t * (1 - t), lerp(A[2], B[2], t)];
+      if (ROME && (inWay(A, P(0.5), 0.05) || inWay(P(0.5), B, 0.05))) return; // not across a hanging car's way
       for (let i = 0; i < n; i++) {
         const a = P(i / n),
           b = P((i + 1) / n);
@@ -50,7 +51,20 @@
     };
     // a pipe from A to B; wn = [nx, nz, off] when it runs along a wall at distance off (wall normal n), for brackets;
     // ends = which ends meet a wall and get a wall flange (1 = A, 2 = B)
-    const pipe = (key, A, B, r, wn, ends) => pipes[key].push([A, B, r, wn || null, ends || 0]);
+    // (none through a hanging car's way: 01-map/hanging.js)
+    const inWay = (A, B, r) => {
+      const n = Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]) / 0.5);
+      for (let k = 0; k <= n; k++) {
+        const t = k / n,
+          y = A[1] + (B[1] - A[1]) * t;
+        if (hangInWay(A[0] + (B[0] - A[0]) * t, A[2] + (B[2] - A[2]) * t, y - r, y + r, r)) return true;
+      }
+      return false;
+    };
+    const pipe = (key, A, B, r, wn, ends) => {
+      if (ROME && inWay(A, B, r)) return;
+      pipes[key].push([A, B, r, wn || null, ends || 0]);
+    };
     const at = (a, u, off, y) => [a.c[0] + a.t[0] * u + a.n[0] * off, y, a.c[1] + a.t[1] * u + a.n[1] * off];
     // the foot of a pipe down the front: on the steps where a stair climbs past the house, not buried in them (stair walk,
     // 18 Dec 2026: drainpipes ending in the treads, a valve's hand wheel at tread level)
