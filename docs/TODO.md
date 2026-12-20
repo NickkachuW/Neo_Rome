@@ -729,6 +729,25 @@ the Roman city builder; the visuals above can be built now.
   a lamp post or tree; the existing party-wall frescoes may be mirrored on half the walls (the giant mosaics had this
   and were fixed by the wall's `right`); not looked at on a GPU or at High graphics.
 
+## Market quarter night lights (20 Dec 2026, Nicolas chose items 1, 2, 4, 5, 8, 10 of /mnt/project-files/market-cyberpunk)
+
+- Built: a moving neon shop board (fascNA) in the head of every street-front shop arch; blade signs on most street
+  fronts, about every 8 m on long ones, all moving neon; lantern lines across market streets every 6.5 m to the front
+  facing it, or swags along the front where no front faces it; zigzag lantern strings and cloth banners down the
+  vaulted lanes; dome eyes and a thin ring round each drum in five colours drifting as a wave across the roofs (also the
+  hall's small domes); the gateways (lane gates and the hall courts' gates) a gold tube round the arch and M E R C A T V S
+  in letters that light one by one. Materials and movement in 04-world/market-lights.js (MKTLIGHT), builders in
+  64-market.js. Cost in the build check: +106 draw calls, +158 k triangles (lanterns and cords instanced).
+- Not chosen: 3 pasted posters, 6 lane wall posters and mosaic screen, 7 pier blades, 9 rooftop billboards, 11 gate pier
+  screens and column. Cables across streets were removed earlier everywhere else; these lantern cords are the exception.
+- Fixed the same day (Nicolas: "correct those limits"): each string swings in the wind with its cord, the lanterns a
+  little more on their hooks (vertex shader, instance attributes mkSw/mkPd); a line with no Roman front opposite runs
+  to the wall of any building of the same tile across the street (solidAt), and swags along the front only where
+  nothing stands there; every cord and its lanterns keep clear of blade signs and pipes (W3.mkAvoid; the line moves
+  up to 1.6 m aside, or is left out).
+- Open: the lane strings need a vaulted stretch; things built after the blocks (street lamps, landmarks) are not
+  checked against the cords; a line only ties to a building of its own tile.
+
 ## Walkthrough 19 Dec 2026 (beauty, Roman cyberpunk, all transport ridden)
 Sheets in project files walkthrough-1219/ (0-bugs.png, 1-7 sketches), waiting for Nicolas's choice.
 Bugs: water drawn over viaduct railings (transparency order); M1 gorge viaduct against the triumphal bridge's east arcade
@@ -771,3 +790,8 @@ River fog and Low cloud sliders built (`04-world/fog-banks.js`; sheets in the pr
 - Most towers are lower than the cloud base (95 m at 100 %), so few pierce it.
 - The holograms' own fog takes the banks only at the camera, not along the ray.
 - The fog drifts by the clock; test renders stop it (W3.tileSync).
+
+## Districts and neglect (20 Dec 2026, design decided, nothing built)
+Brief in docs/DISTRICTS.md, data and sketches in docs/districts/. Looks, nature by age and hidden life decided too
+(same brief). Next: build window lights per floor state first, then a district tool in the editor (click road-bounded blocks), districts in
+the city file, and the renderer reading each block's district and floor.

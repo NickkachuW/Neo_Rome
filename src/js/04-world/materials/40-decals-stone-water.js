@@ -15,6 +15,8 @@
   R2SIGNS.make(m);
   // the light mosaics, their ticker and the advertising columns' band (signs-anim.js)
   SIGNANIM.make(m);
+  // the Market quarter's lanterns, dome lights and gateway neon (market-lights.js)
+  MKTLIGHT.make(m);
   m.wall.granite = new L({
     map: canvasTex(
       64,
