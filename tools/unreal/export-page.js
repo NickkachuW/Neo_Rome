@@ -388,3 +388,173 @@ function isUnder(o, root) {
   for (let p = o; p; p = p.parent) if (p === root) return true;
   return false;
 }
+
+/* Test B: the street as data plus a kit of pieces, for Unreal to rebuild it by placing pieces (build_street.py).
+   nrExportLots(cx, cz, r): the lots recorded in W3.lotRec (07-buildings/10-lots.js) whose front middle lies within r,
+   each as a frame: o (front start, metres from the centre, y = street floor), t (along the front), n (out of the
+   front, to the street), width, depth, floors, ground and floor heights, wall/ground/tier names. The frame is turned
+   so that t x up = n, the same hand as the kit pieces (x along, y up, z out). */
+function nrExportLots(cx, cz, r) {
+  const out = [];
+  for (const L of W3.lotRec || []) {
+    let [A, B] = L.front;
+    const mx = (A[0] + B[0]) / 2,
+      mz = (A[1] + B[1]) / 2;
+    if (Math.hypot(mx - cx, mz - cz) > r) continue;
+    const n = [-L.nIn[0], -L.nIn[1]];
+    let t = [B[0] - A[0], B[1] - A[1]];
+    const w = Math.hypot(t[0], t[1]);
+    if (w < 1.5) continue;
+    t = [t[0] / w, t[1] / w];
+    // t x up (0,1,0) = (-t.z, 0, t.x) must point along n, else walk the front the other way
+    if (-t[1] * n[0] + t[0] * n[1] < 0) {
+      [A, B] = [B, A];
+      t = [-t[0], -t[1]];
+    }
+    out.push({
+      kind: L.kind,
+      inner: L.inner,
+      o: [A[0] - cx, L.y, A[1] - cz],
+      t: [t[0], 0, t[1]],
+      n: [n[0], 0, n[1]],
+      width: w,
+      depth: L.depth,
+      floors: L.floors,
+      GF: L.GF,
+      FH: L.FH,
+      wall: L.wall,
+      ground: L.ground,
+      tier: L.tier,
+      top: L.top,
+      stair: L.stair
+    });
+  }
+  return out;
+}
+
+/* The kit: unit pieces 1 m wide (x 0..1), 1 m high (y 0..1), front face at z = 0 and the wall reaching back to
+   z = -0.4, scaled by Unreal per bay (x = bay width, y = floor height). Materials are slots named kit.WALL, kit.TRIM,
+   kit.GLASS, kit.GLASS_LIT, kit.SHOP, kit.ROOF; Unreal puts the lot's own wall material (test A's) on kit.WALL. */
+function nrExportKit() {
+  const mat = (name, color, emissive) => {
+    const m = new THREE.MeshStandardMaterial({ color, roughness: name === 'kit.GLASS' ? 0.15 : 0.85, metalness: 0 });
+    if (emissive) m.emissive = new THREE.Color(emissive);
+    m.name = name;
+    return m;
+  };
+  const M = {
+    WALL: mat('kit.WALL', 0xb5654a),
+    TRIM: mat('kit.TRIM', 0xe8e0d0),
+    GLASS: mat('kit.GLASS', 0x1a2026),
+    GLASS_LIT: mat('kit.GLASS_LIT', 0x2a2218, 0xffd9a0),
+    SHOP: mat('kit.SHOP', 0x3a2a1a, 0xffb060),
+    ROOF: mat('kit.ROOF', 0x6a5a50)
+  };
+  const order = Object.keys(M);
+  // a box from (x0, y0, z0) to (x1, y1, z1)
+  const box = (x0, y0, z0, x1, y1, z1) => {
+    const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
+    g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    return g;
+  };
+  const piece = (name, parts) => {
+    const geos = [],
+      mats = [];
+    for (const k of order) {
+      const list = parts.filter(p => p[0] === k).map(p => p[1]);
+      if (!list.length) continue;
+      const g = THREE.BufferGeometryUtils.mergeBufferGeometries(list.map(q => q.toNonIndexed()));
+      geos.push(g);
+      mats.push(M[k]);
+    }
+    const g = THREE.BufferGeometryUtils.mergeBufferGeometries(geos, true);
+    const m = new THREE.Mesh(g, mats);
+    m.name = name;
+    return m;
+  };
+  const D = -0.4; // wall thickness behind the front face
+  // an upper-floor bay: a window 0.46 wide, sill at 0.28, head at 0.82 of the floor, set 0.15 back, with a stone sill
+  // and a head moulding
+  const window = lit => [
+    ['WALL', box(0, 0, D, 0.27, 1, 0)],
+    ['WALL', box(0.73, 0, D, 1, 1, 0)],
+    ['WALL', box(0.27, 0, D, 0.73, 0.28, 0)],
+    ['WALL', box(0.27, 0.82, D, 0.73, 1, 0)],
+    [lit ? 'GLASS_LIT' : 'GLASS', box(0.27, 0.28, D, 0.73, 0.82, -0.15)],
+    ['TRIM', box(0.24, 0.25, -0.15, 0.76, 0.28, 0.06)],
+    ['TRIM', box(0.25, 0.82, -0.02, 0.75, 0.86, 0.05)],
+    ['TRIM', box(0.27, 0.28, -0.15, 0.29, 0.82, -0.02)],
+    ['TRIM', box(0.71, 0.28, -0.15, 0.73, 0.82, -0.02)]
+  ];
+  // a ground-floor arcade bay: two piers and a round arch (a polygon of the opening cut from the front), a shopfront
+  // 0.6 m back inside it, a keystone
+  const arch = () => {
+    const sh = new THREE.Shape();
+    sh.moveTo(0, 0);
+    sh.lineTo(1, 0);
+    sh.lineTo(1, 1);
+    sh.lineTo(0, 1);
+    sh.lineTo(0, 0);
+    const hole = new THREE.Path(),
+      x0 = 0.14,
+      x1 = 0.86,
+      ys = 0.62,
+      rr = (x1 - x0) / 2;
+    hole.moveTo(x0, 0);
+    hole.lineTo(x1, 0);
+    hole.lineTo(x1, ys);
+    for (let i = 1; i <= 12; i++) {
+      const a = (i / 12) * Math.PI;
+      hole.lineTo(0.5 + Math.cos(a) * rr, ys + Math.sin(a) * rr * 0.75);
+    }
+    hole.lineTo(x0, 0);
+    sh.holes.push(hole);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: -D, bevelEnabled: false, curveSegments: 1 });
+    g.translate(0, 0, D);
+    return [
+      ['WALL', g],
+      ['SHOP', box(0.14, 0, -1.0, 0.86, 0.9, -0.6)],
+      ['TRIM', box(0.46, ys + rr * 0.75 - 0.04, -0.05, 0.54, ys + rr * 0.75 + 0.08, 0.06)],
+      ['TRIM', box(0.1, 0.6, -0.04, 0.18, 0.64, 0.05)],
+      ['TRIM', box(0.82, 0.6, -0.04, 0.9, 0.64, 0.05)]
+    ];
+  };
+  const scene = new THREE.Scene();
+  scene.add(piece('KIT_BAY_UPPER', window(false)));
+  scene.add(piece('KIT_BAY_UPPER_LIT', window(true)));
+  scene.add(piece('KIT_BAY_GROUND', arch()));
+  // a cornice 1 m long: three steps out to 0.45 m over a 0.7 m height (y 0..1 is scaled to 0.7 m by Unreal = 1)
+  scene.add(
+    piece('KIT_CORNICE', [
+      ['TRIM', box(0, 0, -0.1, 1, 0.3, 0.12)],
+      ['TRIM', box(0, 0.3, -0.1, 1, 0.55, 0.25)],
+      ['TRIM', box(0, 0.55, -0.1, 1, 0.7, 0.45)]
+    ])
+  );
+  // a string course between floors, 0.18 m high, 0.08 m out
+  scene.add(piece('KIT_BAND', [['TRIM', box(0, 0, -0.05, 1, 0.18, 0.08)]]));
+  // a plain wall 1 x 1 (sides and backs), a roof slab 1 x 1 x 0.3 lying on y = 0, a corner pier 0.5 x 1 x 0.5
+  scene.add(piece('KIT_WALL', [['WALL', box(0, 0, D, 1, 1, 0)]]));
+  scene.add(piece('KIT_ROOF', [['ROOF', box(0, 0, -1, 1, 0.3, 0)]]));
+  scene.add(piece('KIT_PIER', [['TRIM', box(-0.25, 0, -0.25, 0.25, 1, 0.25)]]));
+  const sidecar = {
+    'kit.WALL': { day: 0, night: 0, see: false },
+    'kit.TRIM': { day: 0, night: 0, see: false },
+    'kit.GLASS': { day: 0, night: 0, see: false },
+    'kit.GLASS_LIT': { day: 0, night: 3.5, see: false },
+    'kit.SHOP': { day: 0, night: 3.5, see: false },
+    'kit.ROOF': { day: 0, night: 0, see: false }
+  };
+  return new Promise(res => {
+    new THREE.GLTFExporter().parse(
+      scene,
+      buf => {
+        const b = new Uint8Array(buf);
+        let s = '';
+        for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+        res({ glb: btoa(s), sidecar, pieces: scene.children.map(m => m.name) });
+      },
+      { binary: true }
+    );
+  });
+}

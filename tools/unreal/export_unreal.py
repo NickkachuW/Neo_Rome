@@ -2,6 +2,7 @@
 
   python3 tools/unreal/export_unreal.py --name market --at 602 1880 --radius 180
   python3 tools/unreal/export_unreal.py --data-only
+  python3 tools/unreal/export_unreal.py --street 90 --at 602 1880   (test B: the lots as data and the kit of pieces)
 
 Writes test-out/unreal/<name>.glb, <name>.json (what was exported) and city-data.json."""
 import asyncio, sys, os, json, base64, argparse, time, struct
@@ -31,6 +32,7 @@ async def main():
     ap.add_argument('--name', default='market'); ap.add_argument('--at', nargs=2, type=float, default=[602, 1880])
     ap.add_argument('--radius', type=float, default=180); ap.add_argument('--data-only', action='store_true')
     ap.add_argument('--hour', type=float, default=12); ap.add_argument('--quarters', action='store_true', help='four files, one per quarter (the cameras go in the first)')
+    ap.add_argument('--street', type=float, default=0, help='test B: write street-lots.json (lots within this many metres) and kit.glb, no meshes')
     ap.add_argument('--view', action='append', default=[], help='name x z y yaw pitch: a camera for the shots (game position)')
     a = ap.parse_args(); T = time.time()
     dst = os.path.join(OUT, 'unreal'); os.makedirs(dst, exist_ok=True)
@@ -41,7 +43,18 @@ async def main():
         await pg.add_script_tag(path=THREE); await pg.add_script_tag(path=THREE.replace('exporters/GLTFExporter.js', 'utils/BufferGeometryUtils.js')); await pg.add_script_tag(path=os.path.join(HERE, 'export-page.js'))
         data = await pg.evaluate('() => JSON.stringify(nrExportData())')
         open(os.path.join(dst, 'city-data.json'), 'w').write(data); print('city-data.json', len(data) // 1024, 'KB')
-        if not a.data_only:
+        if a.street:
+            await pg.evaluate('() => { W3.lotRec = []; }')
+            await enter_walk(pg, False)
+            lots = await pg.evaluate(f'() => nrExportLots({a.at[0]}, {a.at[1]}, {a.street})')
+            views = [[v.split()[0]] + [float(t) for t in v.split()[1:6]] for v in a.view]
+            open(os.path.join(dst, 'street-lots.json'), 'w').write(json.dumps({'centre': a.at, 'radius': a.street, 'views': views, 'lots': lots}))
+            kit = await pg.evaluate('() => nrExportKit()')
+            glb = emissive_strength(base64.b64decode(kit['glb']), kit['sidecar'])
+            open(os.path.join(dst, 'kit.glb'), 'wb').write(glb)
+            open(os.path.join(dst, 'kit.json'), 'w').write(json.dumps({'sidecar': kit['sidecar'], 'pieces': kit['pieces']}, indent=1))
+            print('street-lots.json', len(lots), 'lots; kit.glb', len(glb) // 1024, 'KB,', kit['pieces'])
+        elif not a.data_only:
             await enter_walk(pg, False)
             await pg.evaluate(f'() => {{ S.sun = {a.hour}; setSun({a.hour}); }}')
             views = [[v.split()[0]] + [float(t) for t in v.split()[1:6]] for v in a.view]
