@@ -1,0 +1,441 @@
+{
+ "city": "showcase city 3, \"the bend\"",
+ "decided": "2026-12-20",
+ "fray_floors": 3,
+ "districts": [
+  {
+   "id": 1,
+   "name": "Arx",
+   "what": "census plateau",
+   "pattern": "bottom",
+   "line": 3,
+   "state": "watched",
+   "life": "lived",
+   "seed": [
+    [
+     1380,
+     640
+    ],
+    [
+     2560,
+     640
+    ],
+    [
+     2620,
+     1000
+    ],
+    [
+     2400,
+     1180
+    ],
+    [
+     1500,
+     1180
+    ],
+    [
+     1380,
+     1000
+    ]
+   ]
+  },
+  {
+   "id": 2,
+   "name": "Forum Vetus",
+   "what": "old core",
+   "pattern": "intact",
+   "state": "watched",
+   "life": "lived",
+   "seed": [
+    [
+     1300,
+     1250
+    ],
+    [
+     2000,
+     1250
+    ],
+    [
+     2250,
+     1450
+    ],
+    [
+     2100,
+     1750
+    ],
+    [
+     1650,
+     1850
+    ],
+    [
+     1250,
+     1700
+    ],
+    [
+     1150,
+     1450
+    ]
+   ]
+  },
+  {
+   "id": 3,
+   "name": "Fauces",
+   "what": "the gorge",
+   "pattern": "everywhere",
+   "share": 0.5,
+   "state": "watched",
+   "life": "lived",
+   "seed": [
+    [
+     950,
+     1450
+    ],
+    [
+     1150,
+     1450
+    ],
+    [
+     1250,
+     1700
+    ],
+    [
+     1650,
+     1850
+    ],
+    [
+     2100,
+     1750
+    ],
+    [
+     2250,
+     1450
+    ],
+    [
+     2600,
+     1400
+    ],
+    [
+     2650,
+     1650
+    ],
+    [
+     2200,
+     2080
+    ],
+    [
+     1650,
+     2200
+    ],
+    [
+     1100,
+     1900
+    ]
+   ]
+  },
+  {
+   "id": 4,
+   "name": "Mons Australis",
+   "what": "south skyline",
+   "pattern": "top",
+   "line": 6,
+   "state": "watched",
+   "life": "lived",
+   "seed": [
+    [
+     1300,
+     2250
+    ],
+    [
+     1650,
+     2200
+    ],
+    [
+     2200,
+     2080
+    ],
+    [
+     2750,
+     2250
+    ],
+    [
+     2750,
+     2700
+    ],
+    [
+     1300,
+     2700
+    ]
+   ]
+  },
+  {
+   "id": 5,
+   "name": "Horti",
+   "what": "villa valley",
+   "pattern": "automata",
+   "state": "watched",
+   "life": "empty",
+   "seed": [
+    [
+     2650,
+     1650
+    ],
+    [
+     2600,
+     1400
+    ],
+    [
+     2700,
+     1300
+    ],
+    [
+     3200,
+     1260
+    ],
+    [
+     3200,
+     2250
+    ],
+    [
+     2750,
+     2250
+    ]
+   ]
+  },
+  {
+   "id": 6,
+   "name": "Portus",
+   "what": "harbour works",
+   "pattern": "intact",
+   "state": "watched",
+   "life": "lived",
+   "seed": [
+    [
+     430,
+     420
+    ],
+    [
+     900,
+     420
+    ],
+    [
+     900,
+     950
+    ],
+    [
+     430,
+     950
+    ]
+   ]
+  },
+  {
+   "id": 7,
+   "name": "Insula",
+   "what": "the megastructure",
+   "pattern": "per-level",
+   "sealed_level": 4,
+   "levels": 6,
+   "state": "watched",
+   "life": "lived",
+   "seed": {
+    "circle": [
+     280,
+     1140,
+     300
+    ]
+   }
+  },
+  {
+   "id": 8,
+   "name": "Ima",
+   "what": "low town",
+   "pattern": "both",
+   "flood_line": 2,
+   "line": 9,
+   "state": "watched",
+   "life": "lived",
+   "seed": [
+    [
+     450,
+     1580
+    ],
+    [
+     950,
+     1450
+    ],
+    [
+     1100,
+     1900
+    ],
+    [
+     1300,
+     2250
+    ],
+    [
+     1300,
+     2700
+    ],
+    [
+     450,
+     2780
+    ]
+   ]
+  },
+  {
+   "id": 9,
+   "name": "Suburra",
+   "what": "north hills",
+   "pattern": "everywhere",
+   "share": 0.3,
+   "state": "watched",
+   "life": "lived",
+   "seed": [
+    [
+     800,
+     120
+    ],
+    [
+     3150,
+     120
+    ],
+    [
+     3150,
+     560
+    ],
+    [
+     2560,
+     640
+    ],
+    [
+     1380,
+     640
+    ],
+    [
+     900,
+     600
+    ],
+    [
+     800,
+     420
+    ]
+   ]
+  },
+  {
+   "id": 10,
+   "name": "Clivus Desertus",
+   "what": "south hills",
+   "pattern": "no-state",
+   "self_built_floors": [
+    2,
+    6
+   ],
+   "state": "none",
+   "life": "lived",
+   "seed": [
+    [
+     1100,
+     2700
+    ],
+    [
+     1300,
+     2700
+    ],
+    [
+     2750,
+     2700
+    ],
+    [
+     3050,
+     2720
+    ],
+    [
+     3050,
+     3120
+    ],
+    [
+     1100,
+     3120
+    ]
+   ]
+  },
+  {
+   "id": 11,
+   "name": "Euripus",
+   "what": "canal quarter",
+   "pattern": "intact",
+   "state": "watched",
+   "life": "lived",
+   "seed": [
+    [
+     2560,
+     640
+    ],
+    [
+     3150,
+     560
+    ],
+    [
+     3200,
+     1260
+    ],
+    [
+     2700,
+     1300
+    ],
+    [
+     2600,
+     1400
+    ],
+    [
+     2400,
+     1180
+    ],
+    [
+     2620,
+     1000
+    ]
+   ]
+  },
+  {
+   "id": 12,
+   "name": "Vicus Scribarum",
+   "what": "clerks’ quarter",
+   "pattern": "top",
+   "line": 9,
+   "state": "watched",
+   "life": "lived",
+   "seed": [
+    [
+     900,
+     600
+    ],
+    [
+     1380,
+     640
+    ],
+    [
+     1380,
+     1000
+    ],
+    [
+     1500,
+     1180
+    ],
+    [
+     1300,
+     1250
+    ],
+    [
+     1150,
+     1450
+    ],
+    [
+     950,
+     1450
+    ],
+    [
+     900,
+     950
+    ]
+   ]
+  }
+ ]
+}
