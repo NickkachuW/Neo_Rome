@@ -168,6 +168,11 @@ const FOG_GLSL = `
   vec3 fogBankColor(vec2 tau, vec3 rel) {
     vec3 v = rel / max(length(rel), 1e-3);
     vec3 cl = mix(fogCloudCol.rgb, fogCloudTop.rgb, smoothstep(fogCloud.y, fogCloud.z, fogCam.y));
+    // the underside is uneven: lighter and darker billows where the ray meets the cloud's base
+    if (tau.y > 0.0 && fogCam.y < fogCloud.y && rel.y > 0.0) {
+      vec2 p = fogCam.xz + rel.xz * clamp((fogCloud.y - fogCam.y) / rel.y, 0.0, 1.0);
+      cl *= 0.7 + 0.6 * texture2D(fogNoise, p / 500.0 + vec2(fogCam.w * 0.002, 0.0)).g;
+    }
     vec3 c = (tau.x * fogLakeCol.rgb + tau.y * cl) / max(tau.x + tau.y, 1e-5);
     return c + fogSunCol.rgb * 0.6 * pow(max(dot(v, fogSunDir.xyz), 0.0), fogSunDir.w);
   }
@@ -343,6 +348,14 @@ function setSun(t) {
     u.sunDir.value.copy(W3.sunDir);
     u.sunCol.value.lerp(new THREE.Color(0x6a7590), nf);
     W3.scene.fog.color.copy(u.hor.value.clone().convertSRGBToLinear());
+  }
+  // under a closed deck of low cloud the sun is dimmed and the light goes flat and grey (fog-banks.js)
+  const oc = smooth01(((W3.lowCloud || 0) - 45) / 55) * (1 - nf);
+  if (oc > 0) {
+    W3.sun.intensity *= 1 - 0.6 * oc;
+    W3.hemi.intensity *= 1 + 0.2 * oc;
+    W3.hemi.color.lerp(new THREE.Color(0xd4d8de).convertSRGBToLinear(), 0.7 * oc);
+    W3.sun.color.lerp(new THREE.Color(0xdde2e8).convertSRGBToLinear(), 0.5 * oc);
   }
   const hzv = clamp((W3.haze || 0) / 100, 0, 1);
   if (W3.stars)

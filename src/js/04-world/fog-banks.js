@@ -110,6 +110,15 @@ function fogMaskBuild() {
   t.needsUpdate = true;
   W3.fogLake.w = W;
 }
+// the mask at a point, 0 to 1, for code on the CPU (the holograms' own fog)
+function fogMaskAt(x, z) {
+  const im = W3.fogMaskTex && W3.fogMaskTex.image;
+  if (!im || im.width < 2) return 0;
+  const N = im.width,
+    i = clamp(Math.floor((x / W3.fogLake.w) * N), 0, N - 1),
+    j = clamp(Math.floor((z / W3.fogLake.w) * N), 0, N - 1);
+  return im.data[(j * N + i) * 4] / 255;
+}
 /* the settings: river fog and low cloud, each 0 to 100 */
 function fogBankStored(key) {
   try {
@@ -163,7 +172,7 @@ function fogBanksUpdate() {
   // the river fog: bright and milky by day, peach at golden hour; at night lit from inside by the quays' lamps and neon
   col(W3.fogLakeCol, 0xd9dee3, 0xf0cdb0, 0x5a4048);
   // the cloud's underside: grey by day, warm at dusk; at night it holds the glow of the city, sodium and a little magenta
-  col(W3.fogCloudCol, 0xaeb6c0, 0xc89a8a, 0x5a3634);
+  col(W3.fogCloudCol, 0xaeb6c0, 0xc89a8a, 0x84443f);
   // its top, from above: white in the sun, cold in the moonlight
   col(W3.fogCloudTop, 0xf3f5f8, 0xffd9b8, 0x262c40);
 }

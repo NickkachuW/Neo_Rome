@@ -745,3 +745,12 @@ made); lit lanterns in road-bridge arches and backlit posters from idea 3/1 not 
 Hanging railway (19 Dec 2026, branch claude/project-thread-cbr3wo): built, all eight lines. Open: cars run
 independently (not cable-coupled pairs); no night lights on arches or stations yet; stations carved into houses
 have no signs or name boards; carving takes only what the block's own pass built; not checked against the zigzag-stairs thread's changes.
+
+## Fog banks (20 Dec 2026)
+
+River fog and Low cloud sliders built (`04-world/fog-banks.js`; sheets in the project files, fog/). Open:
+- The cloud is a layer with drifting holes, not lumpy 3D cumulus; from above its top is flat. Real cloud tops would need
+  geometry or a ray-marched pass on High.
+- Most towers are lower than the cloud base (95 m at 100 %), so few pierce it.
+- The holograms' own fog takes the banks only at the camera, not along the ray.
+- The fog drifts by the clock; test renders stop it (W3.tileSync).
