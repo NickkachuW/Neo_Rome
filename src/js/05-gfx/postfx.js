@@ -207,6 +207,7 @@ function gfxScenePass(scene, camera, o) {
           fogTint: { value: W3.fogTint },
           fogSunCol: { value: W3.fogSunCol },
           fogSunDir: { value: W3.fogSunDir },
+          ...fogBankUniforms(),
           texel: { value: new THREE.Vector2() },
           ssr: { value: 0 },
           ssrDist: { value: 150 },
@@ -222,6 +223,7 @@ function gfxScenePass(scene, camera, o) {
         uniform vec2 texel; uniform float ssr, ssrDist; uniform vec3 skyTop, skyHor, skySun, skySunCol;
         uniform sampler2D tColor, tAO, tDepth, tShaft; uniform float strength, useAO, showAO, useShaft, cNear, cFar, camY, fogNear, fogFar; uniform vec2 pTan; uniform mat3 camRot; uniform vec3 shaftCol, fogColor;
         uniform vec4 fogVol, fogTint, fogSunCol, fogSunDir; varying vec2 vUv;
+        ${FOG_BANK_UNIF}
         ${FOG_GLSL}
         float vzAt(vec2 uv) { return perspectiveDepthToViewZ(texture2D(tDepth, uv).x, cNear, cFar); }
         vec3 vposAt(vec2 uv) { float z = vzAt(uv); return vec3((uv * 2.0 - 1.0) * pTan * -z, z); }
@@ -288,7 +290,7 @@ function gfxScenePass(scene, camera, o) {
             ao = mix(ao, 1.0, smoothstep(0.7, 1.8, l));      // lights and neon keep their full brightness
             // the occlusion belongs to the surface, not to the mist in front of it: fade it by the same fog the material had
             float z = perspectiveDepthToViewZ(d0, cNear, cFar); vec3 rel = camRot * vec3((vUv * 2.0 - 1.0) * pTan * -z, z);
-            ao = mix(ao, 1.0, fogVolFactor(rel, camY, smoothstep(fogNear, fogFar, -z)));
+            ao = mix(ao, 1.0, fogAll(rel, camY, smoothstep(fogNear, fogFar, -z)));
             c.rgb *= mix(1.0, ao, strength);
           }
           float glass = 1.0 - clamp(c.a, 0.0, 1.0);
@@ -296,7 +298,7 @@ function gfxScenePass(scene, camera, o) {
             vec3 P = vposAt(vUv); float dist = -P.z, far = 1.0 - smoothstep(ssrDist * 2.0, ssrDist * 3.5, dist);
             if (far > 0.0) {
               vec3 rel = camRot * P;
-              float clear = 1.0 - fogVolFactor(rel, camY, smoothstep(fogNear, fogFar, dist));
+              float clear = 1.0 - fogAll(rel, camY, smoothstep(fogNear, fogFar, dist));
               vec4 r = reflection(P, dist);
               // tinted glass keeps its colour: bronze glass shows a bronze sky, as coated glass does
               float gMax = max(c.r, max(c.g, c.b));
@@ -622,7 +624,22 @@ function gfxShaft() {
   sh.col.copy(W3.sun.color);
 }
 function renderView() {
-  W3.fogSunCol.w = W3.camera.position.y;
+  const cam = W3.camera,
+    e = cam.matrixWorld.elements,
+    f = W3.fogCam.elements;
+  cam.updateMatrixWorld();
+  W3.fogSunCol.w = cam.position.y;
+  // the camera's rotation for the fog (the upper 3 x 3 of its world matrix, column by column; the camera is never scaled)
+  f[0] = e[0];
+  f[1] = e[1];
+  f[2] = e[2];
+  f[3] = e[4];
+  f[4] = e[5];
+  f[5] = e[6];
+  f[6] = e[8];
+  f[7] = e[9];
+  f[8] = e[10];
+  fogBanksFrame();
   if (W3.gfxHigh && GFX.comp) {
     gfxShaft();
     GFX.comp.render();

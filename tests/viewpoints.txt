@@ -86,3 +86,8 @@ zig-under-hanging   | show | 982 537 52 -1.25 0.25 12
 market-street-night | show | 603 1917 8 0.6 0.0 21.5
 market-lane-night   | show | 1118 2157 9 -2.84 0.1 21.5
 market-roofs-night  | show | 602 1874 45 0.8 -0.45 21.5
+# the boats along the whole river (20 Dec 2026): the humpback stone bridge, the footbridge's steel arch, new stops by the viaduct
+stone-humpback      | show | 1340 1940 12 3.6 -0.15 12
+footbridge-arch     | show | 828 1598 3 0 0.12 12
+west-stops-viaduct  | show | 915 1615 6 0 0.0 12
+river-wires-night   | show | 2079.9 1978.8 12.1 2.07 -0.04 24

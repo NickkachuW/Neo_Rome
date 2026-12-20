@@ -53,6 +53,7 @@
 04-world/materials/90-pool-hall.js
 04-world/street-mats.js
 04-world/world-sky-haze.js
+04-world/fog-banks.js
 05-gfx/postfx.js
 06-build/terrain.js
 06-build/roads.js

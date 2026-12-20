@@ -1289,11 +1289,16 @@ function showcaseCity3() {
       );
     });
   }
-  // the footbridge over the lower river, paths on the hills
-  R('foot', [
-    [154, 239],
-    [155, 264]
-  ]);
+  // the footbridge over the lower river, on one arch high enough for the boats to pass under (Nicolas, 20 Dec 2026:
+  // "let the boat lines follow the entire river"); paths on the hills
+  R(
+    'foot',
+    [
+      [154, 239],
+      [155, 264]
+    ],
+    { arch: 5 }
+  );
   C('foot', [
     [322, 92],
     [290, 108],
