@@ -898,6 +898,69 @@
         f = g;
       }
     }
+    /* nature taking it back (the walls' ivy and moss are in the shader, neglect-light.js ngGrow): bushes on the ledges
+       of floors the ivy has reached after years, weeds at the foot of the wall and moss on the pavement, trees on the
+       roof of a house forgotten for decades */
+    if (!o.inner && len > 4 && NG.d) {
+      const flat0 = o.rome === 'stack' || o.rome === 'twin'; // straight fronts get ledge bushes and roof trees
+      const v0 = o.rome === 'twin' ? 0.6 : 0,
+        nF = Math.round((top - yG) / FH),
+        bush = (u, v, y) => {
+          if (W3.ngLog) W3.ngLog.push([...pt(u - 3.1, v), ...pt(u + 3.1, v), y, 'bush']);
+          wall('ngLeaf', pt(u - 0.8, v), pt(u + 0.8, v), y - 0.1, y + 1.5, y - 0.1);
+          wall('ngLeaf', pt(u, v - 1.2), pt(u, v + 0.4), y - 0.1, y + 1.5, y - 0.1);
+        },
+        g0 = ngGrowth(0);
+      if (W3.ngLog && g0) W3.ngLog.push([...pt(u0, v0), ...pt(u1, v0), yS, 'weeds' + (builtOut ? 'X' : '')]);
+      for (let f = 1; flat0 && f < nF; f++) {
+        const gr = ngGrowth(f);
+        if (!gr || gr[2] < 2 || (f - gr[1]) * FH > gr[0] * 0.8) continue;
+        for (let u = u0 + 1.0; u < u1 - 1.0; u += 1.8) {
+          const hb = hash2(u * 0.61 + F0[0] * 0.03 + f * 1.7, F0[1] * 0.05 + f * 0.37);
+          if (hb < (gr[2] > 2.5 ? 0.8 : 0.45)) bush(u + (hb - 0.4) * 1.5, v0 - 0.32, yG + (f - 1) * FH + 0.05);
+        }
+      }
+      if (g0) {
+        // weeds along the foot of the front, moss over the pavement after years
+        for (let u = u0 + 0.2; u < u1 - 0.2; u += 0.8)
+          if (hash2(u * 1.3 + F0[0] * 0.07, F0[1] * 0.07) < (g0[2] > 1.5 ? 0.95 : 0.55))
+            wall(
+              'ngWeed',
+              pt(u, v0 - 0.12 - 0.3 * hash2(u, 3)),
+              pt(u + 1.1, v0 - 0.12 - 0.3 * hash2(u, 4)),
+              yS,
+              yS + (g0[2] > 2.5 ? 1.1 : g0[2] > 1.5 ? 0.75 : 0.45),
+              yS
+            );
+        if (g0[2] > 2.5)
+          for (let u = u0 + 0.8; u < u1 - 0.8; u += 2.6) if (hash2(u * 0.9, F0[1] * 0.3) < 0.5) bush(u, v0 - 0.6, yS);
+        if (g0[2] > 1.5)
+          flatUV('ngMoss', [pt(u0, v0 - 0.05), pt(u1, v0 - 0.05), pt(u1, v0 - 3.6), pt(u0, v0 - 3.6)], yS + 0.04);
+      }
+      const gT = ngGrowth(nF - 1);
+      if (
+        flat0 &&
+        gT &&
+        gT[2] > 1.5 &&
+        top - yG > 3 &&
+        D > 5 &&
+        (gT[2] > 2.5 || hash2(F0[0] * 0.3, F0[1] * 0.7) < 0.45)
+      ) {
+        // a tree or two rooted in the roof
+        const n = gT[2] > 2.5 ? Math.max(2, Math.min(4, Math.round((u1 - u0) / 5))) : 1;
+        for (let i = 0; i < n; i++) {
+          const u = u0 + (u1 - u0) * ((i + 0.3 + 0.4 * hash2(i, F0[0])) / n),
+            v = v0 + 2 + (D - v0 - 4) * hash2(F0[1], i),
+            h = (gT[2] > 2.5 ? 4.5 : 3) + 4 * hash2(u, v);
+          box('ngBark', pt, u - 0.12, u + 0.12, v - 0.12, v + 0.12, top, top + h * 0.6, null);
+          for (let k = 0; k < 7; k++) {
+            const a = k * 2.4 + hash2(u, k) * 2,
+              r = k ? h * (0.12 + 0.18 * hash2(k, v)) : 0;
+            bush(u + Math.cos(a) * r, v + Math.sin(a) * r, top + h * (0.45 + 0.25 * hash2(v, k)) - (k ? 0.3 : 0));
+          }
+        }
+      }
+    }
     if (o.inner) innerCourt(pt, u0, u1, D, yF, yG, yBase, top, at, o, F0);
     // a blade sign standing out from the front, the trade's name in neon letters
     const signP = 0.85 * lightK('signs'); // the light rule (was 0.85 stacked, 0.45 stepped, 0.3 formal)
