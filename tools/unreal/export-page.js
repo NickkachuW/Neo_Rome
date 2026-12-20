@@ -109,7 +109,8 @@ function nrExportScene(cx, cz, r, views, quad) {
       basic = m.isMeshBasicMaterial,
       ud = m.userData || {};
     // emissive strength by day and at night (KHR_materials_emissive_strength, set by export_unreal.py): neon and
-    // other always-bright materials glow strongly, lit windows only at night, the paving's night tint not at all
+    // other always-bright materials glow strongly, lit windows only at night, the paving's night tint not at all.
+    // Night values are a third of the first Unreal pass, where windows and signs burnt out to white.
     let day = 1,
       night = 1,
       e;
@@ -124,7 +125,7 @@ function nrExportScene(cx, cz, r, views, quad) {
         metalness: 0
       });
       day = 4;
-      night = 25;
+      night = 8;
     } else {
       const glow = !ud.paving && (m.emissiveMap || (m.emissive && m.emissive.getHex() !== 0));
       e = new THREE.MeshStandardMaterial({
@@ -137,12 +138,14 @@ function nrExportScene(cx, cz, r, views, quad) {
       });
       if (glow && ud.lit) {
         day = 0;
-        night = 10 * ud.lit;
+        night = 3.5 * ud.lit;
       } else if (glow) {
         day = 1;
-        night = 6;
+        night = 2;
       } else day = night = 0;
     }
+    // paintings, banners and lettered signs stay readable at night: half the glow of the rest
+    if (/fresco|banner|mName|sign|poster|tab[A-Z]|letter/i.test(name)) night *= 0.5;
     e.userData.day = day;
     e.userData.night = night;
     e.name = name.replace(/[^A-Za-z0-9_.-]/g, '_');
@@ -284,11 +287,13 @@ function nrExportScene(cx, cz, r, views, quad) {
       emit(e, G.pos, G.nor, G.uv);
       continue;
     }
+    // vertex colours in 11 steps per channel on a square-root scale, so dark greens keep their hue (steps of 0.2
+    // turned them grey in the first Unreal pass)
     const buckets = new Map(),
-      q = v => Math.min(5, Math.round(v * 5));
+      q = v => Math.min(10, Math.round(Math.sqrt(Math.max(0, v)) * 10));
     for (let t = 0; t < G.pos.length / 9; t++) {
       const c = t * 9,
-        key = q(G.col[c]) * 36 + q(G.col[c + 1]) * 6 + q(G.col[c + 2]);
+        key = q(G.col[c]) * 121 + q(G.col[c + 1]) * 11 + q(G.col[c + 2]);
       if (!buckets.has(key)) buckets.set(key, { pos: [], nor: [], uv: [] });
       const B = buckets.get(key);
       for (let i = 0; i < 9; i++) {
@@ -298,9 +303,9 @@ function nrExportScene(cx, cz, r, views, quad) {
       for (let i = 0; i < 6; i++) B.uv.push(G.uv[t * 6 + i]);
     }
     for (const [key, B] of buckets) {
-      const r = Math.floor(key / 36) / 5,
-        g = (Math.floor(key / 6) % 6) / 5,
-        b = (key % 6) / 5;
+      const r = (Math.floor(key / 121) / 10) ** 2,
+        g = ((Math.floor(key / 11) % 11) / 10) ** 2,
+        b = ((key % 11) / 10) ** 2;
       const ec = e.clone();
       ec.color = e.color.clone().multiply(new THREE.Color(r, g, b));
       ec.name = e.name + '_c' + key;

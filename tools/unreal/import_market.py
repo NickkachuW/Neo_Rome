@@ -2,7 +2,7 @@
 UnrealEditor.exe <project> -ExecCmds="py <this file>"; -ExecutePythonScript closes the editor before the shots), with this file next to market.glb (or market_0..3.glb).
 
 What it does:
- 1. makes a new level /Game/NeoRome/MarketTest
+ 1. makes a new level /Game/NeoRome/MarketTest3
  2. imports market.glb (or the four quarters market_0..3.glb) into it as actors (meshes, materials, textures and the test cameras), through Interchange
  3. adds a sun, sky atmosphere, sky light (real-time capture), height fog, clouds and an unbound post-process volume
     (Lumen lighting and reflections are the UE5 project default)
@@ -32,8 +32,8 @@ def join_parts():
 
 join_parts()
 GLBS = sorted(f for f in os.listdir(HERE) if f.startswith('market') and f.endswith('.glb'))
-DEST = '/Game/NeoRome/Market'
-LEVEL = '/Game/NeoRome/MarketTest'
+DEST = '/Game/NeoRome/Market3'
+LEVEL = '/Game/NeoRome/MarketTest3'
 SHOTS = os.path.join(HERE, 'shots')
 RES = (1920, 1080)
 # each material's emissive strength by day and at night, and whether it is see-through (from the export's market_*.json)
@@ -169,11 +169,13 @@ def mat_info(asset_name):
 
 def no_nanite_for_see_through():
     """Nanite can't draw see-through materials: those meshes are drawn the ordinary way."""
-    n = 0
+    n, see = 0, 0
     for sm in imported_assets(unreal.StaticMesh):
-        info = mat_info(sm.get_name())
-        if not info or not info.get('see'):
+        # the meshes come in as market_0_mesh_12 and so on: go by the materials on them, not the mesh name
+        infos = [mat_info(s.material_interface.get_name()) for s in sm.static_materials if s.material_interface]
+        if not any(i and i.get('see') for i in infos):
             continue
+        see += 1
         try:
             ns = sm.get_editor_property('nanite_settings')
             if ns.get_editor_property('enabled'):
@@ -182,7 +184,7 @@ def no_nanite_for_see_through():
                 n += 1
         except Exception as e:
             log('nanite', sm.get_name(), e)
-    log('nanite turned off on', n, 'see-through meshes')
+    log('nanite turned off on', n, 'see-through meshes, of', see, 'found')
 
 
 EMISSIVE_PARAMS = ('EmissiveStrength', 'Emissive Strength', 'emissiveStrength', 'EmissiveFactorStrength')
@@ -190,7 +192,7 @@ EMISSIVE_PARAMS = ('EmissiveStrength', 'Emissive Strength', 'emissiveStrength', 
 
 def set_glow(night):
     """Neon and lit windows: strong at night, lit windows off by day (the export's day and night strengths)."""
-    n, missing = 0, set()
+    n, lit, missing, failed = 0, 0, set(), []
     mel = unreal.MaterialEditingLibrary
     for mi in imported_assets(unreal.MaterialInstanceConstant):
         info = mat_info(mi.get_name())
@@ -201,13 +203,22 @@ def set_glow(night):
         done = False
         for p in EMISSIVE_PARAMS:
             try:
-                if mel.set_material_instance_scalar_parameter_value(mi, p, v):
+                # the setter's return value can't be trusted: read the value back instead
+                if p not in [str(x) for x in mel.get_scalar_parameter_names(mi)]:
+                    continue
+                mel.set_material_instance_scalar_parameter_value(mi, p, v)
+                mel.update_material_instance(mi)
+                if abs(mel.get_material_instance_scalar_parameter_value(mi, p) - v) < 0.01:
                     done = True
                     break
             except Exception:
                 pass
         n += 1 if done else 0
-    log('glow set on', n, 'materials for', 'night' if night else 'day', '; not matched:', len(missing))
+        lit += 1 if done and v > 0 else 0
+        if v > 0 and not done:
+            failed.append(mi.get_name())
+    log('glow set on', n, 'materials for', 'night' if night else 'day', '; above zero:', lit, '; not matched:', len(missing), sorted(missing)[:10],
+        '; should glow but could not be set:', len(failed), failed[:10])
 
 
 def cameras():
@@ -228,6 +239,8 @@ def main():
     sun = setup_sky()
     set_time(sun, False)
     les.save_current_level()
+    # the level alone isn't enough: the imported meshes, materials and textures have to be saved too
+    log('assets saved:', unreal.EditorAssetLibrary.save_directory(DEST, only_if_is_dirty=False, recursive=True))
     # the shots, frame rate and scale check: retake_shots.py, which can also be run on its own later
     rs = os.path.join(HERE, 'retake_shots.py')
     exec(open(rs).read(), {'__file__': rs, '__name__': 'retake'})

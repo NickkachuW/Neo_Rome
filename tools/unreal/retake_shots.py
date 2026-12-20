@@ -8,7 +8,7 @@ import unreal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SHOTS = os.path.join(HERE, 'shots')
-LEVEL = '/Game/NeoRome/MarketTest'
+LEVEL = '/Game/NeoRome/MarketTest3'
 
 
 def log(*a):
@@ -135,6 +135,7 @@ def routine():
     if THROTTLE is not None:
         set_throttle(THROTTLE)
     les.save_current_level()
+    log('assets saved:', unreal.EditorAssetLibrary.save_directory(_g['DEST'], only_if_is_dirty=True, recursive=True))
     log('second pass done')
 
 
