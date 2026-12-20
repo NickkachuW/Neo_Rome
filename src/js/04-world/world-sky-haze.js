@@ -130,11 +130,11 @@ const FOG_GLSL = `
   /* fog banks (fog-banks.js): x the river fog's optical depth along the ray, y the low cloud's */
   vec2 fogBanks(vec3 rel) {
     vec2 tau = vec2(0.0);
-    float dist = length(rel), a = fogCam.y, dy = rel.y, b = a + dy;
-    vec2 drift = vec2(fogCam.w * 0.0035, fogCam.w * 0.0012);
+    float dist = length(rel), a = fogEye.y, dy = rel.y, b = a + dy;
+    vec2 drift = vec2(fogEye.w * 0.0035, fogEye.w * 0.0012);
     if (fogLake.x > 0.0) {
       // the top rises and falls with the patches below it, so from above it is a rolling surface, not a flat lid
-      float t = fogLake.y + (texture2D(fogNoise, (fogCam.xz + rel.xz) / 160.0 + drift * 1.5).g - 0.5) * 16.0, k = fogLake.z;
+      float t = fogLake.y + (texture2D(fogNoise, (fogEye.xz + rel.xz) / 160.0 + drift * 1.5).g - 0.5) * 16.0, k = fogLake.z;
       float Ga = a < t ? a : t + (1.0 - exp(-(a - t) * k)) / k, Gb = b < t ? b : t + (1.0 - exp(-(b - t) * k)) / k;
       float mg = abs(dy) > 0.01 ? (Gb - Ga) / dy : (a < t ? 1.0 : exp(-(a - t) * k));   // the mean density along the ray
       if (mg > 1e-4) {
@@ -143,7 +143,7 @@ const FOG_GLSL = `
         if (dy > 0.0) s1 = clamp(sT, 0.0, 1.0); else if (dy < 0.0) s0 = clamp(sT, 0.0, 1.0);
         float m = 0.0;
         for (int i = 0; i < 3; i++) {
-          vec2 p = fogCam.xz + rel.xz * mix(s0, s1, (float(i) + 0.5) / 3.0);
+          vec2 p = fogEye.xz + rel.xz * mix(s0, s1, (float(i) + 0.5) / 3.0);
           m += texture2D(fogMask, p / fogLake.w).r * (0.35 + 1.3 * texture2D(fogNoise, p / 240.0 + drift).g);
         }
         tau.x = fogLake.x * dist * mg * m / 3.0;
@@ -157,7 +157,7 @@ const FOG_GLSL = `
         float sA = abs(dy) > 0.01 ? clamp((max(lo, B) - a) / dy, 0.0, 1.0) : 0.0, sB = abs(dy) > 0.01 ? clamp((min(hi, T) - a) / dy, 0.0, 1.0) : 1.0;
         float n = 0.0;
         for (int i = 0; i < 3; i++) {
-          vec2 p = fogCam.xz + rel.xz * mix(sA, sB, (float(i) + 0.5) / 3.0);
+          vec2 p = fogEye.xz + rel.xz * mix(sA, sB, (float(i) + 0.5) / 3.0);
           n += smoothstep(fogCloudCol.w, fogCloudCol.w + 0.16, texture2D(fogNoise, p / 900.0 + drift * 0.6).r);
         }
         tau.y = fogCloud.x * dist * fr * (0.03 + 1.2 * n / 3.0);
@@ -167,11 +167,11 @@ const FOG_GLSL = `
   }
   vec3 fogBankColor(vec2 tau, vec3 rel) {
     vec3 v = rel / max(length(rel), 1e-3);
-    vec3 cl = mix(fogCloudCol.rgb, fogCloudTop.rgb, smoothstep(fogCloud.y, fogCloud.z, fogCam.y));
+    vec3 cl = mix(fogCloudCol.rgb, fogCloudTop.rgb, smoothstep(fogCloud.y, fogCloud.z, fogEye.y));
     // the underside is uneven: lighter and darker billows where the ray meets the cloud's base
-    if (tau.y > 0.0 && fogCam.y < fogCloud.y && rel.y > 0.0) {
-      vec2 p = fogCam.xz + rel.xz * clamp((fogCloud.y - fogCam.y) / rel.y, 0.0, 1.0);
-      cl *= 0.7 + 0.6 * texture2D(fogNoise, p / 500.0 + vec2(fogCam.w * 0.002, 0.0)).g;
+    if (tau.y > 0.0 && fogEye.y < fogCloud.y && rel.y > 0.0) {
+      vec2 p = fogEye.xz + rel.xz * clamp((fogCloud.y - fogEye.y) / rel.y, 0.0, 1.0);
+      cl *= 0.7 + 0.6 * texture2D(fogNoise, p / 500.0 + vec2(fogEye.w * 0.002, 0.0)).g;
     }
     vec3 c = (tau.x * fogLakeCol.rgb + tau.y * cl) / max(tau.x + tau.y, 1e-5);
     return c + fogSunCol.rgb * 0.6 * pow(max(dot(v, fogSunDir.xyz), 0.0), fogSunDir.w);

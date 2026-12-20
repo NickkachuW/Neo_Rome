@@ -7,8 +7,8 @@
    like the haze's; the two textures never clone (built-in materials copy their uniforms, which would leave a copy of
    the texture that is never uploaded). */
 const FOG_BANK_UNIF =
-  'uniform vec4 fogCam, fogLake, fogCloud, fogLakeCol, fogCloudCol, fogCloudTop; uniform sampler2D fogMask, fogNoise;';
-W3.fogCam = { x: 0, y: 0, z: 0, w: 0 }; // the camera's position, w the drift clock (s)
+  'uniform vec4 fogEye, fogLake, fogCloud, fogLakeCol, fogCloudCol, fogCloudTop; uniform sampler2D fogMask, fogNoise;';
+W3.fogEye = { x: 0, y: 0, z: 0, w: 0 }; // the camera's position, w the drift clock (s)
 W3.fogLake = { x: 0, y: 30, z: 1 / 8, w: 3200 }; // x density inside (1/m), y height of its top, z 1/how soft the top is, w the mask's size (m)
 W3.fogCloud = { x: 0, y: 150, z: 220, w: 0 }; // x density inside, y the cloud's base, z its top
 W3.fogLakeCol = { x: 0, y: 0, z: 0, w: 0 }; // linear colours
@@ -53,7 +53,7 @@ function fogBankUniforms() {
     W3.fogMaskTex = fogBankTex(1, 1, new Uint8Array(4), false);
   }
   return {
-    fogCam: { value: W3.fogCam },
+    fogEye: { value: W3.fogEye },
     fogLake: { value: W3.fogLake },
     fogCloud: { value: W3.fogCloud },
     fogLakeCol: { value: W3.fogLakeCol },
@@ -179,7 +179,7 @@ function fogBanksUpdate() {
 // every frame, before drawing: where the camera is, and the clock the fog drifts by (stopped in test renders)
 function fogBanksFrame() {
   const p = W3.camera.position,
-    c = W3.fogCam;
+    c = W3.fogEye;
   c.x = p.x;
   c.y = p.y;
   c.z = p.z;
