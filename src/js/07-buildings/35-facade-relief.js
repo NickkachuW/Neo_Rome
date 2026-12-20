@@ -36,8 +36,8 @@
   const rfPut = (list, pt, u, v, y, sx, sy, sz, col) => {
     const P = pt(u, v),
       o0 = pt(0, 0),
-      o1 = pt(0, 1);
-    list.push([P[0], y, P[1], Math.atan2(o1[0] - o0[0], o1[1] - o0[1]), sx, sy, sz, col]);
+      o1 = pt(0, -1); // (in front of the street line: a mitred lot's frame is only scaled behind it)
+    list.push([P[0], y, P[1], Math.atan2(o0[0] - o1[0], o0[1] - o1[1]), sx, sy, sz, col]);
   };
   // a stone band along the wall from u0 to u1: y0..y1 high, standing d proud of the face at v
   const rfBand = (pt, u0, u1, v, y0, y1, d, col) => rfPut(RF.stone, pt, (u0 + u1) / 2, v, y0, u1 - u0, y1 - y0, d, col);

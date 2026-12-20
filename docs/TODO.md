@@ -5,6 +5,11 @@
   Known: one portico column starts 0.9 m up near 2069, 697.
 
 ## Next up
+- **Mitred lots in odd-shaped blocks** (20 Dec 2026, Nicolas chose idea A of project files odd-blocks/1-two-ideas.png;
+  branch claude/project-thread-iek1o9): lots meet on the halfway line at corners off square. The two triangles at
+  919, 1306 went from 79 and 72 % built over to 90 and 91 %. Open: pieces still left where a short stub of street
+  sits between two lots, strips where lots stand back from the outline, and the courtyard-less wedge houses have no
+  light wells. City: +4 % triangles.
 - **Excavated via runs under the crossing streets** (20 Dec 2026, Nicolas's ask, branch claude/project-thread-rfcb5a):
   both vias (about 400 m and 330 m) are one walkable cut end to end, with a low vaulted passage under each of the 7 + 6
   crossings (shops go on, bronze ribs, hung lamps, a parapet along the street's edge). Open: the glass-deck via and the

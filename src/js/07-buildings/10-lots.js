@@ -285,8 +285,21 @@
       }
       solid([F0, F1, K1, K0], y0, yR);
     };
-    const lot = (O0, t, nIn, u0, u1, at, trim0, trim1, open0, open1, Dl = D) => {
-      const pt = (u, v) => [O0[0] + t[0] * u + nIn[0] * v, O0[1] + t[1] * u + nIn[1] * v],
+    const lot = (O0, t, nIn, u0, u1, at, trim0, trim1, open0, open1, Dl = D, back = null) => {
+      /* back: the lot's back corners [u, v] where a mitred corner cuts it (mitredBack). The lot is still drawn in
+         its (u, v) frame, 0..Dl deep, and that frame is stretched behind the street line so that its back corners
+         land there: the back and a side may run on the slant. In front of the street line (v < 0) nothing changes. */
+      const pt = back
+          ? (u, v) => {
+              if (v > 0) {
+                const s = (u - u0) / (u1 - u0),
+                  f = v / Dl;
+                v = (back[0][1] + (back[1][1] - back[0][1]) * s) * f;
+                u += (back[0][0] + (back[1][0] - back[0][0]) * s - u) * f;
+              }
+              return [O0[0] + t[0] * u + nIn[0] * v, O0[1] + t[1] * u + nIn[1] * v];
+            }
+          : (u, v) => [O0[0] + t[0] * u + nIn[0] * v, O0[1] + t[1] * u + nIn[1] * v],
         nOut = [-nIn[0], -nIn[1]];
       const F0 = pt(u0, 0),
         F1 = pt(u1, 0),
@@ -608,8 +621,11 @@
       const t = [(O1[0] - O0[0]) / L, (O1[1] - O0[1]) / L],
         nIn = [-t[1] * sg, t[0] * sg],
         P = (u, v) => [O0[0] + t[0] * u + nIn[0] * v, O0[1] + t[1] * u + nIn[1] * v];
-      const fits = (s, dep) => {
-        for (const v of [1.4, dep * 0.5, dep - 0.3]) {
+      const fits = (s, dep, own) => {
+        // own: dep is the edge's own depth there (mitred corners, below), so the probes stay within it
+        for (const v of own
+          ? [Math.min(1.4, dep * 0.4), dep * 0.5, Math.max(dep * 0.4, dep - 0.3)]
+          : [1.4, dep * 0.5, dep - 0.3]) {
           /* the outline runs up to a metre into the road mask: probe a little further in */ const q = P(s, v);
           if (!inside(q[0], q[1]) || hit(q[0], q[1])) return false;
         }
@@ -623,8 +639,121 @@
         }
         return true;
       };
-      E[i] = { O0, L, t, nIn, P, fits };
+      E[i] = { O0, L, t, nIn, P, fits, lims: [] };
     }
+    /* Mitred corners: where two streets meet well away from a right angle, rectangles square to each street leave
+       wedges empty (an acute corner) or run into each other. There each street's lots reach back only as far as the
+       line halfway between the two streets, and the lots of both streets meet on it: the lot's back follows that
+       line (lotDepthAt), its sides stay square to the street. Near-right corners keep today's butt joint. */
+    const mitre = !o.inner && (o.rome === 'step' || o.rome === 'stack') && GROUND_OVR === null;
+    if (mitre)
+      for (let i = 0; i < n; i++) {
+        const e = E[i];
+        if (!e) continue;
+        for (const dir of [-1, 1]) {
+          // the next streets this way: past short ones (under 12 m together) to the one after, so a corner cut
+          // short by a stub of street still mitres
+          for (let j = (i + dir + n) % n, k = 0, skip = 0; k < 4 && j !== i; k++, j = (j + dir + n) % n) {
+            const f = E[j];
+            if (f) mitreTo(e, f, dir);
+            const Lj = f ? f.L : Math.hypot(src[(j + 1) % n][0] - src[j][0], src[(j + 1) % n][1] - src[j][1]);
+            if ((skip += Lj) >= 12) break;
+          }
+        }
+      }
+    function mitreTo(e, f, dir) {
+      // the corner's angle between the two streets, and whether it is convex
+      const ta = dir < 0 ? f.t : e.t,
+        tb = dir < 0 ? e.t : f.t,
+        cr = (ta[0] * tb[1] - ta[1] * tb[0]) * sg,
+        th = Math.PI - Math.acos(clamp(ta[0] * tb[0] + ta[1] * tb[1], -1, 1));
+      if (cr <= 0 || Math.abs(th - Math.PI / 2) < 0.26) return;
+      // and the two streets really meet there: where their lines cross is near this edge's end
+      const den = e.t[0] * f.t[1] - e.t[1] * f.t[0];
+      if (Math.abs(den) < 1e-6) return;
+      const sx = ((f.O0[0] - e.O0[0]) * f.t[1] - (f.O0[1] - e.O0[1]) * f.t[0]) / den;
+      if (Math.abs(sx - (dir < 0 ? 0 : e.L)) > 14) return;
+      // a point (u, v) of this edge is nearer this street than street f while v <= (a u + g) / (1 - b)
+      const a = f.nIn[0] * e.t[0] + f.nIn[1] * e.t[1],
+        b = f.nIn[0] * e.nIn[0] + f.nIn[1] * e.nIn[1],
+        g = f.nIn[0] * (e.O0[0] - f.O0[0]) + f.nIn[1] * (e.O0[1] - f.O0[1]);
+      if (b < 0.98) e.lims.push([a / (1 - b), g / (1 - b)]);
+    }
+    const shrinkPoly = (poly, d) => {
+      let cx = 0,
+        cy = 0;
+      for (const q of poly) {
+        cx += q[0] / poly.length;
+        cy += q[1] / poly.length;
+      }
+      return poly.map(q => {
+        const l = Math.hypot(cx - q[0], cy - q[1]) || 1;
+        return [q[0] + ((cx - q[0]) * d) / l, q[1] + ((cy - q[1]) * d) / l];
+      });
+    };
+    const lotDepthAt = (e, u, dep) => {
+      let h = dep;
+      for (const l of e.lims) h = Math.min(h, l[0] * u + l[1]);
+      return h;
+    };
+    /* A mitred lot's back: the lot u0..u1, Dl deep, cut by the halfway lines, as the two back corners [u, v] of
+       the largest four-sided piece that keeps its street front. null when nothing cuts it. */
+    const mitredBack = (e, u0, u1, Dl) => {
+      let poly = [
+        [u0, 0],
+        [u1, 0],
+        [u1, Dl],
+        [u0, Dl]
+      ];
+      for (const [a, g] of e.lims) {
+        // keep v <= a u + g (+ 0.15, so neighbours meet without a crack)
+        const f = q => a * q[0] + g + 0.15 - q[1],
+          out = [];
+        for (let k = 0; k < poly.length; k++) {
+          const p = poly[k],
+            q = poly[(k + 1) % poly.length],
+            fp = f(p),
+            fq = f(q);
+          if (fp >= 0) out.push(p);
+          if (fp >= 0 !== fq >= 0) {
+            const r = fp / (fp - fq);
+            out.push([p[0] + (q[0] - p[0]) * r, p[1] + (q[1] - p[1]) * r]);
+          }
+        }
+        poly = out;
+      }
+      // the corners behind the street line, from the u1 side round to the u0 side
+      const bk = poly.filter(q => q[1] > 0.01);
+      if (bk.length < 2)
+        return [
+          [u0, 0.5],
+          [u1, 0.5]
+        ]; // (cut away whole: a sliver, never the full depth)
+      if (bk.length === 2 && bk.every(q => Math.abs(q[1] - Dl) < 0.01)) return null;
+      const area = (p, q) => {
+        const Q = [[u0, 0], [u1, 0], q, p];
+        let A = 0;
+        for (let k = 0; k < 4; k++) A += Q[k][0] * Q[(k + 1) % 4][1] - Q[(k + 1) % 4][0] * Q[k][1];
+        return A;
+      };
+      let best = null,
+        bA = -Infinity;
+      for (let x = 0; x < bk.length; x++)
+        for (let y = x + 1; y < bk.length; y++) {
+          const A = area(bk[y], bk[x]);
+          if (A > bA) {
+            bA = A;
+            best = [bk[y], bk[x]];
+          }
+        }
+      return best; // [corner on the u0 side, corner on the u1 side]
+    };
+    // fits within the edge's own ground: at a mitred corner the probes go no deeper than the halfway line
+    const fitsOwn = (e, s, dep) => {
+      if (!e.lims.length) return e.fits(s, dep);
+      const h = lotDepthAt(e, s, dep);
+      return h > 0.6 && e.fits(s, h, true);
+    };
     // tower plots are chosen first: wide and deep, on the street line, at a corner where one fits
     if (o.tower) {
       const order = E.map((e, i) => i)
@@ -867,7 +996,8 @@
           tip = [V, C1, C2];
         } else if (c.turn > 0.35 && c.turn < 1.05) {
           const w = clamp(o.lotW * 0.6, 7, 11),
-            Dh = Math.min(D, (0.8 * w) / Math.tan(c.turn / 2));
+            // with mitred lots the hinge house reaches back to the halfway line, where the lots beside it end
+            Dh = Math.min(D, ((mitre ? 1 : 0.8) * w) / Math.tan(c.turn / 2));
           if (Dh < 6 || ep.L < w + 6 || en.L < w + 6) continue;
           const Pa = on(ep, -1, w),
             Nb = on(en, 1, w);
@@ -878,12 +1008,14 @@
             [Nb[0] + en.nIn[0] * Dh, Nb[1] + en.nIn[1] * Dh],
             [Pa[0] + ep.nIn[0] * Dh, Pa[1] + ep.nIn[1] * Dh]
           ];
+          if (Math.hypot(poly[4][0] - poly[3][0], poly[4][1] - poly[3][1]) < 0.3) poly.pop(); // both backs meet on that line
           nFront = 2;
           drum = { x: V[0] + bis[0] * 1.5, y: V[1] + bis[1] * 1.5, r: 2.5 };
         } else continue;
         if (!drum.crown && !footOk(poly)) continue; // (villa corners were checked already)
         cornerHouse(poly, nFront, c.at, drum, !!tip);
-        avoid.push(poly);
+        // (shrunk a little where lots are mitred, so the lots beside it start right at its side)
+        avoid.push(mitre ? shrinkPoly(poly, 0.25) : poly);
         if (o.out) o.out.push(poly);
         c.done = true;
         if (tip) avoid.push(tip);
@@ -924,10 +1056,19 @@
       let ra = -1;
       for (let s = first; ; s += 1) {
         const ss = Math.min(s, last),
-          good = ed.fits(ss, Dmin);
-        if (good && ra < 0) ra = ss;
+          good = fitsOwn(ed, ss, Dmin);
+        // (mitred blocks find where a run starts and stops to a few centimetres, so lots close up to corner houses)
+        const edge = (lo, hi, want) => {
+          for (let q = 0; q < 5; q++) {
+            const md = (lo + hi) / 2;
+            if (fitsOwn(ed, md, Dmin) === want) hi = md;
+            else lo = md;
+          }
+          return want ? hi : lo;
+        };
+        if (good && ra < 0) ra = mitre && ss > first ? edge(Math.max(first, ss - 1), ss, true) : ss;
         if ((!good || ss >= last) && ra >= 0) {
-          const rb = good ? ss : ss - 1;
+          const rb = good ? ss : mitre ? edge(ss, Math.max(ra, ss - 1), true) : ss - 1;
           if (rb - ra >= 4) runs.push([ra <= first + 0.01 ? 0 : ra, rb >= last - 0.01 ? L : rb]);
           ra = -1;
         }
@@ -985,6 +1126,32 @@
           for (let k = 1; k < cnt; k++)
             cuts.push(a + (len * (k + (hash2(i * 31 + k + ri * 97, seed) - 0.5) * 0.5)) / cnt);
         cuts.push(e);
+        /* A mitred lot's back is straight from side to side, so where the halfway line bends (another street takes
+           over, or the full depth is reached) a lot is cut, or the nearest cut moved there, or its back would cut
+           the corner and leave a wedge empty. */
+        if (ed.lims.length) {
+          const ls = ed.lims.concat([[0, D]]);
+          for (let p = 0; p < ls.length; p++)
+            for (let q = p + 1; q < ls.length; q++) {
+              if (Math.abs(ls[p][0] - ls[q][0]) < 1e-6) continue;
+              const u = (ls[q][1] - ls[p][1]) / (ls[p][0] - ls[q][0]);
+              if (!(u > a + 3 && u < e - 3) || Math.abs(lotDepthAt(ed, u, D) - (ls[p][0] * u + ls[p][1])) > 0.01)
+                continue;
+              let k = 1;
+              while (k < cuts.length - 1 && cuts[k] < u) k++;
+              // cuts[k - 1] < u <= cuts[k]: move the nearer inner cut if both lots stay 4 m wide, else add a cut
+              const near = u - cuts[k - 1] < cuts[k] - u ? k - 1 : k;
+              if (
+                near > 0 &&
+                near < cuts.length - 1 &&
+                Math.abs(cuts[near] - u) < 4.5 &&
+                u - cuts[near - 1] >= 4 &&
+                cuts[near + 1] - u >= 4
+              )
+                cuts[near] = u;
+              else if (u - cuts[k - 1] >= 4 && cuts[k] - u >= 4) cuts.splice(k, 0, u);
+            }
+        }
         // a house on a flight of steps whose front still climbs more than 2.4 m is cut in two or three (stairFrontAt)
         if (!o.inner && GROUND_OVR === null && isRome())
           for (let k = cuts.length - 2; k >= 0; k--) {
@@ -1007,17 +1174,21 @@
               ns = Math.max(1, Math.ceil((ub - ua) / 2.5));
             for (; Dl > Dmin; Dl -= 1.5) {
               let ok = true;
-              for (let q = 0; ok && q <= ns; q++) ok = ed.fits(clamp(ua + ((ub - ua) * q) / ns, first, last), Dl);
+              for (let q = 0; ok && q <= ns; q++) ok = fitsOwn(ed, clamp(ua + ((ub - ua) * q) / ns, first, last), Dl);
               if (ok) break;
             }
             Dl = Math.max(Dl, Dmin);
           }
+          const la = cuts[k] + (k === gapAt ? 2.4 : 0),
+            lb = cuts[k + 1] - (k + 1 === gapAt ? 2.4 : 0),
+            // its back corners, where a mitred corner cuts it (mitredBack)
+            back = ed.lims.length ? mitredBack(ed, la, lb, Dl) : null;
           lot(
             O0,
             t,
             nIn,
-            cuts[k] + (k === gapAt ? 2.4 : 0),
-            cuts[k + 1] - (k + 1 === gapAt ? 2.4 : 0),
+            la,
+            lb,
             atStart
               ? c0.at
               : atEnd
@@ -1027,10 +1198,12 @@
             atEnd && c1.sharp,
             k === gapAt,
             k + 1 === gapAt,
-            Dl
+            Dl,
+            back
           );
           built++;
-          {
+          if (back) avoid.push(shrinkPoly([ed.P(la, 0), ed.P(lb, 0), ed.P(...back[1]), ed.P(...back[0])], 0.3));
+          else {
             const ua = cuts[k] + 0.3,
               ub = cuts[k + 1] - 0.3;
             if (ub > ua) avoid.push([ed.P(ua, 0.3), ed.P(ub, 0.3), ed.P(ub, Dl - 0.3), ed.P(ua, Dl - 0.3)]);

@@ -115,7 +115,8 @@
   const decal = (key, pt, ua, ub, v, ya, yb, facing, uvr) => {
     const o = pt(0, 0),
       t = pt(1, 0),
-      n = pt(0, 1),
+      m = pt(0, -1), // (in front of the street line: a mitred lot's frame is only scaled behind it)
+      n = [2 * o[0] - m[0], 2 * o[1] - m[1]],
       f = facing === 1 ? -1 : 1,
       dx = (n[0] - o[0]) * f,
       dz = (n[1] - o[1]) * f;
