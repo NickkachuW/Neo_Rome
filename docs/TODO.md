@@ -12,6 +12,10 @@
   crossing its face sits square to the via, not along the street; the first via has 93 m without a stair (s 260 to 353,
   three crossings close together); the footbridges moved with the joined run (one now sits right under the spot in
   Nicolas's screenshot).
+  Life in the via (same day, sketches approved: project files sunken-road/life/): the dig's band over the shops,
+  windows into the old city every third arch, street counters with steam and a hologram menu (warm, by the light
+  rule), cables and lanterns, and the crowd on the floor and stairs (`plTrench`). Open: nobody sits at the café
+  tables (no sitting pose), no vendor behind the counters, the steam stands still, no drones.
 - **Transport: boats, metro M1, M2 and the M3 loop built** (18-19 Dec 2026; sketches and notes in docs/transport.md,
   docs/transport/). Boats: water buses with 8 pontoon stops, taxis, barges, the harbour ferry to the megastructure
   island. M1: north-south under the via triumphalis at 45 m, its own viaduct over the gorge. M2: west-east from Litus
