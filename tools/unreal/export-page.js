@@ -241,8 +241,8 @@ function nrExportScene(cx, cz, r, views, quad) {
   // real lights for Lumen where the game paints light on (pools under the lamps, lantern strings): a point light at
   // each lamp head and lantern, one per 3 m cell, coloured like the glowing material (glTF KHR_lights_punctual)
   const LIGHTS = [
-    [/^lampHead$/, 150, 20],
-    [/mkLamp|lantern|Lantern/, 25, 7]
+    [/^lampHead$/, 300, 20],
+    [/mkLamp|lantern|Lantern/, 100, 7]
   ];
   const lightCells = new Map();
   const lightAt = (m, w, ic) => {

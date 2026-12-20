@@ -273,8 +273,8 @@ def cameras():
 
 
 def setup_lights():
-    # the export's KHR_lights_punctual lights: LIGHT_lamp (street lamps, 150 cd, 20 m) and LIGHT_lantern (market
-    # strings, 25 cd, 7 m). Lanterns cast no shadows (hundreds of them); every light is movable so Lumen sees it.
+    # the export's KHR_lights_punctual lights: LIGHT_lamp (street lamps, 300 cd, 20 m) and LIGHT_lantern (market
+    # strings, 100 cd, 7 m). Lanterns cast no shadows (hundreds of them); every light is movable so Lumen sees it.
     n = {'lamp': 0, 'lantern': 0, 'other': 0}
     for a in eas.get_all_level_actors():
         comp = a.get_component_by_class(unreal.PointLightComponent)
