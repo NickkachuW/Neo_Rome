@@ -756,6 +756,10 @@ made); lit lanterns in road-bridge arches and backlit posters from idea 3/1 not 
 Hanging railway (19 Dec 2026, branch claude/project-thread-cbr3wo): built, all eight lines. Open: cars run
 independently (not cable-coupled pairs); no night lights on arches or stations yet; stations carved into houses
 have no signs or name boards; carving takes only what the block's own pass built; not checked against the zigzag-stairs thread's changes.
+Cars (20 Dec): rails lifted so the long cabin hangs level under them (rails up to 14-19 m over the steepest streets);
+the cars' way is cut through walls, relief, roof props, pipes, cables, lamps and columns (hangInWay). Open: on narrow
+mountain alleys the cars pass very close to house fronts; things built outside buildBuildings (trees, signs from other
+files) are only covered where checked by the ray test (all eight lines clear on 20 Dec).
 
 ## Fog banks (20 Dec 2026)
 
