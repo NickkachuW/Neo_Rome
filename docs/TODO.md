@@ -674,16 +674,20 @@ the Roman city builder; the visuals above can be built now.
   instanced piece).
 - Neon is now sunset-only by material colour (neonC warm white-gold, neonV deep red, neonK apricot); the aqueduct
   glow (aquaFall/aquaGlow) is still cyan, and the Colossus note in constants.js still says the torch burns cyan.
-- Lift towers on roads steeper than 45 % (91-level-roads-processional.js, 16 Dec 2026): the showcase city gets 172.
-  Open: (1) about half stand on the 50 % ramps by which alleys leave a junction (JUNC_STEPS in roads.js), 4 to 6 m
-  up; at 44 % those ramps would get zigzag steps and the lifts would be left to the steep land (about 95). (2) Tower
-  and bridge stand in the road's own strip: in an alley they take 2.5 m of its 6 m, and balconies, blade signs,
-  street-name posts and lamps of that side can stick through them; nothing keeps the lots or the street furniture
-  away. (3) The long ones in the gorge are viaducts of up to 55 m on brick arches, one in almost every alley down
-  to the river: a strong new motif there, worth a look from the river before publishing. (4) The lift does not
-  move and the tower is one solid: you walk the bridge to a door you cannot enter. (5) No real retaining wall as in
-  the sketch: the tower stands on the ramp, its back in the slope, and the bridge wall is solid only where the ramp
-  comes within 2.4 m of the deck.
+- Zigzag stairs and stair towers instead of the lift towers (Nicolas, 19 Dec 2026; sketches in
+  /mnt/project-files/zigzag-stairs/, code in 01-map/zigzag-stairs.js and zigzag/stairTower in
+  91-level-roads-processional.js). Showcase city: 170 stretches over 45 %, 132 zigzags (108 alleys, 24 streets) and
+  38 tower stretches (40 towers). The sketch guessed 147 zigzags; a zigzag needs legs at least 27 degrees off the road
+  that do not overlap, so more alleys over about 100 % got towers. Open: (1) the street check (streetcheck.js) walks
+  every one from the road below to the road above: 1 zigzag (road 1157 at 1530 m, a brick pier just past the top
+  landing) and 11 towers fail, mostly where two or three towers follow each other up a cliff and at the cliff foot
+  where the road meets the door; listed as known faults in tests/baseline/streets.json. Before, the lift stretches
+  counted as climbed without a test, so some may be as old as the lift towers. (2) Crowds walk only the first lane
+  of a two-lane street zigzag. (3) Solids went from about 44k to 90k (a solid per step) and triangles +458k; build
+  time is unchanged (40 s). (4) Between the legs the planted ramp is walkable, so you can climb a wedge and step on
+  to a landing; that was intended, but the ramp at road height can be climbed straight up past the stair. (5) Four of
+  the eight hanging railway lines run over zigzags; one look (view zig-under-hanging) is fine and the walk check
+  passes there, the rest not looked at.
 
 ## Ideas not started
 - Joined tops for turned tiers (upper tiers at an angle that meet across a block).
