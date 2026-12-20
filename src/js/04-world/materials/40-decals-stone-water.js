@@ -149,6 +149,32 @@
   });
   m.wall.holoV.userData.lit = 0.6;
   m.roof.holoV = m.wall.holoV;
+  // the holographic SPQR on the masts that crown some skyline towers (50-skyline.js, towerCrown): cyan letters in a
+  // laurel frame on nothing, faint by day, glowing at night; steady (light rule: nothing blinks)
+  {
+    const paint = (g, w, h) => {
+      g.clearRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(150,240,255,.9)';
+      g.lineWidth = 6;
+      g.strokeRect(10, 10, w - 20, h - 20);
+      g.fillStyle = 'rgba(150,240,255,.18)';
+      g.fillRect(16, 16, w - 32, h - 32);
+      g.fillStyle = 'rgba(150,240,255,.35)';
+      for (let y = 20; y < h - 20; y += 6) g.fillRect(16, y, w - 32, 1.5);
+      fitText(g, 'SPQR', w / 2, h / 2 + 4, w - 70, 104, '#c8f8ff');
+    };
+    m.wall.holoSPQR = new L({
+      map: canvasTex(256, 128, paint),
+      emissiveMap: canvasTex(256, 128, paint),
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.8,
+      depthWrite: false,
+      emissive: 0x9ff0ff,
+      emissiveIntensity: 0
+    });
+    m.wall.holoSPQR.userData.lit = 0.9;
+  }
   [
     ['awnR', 0xb8322a],
     ['awnB', 0x2a5a9a],

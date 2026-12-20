@@ -740,7 +740,13 @@ viaducts, pier uplights, red mast lamps on skyline towers over 90 m), power beam
 Still open: Porta Meridiana S stair top blocked by a SETBACK block box (1678-1718, 2729-2743) whose builder ignores the
 keep; Thermae station stair steps cut into the curved M3 tunnel (1192 2437 34.5); coast line dead end near the Rotunda;
 trams through kiosks and stalls; tram step height; census hall has no beam (its top is not found where the beams are
-made); lit lanterns in road-bridge arches and backlit posters from idea 3/1 not built. Ideas 4-7 not chosen yet.
+made); lit lanterns in road-bridge arches and backlit posters from idea 3/1 not built. Ideas 4, 6, 7 not chosen yet.
+Idea 5, Roman crowns (20 Dec 2026, branch claude/project-thread-q0saxt): towerCrown in 50-skyline.js crowns the glass tops
+of the era towers (and the rare shaft that ended in a bronze pyramid): temple, round mausoleum with gilded cone, the
+standards' eagle (aquila, moved to 40-classical-parts.js), a mast with a holographic SPQR and a steady red lamp, and on
+towers over 160 m a victory group (Victoria on a chariot between two horsemen; the statue kit has no horse team, so no
+true quadriga). One in five keeps its hologram statue. Not done: the modern towers (20-towers.js) and flat-topped
+skyline slabs are unchanged.
 
 Hanging railway (19 Dec 2026, branch claude/project-thread-cbr3wo): built, all eight lines. Open: cars run
 independently (not cable-coupled pairs); no night lights on arches or stations yet; stations carved into houses
