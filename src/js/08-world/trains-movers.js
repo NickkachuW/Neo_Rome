@@ -691,7 +691,13 @@ function stepTrain(t, dt, vmax) {
         }
       }
     } else {
-      dist = ((t.dir > 0 ? t.len - t.half - 1 : t.half + 1) - t.pos) * t.dir;
+      // a line that ends in no station turns round at its last station, not out at the dead end with its doors shut
+      // (the coast line by the Rotunda: walkthrough of 19 Dec 2026)
+      const hiE = t.len - t.half - 1,
+        loE = t.half + 1,
+        hiS = t.stops.length ? Math.min(hiE, Math.max(...t.stops)) : hiE,
+        loS = t.stops.length ? Math.max(loE, Math.min(...t.stops)) : loE;
+      dist = ((t.dir > 0 ? (t.pos <= hiS + 1 ? hiS : hiE) : t.pos >= loS - 1 ? loS : loE) - t.pos) * t.dir;
       isEnd = true;
       for (const s of t.stops) {
         if (s === t.lastStop) continue;

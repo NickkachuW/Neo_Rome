@@ -256,6 +256,38 @@
       const nA = Math.max(1, Math.round(len / 3.6));
       door(nA % 2 ? F0 : pt(u0 + len / nA, 0), F1, nOut, yS, 2.2, 3.3, 'arcDoor', 0);
       if (o.rome === 'step' || o.rome === 'stack') lotNiche(pt, u0, len, nA, yS); // item 67, 75-street-details.js
+      /* on a flight of steps the house stands on its top step, so a door further down the front opened up to 2.4 m over
+         the treads (stair walk, 18 Dec 2026): a stone ledge along the wall from the door up to where the steps reach
+         its sill, with an iron rail on its open sides */
+      if (stairFront) {
+        const ud = nA % 2 ? (u0 + u1) / 2 : (u0 + len / nA + u1) / 2,
+          bd = stairBayAt(...pt(ud, -0.6), 1.2);
+        if (bd && yS - bd.y > 0.3) {
+          const bU = stairBayAt(...pt(ud + 1.2, -0.6), 1.2),
+            bD = stairBayAt(...pt(ud - 1.2, -0.6), 1.2),
+            sg = (bU ? bU.y : -1e9) >= (bD ? bD.y : -1e9) ? 1 : -1;
+          let ue = ud;
+          for (let k = 0; k < 48; k++) {
+            ue += sg * 0.25;
+            const b = stairBayAt(...pt(ue, -0.6), 1.2);
+            if (!b || b.y >= yS - 0.05) break;
+          }
+          const ua = ud - sg * 1.3,
+            lo = Math.min(ua, ue),
+            hi2 = Math.max(ua, ue),
+            yLow = bd.y - 0.3,
+            W = 0.95;
+          solid(box('stepRiser', pt, lo, hi2, -W, 0, yLow, yS, 'stepTread'), yLow, yS);
+          const rail = (p, q) => {
+            wall('wkGate', p, q, yS, yS + 1.0, yS);
+            wall('bronzeP', p, q, yS + 1.0, yS + 1.06, yS);
+            solid([p, q, ...[q, p].map(r => [r[0] + nOut[0] * 0.02, r[1] + nOut[1] * 0.02])], yS, yS + 1.3);
+          };
+          const uR = ue - sg * 1.5; // the rail stops before the top, where you step off on to the treads
+          if ((uR - ua) * sg > 0.3) rail(pt(ua, -W), pt(uR, -W));
+          rail(pt(ua, 0), pt(ua, -W));
+        }
+      }
     }
     const cor = (y, d) => {
       const C0 = pt(u0, -d),
