@@ -5,6 +5,8 @@
   Known: one portico column starts 0.9 m up near 2069, 697.
 
 ## Next up
+- **Streets over the metro** (20 Dec 2026): bridges where M2 (x 1122) and M3 (Ripa) cut through streets; open items in
+  docs/transport.md ("Built: streets over the metro").
 - **Transport: boats, metro M1, M2 and the M3 loop built** (18-19 Dec 2026; sketches and notes in docs/transport.md,
   docs/transport/). Boats: water buses with 8 pontoon stops, taxis, barges, the harbour ferry to the megastructure
   island. M1: north-south under the via triumphalis at 45 m, its own viaduct over the gorge. M2: west-east from Litus

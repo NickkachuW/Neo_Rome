@@ -179,6 +179,7 @@ function buildWorld() {
   buildTerrain(city);
   const profiles = (W3.profiles = S.paths.map(p => ({ p, pr: pathProfile(p) })).filter(o => o.pr.n >= 2));
   gradeAvenues(profiles); // avenues keep to their longest incline (roads.js)
+  metroHumps(profiles); // streets cross the metro's cuttings on bridges (roads.js)
   levelJunctions(profiles); // one height where roads meet (roads.js)
   buildPaths(city, profiles);
   buildStations(city, profiles);

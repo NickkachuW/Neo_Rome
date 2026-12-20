@@ -550,6 +550,13 @@
         if (mode === 'open' || mode === 'edge' || mode === 'elev') continue;
         Y = MP.yAt((s0 + s1) / 2);
         rails(s0, s1);
+        // under a street's bridge over the line (metroHumps, roads.js) its great arch is the tunnel
+        if (mode === 'tunnel' && underHump(...A((s0 + s1) / 2, 0))) {
+          const T = METRO.TW;
+          dig([A(s0 - 0.2, -T - 0.2), A(s1 + 0.2, -T - 0.2), A(s1 + 0.2, T + 0.2), A(s0 - 0.2, T + 0.2)]);
+          strip('gravel', s0, s1, -T, T, Y - 0.3);
+          continue;
+        }
         if (mode === 'tunnel') {
           W3.metroLog.tunnel += s1 - s0;
           const T = METRO.TW;
@@ -992,6 +999,7 @@
       }
       // ---- portals: a rusticated face in the cliff ----
       for (const sp of MP.portals) {
+        if (underHump(...A(sp, 0))) continue;
         Y = MP.yAt(sp);
         const T = METRO.TW,
           g = hAt(...A(sp, 0)),

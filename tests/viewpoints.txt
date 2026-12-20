@@ -82,3 +82,7 @@ zig-alley-foot      | show | 2151 1539 18 -2.97 0.35 12
 zig-street-double   | show | 2585 1150 45 -3.0 -0.6 12
 stair-tower-arches  | show | 2079 804.5 65 -1.85 0.45 12
 zig-under-hanging   | show | 982 537 52 -1.25 0.25 12
+# streets over the metro (20 Dec 2026): Nicolas's view along M2's cutting, its bridge from the south, and Ripa's from the M3 track
+metro-street-m2       | show | 1106 1329.5 27.9 0.38 -0.47 11.45
+metro-street-m2-steps | show | 1123 1374 22.3 -1.57 0.0 11.45
+metro-street-ripa     | show | 2655.5 1424 44.5 1.33 0.0 11.45

@@ -74,7 +74,13 @@ function surfaceAt(x, z, feet) {
           const dx = o.x - x,
             dz = o.z - z,
             r = o.hw + 0.3;
-          if (dx * dx + dz * dz < r * r) g = o.y;
+          // a deck record with a length (hl) is a strip across the road, not a disc (a street's bridge, roads.js)
+          if (
+            o.hl
+              ? Math.abs(dx * o.ux + dz * o.uz) < o.hl && Math.abs(dz * o.ux - dx * o.uz) < r
+              : dx * dx + dz * dz < r * r
+          )
+            g = o.y;
         }
       }
     }

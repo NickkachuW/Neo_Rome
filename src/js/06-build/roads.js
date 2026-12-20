@@ -387,6 +387,196 @@ function gradeAvenues(profiles) {
     W3.gradeLog.push(log);
   });
 }
+/* ---------- streets over the metro (Nicolas, 20 Dec 2026: "This metro goes straight through the street. Maybe we
+   need to raise the road above it a little bit"; sketch docs/transport/metro-street-bridge.png) ----------
+   Where a line comes out of the hill (01-map/metro.js) its open cutting, or a tunnel with too little cover, can meet a
+   street at the street's own height: the cutting's walls then stood in the paving (M2 at x 1122 z 1335, M3 by Ripa).
+   Such a street now crosses on a short stone bridge, METRO_DECK over the rails: over the line its deck is a lift
+   (pr.e), on one great arch the train runs through (greatArch, metro: true); either side it comes down on a bank (pr.t,
+   walled by the level road machinery) as gently as it can and still meet its own ground before the next junction:
+   low steps from 12 %, a flight of steps from 25 %, never over HUMP_SLOPE[1], so no zigzag stairs. W3.humpLog lists
+   each bridge: where, its deck, how high over the street, and each ramp's slope. */
+const METRO_DECK = 6.0, // the deck's top over the rails: under a 1 m deck, an arch 4.6 m high over them
+  HUMP_SLOPE = [0.16, 0.44];
+// is (x, z) under one of those bridges (W3.humpZones)
+function underHump(x, z) {
+  for (const h of W3.humpZones || []) {
+    const dx = x - h.x,
+      dz = z - h.z;
+    if (Math.abs(dx * h.ux + dz * h.uz) < h.hl && Math.abs(-dx * h.uz + dz * h.ux) < h.hw) return true;
+  }
+  return false;
+}
+function metroHumps(profiles) {
+  W3.humpLog = [];
+  W3.humpZones = [];
+  if (!isRome() || typeof metroLines !== 'function') return;
+  const G = new Map(),
+    cell = (x, z) => ((x / 16) | 0) * 4096 + ((z / 16) | 0);
+  for (const L of metroLines())
+    for (const q of L.pts)
+      if (q.mode === 'open' || (q.mode === 'tunnel' && q.g - q.ty < METRO_DECK)) {
+        const k = cell(q.x, q.y);
+        let l = G.get(k);
+        if (!l) G.set(k, (l = []));
+        l.push(q);
+      }
+  if (!G.size) return;
+  const segPt = (px, pz, ax, az, bx, bz) => {
+    const ux = bx - ax,
+      uz = bz - az,
+      l2 = ux * ux + uz * uz,
+      f = l2 > 0 ? clamp(((px - ax) * ux + (pz - az) * uz) / l2, 0, 1) : 0;
+    return Math.hypot(px - ax - ux * f, pz - az - uz * f);
+  };
+  const reach = METRO.TW + 1;
+  profiles.forEach((o, pi) => {
+    const p = o.p,
+      pr = o.pr,
+      sm = pr.sm,
+      n = pr.n,
+      K = KINDS[p.kind];
+    if (!K || (p.kind !== 'street' && p.kind !== 'alley' && p.kind !== 'foot')) return;
+    if ((p.level || 'ground') !== 'ground' || sm.closed) return;
+    const tot = K.road / 2 + (K.walk || 0),
+      need = new Float32Array(n).fill(-Infinity),
+      open = new Uint8Array(n);
+    let any = false;
+    for (let i = 0; i < n; i++) {
+      const ax = sm.x[i] - sm.nx[i] * tot * sm.ms[i],
+        az = sm.y[i] - sm.ny[i] * tot * sm.ms[i],
+        bx = sm.x[i] + sm.nx[i] * tot * sm.ms[i],
+        bz = sm.y[i] + sm.ny[i] * tot * sm.ms[i],
+        gx = (sm.x[i] / 16) | 0,
+        gz = (sm.y[i] / 16) | 0;
+      for (let c = gx - 1; c <= gx + 1; c++)
+        for (let r = gz - 1; r <= gz + 1; r++) {
+          const l = G.get(c * 4096 + r);
+          if (l)
+            for (const q of l) {
+              const gap = pr.d[i] - q.ty;
+              // across the line, not along it (an alley beside a cutting is another matter)
+              const across = Math.abs(sm.nx[i] * q.nx + sm.ny[i] * q.ny) < 0.87;
+              if (across && gap > -1 && gap < METRO_DECK && segPt(q.x, q.y, ax, az, bx, bz) < reach) {
+                need[i] = Math.max(need[i], q.ty + METRO_DECK);
+                if (q.mode === 'open') open[i] = 1;
+                any = true;
+              }
+            }
+        }
+    }
+    if (!any) return;
+    // where other roads meet this one: the ramps end short of them
+    const junc = [];
+    let x0 = Infinity,
+      x1 = -Infinity,
+      z0 = Infinity,
+      z1 = -Infinity;
+    for (let i = 0; i < n; i++) {
+      x0 = Math.min(x0, sm.x[i]);
+      x1 = Math.max(x1, sm.x[i]);
+      z0 = Math.min(z0, sm.y[i]);
+      z1 = Math.max(z1, sm.y[i]);
+    }
+    profiles.forEach((q, qi) => {
+      if (qi === pi) return;
+      const Kq = KINDS[q.p.kind],
+        qs = q.pr.sm;
+      if (!Kq || q.p.kind === 'quay') return;
+      const R = tot + Kq.road / 2 + (Kq.walk || 0) + 1;
+      // where its middle line comes closest to ours, less its half width and a little more
+      let best = R * R,
+        bi = -1;
+      for (let j = 0; j < qs.n; j++) {
+        if (qs.x[j] < x0 - R || qs.x[j] > x1 + R || qs.y[j] < z0 - R || qs.y[j] > z1 + R) continue;
+        for (let i = 0; i < n; i++) {
+          const d2 = (qs.x[j] - sm.x[i]) ** 2 + (qs.y[j] - sm.y[i]) ** 2;
+          if (d2 < best) {
+            best = d2;
+            bi = i;
+          }
+        }
+      }
+      if (bi >= 0) junc.push([sm.s[bi], Kq.road / 2 + (Kq.walk || 0) + 1.5]);
+    });
+    for (let a = 0; a < n;) {
+      if (need[a] === -Infinity) {
+        a++;
+        continue;
+      }
+      let b = a;
+      while (b + 1 < n && (need[b + 1] > -Infinity || (b + 2 < n && need[b + 2] > -Infinity))) b++;
+      a = Math.max(0, a - 1);
+      b = Math.min(n - 1, b + 1);
+      let D = -Infinity,
+        air = false;
+      for (let k = a; k <= b; k++) {
+        D = Math.max(D, need[k]);
+        if (open[k]) air = true;
+      }
+      // over a tunnel alone (a roof a little high under the street) the street stays as it is
+      if (!air) {
+        a = b + 1;
+        continue;
+      }
+      const log = {
+        x: Math.round(sm.x[(a + b) >> 1]),
+        z: Math.round(sm.y[(a + b) >> 1]),
+        deck: +D.toFixed(1),
+        up: 0,
+        slopes: []
+      };
+      for (let k = a; k <= b; k++) {
+        log.up = Math.max(log.up, +(D - pr.d[k]).toFixed(1));
+        pr.d[k] = D;
+        pr.e[k] = Math.max(0.6, D - pr.t[k]);
+      }
+      // each ramp: the gentlest slope that meets the street's own height before the next junction (or within 70 m)
+      for (const dir of [-1, 1]) {
+        const k0 = dir < 0 ? a : b,
+          s0 = sm.s[clamp(k0 + dir, 0, n - 1)], // the first sample off the deck is still at its height
+          room = junc.filter(([s]) => (s - s0) * dir > 0).reduce((m, [s, h]) => Math.min(m, (s - s0) * dir - h), 70);
+        const meets = g => {
+          for (let k = k0 + dir; k >= 0 && k < n; k += dir) {
+            const ds = Math.abs(sm.s[k] - s0);
+            if (ds > room) return false;
+            if (D - g * ds <= pr.d[k]) return true;
+          }
+          return true; // the road ends first
+        };
+        let g = HUMP_SLOPE[0];
+        while (g < HUMP_SLOPE[1] && !meets(g)) g += 0.02;
+        g = Math.min(g, HUMP_SLOPE[1]);
+        log.slopes.push(+g.toFixed(2));
+        (log.room || (log.room = [])).push(Math.round(room));
+        for (let k = k0 + dir; k >= 0 && k < n; k += dir) {
+          const y = D - g * Math.abs(sm.s[k] - s0);
+          if (y <= pr.d[k]) break;
+          pr.d[k] = pr.t[k] = y;
+          pr.e[k] = 0;
+          // levelJunctions leaves it alone
+          (pr.hump || (pr.hump = new Uint8Array(n)))[k] = 1;
+        }
+      }
+      W3.humpLog.push(log);
+      // the deck's footprint: no tunnel piece or portal face of the metro's under it (98-metro.js)
+      const ka = Math.max(0, a - 1),
+        kb = Math.min(n - 1, b + 1),
+        ux = sm.x[kb] - sm.x[ka],
+        uz = sm.y[kb] - sm.y[ka],
+        ul = Math.hypot(ux, uz) || 1;
+      W3.humpZones.push({
+        x: (sm.x[ka] + sm.x[kb]) / 2,
+        z: (sm.y[ka] + sm.y[kb]) / 2,
+        ux: ux / ul,
+        uz: uz / ul,
+        hl: ul / 2,
+        hw: tot + 1.5
+      });
+      a = b + 1;
+    }
+  });
+}
 /* ---------- junctions: one level place where roads meet ----------
    Every road takes its height from the ground under its own middle line and is level across its width, so on a slope
    two roads that meet lay at different heights across each other, and the steps between them were closed with walls
@@ -662,7 +852,7 @@ function levelJunctions(profiles) {
       }
     }
     for (let k = 0; k < n; k++)
-      if (adj[k] && pr.e[k] < 0.02) {
+      if (adj[k] && pr.e[k] < 0.02 && !(pr.hump && pr.hump[k])) {
         pr.d[k] += adj[k];
         pr.t[k] = pr.d[k];
       }
@@ -674,7 +864,7 @@ function levelJunctions(profiles) {
         near[k] = Math.min(near[k], k < a ? sm.s[a] - sm.s[k] : k > b ? sm.s[k] - sm.s[b] : 0);
     for (let k = 0; k < n; k++) {
       const ds = near[k];
-      if (!(ds > 0 && ds < 18) || pr.e[k] >= 0.02) continue;
+      if (!(ds > 0 && ds < 18) || pr.e[k] >= 0.02 || (pr.hump && pr.hump[k])) continue;
       const w = clamp(ds / 5, 0, 1) * (1 - clamp((ds - 11) / 7, 0, 1));
       pr.d[k] = lerp(pr.d[k], soft[k], w);
       pr.t[k] = pr.d[k];
@@ -987,9 +1177,24 @@ function buildPaths(city, profiles) {
       for (let i = 1; i < M.pts.length; i++) {
         const a = M.pts[i - 1],
           b = M.pts[i];
-        if (a.mode === 'open' || a.mode === 'elev' || b.mode === 'open' || b.mode === 'elev')
-          metroSegs.push([a.x, a.y, b.x, b.y, Math.max(a.ty, b.ty)]);
+        // (and a tunnel with too little cover for a street over it, where metroHumps raises the street)
+        const air = q => q.mode === 'open' || q.mode === 'elev' || (q.mode === 'tunnel' && q.g - q.ty < METRO_DECK);
+        if (air(a) || air(b)) metroSegs.push([a.x, a.y, b.x, b.y, Math.max(a.ty, b.ty)]);
       }
+  // the rails of a metro line passing under this sample of a deck (lowest, if several), or null
+  const metroUnder = (sm, i, hw, deckY, pad) => {
+    const ox = sm.nx[i] * hw * sm.ms[i],
+      oz = sm.ny[i] * hw * sm.ms[i];
+    let y = null;
+    for (const g of metroSegs)
+      if (
+        g[4] + METRO_DECK - 0.5 < deckY &&
+        segDist(sm.x[i] - ox, sm.y[i] - oz, sm.x[i] + ox, sm.y[i] + oz, g[0], g[1], g[2], g[3]) <
+          METRO.TW + 2.5 + (pad || 0)
+      )
+        y = y === null ? g[4] : Math.min(y, g[4]);
+    return y;
+  };
   const somethingBelow = (pi, sm, i, hw, deckY, pad) => {
     const ox = sm.nx[i] * hw * sm.ms[i],
       oz = sm.ny[i] * hw * sm.ms[i],
@@ -1001,9 +1206,7 @@ function buildPaths(city, profiles) {
       c1 = ((Math.max(ax, bx) + 20) / 16) | 0,
       r0 = Math.max(0, ((Math.min(az, bz) - 20) / 16) | 0),
       r1 = ((Math.max(az, bz) + 20) / 16) | 0;
-    for (const g of metroSegs)
-      if (g[4] + 6.5 < deckY && segDist(ax, az, bx, bz, g[0], g[1], g[2], g[3]) < METRO.TW + 2.5 + (pad || 0))
-        return true;
+    if (metroUnder(sm, i, hw, deckY, pad) !== null) return true;
     for (let c = c0; c <= c1; c++)
       for (let r = r0; r <= r1; r++) {
         const l = SH.get(c * 1024 + r);
@@ -1138,7 +1341,13 @@ function buildPaths(city, profiles) {
            what passes below needs (blk, per sample), is a steel bridge, and the arches are fitted between such
            openings, so that no pier, arch leg or abutment stands in a road. */
         const blk = new Uint8Array(m);
-        for (let i = 0; i < m; i++) blk[i] = somethingBelow(pi, sm, ra + i, dw + 0.9, pr.d[ra + i]) ? 1 : 0;
+        // the rails under each sample where a metro line passes below (3 in blk): its great arch springs from them
+        const railY = new Float32Array(m).fill(NaN);
+        for (let i = 0; i < m; i++) {
+          const y = metroUnder(sm, ra + i, dw + 0.9, pr.d[ra + i]);
+          if (y !== null) railY[i] = y;
+          blk[i] = y !== null ? 3 : somethingBelow(pi, sm, ra + i, dw + 0.9, pr.d[ra + i]) ? 1 : 0;
+        }
         // a deck raised for boats (p.arch) spans the water in one great arch, with no pier in the channel
         if (p.arch) for (let i = 0; i < m; i++) if (pr.t[ra + i] < SHORE) blk[i] = 2;
         /* a line running into the rotunda (60-landmarks.js) comes in on one span over its last 30 m, no pier: from the
@@ -1297,16 +1506,20 @@ function buildPaths(city, profiles) {
         /* Where something passes below, one great arch from the last clear sample to the next: the viaduct's masonry
            runs on over the road and the road goes through it. A semicircle where the deck is high enough for one, a
            flatter arch where it is not; its springing is kept 4.2 m over the ground wherever the height allows. */
-        const greatArch = (a, b) => {
+        /* Over the metro (rails at metroY, metroHumps) the arch stands on the rails' level, not the ground's, with a
+           thin crown and a low rise: 4.6 m clear over the rails in its middle under a deck METRO_DECK over them. */
+        const greatArch = (a, b, metroY) => {
           const A = [sm.x[a], sm.y[a]],
             Bp = [sm.x[b], sm.y[b]],
-            w = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]);
+            w = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]),
+            MY = metroY !== undefined;
           let g = Infinity,
             top = Infinity;
           for (let k = a; k <= b; k++) {
             g = Math.min(g, pr.t[k], hAt(sm.x[k], sm.y[k]));
             top = Math.min(top, pr.d[k]);
           }
+          if (MY) g = metroY + 0.35;
           const gb = Math.max(g, -6) - 1,
             Hh = top - TH - gb;
           if (w <= 3 || Hh <= 3.5) return false;
@@ -1316,9 +1529,11 @@ function buildPaths(city, profiles) {
             ),
             x0 = pw / 2,
             x1 = w - pw / 2,
-            yb = 1,
-            yt = Hh - 1.4,
-            rise = clamp(yt - yb - 4.2, Math.min(1.5, (yt - yb) * 0.3), (x1 - x0) / 2),
+            yb = MY ? 0.3 : 1,
+            yt = Hh - (MY ? 0.4 : 1.4),
+            rise = MY
+              ? clamp(yt - 3.9, 0.8, (x1 - x0) / 2)
+              : clamp(yt - yb - 4.2, Math.min(1.5, (yt - yb) * 0.3), (x1 - x0) / 2),
             ys = yt - rise,
             sh = new THREE.Shape(),
             hp = new THREE.Path();
@@ -1367,7 +1582,10 @@ function buildPaths(city, profiles) {
             while (b < rb && blk[b - ra]) b++;
             const g = Math.min(pr.t[a], pr.t[b], pr.t[(a + b) >> 1]);
             // a great arch over what passes below; the steel span only where no arch fits
-            if (!greatArch(a, b) && Math.min(pr.d[a], pr.d[b]) - TH - (Math.max(g, -6) - 1) > 3.5) {
+            let mY;
+            for (let k = a; k <= b; k++)
+              if (blk[k - ra] === 3) mY = mY === undefined ? railY[k - ra] : Math.min(mY, railY[k - ra]);
+            if (!greatArch(a, b, mY) && Math.min(pr.d[a], pr.d[b]) - TH - (Math.max(g, -6) - 1) > 3.5) {
               bridgeSpan(sm, pr, a, b, dw, TH, isRail);
               const w = Math.hypot(sm.x[b] - sm.x[a], sm.y[b] - sm.y[a]) || 1;
               if (g < SHORE)
@@ -1428,7 +1646,18 @@ function buildPaths(city, profiles) {
         const key = ((sm.x[i] / 12) | 0) * 1024 + ((sm.y[i] / 12) | 0);
         let l = W3.deckGrid.get(key);
         if (!l) W3.deckGrid.set(key, (l = []));
-        l.push({ x: sm.x[i], z: sm.y[i], y: pr.d[i] + lay, hw: dw });
+        const o = { x: sm.x[i], z: sm.y[i], y: pr.d[i] + lay, hw: dw };
+        /* a street's bridge over the metro (metroHumps) comes down on banks, not on ramps that are decks too: its deck
+           is walked on exactly as long as it is (hl, along ux, uz), not a deck's width further out over the bank */
+        if (underHump(sm.x[i], sm.y[i])) {
+          const j = Math.min(i + 1, n - 1),
+            k = Math.max(i - 1, 0),
+            ux = sm.x[j] - sm.x[k],
+            uz = sm.y[j] - sm.y[k],
+            ul = Math.hypot(ux, uz) || 1;
+          Object.assign(o, { ux: ux / ul, uz: uz / ul, hl: ul / 4 + 0.15 });
+        }
+        l.push(o);
       }
   });
   if (ROME) {
