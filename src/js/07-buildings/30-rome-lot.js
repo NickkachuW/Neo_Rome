@@ -276,16 +276,25 @@
             lo = Math.min(ua, ue),
             hi2 = Math.max(ua, ue),
             yLow = bd.y - 0.3,
-            W = 0.95;
-          solid(box('stepRiser', pt, lo, hi2, -W, 0, yLow, yS, 'stepTread'), yLow, yS);
-          const rail = (p, q) => {
-            wall('wkGate', p, q, yS, yS + 1.0, yS);
-            wall('bronzeP', p, q, yS + 1.0, yS + 1.06, yS);
-            solid([p, q, ...[q, p].map(r => [r[0] + nOut[0] * 0.02, r[1] + nOut[1] * 0.02])], yS, yS + 1.3);
-          };
-          const uR = ue - sg * 1.5; // the rail stops before the top, where you step off on to the treads
-          if ((uR - ua) * sg > 0.3) rail(pt(ua, -W), pt(uR, -W));
-          rail(pt(ua, 0), pt(ua, -W));
+            W = 0.95,
+            // (only where it stays out of the way: one reaching into the street's strip or a zigzag's would block the flight)
+            blocks = [0, 0.5, 1].some(t =>
+              [-W - 0.4, -W].some(v => {
+                const q = pt(lo + (hi2 - lo) * t, v);
+                return inRoadStrip(...q) || zigIn(...q);
+              })
+            );
+          if (!blocks) {
+            solid(box('stepRiser', pt, lo, hi2, -W, 0, yLow, yS, 'stepTread'), yLow, yS);
+            const rail = (p, q) => {
+              wall('wkGate', p, q, yS, yS + 1.0, yS);
+              wall('bronzeP', p, q, yS + 1.0, yS + 1.06, yS);
+              solid([p, q, ...[q, p].map(r => [r[0] + nOut[0] * 0.02, r[1] + nOut[1] * 0.02])], yS, yS + 1.3);
+            };
+            const uR = ue - sg * 1.5; // the rail stops before the top, where you step off on to the treads
+            if ((uR - ua) * sg > 0.3) rail(pt(ua, -W), pt(uR, -W));
+            rail(pt(ua, 0), pt(ua, -W));
+          }
         }
       }
     }
