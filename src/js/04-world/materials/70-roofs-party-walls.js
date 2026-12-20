@@ -155,7 +155,7 @@
     const mt = m.wall[k];
     if (
       mt &&
-      mt.isMeshLambertMaterial &&
+      (mt.isMeshLambertMaterial || mt.isMeshStandardMaterial) &&
       !/^arcR/.test(k) && // the dark of an arcade is a way in, not a pane
       mt.map &&
       mt.emissiveMap &&

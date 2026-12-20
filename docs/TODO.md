@@ -801,3 +801,13 @@ River fog and Low cloud sliders built (`04-world/fog-banks.js`; sheets in the pr
 Brief in docs/DISTRICTS.md, data and sketches in docs/districts/. Looks, nature by age and hidden life decided too
 (same brief). Next: build window lights per floor state first, then a district tool in the editor (click road-bounded blocks), districts in
 the city file, and the renderer reading each block's district and floor.
+
+## Graphics upgrade, trial G1 (20 Dec 2026)
+Phase 6 of the plan (Claude Doc "Neo Rome: plan for the remaining open points"). `04-world/pbr-trial.js`, off unless
+localStorage `neo-rome-pbr` = '1' or `?pbr=1`; `python3 tools/test/pbr_spot.py name 1 "<pos>"` renders with it.
+Every Lambert material becomes MeshStandardMaterial (roughness/metalness by its W3.mats name, `PBR_KINDS`), relief
+from its own picture (bumpMap), world-space blotches and rain streaks, window panes found by colour made mirror-like,
+the sky dome filtered into an environment map on every sun change, paving wet at night (puddles marked for the screen
+reflections, which the trial turns on). Sheets: project files graphics-upgrade/. Open: bronze-tinted curtain glass loses
+its tint; gold and bronze read dark without bright surroundings; hemisphere light simply scaled by 0.55; Phong and Basic
+materials unchanged; not looked at on a GPU or for frame rate.
