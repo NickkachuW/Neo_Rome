@@ -344,8 +344,9 @@
           else if (Math.round(t) % 9 === 0) {
             // a post up to it where no wall is near; never through a terrace or a room (stair walk, 18 Dec 2026: an
             // iron pole stood in the middle of a terrace, by its rail)
-            const f = at(t, sd * (half - 0.12), -0.4);
-            if (!hillStripAt(f[0], f[2], 0.4)) tube('iron', f, at(t, vM(t, off), h), 0.07, 6);
+            // upright under the main (from the kerb up to the main it leaned across: stairs 1 and 7, 18 Dec 2026)
+            const f = at(t, vM(t, off), -0.4);
+            if (!hillStripAt(f[0], f[2], 0.4)) tube('iron', f, at(t, vM(t, off), h + lift(t)), 0.07, 6);
           }
         }
       };
