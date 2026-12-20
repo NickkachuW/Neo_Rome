@@ -16,7 +16,7 @@ async def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--name', default='market'); ap.add_argument('--at', nargs=2, type=float, default=[602, 1880])
     ap.add_argument('--radius', type=float, default=180); ap.add_argument('--data-only', action='store_true')
-    ap.add_argument('--hour', type=float, default=12)
+    ap.add_argument('--hour', type=float, default=12); ap.add_argument('--quarters', action='store_true', help='four files, one per quarter (the cameras go in the first)')
     ap.add_argument('--view', action='append', default=[], help='name x z y yaw pitch: a camera for the shots (game position)')
     a = ap.parse_args(); T = time.time()
     dst = os.path.join(OUT, 'unreal'); os.makedirs(dst, exist_ok=True)
@@ -31,12 +31,14 @@ async def main():
             await enter_walk(pg, False)
             await pg.evaluate(f'() => {{ S.sun = {a.hour}; setSun({a.hour}); }}')
             views = [[v.split()[0]] + [float(t) for t in v.split()[1:6]] for v in a.view]
-            res = await pg.evaluate(f'() => nrExportScene({a.at[0]}, {a.at[1]}, {a.radius}, {json.dumps(views)})')
-            glb = base64.b64decode(res.pop('glb'))
-            open(os.path.join(dst, a.name + '.glb'), 'wb').write(glb)
-            res.update(name=a.name, centre=a.at, radius=a.radius)
-            open(os.path.join(dst, a.name + '.json'), 'w').write(json.dumps(res, indent=1))
-            print(a.name + '.glb', len(glb) // 1024, 'KB,', res['tris'], 'triangles,', res['meshes'], 'materials, skipped', res['skipped'])
+            parts = [(a.name, None, views)] if not a.quarters else [(f'{a.name}_{q}', q, views if q == 0 else []) for q in range(4)]
+            for fname, q, vw in parts:
+                res = await pg.evaluate(f'() => nrExportScene({a.at[0]}, {a.at[1]}, {a.radius}, {json.dumps(vw)}, {json.dumps(q)})')
+                glb = base64.b64decode(res.pop('glb'))
+                open(os.path.join(dst, fname + '.glb'), 'wb').write(glb)
+                res.update(name=fname, centre=a.at, radius=a.radius, quarter=q)
+                open(os.path.join(dst, fname + '.json'), 'w').write(json.dumps(res, indent=1))
+                print(fname + '.glb', len(glb) // 1024, 'KB,', res['tris'], 'triangles,', res['meshes'], 'materials, skipped', res['skipped'])
         await b.close()
     print('errors:', '\n'.join(errs[:10]) if errs else 'none'); print(f'{time.time() - T:.0f} s')
 

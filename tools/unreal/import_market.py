@@ -1,9 +1,9 @@
 """Neo Rome -> Unreal 5, district test A. Run inside the Unreal Editor (Tools > Execute Python Script, or
-UnrealEditor.exe <project> -ExecutePythonScript="<this file>"), with this file next to market.glb.
+UnrealEditor.exe <project> -ExecutePythonScript="<this file>"), with this file next to market.glb (or market_0..3.glb).
 
 What it does:
  1. makes a new level /Game/NeoRome/MarketTest
- 2. imports market.glb into it as actors (meshes, materials, textures and the test cameras), through Interchange
+ 2. imports market.glb (or the four quarters market_0..3.glb) into it as actors (meshes, materials, textures and the test cameras), through Interchange
  3. adds a sun, sky atmosphere, sky light (real-time capture), height fog, clouds and an unbound post-process volume
     (Lumen lighting and reflections are the UE5 project default)
  4. takes a 1920x1080 screenshot from every camera by day and at night, into shots/ next to this file
@@ -14,7 +14,24 @@ import os
 import unreal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-GLB = os.path.join(HERE, 'market.glb')
+
+
+def join_parts():
+    """Files over 25 MB come in parts (market_0.glb.part0, .part1 ...): joined here into market_0.glb."""
+    groups = {}
+    for f in os.listdir(HERE):
+        if '.glb.part' in f:
+            groups.setdefault(f.split('.part')[0], []).append(f)
+    for glb, parts in groups.items():
+        parts.sort(key=lambda f: int(f.split('.part')[1]))
+        with open(os.path.join(HERE, glb), 'wb') as o:
+            for p in parts:
+                with open(os.path.join(HERE, p), 'rb') as i:
+                    o.write(i.read())
+
+
+join_parts()
+GLBS = sorted(f for f in os.listdir(HERE) if f.startswith('market') and f.endswith('.glb'))
 DEST = '/Game/NeoRome/Market'
 LEVEL = '/Game/NeoRome/MarketTest'
 SHOTS = os.path.join(HERE, 'shots')
@@ -37,7 +54,7 @@ def new_level():
         log('new level failed, using the open level:', e)
 
 
-def import_scene():
+def import_scene(GLB):
     """Interchange's scene import puts the glTF nodes into the level as actors, cameras included."""
     before = set(a.get_name() for a in eas.get_all_level_actors())
     try:
@@ -161,11 +178,12 @@ class Shooter:
 
 
 def main():
-    if not os.path.exists(GLB):
-        log('market.glb not found next to this script:', GLB)
+    if not GLBS:
+        log('no market*.glb next to this script in', HERE)
         return
     new_level()
-    import_scene()
+    for f in GLBS:
+        import_scene(os.path.join(HERE, f))
     sun = setup_sky()
     set_time(sun, False)
     les.save_current_level()

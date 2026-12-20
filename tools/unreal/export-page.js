@@ -83,7 +83,7 @@ function nrExportData() {
     city: packCity()
   };
 }
-function nrExportScene(cx, cz, r, views) {
+function nrExportScene(cx, cz, r, views, quad) {
   const names = nrMatNames(),
     out = new THREE.Scene(),
     groups = new Map(), // export material -> { pos, nor, uv }
@@ -160,6 +160,8 @@ function nrExportScene(cx, cz, r, views) {
       mx /= 3;
       mz /= 3;
       if (Math.abs(mx - cx) > r || Math.abs(mz - cz) > r) continue;
+      // one quarter of the square only (0..3: -x-z, +x-z, -x+z, +x+z), for files small enough to copy
+      if (quad !== undefined && quad !== null && ((mx >= cx ? 1 : 0) + (mz >= cz ? 2 : 0)) !== quad) continue;
       for (let k = 0; k < 3; k++) {
         const a = I ? I.getX(i + k) : i + k;
         G.pos.push(v[k].x - cx, v[k].y, v[k].z - cz);
