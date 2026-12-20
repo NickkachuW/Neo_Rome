@@ -816,6 +816,6 @@ River fog and Low cloud sliders built (`04-world/fog-banks.js`; sheets in the pr
 Brief in docs/DISTRICTS.md, data and sketches in docs/districts/. Built (branch claude/project-thread-ayz1qt): districts
 in the city file, the District tool in the editor, window lights by floor state ("Built" in the brief). Next, in the
 brief's order: street-level states and close-up detail by state are built too (open: water in Ima's streets, the
-villa, works and market ground floors, broken cornices, other building types' balconies), then nature by age
+villa, works and market ground floors, other building types' balconies; broken cornices only on stacked houses), then nature by age
 and hidden life, Clivus Desertus's rooftop shacks and bridges, the megastructure's sealed level 4. Some blocks near
 borders may be in the wrong district (district-ids.png): fix them with the tool.

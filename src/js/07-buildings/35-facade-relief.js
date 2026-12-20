@@ -168,12 +168,150 @@
     if (yTop > cap + RF_FH - 0.1) reliefPunched(ps, key, 0, len, 0, yF, cap, yTop, seed, null, true);
   };
   /* The crown of a straight tier: a cornice on corbels (modiglioni) along the front at its top yt, in bays of about 3 m */
-  const reliefCrown = (pt, a0, a1, v, yt, seed, o) => {
+  const reliefCrown = (pt, a0, a1, v, yt, seed, o, broken = 0) => {
     if (!rfOn(o) || a1 - a0 < 3) return;
     const nb = Math.max(1, Math.round((a1 - a0) / 3)),
       bw = (a1 - a0) / nb,
       st = rfStone(seed, false);
-    for (let i = 0; i < nb; i++) rfPut(RF.crown, pt, a0 + (i + 0.5) * bw, v, yt, bw / 3, 1, 1, st);
+    if (!broken) {
+      for (let i = 0; i < nb; i++) rfPut(RF.crown, pt, a0 + (i + 0.5) * bw, v, yt, bw / 3, 1, 1, st);
+      return;
+    }
+    crownBroken(pt, a0, nb, bw, v, yt, seed, st, broken);
+  };
+  /* A broken cornice (neglect, docs/DISTRICTS.md; romeLot picks the kind by the top floor's state, crownKind):
+     1 chipped: bites out of some bays, the raw core and bars showing, dirt run down the wall, a little rubble below;
+     2 fallen: as 1, and a run of one to four bays gone, one slab of it hanging on its bars, a heap below;
+     3 made safe: as 1, but some bites patched with planks and a green net strapped over a stretch, the rubble cleared */
+  const crownBroken = (pt, a0, nb, bw, v, yt, seed, st, kind) => {
+    const H = (i, k) => hash2(a0 * 0.37 + i * 1.73 + seed * 0.11, yt * 0.29 + k * 3.1),
+      piece = (u0, u1) => u1 - u0 > 0.3 && rfPut(RF.crown, pt, (u0 + u1) / 2, v, yt, (u1 - u0) / 3, 1, 1, st),
+      streak = (u0, u1, len) =>
+        wall('ngStreak', pt(u0, v - 0.03), pt(u1, v - 0.03), yt - 0.6 - Math.min(len, 5.8), yt - 0.6, yt - 6.6),
+      bars = (u0, u1, k, droop) => {
+        for (let u = u0 + 0.2; u < u1 - 0.1; u += 0.7 + 0.6 * H(u, k)) {
+          const y = yt - 0.4 + 0.45 * H(u, k + 1),
+            l = 0.2 + 0.45 * H(u, k + 2);
+          if (droop && H(u, k + 3) < 0.4)
+            box('ngRebar', pt, u - 0.015, u + 0.015, v - 0.33, v - 0.3, y - l * 1.6, y, null);
+          else box('ngRebar', pt, u - 0.015, u + 0.015, v - 0.3 - l, v - 0.3, y, y + 0.03, null);
+        }
+      },
+      // the raw core where the stone came off: a ragged row of blocks set back from the face
+      core = (u0, u1, k) => {
+        for (let u = u0; u < u1 - 0.05;) {
+          const w = u1 - u < 1.6 ? u1 - u : 0.8 + 0.6 * H(u, k);
+          box(
+            'ngCore',
+            pt,
+            u,
+            u + w,
+            v - 0.12 - 0.3 * H(u, k + 1),
+            v,
+            yt - 0.55 + 0.25 * H(u, k + 2),
+            yt - 0.1 + 0.3 * H(u, k + 3),
+            null
+          );
+          u += w;
+        }
+      },
+      rubble = (u0, u1, n, k) => {
+        for (let j = 0; j < n; j++) {
+          const u = u0 + (u1 - u0) * H(j, k),
+            w = -0.6 - 1.8 * H(j, k + 1),
+            s = 0.12 + 0.3 * H(j, k + 2),
+            q = pt(u, v + w),
+            g = hAt(q[0], q[1]);
+          box(
+            H(j, k + 3) < 0.6 ? 'ngCore' : 'ngSlab',
+            pt,
+            u - s,
+            u + s * 0.8,
+            v + w - s * 0.7,
+            v + w + s * 0.7,
+            g,
+            g + s * 0.7,
+            H(j, k + 3) < 0.6 ? 'ngCore' : null
+          );
+        }
+      };
+    if (W3.ngLog) W3.ngLog.push([...pt(a0, v), ...pt(a0 + nb * bw, v), yt - 6, 'crown' + kind]); // test hook (romeLot)
+    // the fallen run (kind 2)
+    let r0 = -1,
+      r1 = -1;
+    if (kind === 2) {
+      const n = Math.min(nb, 1 + Math.floor(H(0, 9) * Math.min(4, nb)));
+      r0 = Math.floor(H(1, 9) * (nb - n + 1));
+      r1 = r0 + n;
+      const u0 = a0 + r0 * bw,
+        u1 = a0 + r1 * bw;
+      core(u0, u1, 11);
+      bars(u0, u1, 12, true);
+      streak(u0 - 0.3, u1 + 0.3, 3.5 + 4 * H(2, 9));
+      rubble(u0, u1, 3 + 2 * n, 13);
+      // one slab hanging on its bars, swung down and out
+      const hu = u0 + (u1 - u0) * (0.25 + 0.4 * H(3, 9)),
+        L = Math.min(1.7, u1 - u0 - 0.2),
+        a = 0.55 + 0.5 * H(4, 9),
+        d = [-Math.sin(a), -Math.cos(a)], // down the slab, in (v, y)
+        t = [Math.cos(a) * 0.26, -Math.sin(a) * 0.26], // through its thickness
+        hv = v - 0.32,
+        hy = yt - 0.12,
+        P = (u, s, th) => {
+          const q = pt(u, hv + d[0] * s + t[0] * th);
+          return [q[0], hy + d[1] * s + t[1] * th, q[1]];
+        },
+        uv = [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 1]
+        ],
+        f = (A, B, C, D) => quad('ngSlab', A, B, C, D, ...uv),
+        x0 = hu - L / 2,
+        x1 = hu + L / 2,
+        S = 0.85;
+      f(P(x0, 0.1, 0), P(x1, 0.1, 0), P(x1, S, 0), P(x0, S, 0));
+      f(P(x0, 0.1, 1), P(x1, 0.1, 1), P(x1, S, 1), P(x0, S, 1));
+      f(P(x0, S, 0), P(x1, S, 0), P(x1, S, 1), P(x0, S, 1));
+      f(P(x0, 0.1, 0), P(x1, 0.1, 0), P(x1, 0.1, 1), P(x0, 0.1, 1));
+      f(P(x0, 0.1, 0), P(x0, S, 0), P(x0, S, 1), P(x0, 0.1, 1));
+      f(P(x1, 0.1, 0), P(x1, S, 0), P(x1, S, 1), P(x1, 0.1, 1));
+      for (const u of [x0 + 0.25, x1 - 0.25]) {
+        const A = P(u, 0.12, 0.5);
+        box('ngRebar', pt, u - 0.015, u + 0.015, hv - 0.03, hv, A[1], hy, null);
+      }
+    }
+    // the bays left: whole, or with a bite out (one in three when chipped or made safe, one in four beside a fallen run)
+    const netAt = kind === 3 ? Math.floor(H(5, 9) * nb) : -1,
+      netN = Math.min(nb - Math.max(0, netAt), 1 + Math.floor(H(6, 9) * 2));
+    for (let i = 0; i < nb; i++) {
+      if (i >= r0 && i < r1) continue;
+      const ua = a0 + i * bw,
+        ub = ua + bw;
+      if (H(i, 1) < (kind === 2 ? 0.25 : 0.36) && bw > 1.8) {
+        const g = 0.5 + 0.8 * H(i, 2),
+          gs = ua + 0.2 + (bw - g - 0.4) * H(i, 3),
+          ge = gs + g;
+        piece(ua, gs);
+        piece(ge, ub);
+        if (kind === 3 && H(i, 4) < 0.5) box('scafPlank', pt, gs, ge, v - 0.7, v, yt - 0.5, yt + 0.2, 'scafPlank');
+        else {
+          core(gs, ge, 20 + i);
+          bars(gs, ge, 30 + i, kind === 2);
+          if (kind !== 3) rubble(gs, ge, H(i, 5) < 0.5 ? 1 : 0, 40 + i);
+        }
+        streak(gs - 0.15, ge + 0.15, 1.5 + 3 * H(i, 6) * (kind === 2 ? 1.6 : 1));
+      } else piece(ua, ub);
+    }
+    if (netAt >= 0) {
+      const u0 = a0 + netAt * bw + 0.1,
+        u1 = a0 + (netAt + netN) * bw - 0.1;
+      wall('scafNet', pt(u0, v - 0.95), pt(u1, v - 0.95), yt - 1.6, yt + 0.35, yt - 1.6);
+      for (let u = u0 + 0.3; u < u1; u += 1.2)
+        box('ngStrap', pt, u - 0.04, u + 0.04, v - 1.0, v - 0.9, yt - 1.65, yt + 0.4, null);
+      box('ngStrap', pt, u0, u1, v - 1.0, v - 0.9, yt + 0.3, yt + 0.4, null);
+    }
   };
   // arched terrace tiers with relief carry their own pilasters on the bays; romeLot leaves its plain ones out there
   const reliefHasPilasters = (key, o, yb) => rfOn(o) && yb < rfTop && /^(trav|brick|ochre)Arch$/.test(key);

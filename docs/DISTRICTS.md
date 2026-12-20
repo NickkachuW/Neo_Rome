@@ -152,7 +152,13 @@ their density is dosed by district and age.
   where fraying (or forgotten for only months), and grow wild where forgotten for years. `W3.ngOff` also switches
   these off; `W3.ngLog` lists scaffolds too ('scaf', 'scafNet'). Cost with step 2: +417 draw calls, +0.3 % triangles
   in the build check.
-- Not yet: broken cornices, other building types' balconies (stacked towers, villas), nature by age beyond the
+- **Broken cornices** (same day, from sketch 5; `crownBroken` in 35-facade-relief.js). The crowning cornice of the
+  stacked and twin houses breaks by the top floor's state: chipped (fraying, or forgotten for months: bites out of a
+  third of the bays, raw core, rusty bars, soft dirt run down the wall, a little rubble), fallen (forgotten for years:
+  also a run of one to four bays gone, one slab hanging on its bars, a heap below), made safe (a third of the fraying
+  houses: some bites patched with planks, a green net strapped over a stretch, no rubble). `W3.ngLog` lists them
+  ('crown1..3'). Cost: +82 draw calls, about +110 k triangles. Not on the stepped houses' parapets or the towers.
+- Not yet: other building types' balconies (stacked towers, villas), nature by age beyond the
   terraces, hidden life beyond the light slivers, Clivus Desertus's rooftop shacks, the megastructure's sealed level.
   Shop fronts on the ground floor (their own materials) stay lit everywhere. Whole-dead-building clustering for "rots
   everywhere" not needed so far (to be judged in the game). The upper-floor day look shows close up; from a few

@@ -282,4 +282,35 @@ function neglectDetailMats(m) {
       1 / 1.2
     )
   });
+  // broken cornices (reliefCrown): the raw core, rusty bars, a fallen slab, yellow straps, dirt run down the wall
+  const C = hex => new THREE.Color(hex).convertSRGBToLinear();
+  m.wall.ngCore = m.roof.ngCore = new L({ color: C(0x8f8a82) });
+  m.wall.ngRebar = new L({ color: C(0x6e3b20) });
+  m.wall.ngStrap = new L({ color: C(0xd6a62a) });
+  m.wall.ngSlab = new L({ color: C(0xe2dccb), side: THREE.DoubleSide });
+  m.wall.ngStreak = new L({
+    side: THREE.DoubleSide,
+    transparent: true,
+    depthWrite: false,
+    color: C(0x4a4036), // a tile 2 m wide and 6 m tall, its top at the card's top (crownBroken)
+    map: canvasTex(
+      128,
+      128,
+      g => {
+        g.clearRect(0, 0, 128, 128);
+        for (let i = 0; i < 26; i++) {
+          const x = 128 * hash2(i, 0.3),
+            w = 3 + 9 * hash2(i, 1.1),
+            l = 128 * (0.25 + 0.75 * hash2(i, 2.7)),
+            gr = g.createLinearGradient(0, 0, 0, l);
+          gr.addColorStop(0, 'rgba(255,255,255,0.55)');
+          gr.addColorStop(1, 'rgba(255,255,255,0)');
+          g.fillStyle = gr;
+          g.fillRect(x, 0, w, l);
+        }
+      },
+      1 / 2,
+      1 / 6
+    )
+  });
 }

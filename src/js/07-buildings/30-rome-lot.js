@@ -734,6 +734,18 @@
       const v0 = o.rome === 'twin' ? 0.6 : 0,
         yt = yb + rem * FH;
       top = yt;
+      // its cornice broken by the top floor's state: chipped, made safe on a third of the fraying, fallen when forgotten for years
+      const stT = flSt(yt - 1),
+        crK =
+          stT === 1
+            ? hash2(F0[0] * 0.21 + 3.3, F0[1] * 0.17) < 0.33
+              ? 3
+              : 1
+            : stT === 2 || stT === 3
+              ? ageD === 'months'
+                ? 1
+                : 2
+              : 0;
       const A = pt(u0 + (trim0 ? v0 : 0), v0),
         Bq = pt(u1 - (trim1 ? v0 : 0), v0);
       wall(at.tier, A, Bq, yb, yt, yb);
@@ -743,14 +755,14 @@
       wall(trim0 || open0 ? at.tier : at.party, K0, A, yb, yt, yb, !(trim0 || open0) && inLot);
       if ((trim1 || open1) && !(trim1 && v0 > 0)) {
         reliefTier(sideFr(u1, 1), at.tier, v0, D, 0, yb, yt, u1 * 1.3 + F0[1], o, -1, false);
-        reliefCrown(sideFr(u1, 1), v0, D, 0, yt, u1 * 1.3, o);
+        reliefCrown(sideFr(u1, 1), v0, D, 0, yt, u1 * 1.3, o, crK);
       }
       if ((trim0 || open0) && !(trim0 && v0 > 0)) {
         reliefTier(sideFr(u0, -1), at.tier, 0, D - v0, 0, yb, yt, u0 * 1.7 + F0[1], o, -1, false);
-        reliefCrown(sideFr(u0, -1), 0, D - v0, 0, yt, u0 * 1.7, o);
+        reliefCrown(sideFr(u0, -1), 0, D - v0, 0, yt, u0 * 1.7, o, crK);
       }
       solid([A, Bq, K1, K0], yb, yt);
-      reliefCrown(pt, u0 + (trim0 ? v0 : 0), u1 - (trim1 ? v0 : 0), v0, yt, u0 * 1.3 + F0[0], o);
+      reliefCrown(pt, u0 + (trim0 ? v0 : 0), u1 - (trim1 ? v0 : 0), v0, yt, u0 * 1.3 + F0[0], o, crK);
       // a roof deck or a skiff perch (12-craft-spots.js), or else the roof's own dressing
       // (a mitred block's one roof of coppi goes on later, 10-lots.js mitreRoofs)
       const roofed =
