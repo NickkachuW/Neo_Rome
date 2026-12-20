@@ -336,14 +336,64 @@
       n = Math.max(2, Math.round(len / gap)),
       h = hash2(A[0] * 0.37 + B[2] * 0.11, A[2] * 0.29 + B[0] * 0.05),
       o = (h * 50) | 0,
-      P = t => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t - s * 4 * t * (1 - t), A[2] + (B[2] - A[2]) * t];
-    W3.mkLamps.cords.push([A, B, s]);
+      P = t => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t - s * 4 * t * (1 - t), A[2] + (B[2] - A[2]) * t],
+      // the string swings across itself, most in its middle: on its own beat (ph), the more the longer it hangs
+      sw = {
+        ph: h * 6.283,
+        amp: Math.min(0.35, 0.04 + 0.012 * len),
+        pd: [-(B[2] - A[2]) / (len || 1), (B[0] - A[0]) / (len || 1)]
+      };
+    W3.mkLamps.cords.push([A, B, s, sw]);
     if (W3.mkCordLog) W3.mkCordLog.push([A, B]); // for the test tools
     for (let i = 1; i < n; i++) {
       const q = P(i / n);
-      W3.mkLamps.lamps.push([q[0], q[1] - 0.2, q[2], h < 0.4 ? (i + o) % 2 : (i + o) % MKTLIGHT.LAMP_COLS.length]);
+      W3.mkLamps.lamps.push([
+        q[0],
+        q[1] - 0.2,
+        q[2],
+        h < 0.4 ? (i + o) % 2 : (i + o) % MKTLIGHT.LAMP_COLS.length,
+        i / n,
+        sw
+      ]);
     }
     mkLog('lanterns', n - 1);
+  };
+  // whether a cord from A to B sagging s, with its lanterns under it, keeps clear of every blade sign and pipe noted so far
+  const mkClear = (A, B, s) => {
+    const len = Math.hypot(B[0] - A[0], B[2] - A[2]),
+      n = Math.max(4, Math.ceil(len / 0.3)),
+      x0 = Math.min(A[0], B[0]) - 2,
+      x1 = Math.max(A[0], B[0]) + 2,
+      z0 = Math.min(A[2], B[2]) - 2,
+      z1 = Math.max(A[2], B[2]) + 2,
+      inBox = (P, Q) =>
+        Math.max(P[0], Q[0]) > x0 &&
+        Math.min(P[0], Q[0]) < x1 &&
+        Math.max(P[P.length - 1], Q[Q.length - 1]) > z0 &&
+        Math.min(P[P.length - 1], Q[Q.length - 1]) < z1,
+      boxes = W3.mkAvoid.boxes.filter(b => inBox(b[0], b[1])),
+      pipes = W3.mkAvoid.pipes.filter(p => inBox(p[0], p[1]));
+    if (!boxes.length && !pipes.length) return true;
+    // distance from (x, z) to the segment P..Q seen from above, and where along it (0..1)
+    const seg2 = (x, z, P, Q) => {
+      const dx = Q[0] - P[0],
+        dz = Q[1] - P[1],
+        t = clamp(((x - P[0]) * dx + (z - P[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+      return [Math.hypot(x - P[0] - dx * t, z - P[1] - dz * t), t];
+    };
+    for (let i = 0; i <= n; i++) {
+      const t = i / n,
+        x = A[0] + (B[0] - A[0]) * t,
+        y = A[1] + (B[1] - A[1]) * t - s * 4 * t * (1 - t),
+        z = A[2] + (B[2] - A[2]) * t;
+      for (const [P, Q, y0, y1] of boxes) if (y > y0 - 0.25 && y - 0.6 < y1 && seg2(x, z, P, Q)[0] < 0.35) return false;
+      for (const [P, Q, r] of pipes) {
+        const [d, u] = seg2(x, z, [P[0], P[2]], [Q[0], Q[2]]),
+          yp = P[1] + (Q[1] - P[1]) * u;
+        if (d < r + 0.35 && y > yp - r - 0.3 && y - 0.6 < yp + r) return false;
+      }
+    }
+    return true;
   };
   /* item 10: a market gateway's lights on its street face: a gold tube round the arch (radius ro, springing at ys, its
      legs down to yLeg) and M E R C A T V S in tube letters on a board from yL0 to yL1, at most hw either side of the
@@ -422,6 +472,7 @@
     wall('metal', B, B2, ys0, ys1, ys0);
     flat('grey', [A, B, B2, A2], ys1);
     flat('grey', [A, B, B2, A2], ys0);
+    avoidBlade(A, B, ys0, ys1);
     mkLog('signs');
   };
   /* A shop front from P to Q facing out: the plinth, an arcade of lit shops (arcR3, with its stone frames from
@@ -516,13 +567,48 @@
       ML = W3.mkLamps,
       G = new Map(),
       cell = 40,
-      gk = (x, z) => Math.floor(x / cell) * 8192 + Math.floor(z / cell);
+      gk = (x, z) => Math.floor(x / cell) * 8192 + Math.floor(z / cell),
+      tile = W3.tileId || 0;
     F.forEach((f, i) => {
       const k = gk(f.c[0], f.c[1]);
       let l = G.get(k);
       if (!l) G.set(k, (l = []));
       l.push(i);
     });
+    // the far end of a line from A straight out along n: the first solid of this tile (a building of any kind) it meets
+    // at height y, 6 to 32 m out; its face found to 5 cm. Only this tile's own solids, so a line does not depend on which
+    // tiles happen to be built already.
+    const across = (A, n, y) => {
+      const hit = d =>
+        solidAt(A[0] + n[0] * d, A[2] + n[1] * d, so => (so.t || 0) === tile && so.y0 < y - 0.5 && so.y1 > y + 0.8);
+      let d = 6;
+      while (d <= 32 && !hit(d)) d += 0.5;
+      if (d > 32) return null;
+      let lo = d - 0.5,
+        hi = d;
+      while (hi - lo > 0.05) {
+        const m = (lo + hi) / 2;
+        if (hit(m)) hi = m;
+        else lo = m;
+      }
+      return [A[0] + n[0] * (lo - 0.1), y, A[2] + n[1] * (lo - 0.1)];
+    };
+    // a line at u along the front a, tried a little to either side when a sign or pipe stands in its way
+    const line = (a, u0, y, far) => {
+      for (const du of [0, 0.8, -0.8, 1.6, -1.6]) {
+        const u = u0 + du;
+        if (Math.abs(u) > a.w / 2 - 1.2) continue;
+        const A = [a.c[0] + a.t[0] * u + a.n[0] * 0.15, y, a.c[1] + a.t[1] * u + a.n[1] * 0.15],
+          B = far(A);
+        if (!B) return false;
+        const span = Math.hypot(B[0] - A[0], B[2] - A[2]),
+          sg = 0.3 + 0.025 * span;
+        if (clash(A, B, y - 0.7, y + 0.3) || !mkClear(A, B, sg)) continue;
+        mkString(A, B, sg, 1.3);
+        return true;
+      }
+      return false;
+    };
     F.forEach((a, ia) => {
       if (a.kind !== 'market' || a.w < 7) return;
       let best = null;
@@ -543,32 +629,50 @@
             if (s1 - s0 < 0 || (best && best.d < d)) continue;
             best = { f, d, s0, s1 };
           }
-      // no front faces it across the street (a square, a park, a tower's plinth): lanterns swag along its own front
-      if (!best) {
-        const y = a.yG + 0.9,
-          n = Math.max(1, Math.round((a.w - 4) / 3.6));
-        for (let i = 0; i < n; i++) {
-          const u0 = -a.w / 2 + 2 + ((a.w - 4) * i) / n,
-            u1 = -a.w / 2 + 2 + ((a.w - 4) * (i + 1)) / n,
-            E = u => [a.c[0] + a.t[0] * u + a.n[0] * 0.55, y, a.c[1] + a.t[1] * u + a.n[1] * 0.55];
-          mkString(E(u0), E(u1), 0.45, 1.2);
-        }
-        return;
+      const yA = a.yG + 1.2 + 0.6 * hash2(a.c[0] * 0.3, a.c[1] * 0.7);
+      let made = 0;
+      if (best) {
+        // a Roman front faces it: the lines run to that front
+        const { f, s0, s1 } = best,
+          n = Math.floor((s1 - s0) / 6.5) + 1;
+        if (yA <= Math.min(a.top, f.top) - 0.6)
+          for (let i = 0; i < n; i++) {
+            const far = A => {
+              const tB =
+                  ((f.c[0] - A[0]) * f.n[0] + (f.c[1] - A[2]) * f.n[1]) / (a.n[0] * f.n[0] + a.n[1] * f.n[1]) - 0.15,
+                B = [A[0] + a.n[0] * tB, yA, A[2] + a.n[1] * tB];
+              return Math.abs((B[0] - f.c[0]) * f.t[0] + (B[2] - f.c[1]) * f.t[1]) > f.w / 2 - 0.5 ? null : B;
+            };
+            if (line(a, (s0 + s1) / 2 + (i - (n - 1) / 2) * 6.5, yA, far)) made++;
+          }
+      } else if (yA <= a.top - 0.6) {
+        // any other building across the street (a tower, a hall, a landmark): the lines run to its wall
+        const n = Math.max(1, Math.floor((a.w - 3.6) / 6.5) + 1);
+        for (let i = 0; i < n; i++) if (line(a, (i - (n - 1) / 2) * 6.5, yA, A => across(A, a.n, yA))) made++;
       }
-      const { f, s0, s1 } = best,
-        n = Math.floor((s1 - s0) / 6.5) + 1,
-        y = Math.max(a.yG, f.yG) + 1.2 + 0.6 * hash2(a.c[0] * 0.3, a.c[1] * 0.7);
-      if (y > Math.min(a.top, f.top) - 0.6) return;
+      if (made) return;
+      // nothing to tie to across the street (a square, a park, the river): lanterns swag along its own front
+      const y = a.yG + 0.9,
+        n = Math.max(1, Math.round((a.w - 4) / 3.6));
       for (let i = 0; i < n; i++) {
-        const u = (s0 + s1) / 2 + (i - (n - 1) / 2) * 6.5,
-          A = [a.c[0] + a.t[0] * u + a.n[0] * 0.15, y, a.c[1] + a.t[1] * u + a.n[1] * 0.15],
-          tB = ((f.c[0] - A[0]) * f.n[0] + (f.c[1] - A[2]) * f.n[1]) / (a.n[0] * f.n[0] + a.n[1] * f.n[1]) - 0.15,
-          B = [A[0] + a.n[0] * tB, y, A[2] + a.n[1] * tB],
-          ul = (B[0] - f.c[0]) * f.t[0] + (B[2] - f.c[1]) * f.t[1];
-        if (Math.abs(ul) > f.w / 2 - 0.5 || clash(A, B, y - 0.7, y + 0.3)) continue;
-        mkString(A, B, 0.3 + 0.025 * tB, 1.3);
+        const u0 = -a.w / 2 + 2 + ((a.w - 4) * i) / n,
+          u1 = -a.w / 2 + 2 + ((a.w - 4) * (i + 1)) / n,
+          E = u => [a.c[0] + a.t[0] * u + a.n[0] * 0.55, y, a.c[1] + a.t[1] * u + a.n[1] * 0.55];
+        if (mkClear(E(u0), E(u1), 0.45)) mkString(E(u0), E(u1), 0.45, 1.2);
       }
     });
+    // the swing of each instance (64-market's strings, the shader in 04-world/market-lights.js): mkSw = where along
+    // its string the instance's foot and head lie (0..1), its beat and its reach; mkPd = the way it swings
+    const swing = (im, rows) => {
+      const sw = new Float32Array(rows.length * 4),
+        pd = new Float32Array(rows.length * 2);
+      rows.forEach(([t0, t1, o], i) => {
+        sw.set([t0, t1, o.ph, o.amp], i * 4);
+        pd.set(o.pd, i * 2);
+      });
+      im.geometry.setAttribute('mkSw', new THREE.InstancedBufferAttribute(sw, 4));
+      im.geometry.setAttribute('mkPd', new THREE.InstancedBufferAttribute(pd, 2));
+    };
     if (ML.lamps.length) {
       // one instanced mesh for all colours (its instance colours), so a tile adds one draw call for them
       const geo = new THREE.CylinderGeometry(0.15, 0.12, 0.32, 6),
@@ -579,6 +683,10 @@
         im.setMatrixAt(i, mx.makeTranslation(l[0], l[1], l[2]));
         im.setColorAt(i, col.setHex(MKTLIGHT.LAMP_COLS[l[3]]));
       });
+      swing(
+        im,
+        ML.lamps.map(l => [l[4], l[4], l[5]])
+      );
       city.add(im);
     }
     if (ML.cords.length) {
@@ -588,9 +696,10 @@
         up = new THREE.Vector3(0, 1, 0),
         dir = new THREE.Vector3(),
         qt = new THREE.Quaternion(),
-        mx = new THREE.Matrix4();
+        mx = new THREE.Matrix4(),
+        rows = [];
       let j = 0;
-      for (const [A, B, s] of ML.cords) {
+      for (const [A, B, s, sw] of ML.cords) {
         const P = t => [
           A[0] + (B[0] - A[0]) * t,
           A[1] + (B[1] - A[1]) * t - s * 4 * t * (1 - t),
@@ -607,8 +716,10 @@
             new THREE.Vector3(0.015, l, 0.015)
           );
           im.setMatrixAt(j++, mx);
+          rows.push([i / segsN, (i + 1) / segsN, sw]);
         }
       }
+      swing(im, rows);
       city.add(im);
     }
   };

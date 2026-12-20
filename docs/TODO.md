@@ -729,9 +729,13 @@ the Roman city builder; the visuals above can be built now.
   64-market.js. Cost in the build check: +106 draw calls, +158 k triangles (lanterns and cords instanced).
 - Not chosen: 3 pasted posters, 6 lane wall posters and mosaic screen, 7 pier blades, 9 rooftop billboards, 11 gate pier
   screens and column. Cables across streets were removed earlier everywhere else; these lantern cords are the exception.
-- Open: lantern cords are drawn straight through a blade or pipe where one stands in the way (only the hanging railway
-  and skybridges are checked); lanterns swing a few cm, their cord stays still; the lane strings need a vault segment
-  (a lane with no vaulted stretch gets none); not looked at on a GPU.
+- Fixed the same day (Nicolas: "correct those limits"): each string swings in the wind with its cord, the lanterns a
+  little more on their hooks (vertex shader, instance attributes mkSw/mkPd); a line with no Roman front opposite runs
+  to the wall of any building of the same tile across the street (solidAt), and swags along the front only where
+  nothing stands there; every cord and its lanterns keep clear of blade signs and pipes (W3.mkAvoid; the line moves
+  up to 1.6 m aside, or is left out).
+- Open: the lane strings need a vaulted stretch; things built after the blocks (street lamps, landmarks) are not
+  checked against the cords; a line only ties to a building of its own tile.
 
 ## Walkthrough 19 Dec 2026 (beauty, Roman cyberpunk, all transport ridden)
 Sheets in project files walkthrough-1219/ (0-bugs.png, 1-7 sketches), waiting for Nicolas's choice.

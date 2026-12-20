@@ -50,7 +50,10 @@
     };
     // a pipe from A to B; wn = [nx, nz, off] when it runs along a wall at distance off (wall normal n), for brackets;
     // ends = which ends meet a wall and get a wall flange (1 = A, 2 = B)
-    const pipe = (key, A, B, r, wn, ends) => pipes[key].push([A, B, r, wn || null, ends || 0]);
+    const pipe = (key, A, B, r, wn, ends) => {
+      pipes[key].push([A, B, r, wn || null, ends || 0]);
+      W3.mkAvoid.pipes.push([A, B, r]); // the market's lantern cords keep clear (64-market.js)
+    };
     const at = (a, u, off, y) => [a.c[0] + a.t[0] * u + a.n[0] * off, y, a.c[1] + a.t[1] * u + a.n[1] * off];
     // the foot of a pipe down the front: on the steps where a stair climbs past the house, not buried in them (stair walk,
     // 18 Dec 2026: drainpipes ending in the treads, a valve's hand wheel at tread level)

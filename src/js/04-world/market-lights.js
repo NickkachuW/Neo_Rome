@@ -4,13 +4,13 @@
    The materials and their movement; the builders are in 07-buildings/64-market.js (and the hall courts' gateways in
    99-hand-landmarks.js).
    - mkLamp: paper lanterns on the lines across the market streets and the strings over the lanes, in amber, red,
-     magenta, cyan and acid green (instance colours of one material). They swing a few centimetres, each on its own beat (a vertex shader, from the
-     lantern's own place, so nothing is rebuilt while the game runs).
+     magenta, cyan and acid green (instance colours of one material). Each string swings in the wind with its cord, and each
+     lantern a little on its hook (a vertex shader, so nothing is rebuilt while the game runs).
    - mkDome: the lit eyes of the market domes and a thin neon ring round each drum. Their colour drifts slowly
      through five colours, in a wave that crosses the roofs (the colour is worked out in the shader).
    - mkGold: the neon line round a market gateway's arch. mkLet: the letters M E R C A T V S over it, a tube each,
      lighting up one by one, holding, blinking off twice and starting again.
-   - mkCable: the dark cord the lanterns hang from.
+   - mkCable: the dark cord the lanterns hang from, swinging with them.
    All are brightest at night. Steady while the test tools hide everything that moves (every letter lit, the colours
    at their starting point), so their renders compare cleanly. */
 const MKTLIGHT = (() => {
@@ -25,29 +25,36 @@ const MKTLIGHT = (() => {
     domeLvl = { value: 1 },
     letLit = { value: WORD.length },
     letOn = { value: 1 };
-  // a lantern swings about the cord it hangs from: the shift grows toward its foot, on a beat set by where it hangs
-  const sway = mt => {
+  /* A string swings across itself in the wind, most in its middle, its cord and lanterns together; each lantern also
+     swings a little on its hook. Per instance (64-market.js): mkSw = where along the string its foot and head lie (0..1),
+     its beat and its reach in metres; mkPd = the way it swings (level, across the string). The shift is added after the
+     instance is placed, so it is in metres, in the world's own directions. */
+  const sway = (mt, lamp) => {
     mt.onBeforeCompile = sh => {
       sh.uniforms.uSway = swayT;
       sh.vertexShader =
-        'uniform float uSway;\n' +
+        'uniform float uSway;\nattribute vec4 mkSw;\nattribute vec2 mkPd;\n' +
         sh.vertexShader.replace(
-          '#include <begin_vertex>',
-          `#include <begin_vertex>
+          '#include <project_vertex>',
+          `vec4 mvPosition = vec4( transformed, 1.0 );
   #ifdef USE_INSTANCING
-    vec2 swayAt = instanceMatrix[3].xz;
-    float swayK = 0.5 - position.y;
-    transformed.x += sin( uSway * 1.3 + swayAt.x * 0.71 + swayAt.y * 0.37 ) * 0.22 * swayK;
-    transformed.z += sin( uSway * 1.1 + swayAt.x * 0.29 - swayAt.y * 0.53 ) * 0.16 * swayK;
-  #endif`
+    mvPosition = instanceMatrix * mvPosition;
+  #endif
+  float mkT = mix( mkSw.x, mkSw.y, clamp( position.y + 0.5, 0.0, 1.0 ) );
+  // (less its value at time 0, so a still frame shows every string at rest)
+  float mkS = ( sin( uSway * 0.9 + mkSw.z ) - sin( mkSw.z ) ) * 0.6 * mkSw.w * 4.0 * mkT * ( 1.0 - mkT );
+  mvPosition.xz += mkPd * mkS;
+  ${lamp ? 'mvPosition.xz += mkPd * ( sin( uSway * 1.9 + mkSw.z * 3.0 + mkT * 17.0 ) - sin( mkSw.z * 3.0 + mkT * 17.0 ) ) * 0.15 * ( 0.16 - position.y );' : ''}
+  mvPosition = modelViewMatrix * mvPosition;
+  gl_Position = projectionMatrix * mvPosition;`
         );
     };
-    mt.customProgramCacheKey = () => 'mkSway';
+    mt.customProgramCacheKey = () => 'mkSway' + (lamp ? 'L' : 'C');
     return mt;
   };
   function make(m) {
     // one material for every lantern, white: each lantern's colour is its instance colour
-    m.wall.mkLamp = sway(new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    m.wall.mkLamp = sway(new THREE.MeshBasicMaterial({ color: 0xffffff }), true);
     /* the domes' lights: one material whose colour, in the shader, runs through the five colours by time and by where
        the fragment lies, so a slow wave of colour crosses the roofs (one draw call however many colours show) */
     const dome = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
@@ -113,7 +120,7 @@ const MKTLIGHT = (() => {
     };
     let_.customProgramCacheKey = () => 'mkLet';
     m.wall.mkLet = let_;
-    m.wall.mkCable = new THREE.MeshLambertMaterial({ color: 0x1c1714 });
+    m.wall.mkCable = sway(new THREE.MeshLambertMaterial({ color: 0x1c1714 }), false);
   }
   function show(w, t, still) {
     const nf = W3.night || 0,

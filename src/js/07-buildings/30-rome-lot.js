@@ -765,6 +765,7 @@
         bk2 = movingNeonKey('blades', hash2(F0[0] * 4.3 + u0, F0[1] * 2.9));
       quad(bk2, P3(A, ys0), P3(B, ys0), P3(B, ys1), P3(A, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
       quad(bk2, P3(B2, ys0), P3(A2, ys0), P3(A2, ys1), P3(B2, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
+      avoidBlade(A, B, ys0, ys1);
       wall('metal', B, B2, ys0, ys1, ys0);
       flat('grey', [A, B, B2, A2], ys1);
       flat('grey', [A, B, B2, A2], ys0);
