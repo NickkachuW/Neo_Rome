@@ -36,7 +36,8 @@
      1380,
      1000
     ]
-   ]
+   ],
+   "forgotten_age": "years"
   },
   {
    "id": 2,
@@ -129,7 +130,8 @@
      1100,
      1900
     ]
-   ]
+   ],
+   "forgotten_age": "years-decades"
   },
   {
    "id": 4,
@@ -164,7 +166,8 @@
      1300,
      2700
     ]
-   ]
+   ],
+   "forgotten_age": "months"
   },
   {
    "id": 5,
@@ -241,7 +244,8 @@
      1140,
      300
     ]
-   }
+   },
+   "forgotten_age": "decades"
   },
   {
    "id": 8,
@@ -277,7 +281,8 @@
      450,
      2780
     ]
-   ]
+   ],
+   "forgotten_age": "decades"
   },
   {
    "id": 9,
@@ -316,7 +321,8 @@
      800,
      420
     ]
-   ]
+   ],
+   "forgotten_age": "years-decades"
   },
   {
    "id": 10,
@@ -435,7 +441,9 @@
      900,
      950
     ]
-   ]
+   ],
+   "forgotten_age": "years"
   }
- ]
+ ],
+ "hidden_life_share": 0.25
 }

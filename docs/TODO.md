@@ -747,6 +747,6 @@ independently (not cable-coupled pairs); no night lights on arches or stations y
 have no signs or name boards; carving takes only what the block's own pass built; not checked against the zigzag-stairs thread's changes.
 
 ## Districts and neglect (20 Dec 2026, design decided, nothing built)
-Brief in docs/DISTRICTS.md, data and sketches in docs/districts/. Next: sketch how each pattern looks floor by floor
-(forgotten, fraying, flooded, self-built), then a district tool in the editor (click road-bounded blocks), districts in
+Brief in docs/DISTRICTS.md, data and sketches in docs/districts/. Looks, nature by age and hidden life decided too
+(same brief). Next: build window lights per floor state first, then a district tool in the editor (click road-bounded blocks), districts in
 the city file, and the renderer reading each block's district and floor.

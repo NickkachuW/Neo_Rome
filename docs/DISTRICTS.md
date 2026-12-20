@@ -45,6 +45,62 @@ once built, cluster it into whole dead buildings instead (agreed fallback).
 Clivus Desertus answers the open question of rooftop shacks on Stacked insulae (zoning plan, 12 Dec): there they grow.
 It is also where the resistance would live, and the best parkour district.
 
+## How the patterns look (decided 20 Dec 2026)
+
+Sketches `5-street-looks.png`, `6-by-building-type.png`, `7-forgotten-age-and-hidden-life.png`. Seen at dusk or night,
+**which windows are lit does most of the work**, and it is the cheapest part to build (window glow per floor), so build
+order is: window lights, then street-level states, then close-up detail and growth.
+
+Per floor state:
+- **Lived in:** warm lit windows, curtains, plants on sills, laundry lines, whole cornices; open tabernae with
+  red-orange neon; cameras with a red light.
+- **Fraying:** about half the windows lit, shutters down, scaffolding across the band, stains.
+- **Forgotten:** dark windows, broken glass or boards, broken cornices, stains, dead cameras, and nature reclaiming it
+  (below).
+- **Street level:** open shops; rolled-down shutters with graffiti (Arx, gorge); bricked-up arches under water (Ima).
+- **Flooded and self-built** are overlays on any building type: a water line, high-water stain and algae at the
+  bottom; mismatched shacks, planks to the neighbour, cables and bolted stairs on top.
+
+Signature per building type, beyond the lights:
+- Stepped insula: terrace planters on the setbacks (green, dead brown, then wild growth spilling over every step).
+- Stacked insula: balconies (laundry, boxed in with panels, then bare steel stubs).
+- Imperial tower: glass and crown (patchy floors and half the red-orange crown out; then missing glass panels as black
+  holes, crown and mast lamp dark).
+- Temple quarter: gilding and hologram (gold and a full solid-light figure; scaffolding and a broken, flickering figure;
+  then grey stone, cracked pediment, dead projector).
+- Market hall: lit stalls with awnings and neon; some shuttered; then caved-in vaults showing their ribs.
+- Works: furnace glow and smoke; one chimney cold; then the roof down to its trusses.
+- Villa (Horti): maintained but empty, so dark windows over a perfectly trimmed roof garden tended by a living-statue
+  automaton; fraying gardens; then the garden swallows the roof.
+
+### Forgotten: nature by age, and hidden life
+
+Growth depends on **how long ago the state let go**:
+- **Months:** stains, first weeds, ivy at the base.
+- **Years:** ivy over the lower half, hanging vines, shrubs in windows.
+- **Decades:** trees on roofs and setbacks, ivy to the top, moss, the street gone green.
+
+| Where | Forgotten for |
+|---|---|
+| Mons Australis (tops) | months (still emptying) |
+| Vicus Scribarum (tops), Arx (street floors) | years |
+| Fauces, Suburra | a mix of years and decades |
+| Ima (dead tops), Insula (sealed level 4) | decades |
+
+**Forgotten is not empty.** About **1 in 4** forgotten buildings shows hidden life, and who moves in depends on the age:
+- Months, **scavengers:** balcony rails and panels stripped, ropes lowering scrap to a cart, torches moving between
+  floors at night.
+- Years, **vagrants and people hiding from the state:** tarps over broken glass, cooking fires, stove pipes, laundry
+  behind the vines, blackout cloth with light at the edges.
+- Decades, **rebels in deep cover:** a path cut through the ivy to a lit side door, a lookout on the roof, planks to the
+  next building, a painted mark by the door (placeholder: a crossed-out eye, "nobody is watching").
+
+From the street a forgotten building at night is either fully dark or shows a sliver of light; a sliver means someone
+is there. That is something the clerk can read, for missions, danger and the slow realisation that nobody watches.
+
+In the game, ivy and moss can be facade textures (cheap); trees and shrubs are extra objects on ledges and roofs, so
+their density is dosed by district and age.
+
 ## Files
 
 - `docs/districts/districts.json`: the districts above as data (pattern, numbers, state, life, seed polygon in world
@@ -55,9 +111,11 @@ It is also where the resistance would live, and the best parkour district.
 - `docs/districts/assign_blocks.py` and `seeds.json`: how the assignment was made.
 - Sketches: `1-first-proposal.png` (free polygons, superseded), `2-districts-by-block.png` (the agreed map),
   `3-rots-from-the-top.png`, `4-remaining-districts.png` (cross-sections; Forum Vetus, Euripus and Portus in sheet 3
-  were later made intact).
+  were later made intact), `5-street-looks.png`, `6-by-building-type.png` (row 3 superseded by the reclaimed
+  version in the same file's growth rules), `7-forgotten-age-and-hidden-life.png`.
+- `districts.json` also holds each district's `forgotten_age` and the `hidden_life_share` (0.25).
 
 ## Not decided yet
 
-How each pattern looks floor by floor (materials, lights, what "forgotten" and "fraying" show), how the district tool
-works in the editor, and whether districts are saved in the city file.
+How the district tool works in the editor, whether districts are saved in the city file, the resistance's real mark,
+and exact window-light rules per state (share lit, colours) when it is built.
