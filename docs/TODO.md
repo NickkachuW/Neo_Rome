@@ -5,6 +5,21 @@
   Known: one portico column starts 0.9 m up near 2069, 697.
 
 ## Next up
+- **Phase 1, fix what's broken** (20 Dec 2026, branch claude/project-thread-19dxi6, not merged). Street check from 15
+  blocked / 6 jolts / 56 in-road / 2 floating to 10 / 5 / 14 / 1, none new. Done: neon spill pools, shrines, door
+  niches and hanging-station stand-in houses kept out of streets; park kerb steps where a dead-end park stands high;
+  trams cut where solids stand in their lane (palace stair, temple tower, gates, harbour, sheds, cranes, fountains),
+  bronze door steps, the coast line turns at its last stop; metro stairs follow curved lines (Thermae), Porta
+  Meridiana stair tops clear; tunnels under thin ground are a closed stone box (slab and outer skin) instead of an open
+  roof, except under streets; blade signs 2.6-2.8 m clear on steep streets; pipes off the via triumphalis; hill pipe
+  posts upright; lamps and advertising columns, boat sheds and trees apart; aqueduct and Colossus glow warm gold;
+  census hall power beam; stone ledges with rails under downhill doors of stepped lots (left out where they would
+  reach into the street or a zigzag). Open: stair towers 1123, 1130, 1208, 1209, 1411, 1917, 1958, 1959 and the zigzag
+  1157 still fail the walk (jolts 1007, 1047, 1123, 1208, 1213); 4 short zigzags (roads 1015, 1037, 1069, 1591) can be
+  climbed straight up the planting (hedge rows tried, they blocked the flights); uphill retaining walls 1.5-2.5 m tall
+  stand in front of shop arcades on level hillside streets (175 places near 1400 520; needs Nicolas's choice); one tram
+  turn loop touches a fountain at 510 2144; two trams can overlap in a junction; accepted in-road: market-hall steps
+  1222/1289/1290, hanging station 1728, spill at 1236, market blade over footway 1207 (868.9 1523.5).
 - **Streets over the metro** (20 Dec 2026): bridges where M2 (x 1122) and M3 (Ripa) cut through streets; open items in
   docs/transport.md ("Built: streets over the metro").
 - **Excavated via runs under the crossing streets** (20 Dec 2026, Nicolas's ask, branch claude/project-thread-rfcb5a):
