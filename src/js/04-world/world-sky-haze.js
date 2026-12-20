@@ -117,6 +117,11 @@ W3.fogTint = { x: 0, y: 0, z: 0, w: 1 / 40 }; // xyz city-glow colour near the g
 W3.fogSunCol = { x: 0, y: 0, z: 0, w: 0 }; // xyz light scattered towards the eye around the sun (linear); w the camera's height
 // (r128 does not give cameraPosition to Lambert or Basic materials, so it is passed here)
 W3.fogSunDir = { x: 0, y: 1, z: 0, w: 8 }; // xyz the sun's (or moon's) direction, w the sharpness of the glow around it
+/* the camera's rotation, view space to world space, set each frame in renderView: the fog needs the point minus the camera in
+   world space, and three.js r128 only gives viewMatrix to mesh and shader materials, so on lines and points (the cables across
+   the streets, the light strings) it was zero and the mist never reached them (20 Dec 2026). A plain object holding the
+   elements, so it is shared by every material like the vectors above (a THREE.Matrix3 would be copied into each one) */
+W3.fogCam = { elements: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]) };
 const FOG_GLSL = `
   float fogVolFactor(vec3 rel, float camY, float fogLin) {   // rel: the point minus the camera, in world space
     float dist = length(rel), a = max(camY - fogVol.z, 0.0) * fogVol.y, b = max(camY + rel.y - fogVol.z, 0.0) * fogVol.y;
@@ -132,10 +137,10 @@ function fogVolInstall() {
   if (W3.fogVolOn) return;
   W3.fogVolOn = true;
   const C = THREE.ShaderChunk;
-  C.fog_pars_vertex = '#ifdef USE_FOG\n\tvarying float fogDepth;\n\tvarying vec3 fogRel;\n#endif';
-  // the point minus the camera in world space: the view matrix's rotation, transposed, applied to the view-space position
-  C.fog_vertex =
-    '#ifdef USE_FOG\n\tfogDepth = - mvPosition.z;\n\tfogRel = vec3(dot(viewMatrix[0].xyz, mvPosition.xyz), dot(viewMatrix[1].xyz, mvPosition.xyz), dot(viewMatrix[2].xyz, mvPosition.xyz));\n#endif';
+  C.fog_pars_vertex =
+    '#ifdef USE_FOG\n\tvarying float fogDepth;\n\tvarying vec3 fogRel;\n\tuniform mat3 fogCam;\n#endif';
+  // the point minus the camera in world space: the camera's rotation applied to the view-space position
+  C.fog_vertex = '#ifdef USE_FOG\n\tfogDepth = - mvPosition.z;\n\tfogRel = fogCam * mvPosition.xyz;\n#endif';
   C.fog_pars_fragment =
     '#ifdef USE_FOG\n\tuniform vec3 fogColor;\n\tvarying float fogDepth;\n\tvarying vec3 fogRel;\n\tuniform vec4 fogVol, fogTint, fogSunCol, fogSunDir;\n\t#ifdef FOG_EXP2\n\t\tuniform float fogDensity;\n\t#else\n\t\tuniform float fogNear;\n\t\tuniform float fogFar;\n\t#endif\n' +
     FOG_GLSL +
@@ -154,7 +159,8 @@ function fogVolInstall() {
         fogVol: { value: W3.fogVol },
         fogTint: { value: W3.fogTint },
         fogSunCol: { value: W3.fogSunCol },
-        fogSunDir: { value: W3.fogSunDir }
+        fogSunDir: { value: W3.fogSunDir },
+        fogCam: { value: W3.fogCam }
       });
   }
 }
