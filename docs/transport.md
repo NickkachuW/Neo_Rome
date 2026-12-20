@@ -122,9 +122,13 @@ from a pivot and stay level, which a line that goes down to the river and up aga
   two parabolic steel ribs) and four mountain streets (Mons Septentrionalis, Occidentalis, Australis, Litoris).
 - Rails follow the street smoothed, at least 9 m over it (about 11.5 m most of the way). Arches every 13 m, width from
   the median street width.
-- Stations: near both ends where the street stops climbing, and on crossings 16 m back from each quay. Each is a pair
-  of houses, one each side, with an inside stair up from a street door, the platform at car-floor height, an open
-  loggia and a steel gallery out to the car. Lots keep off them (`hangOff`); street pipes keep off the line.
+- Stations: near both ends where the street stops climbing, and on crossings 16 m back from each quay, one each
+  side of the street. They are carved out of the houses already there (Nicolas, 19 Dec: no new buildings): in the
+  pass that builds the block, the house front is found, and a hall (24 x 9 m, platform at car-floor height), a stair
+  along its back and a passage from a street door are cut out of whatever that pass built (triangles clipped, solids
+  split, relief dropped), then lined in stone, with a steel loggia and a gallery out to the car. A house lower than
+  the hall gets a storey added in its own wall; where no house stands (a few mountain tops), a plain one is put up
+  and carved the same way. Street pipes keep off the line.
 - Cars: oxblood cabins with cream bands, glass at both ends, two per line; walk in through the door on the station side
   (`W3.hang` counted by `rideVehicles`). Test: `python3 tools/test/board.py --hang --line "Ripa Templi"`.
 - Sketches: /mnt/project-files/hanging-railway/ (route plan, sections, gorge crossing).

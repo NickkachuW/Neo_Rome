@@ -725,5 +725,5 @@ trams through kiosks and stalls; tram step height; census hall has no beam (its 
 made); lit lanterns in road-bridge arches and backlit posters from idea 3/1 not built. Ideas 4-7 not chosen yet.
 
 Hanging railway (19 Dec 2026, branch claude/project-thread-cbr3wo): built, all eight lines. Open: cars run
-independently (not cable-coupled pairs); no night lights on arches or stations yet; station houses are plain boxes
-in brick and stone (no signs or name boards); not checked against the zigzag-stairs thread's changes.
+independently (not cable-coupled pairs); no night lights on arches or stations yet; stations carved into houses
+have no signs or name boards; carving takes only what the block's own pass built; not checked against the zigzag-stairs thread's changes.

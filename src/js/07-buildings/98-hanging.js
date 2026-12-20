@@ -2,11 +2,14 @@
      Riveted steel throughout (Nicolas, 19 Dec 2026). Two plate girders run along each line, one either side of the
      street's middle, HANG.CL over the street. Every HANG.ARCH metres a steel arch spans the street from house front to
      house front, on two steel posts standing against the fronts, and the girders hang from it. Over the river two
-     steel ribs spring from the quays and carry cross beams the girders hang from. Each station is a pair of station
-     houses facing each other across the street, built where the lots keep clear (hangOff in 05-bound-keep.js): a
-     platform floor inside at the cars' floor height, opened to the street by a loggia, and a stair inside down to a
-     door in the street front. The cars themselves are in 08-world/hanging.js. Built once, in the rest pass. */
-  if (ROME && REST && typeof hangLines === 'function' && hangLines().length) {
+     steel ribs spring from the quays and carry cross beams the girders hang from. These are built once, in the rest
+     pass. Each station is carved out of the houses already standing either side of the street (Nicolas, 19 Dec 2026:
+     no new buildings): in the pass that builds the block a station lies in, the house front is found, and a hall at
+     the cars' floor height, a stair at its back and a passage from a street door are cut out of everything that pass
+     built (triangles clipped, solids split, relief and roof props dropped), then lined in stone with a steel loggia
+     to the street and a gallery out to the car. Where no house stands there, a plain house is put up first and
+     carved the same way. The cars themselves are in 08-world/hanging.js. */
+  if (ROME && typeof hangLines === 'function' && hangLines().length) {
     const MW = W3.mats.wall,
       MR = W3.mats.roof;
     if (!MW.hangSteel) {
@@ -29,8 +32,8 @@
       });
       MW.hangSteel = MR.hangSteel = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide });
     }
-    const HL = (W3.hangLog = { lines: 0, arches: 0, ribs: 0, houses: 0, steps: 0 });
-    W3.hangHouses = [];
+    if (REST) W3.hangLog = { lines: 0, arches: 0, ribs: 0, carved: 0, built: 0, steps: 0 };
+    const HL = W3.hangLog || (W3.hangLog = { lines: 0, arches: 0, ribs: 0, carved: 0, built: 0, steps: 0 });
     // an upright quad strip piece of steel: a box between two map points p, q (its width w across p..q), y0..y1 at p
     // and y2..y3 at q
     const beam = (p, q, w, ya0, ya1, yb0, yb1) => {
@@ -82,9 +85,9 @@
           [0, 1]
         );
       }
-      W3.solids.push(solid(poly, y0, y1));
+      solid(poly, y0, y1);
     };
-    for (const L of hangLines()) {
+    for (const L of REST ? hangLines() : []) {
       HL.lines++;
       const st0 = L.stations[0].s - 8,
         st1 = L.stations[L.stations.length - 1].s + 8,
@@ -166,149 +169,499 @@
           }
         }
       }
-      // the station houses
-      for (const st of L.stations)
-        for (const sd of [-1, 1]) {
-          HL.houses++;
-          const H = HANG.HOUSE,
-            v0 = L.half,
-            v1 = L.half + HANG.DEEP,
-            P = (u, v) => A(st.s + u, sd * v),
-            F = st.F,
-            gA = G(st.s - H),
-            gB = G(st.s + H),
-            up = gB >= gA ? 1 : -1, // the way the street climbs, in u
-            yB = Math.min(gA, gB) - 1.5,
-            yT = Math.max(F + 9, Math.max(gA, gB) + 8),
-            rect = (ua, ub, va, vb) => {
-              const q = [P(ua, va), P(ub, va), P(ub, vb), P(ua, vb)];
-              // wound the same way whichever side
-              return sd > 0 ? q : q.reverse();
-            };
-          W3.hangHouses.push({ line: L.name, name: st.name, side: sd, x: P(0, v0)[0], z: P(0, v0)[1], F });
-          // the stair inside, along the street front: from the platform at the downhill end, down toward the uphill
-          // end, where the street is higher, to a door in the front
-          const sv0 = v0 + 0.6,
-            sv1 = v0 + 2.4,
-            uTop = -up * (H - 1.2);
-          let uBot = uTop,
-            yb = F;
-          for (let d = 0; d < 2 * H - 2.4; d += 0.3) {
-            const u = uTop + up * d,
-              y = F - 0.6 * d;
-            uBot = u;
-            yb = y;
-            if (y <= G(st.s + u) + 0.18) break;
-          }
-          const yDoor = Math.max(yb, G(st.s + uBot)),
-            nSt = Math.max(1, Math.round((F - yDoor) / 0.18)),
-            rise = (F - yDoor) / nSt,
-            run = Math.abs(uBot - uTop) / nSt;
-          for (let k = 0; k < nSt; k++) {
-            const ua = uTop + up * k * run,
-              ub = ua + up * run,
-              y1 = F - rise * (k + 1);
-            const pg = rect(Math.min(ua, ub), Math.max(ua, ub), sv0, sv1);
-            if (y1 > yDoor + 0.02) {
-              flat('stepTread', pg, y1);
-              const a = P(ub, sv0),
-                b = P(ub, sv1);
-              quad(
-                'W:stepRiser',
-                [a[0], y1 - rise, a[1]],
-                [b[0], y1 - rise, b[1]],
-                [b[0], y1, b[1]],
-                [a[0], y1, a[1]],
-                [0, 0],
-                [1, 0],
-                [1, 1],
-                [0, 1]
-              );
-              W3.solids.push(solid(pg, yB, y1));
-              HL.steps++;
-            }
-          }
-          const uS0 = Math.min(uTop, uBot) - 0.3,
-            uS1 = Math.max(uTop, uBot) + 0.3,
-            dA = uBot - up * 1.6,
-            dB = uBot + up * 0.2,
-            dU0 = Math.min(dA, dB),
-            dU1 = Math.max(dA, dB);
-          // the solid house below the platform, round the stairwell, and its front with the door
-          W3.solids.push(solid(rect(-H, H, sv1, v1), yB, F));
-          if (uS0 > -H) W3.solids.push(solid(rect(-H, uS0, v0, sv1), yB, F));
-          if (uS1 < H) W3.solids.push(solid(rect(uS1, H, v0, sv1), yB, F));
-          if (dU0 > uS0) W3.solids.push(solid(rect(uS0, dU0, v0, sv0), yB, F));
-          if (dU1 < uS1) W3.solids.push(solid(rect(dU1, uS1, v0, sv0), yB, F));
-          W3.solids.push(solid(rect(dU0, dU1, v0, sv0), yDoor + 2.5, F));
-          // the platform: the house's floor beside the stairwell, and the gallery out to the car
-          const gv = HANG.GIRD + 1.24 + 0.06;
-          slab(rect(-H + 0.3, H - 0.3, sv1, v1 - 0.3), F - 0.35, F, 'travRoof');
-          if (uS0 > -H + 0.3) slab(rect(-H + 0.3, uS0, v0, sv1), F - 0.35, F, 'travRoof');
-          if (uS1 < H - 0.3) slab(rect(uS1, H - 0.3, v0, sv1), F - 0.35, F, 'travRoof');
-          slab(rect(-6.2, 6.2, gv, v0), F - 0.35, F, 'travRoof', 'hangSteel');
-          // the gallery's ends: steel rails
-          for (const u of [-6.2, 6.2]) beam(P(u, gv + 0.2), P(u, v0), 0.08, F, F + 1.05, F, F + 1.05);
-          // the walls: rusticated stone, the street front opened at the platform by a loggia of three bays, a door
-          // at the foot of the stair; inside the hall the walls show from within too
-          const sq = (k, p, q, ya, yb) => {
-            const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
-            quad(
-              'W:' + k,
-              [p[0], ya, p[1]],
-              [q[0], ya, q[1]],
-              [q[0], yb, q[1]],
-              [p[0], yb, p[1]],
-              [0, ya],
-              [l, ya],
-              [l, yb],
-              [0, yb]
-            );
-          };
-          // a wall seen from outside: rusticated stone below the platform, Roman brick with windows above; both: the
-          // hall's side of it too; inner: only that
-          const W2 = (p, q, ya, yb, both, inner) => {
-            if (!inner) {
-              if (ya < F - 0.1) sq('blockStone', p, q, ya, Math.min(yb, F));
-              if (yb > F + 0.1) wall('brickR', p, q, Math.max(ya, F), yb, F);
-            }
-            if (both || inner) sq('blockStone', q, p, ya, yb);
-          };
-          // faces out: the street front runs u -H..H at v0 (seen from the street, v < v0)
-          const fr = (ua, ub, ya, yb) =>
-            sd > 0 ? W2(P(ub, v0), P(ua, v0), ya, yb, ya >= F - 0.4) : W2(P(ua, v0), P(ub, v0), ya, yb, ya >= F - 0.4);
-          const yL = F + 4.4; // the loggia's head
-          // below the platform, round the door
-          fr(-H, dU0, yB, F);
-          fr(dU1, H, yB, F);
-          fr(dU0, dU1, yDoor + 2.5, F);
-          // the loggia: piers between three open bays, solid ends
-          fr(-H, -6.2, F, yT);
-          fr(6.2, H, F, yT);
-          fr(-6.2, 6.2, yL, yT);
-          for (const u of [-2.3, 1.9]) box('blockStone', (uu, vv) => P(uu, vv), u, u + 0.4, v0 - 0.1, v0 + 0.5, F, yL);
-          W3.solids.push(solid(rect(-2.3, -1.9, v0, v0 + 0.5), F, yL));
-          W3.solids.push(solid(rect(1.9, 2.3, v0, v0 + 0.5), F, yL));
-          // the other three walls, out and (in the hall) in
-          const back = sd > 0 ? [P(-H, v1), P(H, v1)] : [P(H, v1), P(-H, v1)];
-          W2(back[0], back[1], yB, yT, false);
-          W2(back[0], back[1], F, yL, false, true);
-          for (const u of [-H, H]) {
-            const ends = u > 0 !== sd > 0 ? [P(u, v0), P(u, v1)] : [P(u, v1), P(u, v0)];
-            W2(ends[0], ends[1], yB, yT, false);
-            W2(ends[0], ends[1], F, yL, false, true);
-          }
-          // the hall's walls as solids, and its ceiling; the roof
-          W3.solids.push(solid(rect(-H, H, v1 - 0.3, v1), F, yL));
-          W3.solids.push(solid(rect(-H, -H + 0.3, v0, v1), F, yL));
-          W3.solids.push(solid(rect(H - 0.3, H, v0, v1), F, yL));
-          W3.solids.push(solid(rect(-H, -6.2, v0, v0 + 0.3), F, yL));
-          W3.solids.push(solid(rect(6.2, H, v0, v0 + 0.3), F, yL));
-          flat('travRoof', rect(-H, H, v0, v1).slice().reverse(), yL);
-          flat('travRoof', rect(-H, H, v0, v1), yT);
-          // a steel cornice and the name band over the loggia
-          beam(P(-H, v0 - 0.2), P(H, v0 - 0.2), 0.5, yL, yL + 0.5, yL, yL + 0.5);
-          beam(P(-H, v0 - 0.15), P(H, v0 - 0.15), 0.4, yT - 0.5, yT, yT - 0.5, yT);
-        }
     }
+
+    /* ----- the stations, carved out of the houses ----- */
+    // a station side: its line L, station st, side sd (+1 left of the line, -1 right); u along the line from the
+    // station's middle, w out from the line's middle on that side
+    const H = HANG.HOUSE,
+      DEEP = HANG.DEEP,
+      GV = HANG.GIRD + 1.24 + 0.06; // where the gallery starts, beside the car's doorstep
+    const frameOf = (L, st, sd) => {
+      const o = L.pts[0];
+      return {
+        P: (u, w) => hangAt(L, st.s + u, sd * w),
+        loc: (x, z) => {
+          const dx = x - o.x,
+            dz = z - o.y;
+          return [dx * L.ax + dz * L.ay - st.s, sd * (dx * L.nx + dz * L.ny)];
+        },
+        // the way the street rises along u
+        up: hangStreet(L, st.s + H) >= hangStreet(L, st.s - H) ? 1 : -1,
+        G: u => hangStreet(L, st.s + u)
+      };
+    };
+    // a level rectangle in the frame, wound counter-clockwise on the map whichever side
+    const rectOf = (fr, sd) => (ua, ub, wa, wb) => {
+      const q = [fr.P(ua, wa), fr.P(ub, wa), fr.P(ub, wb), fr.P(ua, wb)];
+      return sd > 0 ? q : q.reverse();
+    };
+    // the house front beside a station: the w where most upright wall faces the street at the platform's height,
+    // and the material most of that wall is in; null where no house front stands there
+    const findFront = (L, fr, F) => {
+      const bins = new Map(),
+        keys = new Map();
+      let total = 0;
+      const yS = Math.min(fr.G(-H), fr.G(H)) + 1,
+        band = boxPlanes({ u0: -H + 1, u1: H - 1, w0: L.half - 4, w1: L.half + 5, y0: yS, y1: F + 5 }),
+        cs = [fr.P(-H, L.half - 4), fr.P(H, L.half - 4), fr.P(H, L.half + 5), fr.P(-H, L.half + 5)],
+        X0 = Math.min(...cs.map(c => c[0])),
+        X1 = Math.max(...cs.map(c => c[0])),
+        Z0 = Math.min(...cs.map(c => c[1])),
+        Z1 = Math.max(...cs.map(c => c[1]));
+      for (const key in B) {
+        if (key[0] !== 'W' || /^W:(hedge|iron|vine|pot|trades|cable|rail|fence)/.test(key)) continue;
+        const P = B[key].pos,
+          N = B[key].nor;
+        for (let j = 0; j < P.length; j += 9) {
+          if (Math.abs(N[j + 1]) > 0.3) continue;
+          const x0 = Math.min(P[j], P[j + 3], P[j + 6]),
+            x1 = Math.max(P[j], P[j + 3], P[j + 6]),
+            z0 = Math.min(P[j + 2], P[j + 5], P[j + 8]),
+            z1 = Math.max(P[j + 2], P[j + 5], P[j + 8]);
+          if (x1 < X0 || x0 > X1 || z1 < Z0 || z0 > Z1) continue;
+          if (Math.max(P[j + 1], P[j + 4], P[j + 7]) < F - 1 || Math.min(P[j + 1], P[j + 4], P[j + 7]) > F + 5)
+            continue;
+          // running along the street (the walls are double-sided, so which way they face says nothing)
+          const [, w0] = fr.loc(P[j], P[j + 2]),
+            [, wn] = fr.loc(P[j] + N[j], P[j + 2] + N[j + 2]);
+          if (Math.abs(w0 - wn) < 0.6) continue;
+          // the part of it inside the band at the platform's height, in front of the station
+          let poly = [0, 1, 2].map(k => {
+            const l = fr.loc(P[j + k * 3], P[j + k * 3 + 2]);
+            return [P[j + k * 3], P[j + k * 3 + 1], P[j + k * 3 + 2], 0, 0, l[0], l[1]];
+          });
+          for (const f of band) if (poly.length >= 3) poly = clipPoly(poly, f, false);
+          if (poly.length < 3) continue;
+          let ax = 0,
+            ay = 0,
+            az = 0,
+            wm = 0;
+          for (let k = 1; k < poly.length - 1; k++) {
+            const a = poly[0],
+              b = poly[k],
+              c = poly[k + 1],
+              ux = b[0] - a[0],
+              uy = b[1] - a[1],
+              uz = b[2] - a[2],
+              vx = c[0] - a[0],
+              vy = c[1] - a[1],
+              vz = c[2] - a[2];
+            ax += (uy * vz - uz * vy) / 2;
+            ay += (uz * vx - ux * vz) / 2;
+            az += (ux * vy - uy * vx) / 2;
+          }
+          for (const p of poly) wm += p[6] / poly.length;
+          const area = Math.hypot(ax, ay, az),
+            b = Math.round(wm * 4);
+          bins.set(b, (bins.get(b) || 0) + area);
+          keys.set(key + '|' + b, (keys.get(key + '|' + b) || 0) + area);
+          total += area;
+        }
+      }
+      if (total < 10) return null;
+      // the nearest 1.5 m deep band of wall to the street with enough of it: the house front
+      let best = 0,
+        bw = 0;
+      for (const b of [...bins.keys()].sort((a, c) => a - c)) {
+        let a = 0;
+        for (let d = 0; d <= 6; d++) a += bins.get(b + d) || 0;
+        if (a >= 8) {
+          [best, bw] = [a, b + 3];
+          break;
+        }
+      }
+      if (best < 8) return null;
+      let sa = 0,
+        sw = 0;
+      for (let d = -3; d <= 3; d++) {
+        const a = bins.get(bw + d) || 0;
+        sa += a;
+        sw += a * (bw + d);
+      }
+      bw = Math.round((sw / sa) * 4) / 4;
+      let kb = 0,
+        key = 'W:brickR';
+      for (const [k, a] of keys) {
+        const [kk, b] = k.split('|');
+        if (
+          Math.abs(+b - bw) <= 3 &&
+          a > kb &&
+          !/^W:(marble|trades|pot|iron|vine|fresco|myth|arc|hedge|plinth|tab)/.test(kk)
+        )
+          [kb, key] = [a, kk];
+      }
+      // how high the house goes: the top of the wall facing the street along the station
+      const wf = bw / 4;
+      let top = -Infinity;
+      for (const k in B) {
+        if (k[0] !== 'W') continue;
+        const P = B[k].pos,
+          N = B[k].nor;
+        for (let j = 0; j < P.length; j += 9) {
+          if (Math.abs(N[j + 1]) > 0.3) continue;
+          for (let q = 0; q < 3; q++) {
+            const y = P[j + q * 3 + 1];
+            if (y <= top) continue;
+            const [u, w] = fr.loc(P[j + q * 3], P[j + q * 3 + 2]);
+            if (Math.abs(u) < H + 2 && Math.abs(w - wf) < 1.2) top = y;
+          }
+        }
+      }
+      return { w: wf, key: key.slice(2), area: best, top };
+    };
+    // cut a box (u0..u1, w0..w1, y0..y1 in the frame) out of the triangles in B (from index since[key] on) and out of
+    // the solids in the list
+    const clipPoly = (poly, f, keepOut) => {
+      const out = [];
+      for (let i = 0; i < poly.length; i++) {
+        const a = poly[i],
+          b = poly[(i + 1) % poly.length],
+          fa = keepOut ? -f(a) : f(a),
+          fb = keepOut ? -f(b) : f(b);
+        if (fa <= 0) out.push(a);
+        if ((fa < 0 && fb > 0) || (fa > 0 && fb < 0)) {
+          const t = fa / (fa - fb);
+          out.push(a.map((x, k) => x + (b[k] - x) * t));
+        }
+      }
+      return out;
+    };
+    const boxPlanes = bx => [
+      p => bx.u0 - p[5],
+      p => p[5] - bx.u1,
+      p => bx.w0 - p[6],
+      p => p[6] - bx.w1,
+      p => bx.y0 - p[1],
+      p => p[1] - bx.y1
+    ];
+    const carveTris = (fr, bx, since) => {
+      const pl = boxPlanes(bx),
+        cs = [fr.P(bx.u0, bx.w0), fr.P(bx.u1, bx.w0), fr.P(bx.u1, bx.w1), fr.P(bx.u0, bx.w1)],
+        X0 = Math.min(...cs.map(c => c[0])) - 0.01,
+        X1 = Math.max(...cs.map(c => c[0])) + 0.01,
+        Z0 = Math.min(...cs.map(c => c[1])) - 0.01,
+        Z1 = Math.max(...cs.map(c => c[1])) + 0.01;
+      let cut = 0;
+      for (const key in B) {
+        const b = B[key],
+          P = b.pos,
+          N = b.nor,
+          U = b.uv,
+          j0 = since ? (since[key] || 0) * 9 : 0;
+        let hit = false;
+        for (let j = j0; j < P.length && !hit; j += 9) {
+          const x0 = Math.min(P[j], P[j + 3], P[j + 6]),
+            x1 = Math.max(P[j], P[j + 3], P[j + 6]),
+            z0 = Math.min(P[j + 2], P[j + 5], P[j + 8]),
+            z1 = Math.max(P[j + 2], P[j + 5], P[j + 8]),
+            y0 = Math.min(P[j + 1], P[j + 4], P[j + 7]),
+            y1 = Math.max(P[j + 1], P[j + 4], P[j + 7]);
+          if (x1 > X0 && x0 < X1 && z1 > Z0 && z0 < Z1 && y1 > bx.y0 && y0 < bx.y1) hit = true;
+        }
+        if (!hit) continue;
+        const np = Array.from(P.slice(0, j0)),
+          nn = Array.from(N.slice(0, j0)),
+          nu = Array.from(U.slice(0, (j0 / 9) * 6));
+        for (let j = j0, i = (j0 / 9) * 6; j < P.length; j += 9, i += 6) {
+          const tri = [0, 1, 2].map(k => {
+            const x = P[j + k * 3],
+              y = P[j + k * 3 + 1],
+              z = P[j + k * 3 + 2],
+              l = fr.loc(x, z);
+            return [x, y, z, U[i + k * 2], U[i + k * 2 + 1], l[0], l[1]];
+          });
+          let outside = false;
+          for (const f of pl) if (tri.every(p => f(p) >= -1e-6)) outside = true;
+          const keep = [];
+          if (outside) keep.push(tri);
+          else {
+            cut++;
+            let rem = tri;
+            for (const f of pl) {
+              const o = clipPoly(rem, f, true);
+              if (o.length >= 3) keep.push(o);
+              rem = clipPoly(rem, f, false);
+              if (rem.length < 3) break;
+            }
+          }
+          for (const poly of keep)
+            for (let k = 1; k < poly.length - 1; k++)
+              for (const p of [poly[0], poly[k], poly[k + 1]]) {
+                np.push(p[0], p[1], p[2]);
+                nn.push(N[j], N[j + 1], N[j + 2]);
+                nu.push(p[3], p[4]);
+              }
+        }
+        b.pos = np;
+        b.nor = nn;
+        b.uv = nu;
+      }
+      return cut;
+    };
+    // the solids: each one that reaches into the box is taken out of the grid and put back as the pieces outside it
+    const solidCells = s => {
+      const o = [];
+      for (let gx = (s.x0 / 40) | 0; gx <= ((s.x1 / 40) | 0); gx++)
+        for (let gz = (s.z0 / 40) | 0; gz <= ((s.z1 / 40) | 0); gz++) o.push(gx * 1024 + gz);
+      return o;
+    };
+    const carveSolids = (fr, bx, list) => {
+      const pl2 = [p => bx.u0 - p[2], p => p[2] - bx.u1, p => bx.w0 - p[3], p => p[3] - bx.w1];
+      for (const s of list) {
+        if (!s || s.gone || s.y1 <= bx.y0 || s.y0 >= bx.y1) continue;
+        const loc = s.outer.map(q => {
+          const l = fr.loc(q[0], q[1]);
+          return [q[0], q[1], l[0], l[1]];
+        });
+        let outside = false;
+        for (const f of pl2) if (loc.every(p => f(p) >= -1e-6)) outside = true;
+        if (outside) continue;
+        s.gone = true;
+        for (const k of solidCells(s)) {
+          const l = W3.solidGrid.get(k);
+          if (l) {
+            const i = l.indexOf(s);
+            if (i >= 0) l.splice(i, 1);
+          }
+        }
+        const i = W3.solids.indexOf(s);
+        if (i >= 0) W3.solids.splice(i, 1);
+        if (s.y0 < bx.y0) solid(s.outer, s.y0, bx.y0, s.holes);
+        if (s.y1 > bx.y1) solid(s.outer, bx.y1, s.y1, s.holes);
+        const m0 = Math.max(s.y0, bx.y0),
+          m1 = Math.min(s.y1, bx.y1);
+        let rem = loc;
+        for (const f of pl2) {
+          const o = clipPoly(rem, f, true);
+          if (o.length >= 3)
+            solid(
+              o.map(p => [p[0], p[1]]),
+              m0,
+              m1,
+              s.holes
+            );
+          rem = clipPoly(rem, f, false);
+          if (rem.length < 3) break;
+        }
+      }
+    };
+    // the solids this pass made near a point
+    const solidsNear = (x, z, r) => {
+      const o = new Set(),
+        t = W3.tileId || 0;
+      for (let gx = ((x - r) / 40) | 0; gx <= (((x + r) / 40) | 0); gx++)
+        for (let gz = ((z - r) / 40) | 0; gz <= (((z + r) / 40) | 0); gz++)
+          for (const s of W3.solidGrid.get(gx * 1024 + gz) || []) if (s.t === t) o.add(s);
+      return [...o];
+    };
+    // relief and roof props whose middle falls in the box
+    const dropProps = (fr, bx) => {
+      for (const T of [typeof RF === 'object' ? RF : null, typeof RO === 'object' ? RO : null])
+        if (T)
+          for (const k in T) {
+            const l = T[k];
+            let n = 0;
+            for (const e of l) {
+              const [u, w] = fr.loc(e[0], e[2]);
+              if (
+                u > bx.u0 - 0.3 &&
+                u < bx.u1 + 0.3 &&
+                w > bx.w0 - 0.3 &&
+                w < bx.w1 + 0.3 &&
+                e[1] > bx.y0 - 0.5 &&
+                e[1] < bx.y1 + 0.3
+              )
+                continue;
+              l[n++] = e;
+            }
+            l.length = n;
+          }
+    };
+
+    // one station side: find the front (or put up a plain house), cut the station out, line it
+    const station = (L, st, sd, rest) => {
+      const fr = frameOf(L, st, sd),
+        P = fr.P,
+        R4 = rectOf(fr, sd),
+        F = st.F,
+        yL = F + 4.4,
+        up = fr.up;
+      let front = rest ? null : findFront(L, fr, F); // the rest pass builds no houses of its own to carve
+      const sinceB = {},
+        solidMark = W3.solids.length;
+      if (rest) for (const k in B) sinceB[k] = B[k].pos.length / 9;
+      const wF = front ? front.w : L.half,
+        wB = wF + DEEP,
+        ws0 = wB - 2.6,
+        ws1 = wB - 0.3,
+        uC = up * (H - 1.5), // the passage from the street door, at the uphill end where the street is higher
+        uE = uC - up * 0.9, // the stair's foot, beside the passage
+        uF = uC + up * 0.9,
+        yDoor = fr.G(uC),
+        nSt = Math.max(2, Math.ceil((F - yDoor) / 0.19)),
+        rise = (F - yDoor) / nSt,
+        run = Math.min(0.28, (2 * H - 4.4) / nSt),
+        uTop = uE - up * nSt * run,
+        sLo = Math.min(uTop, uE),
+        sHi = Math.max(uTop, uE),
+        cLo = Math.min(uE, uF),
+        cHi = Math.max(uE, uF),
+        yHead = Math.min(yDoor + 2.6, F - 0.6);
+      if (!front) {
+        // no house front here: a plain house, its walls and roof, carved like any other below
+        HL.built++;
+        front = { w: wF, key: 'brickR' };
+        const yB = Math.min(fr.G(-H), fr.G(H)) - 1.5,
+          yT = Math.max(F + 9, Math.max(fr.G(-H), fr.G(H)) + 8),
+          side = (ua, wa, ub, wb, inU, inW) => {
+            const a = P(ua, wa),
+              b = P(ub, wb);
+            if (yT > F) wall('brickR', a, b, Math.max(yB, F - 0.4), yT, F, P(inU, inW));
+            wall('blockStone', a, b, yB, F - 0.4, F, P(inU, inW));
+          };
+        side(-H, wF, H, wF, 0, wF + 1);
+        side(-H, wB, H, wB, 0, wB - 1);
+        side(-H, wF, -H, wB, -H + 1, wF + 1);
+        side(H, wF, H, wB, H - 1, wF + 1);
+        flat('travRoof', R4(-H, H, wF, wB), yT);
+        beam(P(-H, wF - 0.15), P(H, wF - 0.15), 0.4, yT - 0.5, yT, yT - 0.5, yT);
+        solid(R4(-H, H, wF, wB), yB, yT);
+      } else {
+        HL.carved++;
+        if (front.top < yL + 0.6) {
+          // the house is lower than the hall: it gets a storey on top, in its own wall, for the hall to be cut into
+          HL.raised = (HL.raised || 0) + 1;
+          const y0 = Math.min(front.top, F - 0.4) - 0.3,
+            yT = yL + 0.7,
+            up4 = (ua, wa, ub, wb, inU, inW, k) => wall(k, P(ua, wa), P(ub, wb), y0, yT, F, P(inU, inW));
+          up4(-H, wF, H, wF, 0, wF + 1, front.key);
+          up4(-H, wB, H, wB, 0, wB - 1, front.key);
+          up4(-H, wF, -H, wB, -H + 1, wF + 1, front.key);
+          up4(H, wF, H, wB, H - 1, wF + 1, front.key);
+          flat('travRoof', R4(-H, H, wF, wB), yT);
+          beam(P(-H, wF - 0.15), P(H, wF - 0.15), 0.4, yT - 0.4, yT, yT - 0.4, yT);
+          solid(R4(-H, H, wF, wB), y0, yT);
+        }
+      }
+      // the three voids: the hall (with the room over the street out to the gallery), the stairwell and passage
+      const boxes = [
+        { u0: -H, u1: H, w0: GV, w1: wB + 0.05, y0: F - 0.4, y1: yL + 0.05 },
+        {
+          u0: Math.min(sLo, cLo) - 0.05,
+          u1: Math.max(sHi, cHi) + 0.05,
+          w0: ws0 - 0.05,
+          w1: wB + 0.05,
+          y0: yDoor - 0.3,
+          y1: F - 0.3
+        },
+        { u0: cLo - 0.05, u1: cHi + 0.05, w0: wF - 0.8, w1: ws0 + 0.05, y0: yDoor - 0.3, y1: yHead + 0.05 }
+      ];
+      const mid = P(0, wF + DEEP / 2);
+      for (const bx of boxes) {
+        carveTris(fr, bx, rest ? sinceB : null);
+        carveSolids(fr, bx, rest ? W3.solids.slice(solidMark) : solidsNear(mid[0], mid[1], 30));
+        if (!rest) dropProps(fr, bx);
+      }
+      // where the way in runs, for tests: the street door, the stair's foot and the hall floor past its top
+      (W3.hangWay = W3.hangWay || {})[st.name + (sd > 0 ? ' L' : ' R')] = {
+        door: P(uC, wF - 1.5),
+        foot: P(uC, (ws0 + ws1) / 2),
+        top: P(uTop - up * 1.2, (ws0 + ws1) / 2),
+        hall: P(0, wF + 1.5),
+        F,
+        yDoor
+      };
+      // ---- the lining ----
+      // an upright face from (ua, wa) to (ub, wb), y0..y1, facing away from the point (bu, bw) behind it
+      const face = (k, ua, wa, ub, wb, y0, y1, bu, bw) => {
+        if (y1 - y0 > 0.02) wall(k, P(ua, wa), P(ub, wb), y0, y1, F, P(bu, bw));
+      };
+      const thin = (ua, ub, wa, wb, y0, y1) =>
+        solid(R4(Math.min(ua, ub), Math.max(ua, ub), Math.min(wa, wb), Math.max(wa, wb)), y0, y1);
+      const S = 'blockStone';
+      // the hall: floor round the stairwell, ceiling, back and end walls (inside and, where the house is shallow, out)
+      slab(R4(-H + 0.3, H - 0.3, wF + 0.3, ws0), F - 0.35, F, 'travRoof');
+      if (sLo > -H + 0.3) slab(R4(-H + 0.3, sLo, ws0, ws1), F - 0.35, F, 'travRoof');
+      if (sHi < H - 0.3) slab(R4(sHi, H - 0.3, ws0, ws1), F - 0.35, F, 'travRoof');
+      flat('travRoof', R4(-H, H, wF, wB).slice().reverse(), yL);
+      flat('travRoof', R4(-H, H, wF, wB), yL + 0.05);
+      face(S, -H + 0.3, ws1, H - 0.3, ws1, yDoor - 0.3, yL, 0, wB);
+      face(front.key, -H, wB, H, wB, yDoor - 0.3, yL + 0.05, 0, ws1);
+      thin(-H, H, ws1, wB, yDoor - 0.3, yL);
+      for (const e of [-1, 1]) {
+        face(S, e * (H - 0.3), wF + 0.3, e * (H - 0.3), ws1, F - 0.4, yL, e * H, wF + 1);
+        face(front.key, e * H, wF, e * H, wB, F - 0.4, yL + 0.05, 0, wF + 1);
+        thin(e * (H - 0.3), e * H, wF, wB, F - 0.4, yL);
+        // the front either side of the loggia: the house's own wall outside, stone inside, a reveal at the opening
+        face(front.key, e * H, wF, e * 6.2, wF, F - 0.4, yL + 0.05, e * 9, wF + 1);
+        face(S, e * (H - 0.3), wF + 0.3, e * 6.2, wF + 0.3, F, yL, e * 9, wF);
+        face(S, e * 6.2, wF, e * 6.2, wF + 0.3, F - 0.4, yL, e * 7, wF + 0.15);
+        thin(e * 6.2, e * H, wF - 0.05, wF + 0.3, F - 0.4, yL);
+      }
+      // the loggia: a steel lintel and sill, two steel posts
+      beam(P(-6.4, wF + 0.1), P(6.4, wF + 0.1), 0.45, yL - 0.6, yL + 0.06, yL - 0.6, yL + 0.06);
+      beam(P(-6.4, wF + 0.1), P(6.4, wF + 0.1), 0.45, F - 0.45, F, F - 0.45, F);
+      for (const u of [-2.1, 2.1]) {
+        beam(P(u - 0.2, wF + 0.1), P(u + 0.2, wF + 0.1), 0.4, F, yL - 0.6, F, yL - 0.6);
+        thin(u - 0.2, u + 0.2, wF - 0.1, wF + 0.3, F, yL);
+      }
+      // the gallery out to the car, with steel rails at its ends
+      slab(R4(-6.2, 6.2, GV, wF + 0.3), F - 0.35, F, 'travRoof', 'hangSteel');
+      for (const u of [-6.2, 6.2]) {
+        beam(P(u, GV + 0.2), P(u, wF), 0.08, F, F + 1.05, F, F + 1.05);
+        thin(u - 0.05, u + 0.05, GV + 0.2, wF, F, F + 1.05);
+      }
+      // the stair: up from the passage along the back wall to the hall floor
+      for (let k = 0; k < nSt; k++) {
+        const ua = uE - up * k * run,
+          ub = uE - up * (k + 1) * run,
+          y1 = yDoor + rise * (k + 1),
+          pg = R4(Math.min(ua, ub), Math.max(ua, ub), ws0, ws1);
+        flat('stepTread', pg, y1);
+        face('stepRiser', ua, ws0, ua, ws1, y1 - rise, y1, ua + up, (ws0 + ws1) / 2);
+        solid(pg, yDoor - 0.3, y1);
+        HL.steps++;
+      }
+      // the stairwell's walls: its front (to the hall floor's underside), its top end
+      face(S, uTop, ws0, uE, ws0, yDoor - 0.3, F - 0.35, (uTop + uE) / 2, ws0 - 1);
+      face(S, uTop, ws0, uTop, ws1, yDoor - 0.3, F - 0.35, uTop - up, (ws0 + ws1) / 2);
+      thin(sLo, sHi, ws0 - 0.3, ws0, yDoor - 0.3, F - 0.35);
+      // a rail along the stairwell's open edge (left open at the top for the way down) and across its foot end
+      const rA = uTop + up * 1.4;
+      beam(P(rA, ws0 + 0.05), P(uE, ws0 + 0.05), 0.08, F, F + 1.0, F, F + 1.0);
+      beam(P(uE, ws0), P(uE, ws1), 0.08, F, F + 1.0, F, F + 1.0);
+      thin(rA, uE, ws0, ws0 + 0.1, F, F + 1.0);
+      thin(uE - 0.05, uE + 0.05, ws0, ws1, F, F + 1.0);
+      // the passage: floor, ceiling, side walls, the wall over it into the stairwell, a steel door frame
+      slab(R4(cLo, cHi, wF - 0.8, ws1), yDoor - 0.3, yDoor + 0.02, 'travRoof');
+      flat('travRoof', R4(cLo, cHi, wF, ws0).slice().reverse(), yHead);
+      face(S, uE, wF, uE, ws0, yDoor - 0.3, yHead, uE - up, (wF + ws0) / 2);
+      face(S, uF, wF, uF, ws0, yDoor - 0.3, yHead, uF + up, (wF + ws0) / 2);
+      face(S, uF, ws0, uF, ws1, yDoor - 0.3, F - 0.35, uF + up, (ws0 + ws1) / 2);
+      face(S, uE, ws0, uF, ws0, yHead, F - 0.35, (uE + uF) / 2, ws0 - 1);
+      thin(uE - 0.05 * up, uE, wF, ws0, yDoor, yHead);
+      thin(uF, uF + 0.05 * up, wF, ws1, yDoor, F - 0.35);
+      for (const u of [uE, uF])
+        beam(P(u - 0.12, wF - 0.1), P(u + 0.12, wF - 0.1), 0.3, yDoor, yHead + 0.3, yDoor, yHead + 0.3);
+      beam(P(cLo - 0.2, wF - 0.1), P(cHi + 0.2, wF - 0.1), 0.3, yHead, yHead + 0.35, yHead, yHead + 0.35);
+    };
+    // a station is built in the pass that builds the block its middle stands in; where it stands in no block at all,
+    // in the rest pass, with a plain house
+    if (REST && PART === 'rest') {
+      const blk = typeof extractBlocks === 'function' ? extractBlocks() : [];
+      for (const L of hangLines())
+        for (const st of L.stations)
+          for (const sd of [-1, 1]) {
+            const c = frameOf(L, st, sd).P(0, L.half + DEEP / 2);
+            if (!blk.some(b => pointInPoly(c[0], c[1], b.outer))) station(L, st, sd, true);
+          }
+    }
+    if (PART === 'blocks' && blocks && blocks.length)
+      for (const L of hangLines())
+        for (const st of L.stations)
+          for (const sd of [-1, 1]) {
+            const c = frameOf(L, st, sd).P(0, L.half + DEEP / 2);
+            if (blocks.some(b => pointInPoly(c[0], c[1], b.outer))) station(L, st, sd, false);
+          }
   }
