@@ -215,10 +215,13 @@ function buildTerrain(city) {
       const sm = samplePath(p),
         E = EXC[p.kind],
         F = (i, u, v) => [(sm.x[i] + sm.ny[i] * u + sm.nx[i] * v) * k, (sm.y[i] - sm.nx[i] * u + sm.ny[i] * v) * k];
-      for (const [a, b] of excRuns(p, sm)) {
+      for (const run of excRuns(p, sm)) {
+        const [a, b] = run;
         if (p.kind !== 'crypto') {
           x.beginPath();
+          // under a crossing street the ground stays (the passage is vaulted beneath it)
           for (let i = a; i < b; i++) {
+            if (excCovered(run, i)) continue;
             const q = [
               F(i, 0, -E.w / 2 + 0.12),
               F(i + 1, 0, -E.w / 2 + 0.12),
@@ -231,7 +234,7 @@ function buildTerrain(city) {
           }
           x.fill();
         } else
-          for (const st of excStairs(p, sm, a, b)) {
+          for (const st of excStairs(p, sm, a, b, run)) {
             let i0 = a;
             while (i0 < b && sm.s[i0] < st.s0) i0++;
             const u0 = st.s0 - sm.s[i0],
