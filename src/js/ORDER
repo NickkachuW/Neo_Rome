@@ -1,5 +1,6 @@
 00-core/constants.js
 00-core/state.js
+00-core/districts.js
 01-map/heights-paths.js
 01-map/hill-stairs.js
 01-map/zigzag-stairs.js
@@ -10,6 +11,7 @@
 01-map/blocks.js
 01-map/street-corner.js
 02-cities/city-io.js
+02-cities/showcase-districts.js
 02-cities/showcase-city-3.js
 03-editor/history.js
 03-editor/map-draw.js
@@ -17,6 +19,7 @@
 03-editor/hill-brush.js
 03-editor/map-input.js
 03-editor/bounds-tool.js
+03-editor/district-tool.js
 04-world/pbr-trial.js
 04-world/textures.js
 04-world/facades-r2.js
@@ -24,6 +27,8 @@
 04-world/works-mats.js
 04-world/hill-mats.js
 04-world/light-rule.js
+04-world/neglect-light.js
+04-world/neglect-mats.js
 04-world/guild-mats.js
 04-world/state-mats.js
 04-world/signs-r2/10-helpers.js

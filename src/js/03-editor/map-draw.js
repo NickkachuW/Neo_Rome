@@ -449,6 +449,7 @@ function draw() {
   ctx.globalAlpha = 0.84;
   ctx.drawImage(zLayer, 0, 0, WORLD, WORLD);
   ctx.globalAlpha = 1;
+  drawDistricts(px); // only with the District tool (district-tool.js)
   // grid
   const fine = ED.snap && v.z > 1.2,
     step = fine ? 10 : 100;
@@ -571,6 +572,7 @@ function draw() {
   ctx.fillStyle = '#d4472a';
   ctx.fill();
   ctx.stroke();
+  drawDistrictLabels(px);
   // scale bar
   let L = 1000;
   for (const c of [5, 10, 20, 50, 100, 200, 500, 1000])

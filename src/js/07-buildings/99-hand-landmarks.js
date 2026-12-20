@@ -166,10 +166,10 @@
      the baths, the giant-order and bridging temples: a bronze emitter with a red ring, and a beam to the sky, about one
      in two leaning 10-25 degrees its own way. Steady, like all the city's light (no sweeping or blinking: the light
      rule, 04-world/light-rule.js); seen from dusk on (userData.spill). The top is the highest point built within a few
-     metres of the landmark's centre, found in the buckets before they are flushed; the megastructure places its own
-     beam on its spire (powerBeam, 61-megastructure.js). */
+     metres of the landmark's centre, found in the buckets before they are flushed; the megastructure and the census hall
+     place their own beam (powerBeam, 61-megastructure.js). */
   if (ROME && REST && S.marks && W3.mats.wall.laserR) {
-    const KINDS_L = ['mast', 'census', 'thermae', 'temple', 'strand'],
+    const KINDS_L = ['mast', 'thermae', 'temple', 'strand'], // the census hall places its own (94-state-eyes)
       src = S.marks.filter(m => KINDS_L.includes(m.t)),
       tops = src.map(() => -Infinity),
       R = 6;
@@ -242,6 +242,11 @@
     g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
+    // the window walls' floor states (04-world/neglect-light.js)
+    if (b.ng) {
+      if (b.ng.length === b.pos.length) g.setAttribute('ngA', new THREE.Float32BufferAttribute(b.ng, 3));
+      else console.warn('Neo Rome: floor states out of step in', key);
+    }
     const mat = key[0] === 'R' ? W3.mats.roof[key.slice(2)] : W3.mats.wall[key.slice(2)],
       m = new THREE.Mesh(g, mat || W3.mats.roof.grey);
     if (!mat) console.warn('Neo Rome: no material for', key);

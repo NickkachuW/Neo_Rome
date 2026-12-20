@@ -215,6 +215,11 @@
     aquila(pt, 0, Vw - 0.35, yP + 8.75, 1.2);
     sbox('marble', pt, -2.2, 2.2, -11.0, -8.6, yA + 0.5, yA + 1.7);
     aquila(pt, 0, -9.8, yA + 1.7, 3.0);
+    // its power beam from the middle of the roof (the search for a landmark's top in 99-hand-landmarks missed it)
+    if (REST && W3.beamSet) {
+      const [bx, bz] = pt(0, (Vw + Vb) / 2);
+      powerBeam('census', bx, bz, yA + 0.5, hash2(mk.x, mk.y) < 0.5);
+    }
     STE.census++;
   };
 

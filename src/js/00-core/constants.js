@@ -17,6 +17,7 @@ function setWorld(W) {
   ZN = W / ZC;
   S.hm = new Float32Array(HV * HV).fill(4);
   S.zone = new Uint8Array(ZN * ZN);
+  S.dist = new Uint8Array(ZN * ZN); // districts (00-core/districts.js)
   for (const k in M) M[k] = new M[k].constructor(ZN * ZN);
   maskCanvas = null;
   tLayer.width = tLayer.height = zLayer.width = zLayer.height = ZN;
@@ -290,7 +291,7 @@ const MARKS_R = {
   colossus: {
     label: 'Colossus',
     r: 14,
-    note: 'A bronze giant on a tall pedestal, a radiate crown, a torch that burns cyan at night'
+    note: 'A bronze giant on a tall pedestal, a radiate crown, a torch that burns gold at night'
   },
   capitol: {
     label: 'Capitol',

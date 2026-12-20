@@ -525,7 +525,9 @@
             M = pt((u0 + u1) / 2, 0),
             h = hash2(M[0] * 0.913 + seed, M[1] * 0.577),
             at = romeAttr(h, false, hash2(h * 7919, seed + 3), hash2(h * 104729, seed + 11), Fb, seed, o, M),
-            gKey = at.ground === 'thermG' && len < 6 ? 'tabG' : at.ground;
+            gKey0 = at.ground === 'thermG' && len < 6 ? 'tabG' : at.ground;
+          ngLot(M, yF); // its floors and its ground floor's state (00-core/districts.js)
+          const gKey = ngGroundKey(gKey0, M[0] * 0.37 + M[1] * 0.11) || gKey0;
           wall('plinth', F0, F1, y0, yF, yF);
           wall(gKey, F0, F1, yF, yG, yF);
           wall(at.wall, F0, F1, yG, yBase, yG);
@@ -607,10 +609,11 @@
           if (len > 5 && hash2(u1 * 1.7 + F0[1], F0[0] * 0.3) < 0.45) {
             const ti = pool[(hash2(F0[0] * 9.1, u0 * 3.3) * pool.length) | 0],
               us = u0 + 0.7,
-              ys0 = yG + 1.4,
-              ys1 = ys0 + Math.min(5.2, yBase - yG - 0.5),
               sv0 = builtOut ? -2.7 : -0.3,
               sv1 = sv0 - 1.3,
+              // 2.6 m clear over the street under its outer edge (on a steep street it can lie above the floor)
+              ys0 = Math.max(yG + 1.4, pavementY(pt, us, sv1 - 0.3, yG + 12) + 2.6),
+              ys1 = Math.min(ys0 + Math.min(5.2, yBase - yG - 0.5), yBase - 0.3),
               A = pt(us, sv0),
               B2 = pt(us, sv1),
               A2 = pt(us + 0.14, sv0),

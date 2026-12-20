@@ -305,6 +305,13 @@ function trainCarTpl(type, ends, front, D) {
       B('trainBronze', d - DW - 0.05, d + DW + 0.05, FY + 2.1, FY + 2.18, sd * (HW - 0.02), sd * (OW + 0.02));
       B(D.stripe, d - DW - 0.03, d + DW + 0.03, FY + 2.18, FY + 2.24, sd * OW, sd * (OW + 0.03));
       B('trainFloor', d - DW, d + DW, FY - 0.02, FY + 0.005, sd * HW, sd * OW, 'in');
+      // a tram's floor is 55 cm over the street: a bronze step half way down under each door (walkthrough, 19 Dec 2026)
+      if (tram) {
+        B('trainBronze', d - DW, d + DW, FY / 2 - 0.05, FY / 2, sd * (OW - 0.02), sd * (OW + 0.3));
+        B('trainFloor', d - DW + 0.03, d + DW - 0.03, FY / 2, FY / 2 + 0.005, sd * OW, sd * (OW + 0.28));
+        for (const x of [d - DW, d + DW - 0.04])
+          B('trainBronze', x, x + 0.04, FY / 2 - 0.05, FY, sd * (OW - 0.02), sd * (OW + 0.04));
+      }
       for (const dx of [-1, 1]) {
         const x0 = dx < 0 ? d - DW : d,
           x1 = dx < 0 ? d : d + DW,
@@ -684,7 +691,13 @@ function stepTrain(t, dt, vmax) {
         }
       }
     } else {
-      dist = ((t.dir > 0 ? t.len - t.half - 1 : t.half + 1) - t.pos) * t.dir;
+      // a line that ends in no station turns round at its last station, not out at the dead end with its doors shut
+      // (the coast line by the Rotunda: walkthrough of 19 Dec 2026)
+      const hiE = t.len - t.half - 1,
+        loE = t.half + 1,
+        hiS = t.stops.length ? Math.min(hiE, Math.max(...t.stops)) : hiE,
+        loS = t.stops.length ? Math.max(loE, Math.min(...t.stops)) : loE;
+      dist = ((t.dir > 0 ? (t.pos <= hiS + 1 ? hiS : hiE) : t.pos >= loS - 1 ? loS : loE) - t.pos) * t.dir;
       isEnd = true;
       for (const s of t.stops) {
         if (s === t.lastStop) continue;
@@ -766,6 +779,20 @@ function levelYAt(x, z) {
   return best && levelYOf(best, x, z);
 }
 
+/* the height of the level road whose cut was dug into the bank beside it at (x, z) (levelRoad, DIG), or null */
+function digAt(x, z) {
+  const l = W3.digGrid && W3.digGrid.get(((x / 12) | 0) * 1024 + ((z / 12) | 0));
+  if (l)
+    for (const o of l)
+      if (pointInPoly(x, z, o.poly)) {
+        const P = o.poly,
+          dx = P[1][0] - P[0][0],
+          dz = P[1][1] - P[0][1],
+          t = Math.max(0, Math.min(1, ((x - P[0][0]) * dx + (z - P[0][1]) * dz) / (dx * dx + dz * dz || 1)));
+        return o.y0 + (o.y1 - o.y0) * t;
+      }
+  return null;
+}
 /* a road that keeps level across its width: remember where to cut the ground, where to build walls, and the height to walk on */
 function levelRoad(p, pr, sm, n, tot) {
   const E = (i, v) => [sm.x[i] + sm.nx[i] * v * sm.ms[i], sm.y[i] + sm.ny[i] * v * sm.ms[i]];
@@ -798,32 +825,75 @@ function levelRoad(p, pr, sm, n, tot) {
     // under zigzag stairs the cut goes deeper, out of sight under them (01-map/zigzag-stairs.js)
     const z0 = zigSink({ pr }, sm.s[i]),
       z1 = zigSink({ pr }, sm.s[i + 1]);
+    /* where the ground at the road's edge stands 0.6 to 3.4 m over it, the cut goes DIG m further in on that side, and the
+       houses along it stand on the road (digAt, lots in 10-lots.js): their shops open on the street, their back rooms
+       lie in the hill, and the retaining wall stands behind their fronts, not in front of them (Nicolas chose this
+       over a raised walk, 20 Dec 2026). Taller banks keep the wall at the road, with rooms in it (wallRooms). */
+    const DIG = 1.2,
+      dig = sg => {
+        if (z0 || z1) return 0;
+        for (const j of [i, i + 1]) {
+          const q = E(j, sg * (tot + 0.8)),
+            rise = hAt(q[0], q[1]) - pr.t[j];
+          if (!(rise >= 0.6 && rise < 3.4)) return 0;
+        }
+        return DIG;
+      },
+      eL = dig(-1),
+      eR = dig(1);
+    for (const [sg, e] of [
+      [-1, eL],
+      [1, eR]
+    ])
+      if (e) {
+        const poly = [
+            E(i, sg * (tot - 0.5)),
+            E(i + 1, sg * (tot - 0.5)),
+            E(i + 1, sg * (tot + 0.2 + e)),
+            E(i, sg * (tot + 0.2 + e))
+          ],
+          o = { poly, y0: pr.t[i], y1: pr.t[i + 1] };
+        const xs = poly.map(q => q[0]),
+          zs = poly.map(q => q[1]);
+        for (let gx = (Math.min(...xs) / 12) | 0; gx <= ((Math.max(...xs) / 12) | 0); gx++)
+          for (let gz = (Math.min(...zs) / 12) | 0; gz <= ((Math.max(...zs) / 12) | 0); gz++) {
+            const k = gx * 1024 + gz;
+            let l = W3.digGrid.get(k);
+            if (!l) W3.digGrid.set(k, (l = []));
+            l.push(o);
+          }
+      }
     W3.cutQuads.push([
-      E(i, -tot - 0.2),
-      E(i + 1, -tot - 0.2),
-      E(i + 1, tot + 0.2),
-      E(i, tot + 0.2),
+      E(i, -tot - 0.2 - eL),
+      E(i + 1, -tot - 0.2 - eL),
+      E(i + 1, tot + 0.2 + eR),
+      E(i, tot + 0.2 + eR),
       pr.t[i] - z0,
       pr.t[i + 1] - z1,
       tot,
       p,
       // the road's own heights: [4] and [5] are the floor's, which may be lowered under a lower carriageway (roads.js)
       pr.t[i] - z0,
-      pr.t[i + 1] - z1
+      pr.t[i + 1] - z1,
+      eL,
+      eR
     ]);
-    for (const sg of [-1, 1])
+    for (const sg of [-1, 1]) {
+      const e = sg < 0 ? eL : eR;
       W3.retain.push({
-        a: E(i, sg * (tot + 0.15)),
-        b: E(i + 1, sg * (tot + 0.15)),
-        oa: E(i, sg * (tot + 0.8)),
-        ob: E(i + 1, sg * (tot + 0.8)),
-        fa: E(i, sg * (tot + 1.8)),
-        fb: E(i + 1, sg * (tot + 1.8)),
+        a: E(i, sg * (tot + 0.15 + e)),
+        b: E(i + 1, sg * (tot + 0.15 + e)),
+        oa: E(i, sg * (tot + 0.8 + e)),
+        ob: E(i + 1, sg * (tot + 0.8 + e)),
+        fa: E(i, sg * (tot + 1.8 + e)),
+        fb: E(i + 1, sg * (tot + 1.8 + e)),
         ya: pr.t[i],
         yb: pr.t[i + 1],
         sg,
-        p
+        p,
+        dug: e > 0
       });
+    }
     // the open end of the road, where the path itself ends (in a junction, or against something else)
     if (i === 0) W3.retain.push(levelEnd(sm, pr, 0, 1, tot, p, E));
     if (i + 1 === n - 1) W3.retain.push(levelEnd(sm, pr, n - 1, n - 2, tot, p, E));
@@ -1061,6 +1131,74 @@ function buildTramNet(city, ways, at, ribbon) {
     edges.push(e);
     return e;
   };
+  /* nothing built may stand in a tram's way (a landmark's stair, a gate, the quay's sheds, a fountain: the trams swept
+     through them; walkthrough of 19 Dec 2026, street check 20 Dec 2026). blocked: a solid of the city (not of a tile:
+     the blocks keep off the roads) across the car's width, from just over the rail to its roof. A lane piece is cut
+     where it is blocked, and each part turns round CAP short of it; a curve at a junction that is blocked is left out. */
+  const blockedAt = (x, z, y) => {
+    for (const sd of W3.solidGrid.get(((x / 40) | 0) * 1024 + ((z / 40) | 0)) || [])
+      if (
+        !sd.t &&
+        sd.y1 > y + 0.35 &&
+        sd.y0 < y + 3.4 &&
+        x >= sd.x0 &&
+        x <= sd.x1 &&
+        z >= sd.z0 &&
+        z <= sd.z1 &&
+        pointInPoly(x, z, sd.outer)
+      )
+        return true;
+    return false;
+  };
+  const ptsBlocked = pts => {
+    for (let i = 0; i < pts.length; i++) {
+      const q = pts[i],
+        r = pts[Math.min(i + 1, pts.length - 1)],
+        l = pts[Math.max(0, i - 1)],
+        d = Math.hypot(r[0] - l[0], r[2] - l[2]) || 1,
+        nx = -(r[2] - l[2]) / d,
+        nz = (r[0] - l[0]) / d;
+      for (const k of [-1.4, 0, 1.4]) if (blockedAt(q[0] + nx * k, q[2] + nz * k, q[1] - 0.36)) return true;
+    }
+    return false;
+  };
+  W3.tramCut = { pieces: 0, joins: 0 };
+  const cutPieces = (o, pieces) => {
+    const out = [];
+    for (const pc of pieces) {
+      const [a, b, ha, hb] = pc,
+        n = Math.max(2, Math.ceil(Math.abs(b - a) / 1.5)),
+        free = [];
+      for (let i = 0; i <= n; i++) {
+        const s = a + ((b - a) * i) / n;
+        free.push(!ptsBlocked(sample(o, s, s + 0.5, LANE)) && !ptsBlocked(sample(o, s, s + 0.5, -LANE)));
+      }
+      if (free.every(Boolean)) {
+        out.push(pc);
+        continue;
+      }
+      W3.tramCut.pieces++;
+      // the free runs, each trimmed CAP from a blocked end (room for the loop), and kept if long enough
+      for (let i = 0; i <= n;) {
+        if (!free[i]) {
+          i++;
+          continue;
+        }
+        let j = i;
+        while (j < n && free[j + 1]) j++;
+        // a closed way cut anywhere is a closed way no more: its parts turn round at both ends
+        const s0 = a + ((b - a) * i) / n,
+          s1 = a + ((b - a) * j) / n,
+          h0 = i === 0 && ha !== 'loop' ? ha : 'cap',
+          h1 = j === n && hb !== 'loop' ? hb : 'cap',
+          t0 = h0 === 'cap' && (i > 0 || ha === 'loop') ? s0 + Math.sign(b - a) * CAP : s0,
+          t1 = h1 === 'cap' && (j < n || hb === 'loop') ? s1 - Math.sign(b - a) * CAP : s1;
+        if ((t1 - t0) * Math.sign(b - a) > 6) out.push([t0, t1, h0, h1]);
+        i = j + 1;
+      }
+    }
+    return out;
+  };
   const arms = junc.map(() => []),
     firsts = [];
   ways.forEach((o, wi) => {
@@ -1097,7 +1235,7 @@ function buildTramNet(city, ways, at, ribbon) {
       }
       if (len - CAP - s > 6) pieces.push([s, len - CAP, head, 'cap']);
     }
-    for (const [a, b, ha, hb] of pieces) {
+    for (const [a, b, ha, hb] of cutPieces(o, pieces)) {
       const F = edge(sample(o, a, b, LANE), 'lane'),
         K = edge(sample(o, b, a, -LANE), 'lane');
       F.way = K.way = wi;
@@ -1134,7 +1272,12 @@ function buildTramNet(city, ways, at, ribbon) {
           p3 = B.outE.pts[0],
           d3 = dirOf(B.outE.pts, false);
         if (d0[0] * d3[0] + d0[2] * d3[2] < -0.6) continue; // no turning back at a junction
-        const C = edge(drape(bez(p0, d0, p3, d3), [A.inE.way, B.outE.way]), 'join');
+        const cp = drape(bez(p0, d0, p3, d3), [A.inE.way, B.outE.way]);
+        if (ptsBlocked(cp)) {
+          W3.tramCut.joins++;
+          continue;
+        }
+        const C = edge(cp, 'join');
         A.inE.next.push(C);
         C.next.push(B.outE);
       }

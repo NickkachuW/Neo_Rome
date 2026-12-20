@@ -151,6 +151,7 @@ function buildWorld() {
   placesReset(); // and so do the places the builders record (crowd-places.js)
   W3.scene.add(city);
   ensureMasks();
+  neglectRefresh(); // the districts' patterns for the window lights (04-world/neglect-light.js)
   W3.solids = [];
   W3.solidGrid = new Map();
   W3.pitGrid = new Map();
@@ -165,6 +166,7 @@ function buildWorld() {
   W3.dbgUsed = [];
   W3.levelGrid = new Map();
   W3.cutQuads = [];
+  W3.digGrid = new Map();
   W3.retain = [];
   W3.moverGrid = new Map();
   W3.trains = [];

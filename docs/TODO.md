@@ -5,6 +5,36 @@
   Known: one portico column starts 0.9 m up near 2069, 697.
 
 ## Next up
+- **Phase 1, fix what's broken** (20 Dec 2026, branch claude/project-thread-19dxi6, not merged). Street check from 15
+  blocked / 6 jolts / 56 in-road / 2 floating to 10 / 5 / 14 / 1, none new. Done: neon spill pools, shrines, door
+  niches and hanging-station stand-in houses kept out of streets; park kerb steps where a dead-end park stands high;
+  trams cut where solids stand in their lane (palace stair, temple tower, gates, harbour, sheds, cranes, fountains),
+  bronze door steps, the coast line turns at its last stop; metro stairs follow curved lines (Thermae), Porta
+  Meridiana stair tops clear; tunnels under thin ground are a closed stone box (slab and outer skin) instead of an open
+  roof, except under streets; blade signs 2.6-2.8 m clear on steep streets; pipes off the via triumphalis; hill pipe
+  posts upright; lamps and advertising columns, boat sheds and trees apart; aqueduct and Colossus glow warm gold;
+  census hall power beam; stone ledges with rails under downhill doors of stepped lots (left out where they would
+  reach into the street or a zigzag). Open: stair towers 1123, 1130, 1208, 1209, 1411, 1917, 1958, 1959 and the zigzag
+  1157 still fail the walk (jolts 1007, 1047, 1123, 1208, 1213); 4 short zigzags (roads 1015, 1037, 1069, 1591) can be
+  climbed straight up the planting (hedge rows tried, they blocked the flights); uphill retaining walls in front of shop arcades:
+  done (option A, 20 Dec: cuts dug 1.2 m further into banks 0.6-3.4 m high, houses on the street, wall behind their fronts); one tram
+  turn loop touches a fountain at 510 2144; two trams can overlap in a junction; accepted in-road: market-hall steps
+  1222/1289/1290, hanging station 1728, spill at 1236, market blade over footway 1207 (868.9 1523.5).
+- **Mitred lots in odd-shaped blocks** (20 Dec 2026, Nicolas chose idea A of project files odd-blocks/1-two-ideas.png;
+  branch claude/project-thread-iek1o9): lots meet on the halfway line at corners off square. The two triangles at
+  919, 1306 went from 79 and 72 % built over to 90 and 91 %. Open: pieces still left where a short stub of street
+  sits between two lots, strips where lots stand back from the outline, and the courtyard-less wedge houses have no
+  light wells. City: +4 % triangles. New in the street check (not accepted as known): a corner house cornice and an
+  arcade over the footpath at 1677.6 2931.1, a portico column 1.2 m up at 2683.6 1593.9, the foot of the stair tower
+  at 1124.8 2418.7, alley 1014 at 1061.7 276.1. Saved view 'The harbour cluster and the western viaduct' moved 5 m
+  onto the street (its old spot is now built).
+  Roofs (same day, Nicolas chose ideas 1, 3, 4 and 5 of odd-blocks/2-roof-ideas.png): about half the mitred blocks
+  get one roof of coppi (each lot on a mitred street a slope from the block's middle eave (lots up to a storey lower raised to it), ridges on the halfway lines, an attic
+  storey on the lower lots, a stone eave, chimneys) with a tholos belvedere with a verdigris dome where the ridges meet
+  (two blocks in three, apex over 9 m from a street); the other half keep roof gardens (Stepped terraces, cotto
+  terraces on Stacked lots); billboards (screens on steel legs) on the street edge of roofs: about 1 long front in 2
+  in the Stacked insulae, 3 in 10 in the Stepped, 1 in 8 elsewhere. Open: the belvedere has no light at night; on
+  steep ground lots keep their own eaves, so the roof steps.
 - **Streets over the metro** (20 Dec 2026): bridges where M2 (x 1122) and M3 (Ripa) cut through streets; open items in
   docs/transport.md ("Built: streets over the metro").
 - **Excavated via runs under the crossing streets** (20 Dec 2026, Nicolas's ask, branch claude/project-thread-rfcb5a):
@@ -834,3 +864,10 @@ Sheet: project files unreal/test-b/1-test-b.jpg. Open:
   data yet, so views away from the insulae are empty
 - kit glass reflects the sky (white checker by day); ground is a flat plane, lot bases at 3.6-5 m
 - the kit is plain boxes; a real modular art kit (or Fab) can replace pieces by name
+## Districts and neglect (20 Dec 2026)
+Brief in docs/DISTRICTS.md, data and sketches in docs/districts/. Built (branch claude/project-thread-ayz1qt): districts
+in the city file, the District tool in the editor, window lights by floor state ("Built" in the brief). Next, in the
+brief's order: street-level states and close-up detail by state are built too (open: water in Ima's streets, the
+villa, works and market ground floors, other building types' balconies; broken cornices only on stacked houses), then nature by age
+and hidden life, Clivus Desertus's rooftop shacks and bridges, the megastructure's sealed level 4. Some blocks near
+borders may be in the wrong district (district-ids.png): fix them with the tool.

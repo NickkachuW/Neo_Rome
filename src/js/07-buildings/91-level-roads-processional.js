@@ -57,9 +57,9 @@
       for (const q of W3.cutQuads) {
         const m0 = lerpP(q[0], q[3], 0.5),
           m1 = lerpP(q[1], q[2], 0.5);
-        for (const [e0, e1] of [
-          [q[0], q[1]],
-          [q[3], q[2]]
+        for (const [e0, e1, eX] of [
+          [q[0], q[1], q[10] || 0],
+          [q[3], q[2], q[11] || 0]
         ]) {
           let rise = -Infinity;
           for (const t of [0, 0.5, 1])
@@ -67,7 +67,7 @@
               const P = lerpP(lerpP(m0, e0, f), lerpP(m1, e1, f), t);
               rise = Math.max(rise, hAt(P[0], P[1]) - lerp(q[8], q[9], t));
             }
-          if (rise > 0.04) halves.push([m0, m1, e1, e0, q[4], q[5], q[6], q[7]]);
+          if (rise > 0.04) halves.push([m0, m1, e1, e0, q[4], q[5], q[6] + eX, q[7]]);
         }
       }
       // filled a few dozen at a time: one path of thousands of overlapping quads takes minutes to fill
@@ -131,7 +131,7 @@
           });
         };
       for (const r of W3.retain) {
-        if (r.end) continue;
+        if (r.end || r.dug) continue; // a wall dug in behind the house fronts gets no rooms
         const key = r.p.id + ':' + r.sg,
           A = surfOut(r.oa, r.p),
           B = surfOut(r.ob, r.p),
@@ -663,7 +663,7 @@
            bridge lands. Inside is a switchback stair: flights 1.05 m wide either side of a brick spine, between a landing
            at the front, over the door at the foot, and one at the back, where the last flight arrives at the door to the
            bridge (so an odd number of flights, none steeper than 62 %). Wide arches on the side to the road show it. */
-        const stairTower = (sLo, yTop, dir, sEnd) => {
+        const stairTower = (sLo, yTop, dir, sEnd, more) => {
           const P = (s, v) => {
               const i = near(s);
               return F(i)(s - sm.s[i], v);
@@ -909,7 +909,9 @@
             // along the deck to where it lands, and off it on to the road
             const q = P(sLand, vF),
               r = P(sLand + dir * 0.6, vF - side * (W / 2 + 0.6));
-            towerWay.push([q[0], yD, q[1]], [r[0], profileY(pr, sLand + dir * 0.6), r[1]]);
+            // (where another tower follows, its door is at the deck's end: the way goes straight on into it)
+            towerWay.push([q[0], yD, q[1]]);
+            if (!more) towerWay.push([r[0], profileY(pr, sLand + dir * 0.6), r[1]]);
           }
           return sLand;
         };
@@ -920,7 +922,8 @@
           }
           const nT = Math.ceil((st.yHi - st.yLo) / TOWER_MAX);
           let sLo = st.sLo;
-          for (let t = 1; t <= nT; t++) sLo = stairTower(sLo, st.yLo + ((st.yHi - st.yLo) * t) / nT, st.dir, st.sHi);
+          for (let t = 1; t <= nT; t++)
+            sLo = stairTower(sLo, st.yLo + ((st.yHi - st.yLo) * t) / nT, st.dir, st.sHi, t < nT);
         }
       }
       if (p.kind === 'triumph') {

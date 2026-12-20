@@ -2733,7 +2733,7 @@ function showcaseCity3() {
     { n: 'Upstream from the high bridge', x: BX, z: yR + 20, y: DECK + 1.7, yaw: 0, pitch: -0.12, t: 9.5 },
     V('The north skyline over the old core, from the south rim', 296, 331, 6, 290, 172, 0.1, 16.5),
     V('The megastructure from the coast avenue', CA(214), 214, 4, 74, 190, 0.3, 18.5),
-    V('The harbour cluster and the western viaduct', 132, 290, 12, 172, 311, 0.25, 17),
+    V('The harbour cluster and the western viaduct', 133, 291, 12, 172, 311, 0.25, 17),
     V('The garden avenues cross', 329, 344, 3, 329, 380, -0.1, 12),
     V('Zigzag avenue up to the old core', 180, 244, 25, 222, 238, -0.05, 15),
     V('The forum, from the emperor of light', 262, 258.5, 2.5, 262, 245, 0.06, 10.5),
@@ -2745,6 +2745,8 @@ function showcaseCity3() {
   S.spawn = { x: BX, y: FC[1] + 130, a: PI / 2 };
   S.sun = 17.5;
   showcaseCity3.info = { DECK, yN, yS, yR, MR };
+  // the districts and how each decays (docs/DISTRICTS.md; the block map in showcase-districts.js)
+  unpackDistricts(Object.assign({ list: districtDefaults() }, SHOWCASE_DISTRICT_GRID));
   dirty.heights = dirty.roads = dirty.terrainLayer = dirty.zoneLayer = true;
   cityVersion++;
 }

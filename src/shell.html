@@ -49,6 +49,7 @@
       <button type="button" class="tool" data-tool="station"><b>Station</b><kbd>S</kbd></button>
       <button type="button" class="tool" data-tool="mark"><b>Landmark</b><kbd>L</kbd></button>
       <button type="button" class="tool" data-tool="zone"><b>Shade</b><kbd>Z</kbd></button>
+      <button type="button" class="tool" data-tool="district" title="Districts: whole blocks that share one way of decaying"><b>District</b><kbd>D</kbd></button>
       <button type="button" class="tool" data-tool="terrain"><b>Terrain</b><kbd>E</kbd></button>
       <button type="button" class="tool" data-tool="spawn"><b>Start</b><kbd>P</kbd></button>
     </aside>
@@ -242,6 +243,28 @@
           <button type="button" id="btn-bound-delete" class="danger">Delete this boundary</button>
         </div>
         <p class="help">Click to place points; double-click or press Enter to finish, or click the first point to close a loop. A low travertine wall follows the line with a steady strip of warm light, and every street that crosses it passes through an arched gate. It does not cut blocks. Click a boundary to select it, drag its points to reshape it, double-click to add a point or switch a point between curve and corner; Delete removes the point or the boundary.</p>
+      </section>
+
+      <section id="panel-district" class="panel" hidden>
+        <h2>Districts</h2>
+        <div class="zone-list" id="district-list" role="radiogroup" aria-label="District to paint"></div>
+        <div id="district-edit">
+          <div class="field">
+            <label class="label" for="in-dname">Name</label>
+            <input type="text" id="in-dname" maxlength="40">
+          </div>
+          <div class="field">
+            <label class="label" for="in-dpattern">How it decays</label>
+            <select id="in-dpattern"></select>
+          </div>
+          <div id="district-nums"></div>
+          <p class="help" id="district-help"></p>
+        </div>
+        <div class="actions">
+          <button type="button" id="btn-district-add">Add a district</button>
+          <button type="button" id="btn-district-delete" class="danger">Delete this district</button>
+        </div>
+        <p class="help">Click a block to give it to the chosen district: the whole block the roads, walkways and water close off. Neglect goes by floor number (floor 0 is the ground floor): lived in, fraying (half the windows lit) or forgotten (dark; one building in four shows a sliver of hidden life). For now it shows in the window lights at dusk and night.</p>
       </section>
 
       <section id="panel-spawn" class="panel" hidden>

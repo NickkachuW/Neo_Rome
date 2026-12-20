@@ -2,7 +2,8 @@
 
 Neo Rome is becoming the setting of a census-clerk RPG: Rome fell and nobody noticed, until the repairs stopped. The
 city should show that. Neglect is not painted freely; it belongs to **districts**, and each district has one way of
-decaying (or none). Nothing here is built yet: these are the decisions, with sketches in `docs/districts/`.
+decaying (or none). These are the decisions, with sketches in `docs/districts/`; what is built is under "Built" at the
+end.
 
 ## Rules
 
@@ -115,7 +116,54 @@ their density is dosed by district and age.
   places get less, per the growth rules), `7-forgotten-age-and-hidden-life.png`.
 - `districts.json` also holds each district's `forgotten_age` and the `hidden_life_share` (0.25).
 
+## Built (20 Dec 2026, branch claude/project-thread-ayz1qt)
+
+- **Data:** `S.dist` (the district id of every zone cell, 0 none) and `S.districts` (id 1 to 15, name, pattern, `line`,
+  `flood`, `share`, `age`...), in `00-core/districts.js`. Saved in the city file as `districts` (`{ n, rle, list }`, run
+  length coded like the zones) and as its own document in the online save. The built-in city gets the 12 districts
+  above and the block map from `district-ids.png` (`02-cities/showcase-districts.js`, written by `to_js.py`). A
+  3.2 km city saved before districts existed is taken to be the built-in one and gets them too.
+- **District tool** in the editor (D): click a block to give it to the chosen district (the open land the roads,
+  walkways and water close off, as the Shade fill does); "No district" clears it. Name, pattern and numbers per
+  district; add and delete districts. The map shows them in their pattern's colour while the tool is on.
+- **Window lights by floor** (`04-world/neglect-light.js`): every window wall carries per vertex its floor number,
+  district and a seed per building (`ngA`, set in `quad`, 07-buildings/00-kit.js; each lot and tower plot calls
+  `ngLot`, each block sets its district by `blockDistrict`). Floors count from the lot's floor, floor 0 the ground.
+  Rules: lived in as before; fraying (3 floors on the living side of a line, plus 15 % of floors in "rots
+  everywhere"): half the windows dark; forgotten: dark, but in one building in four about one window in ten shows a dim
+  warm sliver; flooded: dark; Horti (automata): about one window in eight at half strength. Intact, the vertical slum and
+  the megastructure (per level) are unchanged. `NG_U.on.value = 0` switches it off (for comparisons).
+- **Street level** (`04-world/neglect-mats.js`, same day): every Roman ground floor (arcR1..3 and their old versions,
+  tabG, thermG) has three shut versions (`_S`, `_S1`, `_S2`: steel shutters, rust, graffiti, each with other tags) and
+  a walled-up one (`_B`: later brick in the openings, a high-water line about 2.6 m up, tide stain, algae), painted from
+  its own textures (the glow map gives the openings). romeLot and the stepped hill pick them by floor 0's state
+  (`ngGroundKey`, `ngFloorState` in 00-core/districts.js): forgotten and half the fraying ones shut, flooded ones walled
+  up. A dead ground floor gets no neon band, shop board or blade sign. Test hooks: `W3.ngOff = true` before a build
+  gives the city as before neglect; `W3.ngLog = []` lists every shut or walled-up front. Cost: +196 draw calls in the
+  build check (the new materials). Not done: water in Ima's streets, the villa, works and market ground floors.
+- **Close-up detail by state** (same day). By day, in the window wall shader (`ngSurface`, neglect-light.js): on
+  fraying floors most of the dark half of the windows show closed shutters (green or brown slats); on forgotten and
+  flooded floors grime streaks run down the wall, and the panes are boarded (planks and a diagonal batten; all of
+  them under the flood line), black and broken, or dusty; curtain walls lose panels. In romeLot (30-rome-lot.js),
+  by the floor each piece stands on: about one run of fraying front floors in three gets scaffolding (tubes, a plank
+  deck per floor, rails; standing on the pavement or hung above a portico), half of those a green debris net over part
+  of it; balconies on forgotten floors are stripped to three steel stubs, and on fraying floors six in ten are boxed in
+  with corrugated panels and a little window; pots, vines, hedges, terrace gardens and roof planters turn dead brown
+  where fraying (or forgotten for only months), and grow wild where forgotten for years. `W3.ngOff` also switches
+  these off; `W3.ngLog` lists scaffolds too ('scaf', 'scafNet'). Cost with step 2: +417 draw calls, +0.3 % triangles
+  in the build check.
+- **Broken cornices** (same day, from sketch 5; `crownBroken` in 35-facade-relief.js). The crowning cornice of the
+  stacked and twin houses breaks by the top floor's state: chipped (fraying, or forgotten for months: bites out of a
+  third of the bays, raw core, rusty bars, soft dirt run down the wall, a little rubble), fallen (forgotten for years:
+  also a run of one to four bays gone, one slab hanging on its bars, a heap below), made safe (a third of the fraying
+  houses: some bites patched with planks, a green net strapped over a stretch, no rubble). `W3.ngLog` lists them
+  ('crown1..3'). Cost: +82 draw calls, about +110 k triangles. Not on the stepped houses' parapets or the towers.
+- Not yet: other building types' balconies (stacked towers, villas), nature by age beyond the
+  terraces, hidden life beyond the light slivers, Clivus Desertus's rooftop shacks, the megastructure's sealed level.
+  Shop fronts on the ground floor (their own materials) stay lit everywhere. Whole-dead-building clustering for "rots
+  everywhere" not needed so far (to be judged in the game). The upper-floor day look shows close up; from a few
+  hundred metres the skyline looks much as before by day (the night lights carry it there).
+
 ## Not decided yet
 
-How the district tool works in the editor, whether districts are saved in the city file, the resistance's real mark,
-and exact window-light rules per state (share lit, colours) when it is built.
+The resistance's real mark.

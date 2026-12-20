@@ -186,6 +186,8 @@
       ang = Math.atan2(by, bx);
     }
     if (!shrineFree(x, y, 8)) return;
+    // not in a carriageway: on alleys the corner and the step before the shrine stood in the road (street check, 20 Dec 2026)
+    for (const d of [0, 0.6, 1.25]) if (inRoadStrip(x + Math.cos(ang) * d, y + Math.sin(ang) * d)) return;
     crossShrine(x, y, ang, Math.max(hAt(x, y), SHORE));
     SD.n.shrine++;
   };
@@ -223,7 +225,10 @@
     if (id >= 1) cand.push(u0 + id * bw);
     if (id + 1 <= nA - 1) cand.push(u0 + (id + 1) * bw);
     if (!cand.length) return;
-    doorNiche(pt, cand[h < NICHE_SHARE / 2 ? 0 : cand.length - 1], 0, -0.5, y + 1.15, 1);
+    const un = cand[h < NICHE_SHARE / 2 ? 0 : cand.length - 1];
+    // it stands 0.5 m out from the pier: none where that is in a carriageway (alleys and walkways, street check 20 Dec 2026)
+    if (inRoadStrip(...pt(un, -0.55)) || narrowFront(...pt(un, -0.55))) return;
+    doorNiche(pt, un, 0, -0.5, y + 1.15, 1);
     SD.n.niche++;
   };
   // in the gate pier of a villa (32-villa, the walled garden court), smaller: about one gate in two

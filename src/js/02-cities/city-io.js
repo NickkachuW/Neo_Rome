@@ -132,6 +132,10 @@ function applyCity(c) {
     S.zone.set(zone);
     return false;
   }
+  /* Cities saved before districts have none, except a 3.2 km city, which is taken to be the built-in one saved before
+     20 Dec 2026 and gets its districts */
+  if (c.districts || WORLD !== 3200) unpackDistricts(c.districts);
+  else unpackDistricts(Object.assign({ list: districtDefaults() }, SHOWCASE_DISTRICT_GRID));
   S.paths = unpackPaths(c.meta.paths);
   S.bounds = unpackBounds(c.meta.bounds); // saves from before the boundaries of light have none
   S.stations = (Array.isArray(c.meta.stations) ? c.meta.stations : [])
@@ -206,7 +210,8 @@ function packCity() {
     format: 'walkable-city',
     meta: packMeta(),
     terrain: packTerrain(),
-    zones: packZones()
+    zones: packZones(),
+    districts: packDistricts()
   };
 }
 
@@ -220,6 +225,8 @@ function blankCity(W) {
   S.views = [];
   S.hm.fill(4);
   S.zone.fill(0);
+  S.dist.fill(0);
+  S.districts = [];
   S.spawn = { x: WORLD / 2, y: WORLD / 2, a: 0 };
   S.sun = 9;
   dirty.heights = dirty.roads = dirty.terrainLayer = dirty.zoneLayer = true;

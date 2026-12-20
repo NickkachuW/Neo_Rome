@@ -111,7 +111,8 @@ window.streetChecks = opt => {
       if (!me.isMesh || me.isInstancedMesh || !me.geometry.attributes.position) return;
       const p = me.geometry.attributes.position.array,
         name = matName.get(me.material) || '?';
-      if (/^(lat|vs|trades|st\d|holo|vine|iron|neon)/.test(name)) return;
+      // (spill: the pools of neon light on the pavement in front of shop boards, flat on the ground)
+      if (/^(lat|vs|trades|st\d|holo|vine|iron|neon|spill)/.test(name)) return;
       for (let i = 0; i < p.length; i += 3) point(p[i], p[i + 1], p[i + 2], name);
     });
     for (const c of W3.rcols) {

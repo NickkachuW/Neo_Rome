@@ -9,6 +9,10 @@ function buildBuildings(city, blocks) {
     W3.clearings = []; // [x, z, r]: no forest tree is planted here (buildTrees)
     W3.restTrees = []; // trees planted by this pass, drawn by the tile they stand in (buildTrees)
   }
+  // outside a block nothing decays (the window lights by floor, 00-core/districts.js); romeBlock sets each block's
+  NG.d = 0;
+  NG.y0 = null;
+  NG.seed = 0;
   const markShapes = new Map();
   for (const m of S.marks) markShapes.set(m, markShape(m));
   W3.rbr = [];
@@ -21,7 +25,15 @@ function buildBuildings(city, blocks) {
   const B = {},
     BAY = W3.mats.bay,
     Z2 = [0, 0],
-    bk = key => B[key] || (B[key] = { pos: [], nor: [], uv: [] });
+    // a window wall's bucket also carries ngA, the floor states' attribute (04-world/neglect-light.js)
+    NGFH = {},
+    ngFh = key => {
+      if (key in NGFH) return NGFH[key];
+      const mt = key[0] === 'W' && W3.mats.wall[key.slice(2)];
+      return (NGFH[key] = (mt && mt.userData.ngFh) || 0);
+    },
+    bk = key => B[key] || (B[key] = { pos: [], nor: [], uv: [], ng: ngFh(key) ? [] : null }),
+    NGV = [0, 0, 0];
   const pick = (arr, r) => arr[Math.min(arr.length - 1, (r * arr.length) | 0)];
   const lerp2 = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
   const tri3 = (k, a, b, c, ua, ub, uc) => {
@@ -42,11 +54,26 @@ function buildBuildings(city, blocks) {
     k.pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
     k.nor.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
     k.uv.push(ua[0], ua[1], ub[0], ub[1], uc[0], uc[1]);
+    if (k.ng) k.ng.push(NGV[0], NGV[1], NGV[2], NGV[0], NGV[1], NGV[2], NGV[0], NGV[1], NGV[2]);
   };
   const quad = (key, a, b, c, d, ua, ub, uc, ud) => {
     const k = bk(key);
+    if (k.ng) {
+      /* the floor number of the piece's v = 0 (its texture rows are floors, v in metres from yRef): counted from the
+         building's floor (NG.y0) or else the ground under the piece */
+      const fh = NGFH[key],
+        yRef = a[1] - ua[1],
+        g = NG.y0 !== null ? NG.y0 : hAt((a[0] + c[0]) / 2, (a[2] + c[2]) / 2);
+      NGV[0] = Math.round((yRef - g) / fh);
+      NGV[1] = NG.d;
+      NGV[2] = NG.seed;
+    }
     tri3(k, a, b, c, ua, ub, uc);
     tri3(k, a, c, d, ua, uc, ud);
+  };
+  // after vertices were pushed straight into a bucket: its floor states are those of the building, counted from 0
+  const ngFill = k => {
+    if (k.ng) while (k.ng.length < k.pos.length) k.ng.push(0, NG.d, NG.seed);
   };
   const ARC_KEYS = new Set(['arcR1', 'arcR2', 'arcR3', 'arcR1O', 'arcR2O', 'arcR3O']);
   // a vertical wall between two map points; window bays are fitted to its length
@@ -65,7 +92,8 @@ function buildBuildings(city, blocks) {
     const bay = BAY[key] || 0,
       u1 = bay ? Math.max(1, Math.round(len / bay)) * bay : len * sk;
     // the painted shop arches get a stone frame built out from the wall (35-facade-relief), wherever they are drawn
-    if (ARC_KEYS.has(key)) arcFrame(key, p, q, len, Math.round(u1 / bay), yb, yt, yRef);
+    const aKey = key.replace(/_[SB]\d?$/, ''); // a shut or walled-up arch keeps its stone frame (neglect-mats.js)
+    if (ARC_KEYS.has(aKey)) arcFrame(aKey, p, q, len, Math.round(u1 / bay), yb, yt, yRef);
     quad(
       'W:' + key,
       [p[0], yb, p[1]],
@@ -241,6 +269,13 @@ function buildBuildings(city, blocks) {
         }
       }
     return y;
+  };
+  /* The floor of a house whose front is at (x, z): the pavement where its level street was dug into the bank beside it
+     (digAt, trains-movers.js: the shops open on the street and the back rooms lie in the hill), else the ground or the
+     level street in front, whichever is higher. */
+  const floorAt = (x, z) => {
+    const d = GROUND_OVR === null ? digAt(x, z) : null;
+    return d !== null ? Math.max(SHORE, d + 0.07) : Math.max(hAt(x, z), SHORE, streetY(x, z));
   };
   /* House fronts on the hill stairs (stair walk, 18 Dec 2026; Nicolas: step the house fronts up with the stairs). A lot
      took its floor from the street at the middle of its front, so on a 25 to 45 % flight its uphill doors and shop
@@ -529,6 +564,7 @@ function buildBuildings(city, blocks) {
         b.nor.push(na[i * 3], na[i * 3 + 2], -na[i * 3 + 1]);
         b.uv.push(ua[i * 2], ua[i * 2 + 1]);
       }
+      ngFill(b);
     }
     geo.dispose();
     solid(outer, y0, y1, holes);

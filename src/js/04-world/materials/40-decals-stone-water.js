@@ -205,19 +205,20 @@
     emissiveIntensity: 0
   });
   m.wall.weLit.userData.lit = 0.55;
+  // water falling and lit from below: pale water by day, the warm sunset-gold of the city's neon at night (was cyan)
   m.wall.aquaFall = new L({
-    color: lin(0xd6f6ff),
+    color: lin(0xe2f0ee),
     transparent: true,
     opacity: 0.72,
     depthWrite: false,
     side: THREE.DoubleSide,
-    emissive: 0x3fd8f0,
+    emissive: 0xffbf72,
     emissiveIntensity: 0
   });
   m.wall.aquaFall.userData.lit = 1.0;
   m.roof.aquaGlow = new L({
-    color: lin(0x6fd8ea),
-    emissive: 0x3fe4ff,
+    color: lin(0x8fc4c0),
+    emissive: 0xffb266,
     emissiveIntensity: 0
   });
   m.roof.aquaGlow.userData.lit = 0.9;

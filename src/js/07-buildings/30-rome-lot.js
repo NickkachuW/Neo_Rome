@@ -115,7 +115,8 @@
   const decal = (key, pt, ua, ub, v, ya, yb, facing, uvr) => {
     const o = pt(0, 0),
       t = pt(1, 0),
-      n = pt(0, 1),
+      m = pt(0, -1), // (in front of the street line: a mitred lot's frame is only scaled behind it)
+      n = [2 * o[0] - m[0], 2 * o[1] - m[1]],
       f = facing === 1 ? -1 : 1,
       dx = (n[0] - o[0]) * f,
       dz = (n[1] - o[1]) * f;
@@ -237,9 +238,49 @@
     const e0 = trim0 ? 0.25 : 0,
       e1 = trim1 ? 0.25 : 0,
       inLot = pt((u0 + u1) / 2, D / 2); // party walls face away from it
+    /* neglect up close (docs/DISTRICTS.md; 00-core/districts.js): the state of the floor at height y; green on a
+       fraying terrace (or one forgotten for months) dies brown, green forgotten for years grows wild */
+    const flSt = y => ngFloorState(y < yG - 0.1 ? 0 : Math.floor((y - yG) / FH + 0.05) + 1),
+      ageD = (districtById(NG.d) || {}).age || 'years',
+      green = (key, y) => {
+        const st = flSt(y);
+        return (st === 1 || ((st === 2 || st === 3) && ageD === 'months')) &&
+          (W3.mats.wall[key + 'D'] || W3.mats.roof[key + 'D'])
+          ? key + 'D'
+          : key;
+      },
+      wild = y => {
+        const st = flSt(y);
+        return (st === 2 || st === 3) && ageD !== 'months';
+      };
+    /* a balcony at floor level y in front of the wall line v: bare steel stubs where the floor is forgotten, boxed in
+       with panels on most fraying ones; true where it stays open (the caller adds its railing and pots) */
+    const balcony = (pp, ua, ub, v, y, slab, slabTop, th) => {
+      const st = flSt(y + 0.5);
+      if (st === 2 || st === 3) {
+        for (const uu of [ua + 0.25, (ua + ub) / 2, ub - 0.25])
+          box('metal', pp, uu - 0.06, uu + 0.06, v - 0.85, v, y - th, y - th + 0.12, 'zincDark');
+        return false;
+      }
+      box(slab, pp, ua, ub, v - 1.15, v, y - th, y, slabTop);
+      if (st === 1 && hash2(ua * 1.31 + y, v * 2.7 + NG.seed * 17) < 0.6) {
+        wall('boxPanel', pp(ua, v - 1.15), pp(ub, v - 1.15), y, y + 2.6, y);
+        wall('boxPanel', pp(ua, v), pp(ua, v - 1.15), y, y + 2.6, y);
+        wall('boxPanel', pp(ub, v - 1.15), pp(ub, v), y, y + 2.6, y);
+        flat('zincTop', [pp(ua, v - 1.15), pp(ub, v - 1.15), pp(ub, v), pp(ua, v)], y + 2.6);
+        return false;
+      }
+      return true;
+    };
     const plK = stairFront ? 'stepRiser' : 'plinth'; // on the stairs the base is the steps' own stone
     wall(plK, F0, F1, y0, yS, yS);
-    const gKey = at.ground === 'thermG' && len < 6 ? 'tabG' : at.ground; // the bar wants a wide front
+    const gKey0 = at.ground === 'thermG' && len < 6 ? 'tabG' : at.ground, // the bar wants a wide front
+      // neglect at street level: a forgotten ground floor is shut, a flooded one walled up (00-core/districts.js)
+      gDead = o.inner ? '' : ngGroundKey(gKey0, u0 * 0.37 + F0[0] * 0.011),
+      gKey = gDead || gKey0;
+    // test hook: W3.ngLog = [] collects [x0, z0, x1, z1, floor height, key] for every shut or walled-up ground floor
+    // (and 'scaf' / 'scafNet' with the height of the scaffold's first deck)
+    if (gDead && W3.ngLog) W3.ngLog.push([F0[0], F0[1], F1[0], F1[1], yF, gDead]);
     if (sunk) {
       wall(gKey, F0, F1, yS, yS + GF, yS);
       wall('blockStone', F0, F1, yS + GF, yG, yS + GF);
@@ -256,6 +297,47 @@
       const nA = Math.max(1, Math.round(len / 3.6));
       door(nA % 2 ? F0 : pt(u0 + len / nA, 0), F1, nOut, yS, 2.2, 3.3, 'arcDoor', 0);
       if (o.rome === 'step' || o.rome === 'stack') lotNiche(pt, u0, len, nA, yS); // item 67, 75-street-details.js
+      /* on a flight of steps the house stands on its top step, so a door further down the front opened up to 2.4 m over
+         the treads (stair walk, 18 Dec 2026): a stone ledge along the wall from the door up to where the steps reach
+         its sill, with an iron rail on its open sides */
+      if (stairFront) {
+        const ud = nA % 2 ? (u0 + u1) / 2 : (u0 + len / nA + u1) / 2,
+          bd = stairBayAt(...pt(ud, -0.6), 1.2);
+        if (bd && yS - bd.y > 0.3) {
+          const bU = stairBayAt(...pt(ud + 1.2, -0.6), 1.2),
+            bD = stairBayAt(...pt(ud - 1.2, -0.6), 1.2),
+            sg = (bU ? bU.y : -1e9) >= (bD ? bD.y : -1e9) ? 1 : -1;
+          let ue = ud;
+          for (let k = 0; k < 48; k++) {
+            ue += sg * 0.25;
+            const b = stairBayAt(...pt(ue, -0.6), 1.2);
+            if (!b || b.y >= yS - 0.05) break;
+          }
+          const ua = ud - sg * 1.3,
+            lo = Math.min(ua, ue),
+            hi2 = Math.max(ua, ue),
+            yLow = bd.y - 0.3,
+            W = 0.95,
+            // (only where it stays out of the way: one reaching into the street's strip or a zigzag's would block the flight)
+            blocks = [0, 0.5, 1].some(t =>
+              [-W - 0.4, -W].some(v => {
+                const q = pt(lo + (hi2 - lo) * t, v);
+                return inRoadStrip(...q) || zigIn(...q);
+              })
+            );
+          if (!blocks) {
+            solid(box('stepRiser', pt, lo, hi2, -W, 0, yLow, yS, 'stepTread'), yLow, yS);
+            const rail = (p, q) => {
+              wall('wkGate', p, q, yS, yS + 1.0, yS);
+              wall('bronzeP', p, q, yS + 1.0, yS + 1.06, yS);
+              solid([p, q, ...[q, p].map(r => [r[0] + nOut[0] * 0.02, r[1] + nOut[1] * 0.02])], yS, yS + 1.3);
+            };
+            const uR = ue - sg * 1.5; // the rail stops before the top, where you step off on to the treads
+            if ((uR - ua) * sg > 0.3) rail(pt(ua, -W), pt(uR, -W));
+            rail(pt(ua, 0), pt(ua, -W));
+          }
+        }
+      }
     }
     const cor = (y, d) => {
       const C0 = pt(u0, -d),
@@ -391,7 +473,7 @@
     flat('travRoof', [F0, F1, K1, K0], yBase);
     solid([F0, F1, K1, K0], y0, yBase);
     // a light well: where lots meet back to back in the middle of a block, the floors above the base stop short of the back
-    if (o.well && o.rome === 'step' && !o.inner && D > 13) D -= o.well;
+    if (o.well && o.rome === 'step' && !o.inner && D > 13 && !at.mRoof) D -= o.well; // (not under a mitred block's one roof)
     let rem = at.floors - base,
       yb = yBase,
       top = yBase;
@@ -522,7 +604,7 @@
                 const ua = a0 + j * pw + 0.55,
                   ub = a0 + (j + 1) * pw - 0.55;
                 if (ub - ua < 1.6) continue;
-                box('marble', pt, ua, ub, v - 1.15, v, y - 0.22, y, 'travRoof');
+                if (!balcony(pt, ua, ub, v, y, 'marble', 'travRoof', 0.22)) continue;
                 wall('iron', pt(ua, v - 1.15), pt(ub, v - 1.15), y, y + 1.05, y);
                 wall('iron', pt(ua, v), pt(ua, v - 1.15), y, y + 1.05, y);
                 wall('iron', pt(ub, v - 1.15), pt(ub, v), y, y + 1.05, y);
@@ -537,11 +619,13 @@
                     v - 0.5,
                     y,
                     y + 0.42,
-                    hf > 0.75 ? 'flowerR' : 'flowerP'
+                    green(hf > 0.75 ? 'flowerR' : 'flowerP', y)
                   );
-                  if (hf > 0.7) box('pot', pt, ub - 0.65, ub - 0.15, v - 1.0, v - 0.5, y, y + 0.42, 'flowerW');
+                  if (hf > 0.7)
+                    box('pot', pt, ub - 0.65, ub - 0.15, v - 1.0, v - 0.5, y, y + 0.42, green('flowerW', y));
                 }
-                if (hf < 0.2) wall('vine', pt(ua, v - 1.2), pt(ub, v - 1.2), y + 1.05 - 3.3, y + 1.05, y + 1.05 - 3.3);
+                if (hf < 0.2)
+                  wall(green('vine', y), pt(ua, v - 1.2), pt(ub, v - 1.2), y + 1.05 - 3.3, y + 1.05, y + 1.05 - 3.3);
               }
             }
           const C0 = pt(a0, v - 0.45),
@@ -554,17 +638,40 @@
           const pa0 = u0 + (trim0 ? vp : 0),
             pa1 = u1 - (trim1 ? vp : 0);
           if (!terraceStep(pt, pa0, pa1, vp, v, a0, a1, yb)) {
-            flat('garden', [pt(pa0 + 0.2, vp + 0.2), pt(pa1 - 0.2, vp + 0.2), pt(a1, v), pt(a0, v)], yb + 0.05);
-            if (pa1 - pa0 > 3) box('hedge', pt, pa0 + 0.5, pa1 - 0.5, vp + 0.3, vp + 0.95, yb, yb + 0.9, 'hedge');
+            const wl = wild(yb + 0.5); // a terrace forgotten for years: the hedge grows over its edge
+            flat(
+              green('garden', yb + 0.5),
+              [pt(pa0 + 0.2, vp + 0.2), pt(pa1 - 0.2, vp + 0.2), pt(a1, v), pt(a0, v)],
+              yb + 0.05
+            );
+            if (pa1 - pa0 > 3)
+              box(
+                green('hedge', yb + 0.5),
+                pt,
+                pa0 + 0.5,
+                pa1 - 0.5,
+                vp + (wl ? -0.1 : 0.3),
+                vp + (wl ? 1.6 : 0.95),
+                yb,
+                yb + (wl ? 1.9 : 0.9),
+                green('hedge', yb + 0.5)
+              );
           }
-          if (pa1 - pa0 > 3 && hash2(pa0 * 1.7 + k, vp * 3.1 + F0[1]) < 0.6)
-            wall('vine', pt(pa0 + 0.4, vp - 0.05), pt(pa1 - 0.4, vp - 0.05), yb + 0.9 - 3.3, yb + 0.9, yb + 0.9 - 3.3);
+          if (pa1 - pa0 > 3 && (wild(yb + 0.5) || hash2(pa0 * 1.7 + k, vp * 3.1 + F0[1]) < 0.6))
+            wall(
+              green('vine', yb + 0.5),
+              pt(pa0 + 0.4, vp - 0.05),
+              pt(pa1 - 0.4, vp - 0.05),
+              yb + 0.9 - (wild(yb + 0.5) ? 6.6 : 3.3),
+              yb + 0.9,
+              yb + 0.9 - 3.3
+            );
         }
         const paved = last && ROME && GROUND_OVR === null && !lawnHere(A, yt);
         if (paved) flatUV('cotto', [A, Bq, T1, T0], yt);
         else flat(last ? 'garden' : 'travRoof', [A, Bq, T1, T0], yt);
         solid([A, Bq, T1, T0], yb, yt);
-        if (last && a1 - a0 > 5 && D - v > 5) {
+        if (last && a1 - a0 > 5 && D - v > 5 && !at.mRoof) {
           const hk = hash2(a0 * 1.3 + F0[0], D * 2.1 + F0[1]),
             c = 0.35,
             pad = craftRoof(pt, a0 + 0.6, a1 - 0.6, v + 0.6, D - 0.6, yt, 3.7); // a roof deck or a perch (12-craft-spots.js)
@@ -637,14 +744,14 @@
                 v + 1.2,
                 yt,
                 yt + 0.5,
-                pick(['flowerR', 'flowerP', 'flowerW'], u * 0.37 + hk)
+                green(pick(['flowerR', 'flowerP', 'flowerW'], u * 0.37 + hk), yt + 0.5)
               );
             for (const u of [a0 + 2, a1 - 2]) {
               const f = (uu, vv) => pt(u + uu, (v + D) / 2 + vv);
               loft(
                 [ring(f, 0, 0, 0.6, 8, yt), ring(f, 0, 0, 0.9, 8, yt + 1.5), ring(f, 0, 0, 0.05, 8, yt + 5)],
-                'hedge',
-                'hedgeTop',
+                green('hedge', yt + 0.5),
+                green('hedgeTop', yt + 0.5),
                 yt,
                 false
               );
@@ -656,7 +763,7 @@
         yb = yt;
         top = yt;
       }
-      if (top > yBase + 6 && hz > 0.55 && !TURN) {
+      if (top > yBase + 6 && hz > 0.55 && !TURN && !at.mRoof) {
         const v = Math.min(maxT, Math.max(1, nT)) * o.step + 1.5,
           a0 = u0 + 1.5 + (trim0 ? v : 0),
           a1 = u1 - 1.5 - (trim1 ? v : 0);
@@ -668,6 +775,18 @@
       const v0 = o.rome === 'twin' ? 0.6 : 0,
         yt = yb + rem * FH;
       top = yt;
+      // its cornice broken by the top floor's state: chipped, made safe on a third of the fraying, fallen when forgotten for years
+      const stT = flSt(yt - 1),
+        crK =
+          stT === 1
+            ? hash2(F0[0] * 0.21 + 3.3, F0[1] * 0.17) < 0.33
+              ? 3
+              : 1
+            : stT === 2 || stT === 3
+              ? ageD === 'months'
+                ? 1
+                : 2
+              : 0;
       const A = pt(u0 + (trim0 ? v0 : 0), v0),
         Bq = pt(u1 - (trim1 ? v0 : 0), v0);
       wall(at.tier, A, Bq, yb, yt, yb);
@@ -677,16 +796,18 @@
       wall(trim0 || open0 ? at.tier : at.party, K0, A, yb, yt, yb, !(trim0 || open0) && inLot);
       if ((trim1 || open1) && !(trim1 && v0 > 0)) {
         reliefTier(sideFr(u1, 1), at.tier, v0, D, 0, yb, yt, u1 * 1.3 + F0[1], o, -1, false);
-        reliefCrown(sideFr(u1, 1), v0, D, 0, yt, u1 * 1.3, o);
+        reliefCrown(sideFr(u1, 1), v0, D, 0, yt, u1 * 1.3, o, crK);
       }
       if ((trim0 || open0) && !(trim0 && v0 > 0)) {
         reliefTier(sideFr(u0, -1), at.tier, 0, D - v0, 0, yb, yt, u0 * 1.7 + F0[1], o, -1, false);
-        reliefCrown(sideFr(u0, -1), 0, D - v0, 0, yt, u0 * 1.7, o);
+        reliefCrown(sideFr(u0, -1), 0, D - v0, 0, yt, u0 * 1.7, o, crK);
       }
       solid([A, Bq, K1, K0], yb, yt);
-      reliefCrown(pt, u0 + (trim0 ? v0 : 0), u1 - (trim1 ? v0 : 0), v0, yt, u0 * 1.3 + F0[0], o);
+      reliefCrown(pt, u0 + (trim0 ? v0 : 0), u1 - (trim1 ? v0 : 0), v0, yt, u0 * 1.3 + F0[0], o, crK);
       // a roof deck or a skiff perch (12-craft-spots.js), or else the roof's own dressing
+      // (a mitred block's one roof of coppi goes on later, 10-lots.js mitreRoofs)
       const roofed =
+        at.mRoof ||
         craftRoof(pt, u0 + (trim0 ? v0 : 0) + 0.5, u1 - (trim1 ? v0 : 0) - 0.5, v0 + 0.5, D - 0.5, yt, 1.9, true) ||
         roofTop(pt, u0 + (trim0 ? v0 : 0), u1 - (trim1 ? v0 : 0), v0, D, yt, at, [A, Bq, K1, K0], nOut);
       if (!roofed) flat('grey', [A, Bq, K1, K0], yt);
@@ -698,7 +819,7 @@
         const ua = u0 + 0.8 + hb * len * 0.3,
           ub = Math.min(u1 - 0.8, ua + 2.5 + hb * 4);
         if (ub - ua < 1.5) continue;
-        box('concR', pt, ua, ub, v0 - 1.1, v0, y - 0.25, y, 'grey');
+        if (!balcony(pt, ua, ub, v0 + 0.05, y, 'concR', 'grey', 0.25)) continue;
         wall('iron', pt(ua, v0 - 1.1), pt(ub, v0 - 1.1), y, y + 1, y);
         if (hb > 0.8 && ub + 1.2 < u1) box('metal', pt, ub + 0.3, ub + 1.1, v0 - 0.6, v0, y + 0.6, y + 1.3, 'grey');
       }
@@ -742,41 +863,93 @@
         });
       }
     }
+    /* scaffolding across the fraying floors of the front (about one run in three), hung from brackets above a
+       portico, standing on the pavement otherwise; a green debris net over half of it on some */
+    if (!o.inner && len > 4 && NG.d) {
+      const flat0 = o.rome === 'stack' || o.rome === 'twin',
+        nF = Math.round(((flat0 ? top : yBase) - yG) / FH);
+      for (let f = 1; f <= nF; f++) {
+        if (ngFloorState(f) !== 1) continue;
+        let g = f;
+        while (g + 1 <= nF && ngFloorState(g + 1) === 1) g++;
+        const hs = hash2(u0 * 0.71 + f * 3.1 + F0[0] * 0.013, F0[1] * 0.017 + NG.seed * 9);
+        if (hs < 0.36) {
+          const ua = u0 + 0.3,
+            ub = u1 - 0.3,
+            ya = yG + (f - 1) * FH,
+            yt2 = yG + g * FH + 1.1,
+            yp = !builtOut && f <= 2 ? yS : ya - 0.6,
+            n = Math.max(2, Math.round((ub - ua) / 2.4) + 1);
+          if (W3.ngLog) W3.ngLog.push([...pt(ua, 0), ...pt(ub, 0), ya, 'scaf' + (hs < 0.16 ? 'Net' : '')]);
+          for (let i = 0; i < n; i++) {
+            const u = ua + ((ub - ua) * i) / (n - 1);
+            for (const v of [-0.25, -1.25]) box('scafTube', pt, u - 0.03, u + 0.03, v - 0.03, v + 0.03, yp, yt2, null);
+          }
+          for (let y = ya; y <= yG + g * FH + 0.01; y += FH) {
+            box('scafPlank', pt, ua, ub, -1.3, -0.2, y - 0.06, y, 'scafPlank');
+            box('scafTube', pt, ua, ub, -1.28, -1.22, y + 1.0, y + 1.06, null);
+            box('scafTube', pt, ua, ub, -1.28, -1.22, y + 0.5, y + 0.54, null);
+          }
+          if (hs < 0.16) {
+            const um = ua + (ub - ua) * (0.3 + 0.4 * hash2(hs * 7, 3));
+            wall('scafNet', pt(ua, -1.34), pt(um, -1.34), ya, yt2, ya);
+          }
+        }
+        f = g;
+      }
+    }
     if (o.inner) innerCourt(pt, u0, u1, D, yF, yG, yBase, top, at, o, F0);
     // a blade sign standing out from the front, the trade's name in neon letters
     const signP = 0.85 * lightK('signs'); // the light rule (was 0.85 stacked, 0.45 stepped, 0.3 formal)
-    if (!o.inner && len > 5 && top - yG > 6 && hash2(u1 * 1.7 + F0[1], F0[0] * 0.3) < signP) {
+    if (!o.inner && !gDead && len > 5 && top - yG > 6 && hash2(u1 * 1.7 + F0[1], F0[0] * 0.3) < signP) {
       const ti = pool[(hash2(F0[0] * 9.1, u0 * 3.3) * pool.length) | 0],
         us = u0 + 0.7,
-        ys0 = yG + 1.4,
-        ys1 = ys0 + Math.min(5.2, top - yG - 2),
         sv0 = o.rome === 'step' && builtOut ? -2.7 : -0.45,
-        sv1 = sv0 - 1.3;
-      const A = pt(us, sv0),
-        B = pt(us, sv1),
-        A2 = pt(us + 0.14, sv0),
-        B2 = pt(us + 0.14, sv1);
-      // the letters read the right way from both sides; a lot whose frame is turned the other way (v toward the left of
-      // u: about one lot in twelve) had them mirrored (stair walk, 18 Dec 2026, the top of stair 4)
-      const mir = (B[0] - A[0]) * (A2[1] - A[1]) - (B[1] - A[1]) * (A2[0] - A[0]) < 0,
-        [cl, c1, cr, c3] = R2SIGNS.cell('blades', ti),
-        c0 = mir ? cr : cl,
-        c2 = mir ? cl : cr,
-        bk2 = movingNeonKey('blades', hash2(F0[0] * 4.3 + u0, F0[1] * 2.9));
-      quad(bk2, P3(A, ys0), P3(B, ys0), P3(B, ys1), P3(A, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
-      quad(bk2, P3(B2, ys0), P3(A2, ys0), P3(A2, ys1), P3(B2, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
-      avoidBlade(A, B, ys0, ys1);
-      wall('metal', B, B2, ys0, ys1, ys0);
-      flat('grey', [A, B, B2, A2], ys1);
-      flat('grey', [A, B, B2, A2], ys0);
-      box('metal', pt, us - 0.06, us + 0.2, sv0 + 0.2, sv0 - 0.02 + (sv0 < -1 ? 2.4 : 0.4), ys1 - 0.4, ys1 - 0.2, null);
+        sv1 = sv0 - 1.3,
+        // 2.6 m clear over the street under its outer edge, which on a steep street can lie above the floor
+        ys0 = Math.max(
+          yG + 1.4,
+          pavementY(pt, us, sv1 - 0.3, yG + 12) + 2.6,
+          pavementY(pt, us + 0.14, sv1 - 0.3, yG + 12) + 2.6
+        ),
+        ys1 = Math.min(ys0 + Math.min(5.2, top - yG - 2), top - 0.6);
+      if (ys1 > ys0 + 1.8) {
+        const A = pt(us, sv0),
+          B = pt(us, sv1),
+          A2 = pt(us + 0.14, sv0),
+          B2 = pt(us + 0.14, sv1);
+        // the letters read the right way from both sides; a lot whose frame is turned the other way (v toward the left of
+        // u: about one lot in twelve) had them mirrored (stair walk, 18 Dec 2026, the top of stair 4)
+        const mir = (B[0] - A[0]) * (A2[1] - A[1]) - (B[1] - A[1]) * (A2[0] - A[0]) < 0,
+          [cl, c1, cr, c3] = R2SIGNS.cell('blades', ti),
+          c0 = mir ? cr : cl,
+          c2 = mir ? cl : cr,
+          bk2 = movingNeonKey('blades', hash2(F0[0] * 4.3 + u0, F0[1] * 2.9));
+        quad(bk2, P3(A, ys0), P3(B, ys0), P3(B, ys1), P3(A, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
+        quad(bk2, P3(B2, ys0), P3(A2, ys0), P3(A2, ys1), P3(B2, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
+        avoidBlade(A, B, ys0, ys1);
+        wall('metal', B, B2, ys0, ys1, ys0);
+        flat('grey', [A, B, B2, A2], ys1);
+        flat('grey', [A, B, B2, A2], ys0);
+        box(
+          'metal',
+          pt,
+          us - 0.06,
+          us + 0.2,
+          sv0 + 0.2,
+          sv0 - 0.02 + (sv0 < -1 ? 2.4 : 0.4),
+          ys1 - 0.4,
+          ys1 - 0.2,
+          null
+        );
+      }
     }
-    if (at.band) neonQuad(at.band, pt(u0 + 0.4, -0.37), pt(u1 - 0.4, -0.37), yG - 0.62, yG - 0.42);
+    if (at.band && !gDead) neonQuad(at.band, pt(u0 + 0.4, -0.37), pt(u1 - 0.4, -0.37), yG - 0.62, yG - 0.42);
     /* a neon shop board under the cornice: a Latin trade word in magenta, cyan or acid green tube, and a pool of the
        same colour on the pavement at night (walkthrough of 19 Dec 2026, idea 1). About 2 lots in 5 in the Stacked
        insulae, fewer where the light rule allows less neon, none in the Villas or the Academy. */
     const hN = hash2(u0 * 2.9 + F0[1] * 0.37, F0[0] * 0.71 + 13);
-    if (!o.inner && !sunk && !builtOut && len > 4.5 && GF > 3 && hN < 0.4 * lightK('neon')) {
+    if (!o.inner && !sunk && !builtOut && !gDead && len > 4.5 && GF > 3 && hN < 0.4 * lightK('neon')) {
       const ci = (hash2(F0[0] * 3.7, u1 * 1.3 + 2) * R2SIGNS.FASC_N) | 0,
         bw = Math.min(len - 2, 3.4 + hN * 6),
         uc = (u0 + u1) / 2 + 0.3,
@@ -796,13 +969,15 @@
       if (W3.fascLog) W3.fascLog.push([...pt(uc + 2, -7), ...pt(uc, 0), yS]);
       box('metal', pt, uc - bw / 2 - 0.04, uc + bw / 2 + 0.04, -0.79, -0.02, yb1, yb1 + 0.05, null); // its hood, out over the door's lamp
       const sp = ['spillM', 'spillC', 'spillG'][ci % 3];
-      const ys = yS + 0.06;
+      // the pool lies on the street, corner by corner: on a sloping alley a level pool at the door's height floated
+      // up to 2 m over the road (street check, 20 Dec 2026)
+      const ys = (u, v) => P3(pt(u, v), pavementY(pt, u, v, yS + 3) + 0.06);
       quad(
         'R:' + sp,
-        P3(pt(uc - bw / 2 - 1.2, -0.3), ys),
-        P3(pt(uc + bw / 2 + 1.2, -0.3), ys),
-        P3(pt(uc + bw / 2 + 1.2, -3.6), ys),
-        P3(pt(uc - bw / 2 - 1.2, -3.6), ys),
+        ys(uc - bw / 2 - 1.2, -0.3),
+        ys(uc + bw / 2 + 1.2, -0.3),
+        ys(uc + bw / 2 + 1.2, -3.6),
+        ys(uc - bw / 2 - 1.2, -3.6),
         [0, 0.98],
         [1, 0.98],
         [1, 0.02],

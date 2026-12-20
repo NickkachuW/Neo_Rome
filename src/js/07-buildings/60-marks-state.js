@@ -121,7 +121,7 @@
     }
   };
   const markColossus = (mk, g, pt, hs, hs2) => {
-    // a bronze giant on a pedestal: radiate crown, a raised torch that burns cyan, the standard in the other hand
+    // a bronze giant on a pedestal: radiate crown, a raised torch that burns warm gold (neonC), the standard in the other hand
     const yb = g - 1,
       yP = yb + 13,
       S5 = 8;

@@ -107,6 +107,8 @@ cv.addEventListener('pointerdown', e => {
     draftClick(w, e);
   } else if (ED.tool === 'bound') {
     boundDown(w, e);
+  } else if (ED.tool === 'district') {
+    districtDown(w);
   } else if (ED.tool === 'zone') {
     const hill = hillOn(),
       zb = hill ? zoneByte(ED.zone.type, hillLow()) : zoneByte(ED.zone.type, ED.zone.floors[ED.zone.type] || 0);
@@ -493,7 +495,8 @@ function mapKeyDown(e) {
     z: 'zone',
     e: 'terrain',
     p: 'spawn',
-    b: 'bound'
+    b: 'bound',
+    d: 'district'
   };
   if (tools[k]) setTool(tools[k]);
 }
@@ -779,6 +782,7 @@ function syncUI() {
   $('panel-station').hidden = ED.tool !== 'station';
   $('panel-mark').hidden = ED.tool !== 'mark';
   syncBoundUI();
+  syncDistrictUI();
   $('in-cover').checked = ED.stationCover;
   if (t) {
     $('path-title').textContent = selected
@@ -809,7 +813,7 @@ function syncUI() {
   }
   const zt = ED.zone.type,
     z = ZONES[zt];
-  document.querySelectorAll('.zone-opt').forEach(b => {
+  document.querySelectorAll('#zone-list .zone-opt').forEach(b => {
     const id = +b.dataset.z,
       on = id === zt,
       zz = ZONES[id];

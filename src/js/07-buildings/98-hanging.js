@@ -362,7 +362,9 @@
         if (!hit) continue;
         const np = Array.from(P.slice(0, j0)),
           nn = Array.from(N.slice(0, j0)),
-          nu = Array.from(U.slice(0, (j0 / 9) * 6));
+          nu = Array.from(U.slice(0, (j0 / 9) * 6)),
+          G = b.ng,
+          ng = G ? Array.from(G.slice(0, j0)) : null;
         for (let j = j0, i = (j0 / 9) * 6; j < P.length; j += 9, i += 6) {
           const tri = [0, 1, 2].map(k => {
             const x = P[j + k * 3],
@@ -391,11 +393,13 @@
                 np.push(p[0], p[1], p[2]);
                 nn.push(N[j], N[j + 1], N[j + 2]);
                 nu.push(p[3], p[4]);
+                if (ng) ng.push(G[j], G[j + 1], G[j + 2]);
               }
         }
         b.pos = np;
         b.nor = nn;
         b.uv = nu;
+        b.ng = ng;
       }
       return cut;
     };
@@ -719,7 +723,9 @@
         if (!any) continue;
         const np = [],
           nn = [],
-          nu = [];
+          nu = [],
+          G = bb.ng,
+          ng = G ? [] : null;
         for (let j = 0, i = 0, q = 0; j < P.length; j += 9, i += 6, q++) {
           let polys = [
             [0, 1, 2].map(k => {
@@ -766,9 +772,11 @@
                 np.push(p[0], p[1], p[2]);
                 nn.push(N[j], N[j + 1], N[j + 2]);
                 nu.push(p[3], p[4]);
+                if (ng) ng.push(G[j], G[j + 1], G[j + 2]);
               }
         }
         bb.pos = np;
+        bb.ng = ng;
         bb.nor = nn;
         bb.uv = nu;
       }
@@ -827,8 +835,20 @@
       for (const L of hangLines())
         for (const st of L.stations)
           for (const sd of [-1, 1]) {
-            const c = frameOf(L, st, sd).P(0, L.half + DEEP / 2);
-            if (!blk.some(b => pointInPoly(c[0], c[1], b.outer))) station(L, st, sd, true);
+            const fr = frameOf(L, st, sd),
+              c = fr.P(0, L.half + DEEP / 2);
+            if (blk.some(b => pointInPoly(c[0], c[1], b.outer))) continue;
+            // the plain house would stand across another street (an alley meeting this one): no station on this side
+            // (it blocked three alleys: street check, 20 Dec 2026)
+            let onRoad = false;
+            for (let u = -H; u <= H + 0.01 && !onRoad; u += 1.5)
+              for (let w = L.half + 0.5; w <= L.half + DEEP + 0.01 && !onRoad; w += 1.5)
+                if (inRoadStrip(...fr.P(u, w))) onRoad = true;
+            if (onRoad) {
+              HL.skipped = (HL.skipped || 0) + 1;
+              continue;
+            }
+            station(L, st, sd, true);
           }
     }
     if (PART === 'blocks' && blocks && blocks.length)
