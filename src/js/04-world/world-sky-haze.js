@@ -55,18 +55,22 @@ function initWorld() {
         fogVol: { value: W3.fogVol },
         fogTint: { value: W3.fogTint },
         fogSunCol: { value: W3.fogSunCol },
-        fogSunDir: { value: W3.fogSunDir }
+        fogSunDir: { value: W3.fogSunDir },
+        ...fogBankUniforms()
       },
       vertexShader:
         'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       // the sky is worked out in sRGB, then taken to linear light so the height fog can be laid over it the same way it is on the ground
       fragmentShader:
         'uniform vec3 top; uniform vec3 hor; uniform vec3 sunDir; uniform vec3 sunCol; uniform float linOut; uniform vec3 fogColor; uniform vec4 fogVol, fogTint, fogSunCol, fogSunDir; varying vec3 vDir;' +
+        FOG_BANK_UNIF +
+        FOG_GLSL +
         ' vec3 lin(vec3 c) { return mix(pow(c * 0.9478673 + 0.0521327, vec3(2.4)), c * 0.0773994, vec3(lessThanEqual(c, vec3(0.04045)))); }' +
         ' vec3 srgb(vec3 c) { return mix(pow(c, vec3(0.41666)) * 1.055 - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308)))); }' +
         ' void main(){ vec3 d = normalize(vDir); float h = max(d.y, 0.0); vec3 c = mix(hor, top, pow(h, 0.5)); float s = max(dot(d, sunDir), 0.0); c += sunCol * (pow(s, 3000.0) * 1.5 + pow(s, 60.0) * 0.22 + pow(s, 6.0) * 0.10); if (d.y < 0.0) c = mix(hor, hor * 0.8, min(-d.y * 5.0, 1.0)); c = lin(c);' +
         ' if (fogVol.x > 0.0) { float yc = max(fogSunCol.w - fogVol.z, 0.0); float tau = fogVol.x * exp(-yc * fogVol.y) / (fogVol.y * max(d.y, 0.002)); float ff = 1.0 - exp(-tau);' +
         ' vec3 fc = fogColor + fogSunCol.rgb * pow(s, fogSunDir.w); fc = mix(fc, fogTint.rgb, fogVol.w * exp(-yc * fogTint.w)); c = mix(c, fc, ff); }' +
+        ' vec3 rb = d * 6000.0; vec2 tb = fogBanks(rb); c = mix(c, fogBankColor(tb, rb), 1.0 - exp(-tb.x - tb.y));' +
         ' if (linOut < 0.5) c = srgb(c); gl_FragColor = vec4(c, 1.0); }'
     })
   );
@@ -123,6 +127,55 @@ const FOG_GLSL = `
     float F = abs(b - a) > 1e-3 ? (exp(-a) - exp(-b)) / (b - a) : exp(-a);   // the mean density along the ray, from the closed form
     return 1.0 - (1.0 - fogLin) * exp(-fogVol.x * dist * F);
   }
+  /* fog banks (fog-banks.js): x the river fog's optical depth along the ray, y the low cloud's */
+  vec2 fogBanks(vec3 rel) {
+    vec2 tau = vec2(0.0);
+    float dist = length(rel), a = fogCam.y, dy = rel.y, b = a + dy;
+    vec2 drift = vec2(fogCam.w * 0.0035, fogCam.w * 0.0012);
+    if (fogLake.x > 0.0) {
+      // the top rises and falls with the patches below it, so from above it is a rolling surface, not a flat lid
+      float t = fogLake.y + (texture2D(fogNoise, (fogCam.xz + rel.xz) / 160.0 + drift * 1.5).g - 0.5) * 16.0, k = fogLake.z;
+      float Ga = a < t ? a : t + (1.0 - exp(-(a - t) * k)) / k, Gb = b < t ? b : t + (1.0 - exp(-(b - t) * k)) / k;
+      float mg = abs(dy) > 0.01 ? (Gb - Ga) / dy : (a < t ? 1.0 : exp(-(a - t) * k));   // the mean density along the ray
+      if (mg > 1e-4) {
+        // only the part of the ray low enough to be in the fog: sample the river mask and the drifting patches along it
+        float s0 = 0.0, s1 = 1.0, sT = abs(dy) > 0.01 ? (t + 3.0 / k - a) / dy : 2.0;
+        if (dy > 0.0) s1 = clamp(sT, 0.0, 1.0); else if (dy < 0.0) s0 = clamp(sT, 0.0, 1.0);
+        float m = 0.0;
+        for (int i = 0; i < 3; i++) {
+          vec2 p = fogCam.xz + rel.xz * mix(s0, s1, (float(i) + 0.5) / 3.0);
+          m += texture2D(fogMask, p / fogLake.w).r * (0.35 + 1.3 * texture2D(fogNoise, p / 240.0 + drift).g);
+        }
+        tau.x = fogLake.x * dist * mg * m / 3.0;
+      }
+    }
+    if (fogCloud.x > 0.0) {
+      float lo = min(a, b), hi = max(a, b), B = fogCloud.y, T = fogCloud.z;
+      float ov = max(0.0, min(hi, T) - max(lo, B));
+      float fr = hi - lo > 0.01 ? ov / (hi - lo) : (a > B && a < T ? 1.0 : 0.0);
+      if (fr > 0.0) {
+        float sA = abs(dy) > 0.01 ? clamp((max(lo, B) - a) / dy, 0.0, 1.0) : 0.0, sB = abs(dy) > 0.01 ? clamp((min(hi, T) - a) / dy, 0.0, 1.0) : 1.0;
+        float n = 0.0;
+        for (int i = 0; i < 3; i++) {
+          vec2 p = fogCam.xz + rel.xz * mix(sA, sB, (float(i) + 0.5) / 3.0);
+          n += smoothstep(fogCloudCol.w, fogCloudCol.w + 0.16, texture2D(fogNoise, p / 900.0 + drift * 0.6).r);
+        }
+        tau.y = fogCloud.x * dist * fr * (0.03 + 1.2 * n / 3.0);
+      }
+    }
+    return tau;
+  }
+  vec3 fogBankColor(vec2 tau, vec3 rel) {
+    vec3 v = rel / max(length(rel), 1e-3);
+    vec3 cl = mix(fogCloudCol.rgb, fogCloudTop.rgb, smoothstep(fogCloud.y, fogCloud.z, fogCam.y));
+    vec3 c = (tau.x * fogLakeCol.rgb + tau.y * cl) / max(tau.x + tau.y, 1e-5);
+    return c + fogSunCol.rgb * 0.6 * pow(max(dot(v, fogSunDir.xyz), 0.0), fogSunDir.w);
+  }
+  // haze and banks together, for the post-processing (occlusion and reflections fade with all of it)
+  float fogAll(vec3 rel, float camY, float fogLin) {
+    vec2 tb = fogBanks(rel);
+    return 1.0 - (1.0 - fogVolFactor(rel, camY, fogLin)) * exp(-tb.x - tb.y);
+  }
   vec3 fogVolColor(vec3 rel, float camY) {
     vec3 v = rel / max(length(rel), 1e-3);
     vec3 c = fogColor + fogSunCol.rgb * pow(max(dot(v, fogSunDir.xyz), 0.0), fogSunDir.w);
@@ -137,7 +190,9 @@ function fogVolInstall() {
   C.fog_vertex =
     '#ifdef USE_FOG\n\tfogDepth = - mvPosition.z;\n\tfogRel = vec3(dot(viewMatrix[0].xyz, mvPosition.xyz), dot(viewMatrix[1].xyz, mvPosition.xyz), dot(viewMatrix[2].xyz, mvPosition.xyz));\n#endif';
   C.fog_pars_fragment =
-    '#ifdef USE_FOG\n\tuniform vec3 fogColor;\n\tvarying float fogDepth;\n\tvarying vec3 fogRel;\n\tuniform vec4 fogVol, fogTint, fogSunCol, fogSunDir;\n\t#ifdef FOG_EXP2\n\t\tuniform float fogDensity;\n\t#else\n\t\tuniform float fogNear;\n\t\tuniform float fogFar;\n\t#endif\n' +
+    '#ifdef USE_FOG\n\tuniform vec3 fogColor;\n\tvarying float fogDepth;\n\tvarying vec3 fogRel;\n\tuniform vec4 fogVol, fogTint, fogSunCol, fogSunDir;\n\t' +
+    FOG_BANK_UNIF +
+    '\n\t#ifdef FOG_EXP2\n\t\tuniform float fogDensity;\n\t#else\n\t\tuniform float fogNear;\n\t\tuniform float fogFar;\n\t#endif\n' +
     FOG_GLSL +
     '\n#endif';
   // fog comes after the output encoding in r128, so the fog colour is encoded too (on Low that is sRGB; on High it is unchanged)
@@ -146,7 +201,9 @@ function fogVolInstall() {
     '\tfogFactor = fogVolFactor(fogRel, fogSunCol.w, fogFactor);\n' +
     // lit things (neon, holograms, screens) shine through near haze but still sink into it with distance
     '\t#ifdef GLOW_FOG\n\t\tfogFactor *= 0.85;\n\t#endif\n' +
-    '\tgl_FragColor.rgb = mix( gl_FragColor.rgb, linearToOutputTexel(vec4(fogVolColor(fogRel, fogSunCol.w), 1.0)).rgb, fogFactor );\n#endif';
+    '\tgl_FragColor.rgb = mix( gl_FragColor.rgb, linearToOutputTexel(vec4(fogVolColor(fogRel, fogSunCol.w), 1.0)).rgb, fogFactor );\n' +
+    '\tvec2 fogTB = fogBanks(fogRel);\n\t#ifdef GLOW_FOG\n\t\tfogTB *= 0.7;\n\t#endif\n' +
+    '\tgl_FragColor.rgb = mix( gl_FragColor.rgb, linearToOutputTexel(vec4(fogBankColor(fogTB, fogRel), 1.0)).rgb, 1.0 - exp(-fogTB.x - fogTB.y) );\n#endif';
   for (const k in THREE.ShaderLib) {
     const u = THREE.ShaderLib[k].uniforms;
     if (u && u.fogColor)
@@ -154,7 +211,8 @@ function fogVolInstall() {
         fogVol: { value: W3.fogVol },
         fogTint: { value: W3.fogTint },
         fogSunCol: { value: W3.fogSunCol },
-        fogSunDir: { value: W3.fogSunDir }
+        fogSunDir: { value: W3.fogSunDir },
+        ...fogBankUniforms()
       });
   }
 }
@@ -209,6 +267,7 @@ function fogVolUpdate() {
   W3.fogSunDir.y = d.y;
   W3.fogSunDir.z = d.z;
   W3.fogSunDir.w = lerp(5, 9, warm);
+  fogBanksUpdate();
 }
 /* haze: how misty the air is. Lit things (neon, holograms, glowing water, screens) take a lighter fog (GLOW_FOG), so
    they glow through near haze and fade into it far away. */
@@ -286,7 +345,9 @@ function setSun(t) {
     W3.scene.fog.color.copy(u.hor.value.clone().convertSRGBToLinear());
   }
   const hzv = clamp((W3.haze || 0) / 100, 0, 1);
-  if (W3.stars) W3.stars.material.opacity = smooth01((nf - 0.3) / 0.6) * (1 - smooth01(hzv / 0.3));
+  if (W3.stars)
+    W3.stars.material.opacity =
+      smooth01((nf - 0.3) / 0.6) * (1 - smooth01(hzv / 0.3)) * (1 - smooth01((W3.lowCloud || 0) / 30));
   const hze = hazeSplit(W3.haze || 0).even;
   if (hze > 0 && W3.sky && W3.sky.material.uniforms) {
     const su = W3.sky.material.uniforms;
