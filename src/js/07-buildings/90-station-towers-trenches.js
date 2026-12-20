@@ -897,7 +897,12 @@
       const PV = (i, v) => F(i)(0, v),
         dS = i => pr.d[i],
         yF = i => Math.max(pr.d[i] - E.d, WATER + 0.8);
-      for (const [a, b] of excRuns(p, sm)) {
+      for (const run of excRuns(p, sm)) {
+        const [a, b] = run,
+          cov = i => excCovered(run, i),
+          // the passages under crossing streets, as [s0, s1] along the street
+          covS = (run.cover || []).map(([c0, c1]) => [sm.s[c0], sm.s[c1]]),
+          inCov = (s, pad = 0) => covS.some(([c0, c1]) => s > c0 - pad && s < c1 + pad);
         const near = s => {
           let lo = a,
             hi = b;
@@ -912,9 +917,16 @@
           const i = near(s);
           return F(i)(s - sm.s[i], v);
         };
-        const stairs = kind === 'glassvia' ? [] : excStairs(p, sm, a, b),
+        if (kind === 'trench') trenchMats();
+        // the shops' arches along each side, counted from the run's start: every third a window into the old city,
+        // one in five (where no window) a street counter (88-trench-life.js; Nicolas, 20 Dec 2026)
+        const archN = { '-1': 0, 1: 0 },
+          counters = [];
+        const stairs = kind === 'glassvia' ? [] : excStairs(p, sm, a, b, run),
           bridges = [];
-        if (kind === 'trench') for (let s0 = sm.s[a] + 31; s0 < sm.s[b] - 7; s0 += 46) bridges.push(s0);
+        // footbridges every 46 m, none within 12 m of a crossing street (that street is the bridge there)
+        if (kind === 'trench')
+          for (let s0 = sm.s[a] + 31; s0 < sm.s[b] - 7; s0 += 46) if (!inCov(s0, 12)) bridges.push(s0);
         const inStair = (s, side, pad) =>
           stairs.some(st => (side === 0 || st.side === side) && s > st.s0 - pad && s < st.s0 + st.L + pad);
         const gapAt = (s, side) =>
@@ -951,15 +963,16 @@
             kind === 'trench' ? H2 - 0.05 : H2 + 0.05,
             fa,
             fb,
-            kind === 'trench' ? null : dS(i) + 0.02,
-            kind === 'trench' ? null : dS(j) + 0.02
+            kind === 'trench' && !cov(i) ? null : dS(i) + 0.02,
+            kind === 'trench' && !cov(i) ? null : dS(j) + 0.02
           );
           for (const sg of [-1, 1]) {
             const v0 = sg * H2,
               v1 = sg * tot,
               ya = dS(i) + 0.07,
               yb = dS(j) + 0.07;
-            if (kind === 'crypto') continue;
+            // under a crossing street its own paving lies on top
+            if (kind === 'crypto' || cov(i)) continue;
             quad(
               'R:walkRV',
               P3(PV(i, v0), ya),
@@ -1016,7 +1029,8 @@
         }
         // walls in straight chunks of about 7 m
         const cuts = [a];
-        for (let i = a + 1; i <= b; i++) if (sm.s[i] - sm.s[cuts[cuts.length - 1]] >= 7 || i === b) cuts.push(i);
+        for (let i = a + 1; i <= b; i++)
+          if (sm.s[i] - sm.s[cuts[cuts.length - 1]] >= 7 || i === b || cov(i) !== cov(i - 1)) cuts.push(i);
         for (let c = 0; c < cuts.length - 1; c++) {
           const i0 = cuts[c],
             i1 = cuts[c + 1],
@@ -1032,7 +1046,92 @@
             if (kind === 'trench') {
               const shop = pick(['arcR1', 'arcR3', 'arcR2'], hash2(hh, sg));
               wall(shop, A, B, fl - 0.2, fl + 4.8, fl);
-              wall('brickP', A, B, fl + 4.8, top, fl + 4.8);
+              if (cov(i0))
+                // under a crossing street the brick only reaches the vault's springing
+                wall('brickP', A, B, fl + 4.8, Math.max(yF(i0), yF(i1)) + 4.9, fl + 4.8);
+              else {
+                // in the open, the band over the shops shows the dig: tufa, net-pattern stone, brick courses
+                const u0 = sm.s[i0] / 4,
+                  u1 = sm.s[i1] / 4,
+                  vt = (top - fl - 4.8) / 1.7;
+                quad(
+                  'W:trStrata',
+                  P3(A, fl + 4.8),
+                  P3(B, fl + 4.8),
+                  P3(B, top),
+                  P3(A, top),
+                  [u0, 0],
+                  [u1, 0],
+                  [u1, vt],
+                  [u0, vt]
+                );
+                // an inscription slab every ninth chunk, on alternate sides
+                if (c % 9 === 4 && (c % 18 === 4) === sg > 0 && sm.s[i1] - sm.s[i0] > 5)
+                  decal('trInscr', F(i0), 0.5, 4.5, sg * (H2 - 0.03), fl + 5.25, fl + 6.0, sg > 0 ? -1 : 1);
+              }
+              const len = Math.hypot(B[0] - A[0], B[1] - A[1]),
+                nb = Math.max(1, Math.round(len / 3.6)),
+                aw = len / nb;
+              for (let k = 0; k < nb; k++) {
+                const n = archN[sg]++,
+                  uc = (k + 0.5) * aw,
+                  sc = sm.s[i0] + uc;
+                if (inStair(sc, sg, 1.5) || bridges.some(q => Math.abs(q - sc) < 2.5)) continue;
+                if (n % 3 === 1) {
+                  const kindW = ['trVit', 'trDig', 'trFres'][Math.floor(hash2(sc, sg * 3.1) * 3) % 3],
+                    hw = (0.64 * aw) / 0.84 / 2;
+                  decal(kindW, F(i0), uc - hw, uc + hw, sg * (H2 - 0.03), fl + 0.02, fl + 4.15, sg > 0 ? -1 : 1);
+                  if (kindW === 'trDig') {
+                    // the half-buried column: a rubble mound, three drums standing, its capital fallen beside it
+                    const pt = (u, v) => F(i0)(u, v),
+                      vc = sg * (H2 - 0.55);
+                    box(
+                      'blockStone',
+                      pt,
+                      uc - hw * 0.8,
+                      uc + hw * 0.8,
+                      vc - 0.35,
+                      vc + 0.35,
+                      fl,
+                      fl + 0.5,
+                      'blockStone'
+                    );
+                    column(pt, uc, vc, fl + 0.5, fl + 0.5 + 2.2 + hash2(sc, 7) * 0.8, 0.32);
+                    box(
+                      'marble',
+                      pt,
+                      uc + 0.5,
+                      uc + 1.0,
+                      vc - 0.3 * sg - 0.25,
+                      vc - 0.3 * sg + 0.25,
+                      fl,
+                      fl + 0.45,
+                      'travRoof'
+                    );
+                  }
+                } else if (n % 5 === 3) {
+                  // a street counter: inlaid marble front, three jars sunk in the top, steam, a hologram menu
+                  const pt = (u, v) => F(i0)(u, v),
+                    vi = sg * (H2 - 1.15),
+                    vo = sg * (H2 - 0.05),
+                    ua = uc - 1.4,
+                    ub = uc + 1.4;
+                  box('marble', pt, ua, ub, Math.min(vi, vo), Math.max(vi, vo), fl, fl + 1.0, 'travRoof');
+                  decal('trInlay', pt, ua + 0.02, ub - 0.02, vi - sg * 0.01, fl + 0.06, fl + 0.94, sg > 0 ? -1 : 1);
+                  solid([pt(ua, vi), pt(ub, vi), pt(ub, vo), pt(ua, vo)], fl - 0.2, fl + 1.0);
+                  for (const du of [-0.9, 0, 0.9]) {
+                    const r = ring(pt, uc + du, sg * (H2 - 0.6), 0.24, 10, fl + 1.012).map(q => [q[0], q[2]]);
+                    flat('trJar', r, fl + 1.012);
+                    if (hash2(sc + du, 11) > 0.35) {
+                      const q = pt(uc + du, sg * (H2 - 0.6));
+                      trenchPuff(q[0], fl + 1.35, q[1], 0.2);
+                      trenchPuff(q[0] + 0.06, fl + 1.7, q[1] + 0.04, 0.26);
+                    }
+                  }
+                  decal('trMenu', pt, uc - 1.1, uc + 1.1, sg * (H2 - 0.45), fl + 2.45, fl + 3.55, sg > 0 ? -1 : 1);
+                  counters.push([sc, sg]);
+                }
+              }
               if (!inStair(mid, sg, 0)) {
                 const ai = PV(i0, sg * (H2 - 0.06)),
                   bi = PV(i1, sg * (H2 - 0.06));
@@ -1056,7 +1155,7 @@
                 );
             }
             const par =
-              kind === 'trench' && !gapAt(mid, sg)
+              kind === 'trench' && !gapAt(mid, sg) && !cov(i0)
                 ? 1.0
                 : kind === 'crypto' && stairs.some(st => st.side === sg && mid > st.s0 && mid < st.s0 + st.L)
                   ? 1.0
@@ -1171,6 +1270,114 @@
           }
         }
         if (kind === 'trench') {
+          // the crowd: along the floor, up and down every stair, at the counters (crowd-places.js plTrench)
+          const floorL = [];
+          for (let s = sm.s[a] + 1; s <= sm.s[b] - 1; s += 2.5) {
+            const q = at(s, 0);
+            floorL.push([q[0], yF(near(s)) + 0.05, q[1]]);
+          }
+          const stairL = stairs.map(st => {
+            const N = 13,
+              iT = near(st.s0 + st.L),
+              yTop = dS(iT),
+              yBot = yF(near(st.s0)),
+              dy = (yTop - yBot) / N,
+              v = st.side * (H2 - 1.12),
+              P = [[...at(st.s0 - 1.2, v), yBot + 0.05]];
+            for (let j = 0; j < N; j++)
+              for (const d of [0.2, 0.65]) P.push([...at(st.s0 + j * 0.9 + d, v), yBot + (j + 1) * dy + 0.07]);
+            P.push([...at(st.s0 + st.L + 0.5, v), yTop + 0.07]);
+            P.push([...at(st.s0 + st.L + 0.5, st.side * (H2 + 1.4)), yTop + 0.07]);
+            return P.map(([x, z, y]) => [x, y, z]);
+          });
+          placesTrench({
+            floor: floorL,
+            stairs: stairL,
+            counters: counters.map(([cs, sg]) => {
+              const i = near(cs),
+                // as placesFront: the spot behind the counter, the customers on an arc 1.5 m out toward the middle
+                q = at(cs, sg * (H2 - 0.4)),
+                o = at(cs, 0);
+              return [q[0], q[1], yF(i) + 0.05, Math.atan2(o[1] - q[1], o[0] - q[0])];
+            })
+          });
+          /* the passages under the crossing streets: a low segmental vault from the springing over the shop fronts,
+             lamps hung from it on rods, bronze ribs every 3 m; an arched face at each end up to the street, with a
+             parapet along the street's edge over the open cut */
+          const spring = i => yF(i) + 4.8,
+            crown = i => Math.max(spring(i) + 0.4, Math.min(spring(i) + 2.2, dS(i) - 0.5));
+          const VQ = (ii, t) => {
+            const q = PV(ii, Math.cos(t) * H2),
+              y = spring(ii) + Math.sin(t) * (crown(ii) - spring(ii));
+            return [q[0], y, q[1]];
+          };
+          const NV = 10;
+          for (const [c0, c1] of run.cover || []) {
+            for (let i = c0; i < c1; i++)
+              for (let k = 0; k < NV; k++) {
+                const t0 = (k / NV) * Math.PI,
+                  t1 = ((k + 1) / NV) * Math.PI;
+                quad('W:marble', VQ(i, t0), VQ(i + 1, t0), VQ(i + 1, t1), VQ(i, t1), Z2, Z2, Z2, Z2);
+              }
+            for (let s = sm.s[c0] + 1.5; s < sm.s[c1] - 1; s += 3) {
+              const i = near(s);
+              for (let k = 0; k < NV; k++) {
+                const t0 = (k / NV) * Math.PI,
+                  t1 = ((k + 1) / NV) * Math.PI,
+                  A = VQ(i, t0),
+                  B = VQ(i, t1),
+                  d = 0.1;
+                const off = (P, u, dy) => {
+                  const q = F(i)(s - sm.s[i] + u, 0);
+                  return [P[0] + (q[0] - sm.x[i]), P[1] + dy, P[2] + (q[1] - sm.y[i])];
+                };
+                quad(
+                  'W:bronzeR',
+                  off(A, -d, -0.12),
+                  off(B, -d, -0.12),
+                  off(B, d, -0.12),
+                  off(A, d, -0.12),
+                  Z2,
+                  Z2,
+                  Z2,
+                  Z2
+                );
+              }
+            }
+            for (let s = sm.s[c0] + 3; s < sm.s[c1] - 2; s += 6) {
+              const i = near(s),
+                q = F(i)(s - sm.s[i], 0),
+                f0 = yF(i);
+              box('neonG', frame(q[0], q[1], 0), -0.25, 0.25, -0.25, 0.25, f0 + 3.9, f0 + 4.4, null);
+              box('bronzeP', frame(q[0], q[1], 0), -0.03, 0.03, -0.03, 0.03, f0 + 4.4, crown(i), null);
+            }
+            // the two faces, each 0.6 m into the passage, the parapet on the open side
+            for (const [ie, dir] of [
+              [c0, 1],
+              [c1, -1]
+            ]) {
+              const f0 = yF(ie),
+                Hs = spring(ie) - f0,
+                Hc = crown(ie) - f0,
+                Ht = dS(ie) + 0.05 - f0;
+              const sh = new THREE.Shape();
+              sh.moveTo(-H2, Hs);
+              sh.lineTo(-H2, Ht);
+              sh.lineTo(H2, Ht);
+              sh.lineTo(H2, Hs);
+              sh.absellipse(0, Hs, H2, Hc - Hs, 0, Math.PI, false);
+              extrudeV(sh, 0.6, (x, z) => F(ie)(dir > 0 ? z : -z, x), 0, f0, 'marble');
+              const yT = dS(ie),
+                pA = F(ie)(0, -H2 - 0.6),
+                pB = F(ie)(0, H2 + 0.6),
+                qA = F(ie)(0.3 * dir, -H2 - 0.6),
+                qB = F(ie)(0.3 * dir, H2 + 0.6);
+              wall('marble', pA, pB, yT, yT + 1, yT);
+              wall('marble', qA, qB, yT, yT + 1, yT);
+              flat('travRoof', [pA, pB, qB, qA], yT + 1);
+              solid([pA, pB, qB, qA], yT - 0.5, yT + 1.3);
+            }
+          }
           // arched footbridges across at street level
           for (const s0 of bridges) {
             const i = near(s0),
@@ -1197,10 +1404,49 @@
             }
             neonQuad('neonT', Fb(s0 - sm.s[i] - 1.62, -H2), Fb(s0 - sm.s[i] - 1.62, H2), yT - 0.6, yT - 0.4);
           }
+          /* cables strung across from parapet to parapet every 5 m in the open, sagging a metre, with red and amber
+             lanterns and bulbs between; a bundle of cables along each wall top, slung between brackets every 4 m */
+          for (let s = sm.s[a] + 2.5; s < sm.s[b] - 2; s += 5) {
+            if (inCov(s, 1) || bridges.some(q => Math.abs(q - s) < 2.5)) continue;
+            const i = near(s),
+              u = s - sm.s[i],
+              yT = dS(i) + 1.05,
+              N = 12,
+              cp = [];
+            for (let k = 0; k <= N; k++) {
+              const t = k / N,
+                q = F(i)(u + 0.3 * Math.sin(t * 3 + s), -H2 - 0.2 + (2 * H2 + 0.4) * t);
+              cp.push([q[0], yT - 1.0 * (1 - (2 * t - 1) ** 2), q[1]]);
+            }
+            for (let k = 0; k < N; k++) cab.push(...cp[k], ...cp[k + 1]);
+            for (let k = 2; k < N - 1; k += 2) {
+              const [x, y, z] = cp[k],
+                lk = hash2(s + k, sm.x[a]) < 0.5 ? 'neonP' : 'neonT';
+              cab.push(x, y, z, x, y - 0.18, z);
+              box(lk, frame(x, z, 0), -0.13, 0.13, -0.13, 0.13, y - 0.5, y - 0.18, null);
+              const [x2, y2, z2] = cp[k + 1];
+              lightPts.push(x2, y2 - 0.05, z2);
+            }
+          }
+          for (const sg of [-1, 1])
+            for (let s = sm.s[a] + 1; s < sm.s[b] - 4; s += 4) {
+              if (inCov(s, 0.5) || inCov(s + 4, 0.5)) continue;
+              const pts = [0, 1, 2, 3, 4].map(k => {
+                const i = near(s + k),
+                  q = F(i)(s + k - sm.s[i], sg * (H2 - 0.12));
+                return [q[0], dS(i) - 0.25 - 0.35 * Math.sin((k / 4) * Math.PI), q[1]];
+              });
+              for (let k = 0; k < 4; k++) cab.push(...pts[k], ...pts[k + 1]);
+            }
           // café tables in front of the bars, and strings of lights across
           for (let s = sm.s[a] + 3; s < sm.s[b] - 3; s += 4.6)
             for (const sg of [-1, 1]) {
-              if (inStair(s, sg, 1.2) || hash2(s, sg) < 0.25) continue;
+              if (
+                inStair(s, sg, 1.2) ||
+                hash2(s, sg) < 0.25 ||
+                counters.some(([cs, cg]) => cg === sg && Math.abs(cs - s) < 2.4)
+              )
+                continue;
               const q = at(s, sg * (H2 - 1.5)),
                 fq = frame(q[0], q[1], 0),
                 f0 = yF(near(s));
@@ -1288,6 +1534,7 @@
         }
       }
     }
+    trenchPuffsDone();
     if (cab.length) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(cab, 3));

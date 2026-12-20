@@ -162,5 +162,11 @@ function holoFrame(ts) {
   const fv = W3.fogVol,
     fog = W3.scene && W3.scene.fog,
     y = W3.camera ? Math.max(0, W3.camera.position.y) : 0;
-  HOLO_SU.uFogK.value = (fv ? fv.x * Math.exp(-y * fv.y) : 0) + (fog ? 1.2 / Math.max(fog.far, 1) : 0);
+  // plus the fog banks round the camera (fog-banks.js): the river fog below its top, the cloud inside its layer
+  const L = W3.fogLake,
+    C = W3.fogCloud,
+    bank =
+      (L && y < L.y + 4 ? L.x * 0.6 * fogMaskAt(W3.camera.position.x, W3.camera.position.z) : 0) +
+      (C && y > C.y && y < C.z ? C.x * 0.6 : 0);
+  HOLO_SU.uFogK.value = (fv ? fv.x * Math.exp(-y * fv.y) : 0) + (fog ? 1.2 / Math.max(fog.far, 1) : 0) + bank;
 }

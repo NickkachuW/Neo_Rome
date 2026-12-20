@@ -25,7 +25,8 @@ function setWorld(W) {
 }
 const WATER = 0,
   SHORE = 0.35,
-  DECK_CLEAR = 3.2;
+  DECK_CLEAR = 3.2,
+  STONE_HUMP = 0.27; // a stone bridge's rise at its middle, per metre of span over 4 (06-build/roads.js)
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -78,7 +79,8 @@ const KINDS = {
 };
 /* Rome's excavated streets: the old street level kept open below the modern one. Inner width and depth of the cut. */
 const EXC = {
-  trench: { w: 10, d: 6.5 },
+  // under: the cut runs on beneath the streets that cross it, in a vaulted passage (excRuns' cover)
+  trench: { w: 10, d: 6.5, under: true },
   glassvia: { w: 10, d: 5 },
   crypto: { w: 8, d: 6.8 },
   // the hanging-garden avenue: three levels of arcades stepping down to a walkway; it runs on under every crossing
@@ -130,47 +132,91 @@ function excCross(p, sm) {
   }
   return out;
 }
-/* the stretches of an excavated street that are actually dug out: it stops short of every crossing with another road */
+/* the stretches of an excavated street that are actually dug out: it stops short of every crossing with another road.
+   A street with E.under runs on beneath the ordinary roads that cross it (it still stops at its ends and at other
+   excavated streets): each run then carries .cover, the [i0, i1] sample stretches under a crossing street. */
 function excRuns(p, sm) {
   sm = sm || samplePath(p);
   if (EXC[p.kind].garden) return sm.n > 1 ? [[0, sm.n - 1]] : [];
   const E = EXC[p.kind],
     ok = new Uint8Array(sm.n).fill(1),
+    okX = new Uint8Array(sm.n).fill(1),
     others = [];
   for (const q of S.paths) {
     if (q === p || q.kind === 'rail' || (q.level && q.level !== 'ground' && !EXC[q.kind])) continue;
     others.push([q, samplePath(q)]);
   }
   for (const [q, qs] of others) {
-    const lim = KINDS[q.kind].road / 2 + (EXC[q.kind] ? EXC[q.kind].w / 2 : 0) + E.w / 2 + 2.5;
+    const lim = KINDS[q.kind].road / 2 + (EXC[q.kind] ? EXC[q.kind].w / 2 : 0) + E.w / 2 + 2.5,
+      m = EXC[q.kind] ? okX : ok;
     for (let j = 0; j < qs.n; j++)
       for (let i = 0; i < sm.n; i++)
         if (
-          ok[i] &&
+          m[i] &&
           Math.abs(qs.x[j] - sm.x[i]) < lim &&
           Math.abs(qs.y[j] - sm.y[i]) < lim &&
           Math.hypot(qs.x[j] - sm.x[i], qs.y[j] - sm.y[i]) < lim
         )
-          ok[i] = 0;
+          m[i] = 0;
   }
+  for (let i = 0; i < sm.n; i++) if (!okX[i]) ok[i] = 0;
   const runs = [];
   let a = -1;
   for (let i = 0; i < sm.n; i++) {
     if (ok[i] && a < 0) a = i;
     if ((!ok[i] || i === sm.n - 1) && a >= 0) {
       const b = ok[i] ? i : i - 1;
-      if (sm.s[b] - sm.s[a] >= 14) runs.push([a, b]);
+      if (sm.s[b] - sm.s[a] >= 14 || E.under) runs.push([a, b]);
       a = -1;
     }
   }
-  return runs;
+  if (!E.under) return runs;
+  // join the runs through the crossings between them; the passage under each reaches 2 m less far than the gap
+  const out = [];
+  for (const r of runs) {
+    const last = out[out.length - 1];
+    let x = false;
+    if (last) for (let i = last[1] + 1; i < r[0]; i++) if (!okX[i]) x = true;
+    if (last && !x) {
+      let i0 = last[1] + 1,
+        i1 = r[0] - 1;
+      while (i0 < i1 && sm.s[i0] - sm.s[last[1]] < 2) i0++;
+      while (i1 > i0 && sm.s[r[0]] - sm.s[i1] < 2) i1--;
+      last.cover.push([i0, i1]);
+      last[1] = r[1];
+    } else {
+      const n = [r[0], r[1]];
+      n.cover = [];
+      out.push(n);
+    }
+  }
+  return out.filter(r => sm.s[r[1]] - sm.s[r[0]] >= 14);
 }
-/* where the stairs go in a run: every 46 m, alternating sides, rising toward the run's end */
-function excStairs(p, sm, a, b) {
+/* is sample stretch i..i+1 of a run under a crossing street */
+const excCovered = (run, i) => !!run.cover && run.cover.some(([c0, c1]) => i >= c0 && i < c1);
+/* where the stairs go in a run: every 46 m, alternating sides, rising toward the run's end; a stair that would fall
+   under a crossing street (run.cover) moves to 4 m before it, or after it if that is too close to the last */
+function excStairs(p, sm, a, b, run) {
   const out = [],
-    L = 13 * 0.9;
+    L = 13 * 0.9,
+    cov = run && run.cover ? run.cover.map(([c0, c1]) => [sm.s[c0] - 4, sm.s[c1] + 4]) : [];
+  const free = s0 => s0 >= sm.s[a] + 4 && !cov.some(([c0, c1]) => s0 < c1 && s0 + L > c0),
+    lastEnd = () => (out.length ? out[out.length - 1].s0 + L : -1e9);
   let k = 0;
-  for (let s0 = sm.s[a] + 8; s0 + L < sm.s[b] - 4; s0 += 46, k++) out.push({ s0, L, side: k % 2 ? -1 : 1 });
+  for (let s0 = sm.s[a] + 8; s0 + L < sm.s[b] - 4;) {
+    const c = cov.find(([c0, c1]) => s0 < c1 && s0 + L > c0);
+    if (c) {
+      // just before the passage if that leaves 15 m after the last stair, else just after it
+      const before = c[0] - L;
+      if (before >= lastEnd() + 15 && free(before)) s0 = before;
+      else {
+        s0 = c[1];
+        continue;
+      }
+    }
+    out.push({ s0, L, side: k++ % 2 ? -1 : 1 });
+    s0 += 46;
+  }
   return out;
 }
 const MARKS_M = {

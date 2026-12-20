@@ -53,6 +53,7 @@ function placesReset() {
     academyLanes: 0,
     forumLanes: 0,
     megaLanes: 0,
+    trenchLanes: 0,
     flushMs: 0,
     flushes: 0
   };
@@ -129,6 +130,11 @@ function placesForum(f) {
 function placesMega(m) {
   placesPush('mega', m);
 }
+// a run of the excavated via (90-station-towers-trenches.js): the floor's middle line, the stairs up (from the floor,
+// tread by tread, out onto the pavement above) and the street counters [x, z, y, dir]
+function placesTrench(t) {
+  placesPush('trench', t);
+}
 
 /* ---------- turning the records into lanes and spots ---------- */
 function placesFlush() {
@@ -137,7 +143,7 @@ function placesFlush() {
     P = PLACES.pend;
   PLACES.pend = [];
   // doorways last, so that they can open onto the lanes of squares and markets of the same tile
-  const order = { mega: 0, square: 0, market: 0, forum: 0, academy: 0, stall: 1, gather: 1, door: 2 };
+  const order = { mega: 0, trench: 0, square: 0, market: 0, forum: 0, academy: 0, stall: 1, gather: 1, door: 2 };
   P.sort((a, b) => order[a.kind] - order[b.kind]);
   PLACES.made = [];
   for (const it of P) {
@@ -1011,6 +1017,22 @@ function plMega(m, tag) {
   PLACES.log.megaLanes += made.length;
 }
 
+/* ---------- the excavated via ---------- */
+/* the floor is one wide lane from end wall to end wall; each stair a narrow lane joined to it at its foot and to the
+   nearest pavement at its top; customers stand at the counters */
+function plTrench(t, tag) {
+  const L = plLane('square', t.floor, { width: 6 }, tag, 'trench');
+  if (!L) return;
+  PLACES.log.trenchLanes++;
+  for (const pts of t.stairs) {
+    const S = plLane('square', pts, { width: 1.4 }, tag, 'trench');
+    if (!S) continue;
+    PLACES.log.trenchLanes++;
+    plConnect(S, 0, 6, M => M === L);
+    plConnect(S, 1, 10, M => M.type === 'pave' || M.type === 'walk' || M.type === 'square');
+  }
+  for (const [x, z, y, dir] of t.counters) plStall([x, z, y, dir, 1.5], tag);
+}
 const PLACES_DO = {
   door: plDoor,
   square: plSquare,
@@ -1019,7 +1041,8 @@ const PLACES_DO = {
   market: plMarket,
   academy: plAcademy,
   forum: plForum,
-  mega: plMega
+  mega: plMega,
+  trench: plTrench
 };
 
 /* ---------- once for the whole city: stairways, escalators, landmarks ---------- */

@@ -1,7 +1,8 @@
 /* ---------- boats on the river (18 Dec 2026, Nicolas: "more transport options... boats"; sketches docs/transport/) ----------
    The river runs between two embankments (quay paths). The boats keep to the stretch of it that no low crossing closes
-   (a road over the water whose deck is too low for a cabin): in the showcase city, from the eastern edge down to the
-   first of the low bridges west of the forum.
+   (a road over the water whose deck is too low for a cabin): in the showcase city the whole river since 20 Dec 2026
+   (Nicolas: "let the boat lines follow the entire river"; the stone bridge became a humpback and the footbridge got an
+   arch), from the eastern edge down to just short of the railway viaduct at the mouth.
    boatPlan() works it out once per city version:
      quays: the two embankments, each { q (the path), sm (its samples), w (+1/-1: the side its water is on, found the way
        91-level-roads-processional.js finds it), s0, s1 (the open stretch, in metres along it) };
@@ -26,6 +27,8 @@ const BOAT = {
   STOP_LEN: 28,
   EVERY: 4, // a stop at one stair in four (560 m)
   CLEAR: 4.6, // a crossing lower than this over the water closes the river to the boats
+  CROSS_GAP: 80, // no stop this close to a crossing (metres from the stop's middle to the crossing's)
+  END_TURN: 90, // how far short of a crossing near the quays' ends the boats turn back
   Y: 0.3 // a boat's origin over the water: its cabin floor (+0.55) is level with the pontoons
 };
 let _boatPlan = null,
@@ -80,6 +83,26 @@ function boatPlan() {
       [ia] = near(A.sm, sm.x[i], sm.y[i]);
     lowS.push(A.sm.s[ia]);
   }
+  // every crossing over the river, for the stops to keep away from (their lanes are steered through its arches)
+  const crossXY = [];
+  /* near the ends of the quays (the river mouth, where the railway viaduct and the coast avenue's arch stand close
+     together) the boats turn back BOAT.END_TURN short of the last crossing over the water, high or low, so that the
+     turn does not swing through its piers */
+  for (const p of S.paths) {
+    if (p.kind === 'quay') continue;
+    const sm = samplePath(p),
+      wet = [];
+    for (let i = 0; i < sm.n; i++) if (hAt(sm.x[i], sm.y[i]) < SHORE) wet.push(i);
+    // a crossing, not a line that runs along the river (the railway on the east bank)
+    if (wet.length < 10 || sm.s[wet[wet.length - 1]] - sm.s[wet[0]] > 200) continue;
+    const i = wet[wet.length >> 1],
+      [ia, d] = near(A.sm, sm.x[i], sm.y[i]),
+      s = A.sm.s[ia];
+    if (d > 160) continue;
+    crossXY.push([sm.x[i], sm.y[i]]);
+    if (s < 250) lowS.push(s + BOAT.END_TURN - 45);
+    else if (s > A.sm.len - 250) lowS.push(s - BOAT.END_TURN + 45);
+  }
   // the longest stretch of quay A between low crossings (and the ends), kept 45 m clear of them for the boats to turn
   const cuts = [0, ...lowS.sort((a, b) => a - b), A.sm.len];
   let best = null;
@@ -104,12 +127,21 @@ function boatPlan() {
   Bq.s0 = Math.min(Bq.sm.s[iB0], Bq.sm.s[iB1]);
   Bq.s1 = Math.max(Bq.sm.s[iB0], Bq.sm.s[iB1]);
   _boatPlan.quays = [A, Bq];
-  // the stops: one stair in BOAT.EVERY on each quay, inside its open stretch
+  /* the stops: one stair in BOAT.EVERY on each quay, inside its open stretch; a stop that would lie within
+     BOAT.CROSS_GAP of a crossing moves to the next stair downstream (or else upstream), as the lanes there bend towards its arches */
+  const nearCross = (sm, s) => {
+    const i = at({ sm }, s);
+    return crossXY.some(c => Math.hypot(c[0] - sm.x[i], c[1] - sm.y[i]) < BOAT.CROSS_GAP);
+  };
   for (const Qq of [A, Bq]) {
     const sm = Qq.sm;
     let k = 0;
-    for (let a = 60; a < sm.len - 40; a += 140, k++) {
-      if (k % BOAT.EVERY !== 1 || a + 2 < Qq.s0 + 20 || a + 2 + BOAT.STOP_LEN > Qq.s1 - 20) continue;
+    for (let a0 = 60; a0 < sm.len - 40; a0 += 140, k++) {
+      if (k % BOAT.EVERY !== 1) continue;
+      const a = [a0, a0 + 140, a0 - 140].find(
+        a => a + 2 >= Qq.s0 + 20 && a + 2 + BOAT.STOP_LEN <= Qq.s1 - 20 && !nearCross(sm, a + 2 + BOAT.STOP_LEN / 2)
+      );
+      if (a === undefined) continue;
       const s0 = a + 2,
         s1 = s0 + BOAT.STOP_LEN,
         i = at(Qq, (s0 + s1) / 2),

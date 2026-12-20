@@ -32,8 +32,13 @@ ground parts, given the elevation differences"). Concept sketches in `docs/trans
 - `06-build/roads.js` records `W3.waterBays` (each arch opening over the river); `steer` moves each lane through the
   middle of a free opening it fits (height and width), a different one per lane.
 - Test: `python3 tools/test/board.py --boat` (walks onto the ferry or a bus and off again).
-- Open: the river west of the low bridges (x < 1440) has no boats (the four low crossings have their arch openings
-  under water); seafront stops on the new sea quays; no wake or bow wave; the ferry's hull reads small under its cabin;
+- Whole river (20 Dec 2026, Nicolas: "let the boat lines follow the entire river"; drawings in the project files,
+  boats-whole-river/): the stone bridge is a humpback (`STONE_HUMP` 0.27 in constants.js, ends stepped, middle three
+  arches 4.7-5.9 m clear), the lower footbridge has `arch: 5` and stands on two steel ribs (`steelArch` in roads.js; no
+  water bay, so the lanes run straight under it), and masonry great arches over water now spring from the water. The
+  loops run from the east end to 90 m short of the railway viaduct at the mouth (`BOAT.END_TURN`), 12 stops, 6 buses;
+  a stop within `BOAT.CROSS_GAP` (80 m) of a crossing moves one stair down (or up) the quay.
+- Open: seafront stops on the new sea quays; no wake or bow wave; the ferry's hull reads small under its cabin;
   boats do not avoid each other across lanes at the turns; no crowd on the pontoons.
 
 ## Built: metro M1 (18 Dec 2026)
