@@ -429,4 +429,58 @@ function neglectDetailMats(m) {
     )
   });
   m.wall.ngBark = m.roof.ngBark = new L({ color: new THREE.Color(0x4a3c2c).convertSRGBToLinear() });
+  // hidden life (30-rome-lot.js, hiddenLife): ropes and crates, laundry, stove pipes, a lit side door, the rebels' mark
+  m.wall.ngRope = new L({ color: C(0x6b5a3e) });
+  m.wall.ngPipe = m.roof.ngPipe = new L({ color: C(0x3b3835) });
+  m.wall.ngTarpB = m.roof.ngTarpB = new L({ color: C(0x2f5f8f), side: THREE.DoubleSide });
+  m.wall.ngGlow = m.roof.ngGlow = new L({ color: C(0xe8c48a), emissive: 0xffa040, emissiveIntensity: 0 });
+  m.wall.ngGlow.userData.lit = 1.6;
+  m.wall.ngCloth = new L({
+    side: THREE.DoubleSide,
+    alphaTest: 0.5,
+    map: canvasTex(
+      256,
+      64,
+      g => {
+        g.clearRect(0, 0, 256, 64);
+        const cols = ['#c8c2b0', '#8a3a2a', '#3f5f8a', '#d8d4c8', '#6a7a3a', '#b8902a', '#5a4a6a'];
+        for (let x = 4, i = 0; x < 250; i++) {
+          const w = 18 + 22 * hash2(i, 1),
+            h = 22 + 34 * hash2(i, 2);
+          g.fillStyle = cols[(hash2(i, 3) * cols.length) | 0];
+          g.fillRect(x, 2, w, h);
+          g.fillStyle = 'rgba(0,0,0,0.15)';
+          g.fillRect(x, 2, w, 3);
+          x += w + 4 + 10 * hash2(i, 4);
+        }
+      },
+      1 / 4,
+      1 / 1
+    )
+  });
+  m.wall.ngEye = new L({
+    alphaTest: 0.5,
+    map: canvasTex(
+      64,
+      64,
+      g => {
+        g.clearRect(0, 0, 64, 64);
+        g.strokeStyle = '#e0602a';
+        g.lineWidth = 4;
+        g.beginPath();
+        g.ellipse(32, 32, 24, 12, 0, 0, Math.PI * 2);
+        g.stroke();
+        g.beginPath();
+        g.arc(32, 32, 6, 0, Math.PI * 2);
+        g.fillStyle = '#e0602a';
+        g.fill();
+        g.beginPath();
+        g.moveTo(8, 54);
+        g.lineTo(56, 10);
+        g.stroke();
+      },
+      1 / 0.8,
+      1 / 0.8
+    )
+  });
 }

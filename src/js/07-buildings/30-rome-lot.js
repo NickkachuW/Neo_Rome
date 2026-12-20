@@ -961,6 +961,91 @@
         }
       }
     }
+    /* hidden life (docs/DISTRICTS.md): in one forgotten house in four (the ones whose windows show a sliver of light at
+       night, HIDDEN_LIFE) someone moved in, and who depends on how long ago the state let go: scavengers after months
+       (a rope and a crate down to a cart, a torch), people hiding after years (stove pipes, laundry; tarps in the
+       shader), rebels after decades (a lit side door with their mark, a lookout's shelter on the roof) */
+    if (!o.inner && len > 5 && NG.d && Math.fround(NG.seed) < HIDDEN_LIFE && !W3.ngOff) {
+      const flatF = o.rome === 'stack' || o.rome === 'twin',
+        v0 = o.rome === 'twin' ? 0.6 : 0,
+        nF = Math.round(((flatF ? top : yBase) - yG) / FH),
+        dead = [];
+      for (let f = 0; f < nF; f++) if (flSt(yG + (f - 1) * FH + 0.5) >= 2) dead.push(f);
+      const ag = ageD === 'months' ? 1 : ageD === 'decades' ? 3 : 2,
+        hl = (k, j) => hash2(F0[0] * 0.17 + k * 1.3, F0[1] * 0.19 + j * 0.7),
+        fy = f => (f ? yG + (f - 1) * FH : yS);
+      if (dead.length && W3.ngLog) W3.ngLog.push([...pt(u0, v0), ...pt(u1, v0), fy(dead[0]), 'life' + ag]);
+      if (dead.length && ag === 1) {
+        const fT = dead[dead.length - 1],
+          u = u0 + len * (0.25 + 0.5 * hl(1, 1)),
+          yT = fy(fT) + 1.2;
+        box('ngPipe', pt, u - 0.05, u + 0.05, v0 - 1.0, v0, yT + 0.6, yT + 0.7, null); // a beam out of the window
+        box('ngRope', pt, u - 0.015, u + 0.015, v0 - 0.97, v0 - 0.94, yS, yT + 0.6, null);
+        const yc = yS + (yT - yS) * (0.3 + 0.4 * hl(2, 1));
+        box('scafPlank', pt, u - 0.35, u + 0.35, v0 - 1.3, v0 - 0.6, yc - 0.5, yc, 'scafPlank');
+        if (!builtOut) {
+          box('scafPlank', pt, u + 0.6, u + 2.2, v0 - 2.2, v0 - 1.2, yS + 0.45, yS + 0.9, 'scafPlank'); // the cart
+          for (const [a, b] of [
+            [u + 0.8, v0 - 2.25],
+            [u + 0.8, v0 - 1.2],
+            [u + 2.0, v0 - 2.25],
+            [u + 2.0, v0 - 1.2]
+          ])
+            box('ngPipe', pt, a - 0.25, a + 0.25, b - 0.04, b + 0.04, yS, yS + 0.5, null);
+        }
+        const fw = dead[Math.floor(hl(3, 1) * dead.length)];
+        if (fw)
+          box(
+            'ngGlow',
+            pt,
+            u0 + len * hl(4, 1) - 0.08,
+            u0 + len * hl(4, 1) + 0.08,
+            v0 - 0.2,
+            v0 - 0.05,
+            fy(fw) + 1.1,
+            fy(fw) + 1.35,
+            null
+          );
+      }
+      if (dead.length && ag === 2) {
+        for (let k = 0; k < 2; k++) {
+          const f = dead[Math.floor(hl(5, k) * dead.length)];
+          if (!f) continue;
+          const u = u0 + 1 + (len - 2) * hl(6, k),
+            y = fy(f) + 1.6;
+          box('ngPipe', pt, u - 0.08, u + 0.08, v0 - 0.6, v0, y, y + 0.16, null);
+          box('ngPipe', pt, u - 0.08, u + 0.08, v0 - 0.6, v0 - 0.44, y, y + 2.2, 'ngPipe');
+          box('ngPipe', pt, u - 0.16, u + 0.16, v0 - 0.68, v0 - 0.36, y + 2.2, y + 2.3, 'ngPipe');
+        }
+        const f = dead[Math.floor(hl(7, 1) * dead.length)];
+        if (f && len > 6) {
+          const y = fy(f) + 2.3;
+          box('ngRope', pt, u0 + 0.8, u1 - 0.8, v0 - 0.62, v0 - 0.6, y, y + 0.02, null);
+          wall('ngCloth', pt(u0 + 0.8, v0 - 0.61), pt(u1 - 0.8, v0 - 0.61), y - 1.0, y, y - 1.0);
+        }
+      }
+      if (ag === 3) {
+        // the side door at the foot of the front, lit, the crossed-out eye beside it
+        const u = u0 + 0.5;
+        box('scafPlank', pt, u, u + 1.0, v0 - 0.46, v0 - 0.36, yS, yS + 2.1, null); // a plank door, out past the arch frames
+        box('ngGlow', pt, u + 0.4, u + 0.6, v0 - 0.7, v0 - 0.46, yS + 2.25, yS + 2.45, null);
+        wall('ngEye', pt(u + 1.15, v0 - 0.48), pt(u + 1.95, v0 - 0.48), yS + 1.1, yS + 1.9, yS + 1.1);
+        if (flatF && D > 5) {
+          // a lookout's shelter on the roof's front edge: four poles, a blue tarp, a lamp
+          const a = u0 + len * (0.2 + 0.5 * hl(8, 1)),
+            t = top;
+          for (const [pu, pv] of [
+            [a, v0 + 0.5],
+            [a + 1.8, v0 + 0.5],
+            [a, v0 + 2.3],
+            [a + 1.8, v0 + 2.3]
+          ])
+            box('ngPipe', pt, pu - 0.04, pu + 0.04, pv - 0.04, pv + 0.04, t, t + (pv < v0 + 1 ? 2.0 : 1.6), null);
+          box('ngTarpB', pt, a - 0.1, a + 1.9, v0 + 0.4, v0 + 2.4, t + 1.9, t + 1.95, 'ngTarpB');
+          box('ngGlow', pt, a + 0.8, a + 1.0, v0 + 1.2, v0 + 1.4, t + 1.5, t + 1.7, null);
+        }
+      }
+    }
     if (o.inner) innerCourt(pt, u0, u1, D, yF, yG, yBase, top, at, o, F0);
     // a blade sign standing out from the front, the trade's name in neon letters
     const signP = 0.85 * lightK('signs'); // the light rule (was 0.85 stacked, 0.45 stepped, 0.3 formal)
