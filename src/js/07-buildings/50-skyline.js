@@ -1226,5 +1226,6 @@
       k.nor.push(na[i] * ux + na[i + 2] * vx, na[i + 1], na[i] * uz + na[i + 2] * vz);
       k.uv.push(ua[(i / 3) * 2] * 0.25, ua[(i / 3) * 2 + 1] * 0.25);
     }
+    ngFill(k);
     geo.dispose();
   };

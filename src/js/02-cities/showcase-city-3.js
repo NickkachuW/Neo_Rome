@@ -2745,6 +2745,8 @@ function showcaseCity3() {
   S.spawn = { x: BX, y: FC[1] + 130, a: PI / 2 };
   S.sun = 17.5;
   showcaseCity3.info = { DECK, yN, yS, yR, MR };
+  // the districts and how each decays (docs/DISTRICTS.md; the block map in showcase-districts.js)
+  unpackDistricts(Object.assign({ list: districtDefaults() }, SHOWCASE_DISTRICT_GRID));
   dirty.heights = dirty.roads = dirty.terrainLayer = dirty.zoneLayer = true;
   cityVersion++;
 }

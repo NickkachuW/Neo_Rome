@@ -242,6 +242,11 @@
     g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
+    // the window walls' floor states (04-world/neglect-light.js)
+    if (b.ng) {
+      if (b.ng.length === b.pos.length) g.setAttribute('ngA', new THREE.Float32BufferAttribute(b.ng, 3));
+      else console.warn('Neo Rome: floor states out of step in', key);
+    }
     const mat = key[0] === 'R' ? W3.mats.roof[key.slice(2)] : W3.mats.wall[key.slice(2)],
       m = new THREE.Mesh(g, mat || W3.mats.roof.grey);
     if (!mat) console.warn('Neo Rome: no material for', key);

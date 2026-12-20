@@ -175,3 +175,6 @@ h2 { font: 600 17px/1.1 var(--font-display); letter-spacing: .05em; text-transfo
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 #btn-rec.on { border-color: #e0483c; color: #e0483c; }
 #btn-rec.on::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #e0483c; margin-right: 6px; vertical-align: 1px; }
+/* the District panel (03-editor/district-tool.js) */
+#panel-district input[type=text], #panel-district select { width: 100%; font: inherit; font-size: 13px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+#panel-district .actions { margin-top: 10px; }

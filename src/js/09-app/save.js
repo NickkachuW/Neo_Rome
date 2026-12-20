@@ -47,7 +47,10 @@ async function saveNow() {
   if (Save.db) {
     try {
       if (p.hm || !Save.dbComplete) await Save.db.doc(pre + 'terrain').set(city.terrain);
-      if (p.zone || !Save.dbComplete) await Save.db.doc(pre + 'zones').set(city.zones);
+      if (p.zone || !Save.dbComplete) {
+        await Save.db.doc(pre + 'zones').set(city.zones);
+        await Save.db.doc(pre + 'districts').set(city.districts); // districts are edited like zones
+      }
       await Save.db.doc(pre + 'meta').set(city.meta);
       Save.dbComplete = true;
       dbOK = true;
@@ -112,8 +115,8 @@ async function loadFromDb(db) {
       const m = meta.data();
       Save.dbComplete = (m.savedAt || 0) >= Save.lastLocal;
       if (!Save.edited && (m.savedAt || 0) > Save.lastLocal) {
-        const [t, z] = await Promise.race([
-          Promise.all([db.doc(pre + 'terrain').get(), db.doc(pre + 'zones').get()]),
+        const [t, z, d] = await Promise.race([
+          Promise.all([db.doc(pre + 'terrain').get(), db.doc(pre + 'zones').get(), db.doc(pre + 'districts').get()]),
           late
         ]);
         if (
@@ -121,7 +124,7 @@ async function loadFromDb(db) {
           t.exists &&
           z.exists &&
           !Save.edited &&
-          applyCity({ meta: m, terrain: t.data(), zones: z.data() })
+          applyCity({ meta: m, terrain: t.data(), zones: z.data(), districts: d && d.exists ? d.data() : undefined })
         )
           refreshAfterLoad();
       }

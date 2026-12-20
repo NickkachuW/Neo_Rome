@@ -103,3 +103,8 @@ trench-life-above    | show | 2212 1101.3 61.5 2.81 -0.5 21.5
 metro-street-m2       | show | 1106 1329.5 27.9 0.38 -0.47 11.45
 metro-street-m2-steps | show | 1123 1374 22.3 -1.57 0.0 11.45
 metro-street-ripa     | show | 2655.5 1424 44.5 1.33 0.0 11.45
+# districts and neglect, window lights by floor state (20 Dec 2026): Mons Australis's dead second skyline over the gorge, Arx's dark street floors, Horti empty, Ima from the sea
+neglect-mons        | show | 1786 2077 60 1.57 0.1 20.5
+neglect-arx-street  | show | 1700 1000 66 3.1 0.1 21
+neglect-horti       | show | 2550 1350 110 0.35 -0.15 20.75
+neglect-ima         | show | 350 1950 110 0.45 -0.12 20.75

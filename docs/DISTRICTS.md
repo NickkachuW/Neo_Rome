@@ -2,7 +2,8 @@
 
 Neo Rome is becoming the setting of a census-clerk RPG: Rome fell and nobody noticed, until the repairs stopped. The
 city should show that. Neglect is not painted freely; it belongs to **districts**, and each district has one way of
-decaying (or none). Nothing here is built yet: these are the decisions, with sketches in `docs/districts/`.
+decaying (or none). These are the decisions, with sketches in `docs/districts/`; what is built is under "Built" at the
+end.
 
 ## Rules
 
@@ -115,7 +116,29 @@ their density is dosed by district and age.
   places get less, per the growth rules), `7-forgotten-age-and-hidden-life.png`.
 - `districts.json` also holds each district's `forgotten_age` and the `hidden_life_share` (0.25).
 
+## Built (20 Dec 2026, branch claude/project-thread-ayz1qt)
+
+- **Data:** `S.dist` (the district id of every zone cell, 0 none) and `S.districts` (id 1 to 15, name, pattern, `line`,
+  `flood`, `share`, `age`...), in `00-core/districts.js`. Saved in the city file as `districts` (`{ n, rle, list }`, run
+  length coded like the zones) and as its own document in the online save. The built-in city gets the 12 districts
+  above and the block map from `district-ids.png` (`02-cities/showcase-districts.js`, written by `to_js.py`). A
+  3.2 km city saved before districts existed is taken to be the built-in one and gets them too.
+- **District tool** in the editor (D): click a block to give it to the chosen district (the open land the roads,
+  walkways and water close off, as the Shade fill does); "No district" clears it. Name, pattern and numbers per
+  district; add and delete districts. The map shows them in their pattern's colour while the tool is on.
+- **Window lights by floor** (`04-world/neglect-light.js`): every window wall carries per vertex its floor number,
+  district and a seed per building (`ngA`, set in `quad`, 07-buildings/00-kit.js; each lot and tower plot calls
+  `ngLot`, each block sets its district by `blockDistrict`). Floors count from the lot's floor, floor 0 the ground.
+  Rules: lived in as before; fraying (3 floors on the living side of a line, plus 15 % of floors in "rots
+  everywhere"): half the windows dark; forgotten: dark, but in one building in four about one window in ten shows a dim
+  warm sliver; flooded: dark; Horti (automata): about one window in eight at half strength. Intact, the vertical slum and
+  the megastructure (per level) are unchanged. `NG_U.on.value = 0` switches it off (for comparisons).
+- Not yet: street-level states (rolled shutters, graffiti, bricked arches, water line), facade detail by state
+  (scaffolding, boards, broken cornices), nature by age, hidden life beyond the light slivers, Clivus Desertus's
+  rooftop shacks, the megastructure's sealed level, and day looks (by day nothing shows yet). Shop fronts on the ground
+  floor (their own materials) stay lit everywhere. Whole-dead-building clustering for "rots everywhere" not needed so
+  far (floors per building read as decay on the skyline; to be judged in the game).
+
 ## Not decided yet
 
-How the district tool works in the editor, whether districts are saved in the city file, the resistance's real mark,
-and exact window-light rules per state (share lit, colours) when it is built.
+The resistance's real mark.

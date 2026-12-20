@@ -797,7 +797,10 @@ River fog and Low cloud sliders built (`04-world/fog-banks.js`; sheets in the pr
 - The holograms' own fog takes the banks only at the camera, not along the ray.
 - The fog drifts by the clock; test renders stop it (W3.tileSync).
 
-## Districts and neglect (20 Dec 2026, design decided, nothing built)
-Brief in docs/DISTRICTS.md, data and sketches in docs/districts/. Looks, nature by age and hidden life decided too
-(same brief). Next: build window lights per floor state first, then a district tool in the editor (click road-bounded blocks), districts in
-the city file, and the renderer reading each block's district and floor.
+## Districts and neglect (20 Dec 2026)
+Brief in docs/DISTRICTS.md, data and sketches in docs/districts/. Built (branch claude/project-thread-ayz1qt): districts
+in the city file, the District tool in the editor, window lights by floor state ("Built" in the brief). Next, in the
+brief's order: street-level states (shutters and graffiti in Arx and the gorge, bricked arches and the water line in
+Ima), then close-up detail by state (scaffolding, boards, broken cornices, balconies by building type), nature by age
+and hidden life, Clivus Desertus's rooftop shacks and bridges, the megastructure's sealed level 4. Some blocks near
+borders may be in the wrong district (district-ids.png): fix them with the tool.

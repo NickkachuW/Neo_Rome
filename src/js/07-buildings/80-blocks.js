@@ -86,6 +86,10 @@
       // the bazaar's roof domes would stand through the deck
       t = b.type === ZT.MARKET && metroOverBlock(b.outer) ? ZT.OLD : b.type;
     LIGHT.z = t; // the light rule: neon, cables and signs by shade (04-world/light-rule.js)
+    // the block's district, for the window lights by floor (00-core/districts.js); each lot sets its own floor
+    NG.d = blockDistrict(b.outer, pole);
+    NG.y0 = null;
+    NG.seed = hash2(pole.x * 0.53, pole.y * 0.29);
     if (W3.towerLog) {
       W3.logT = t;
       W3.logB = (W3.logB || 0) + 1; // which block, for W3.towerLog and W3.lotLog
@@ -758,6 +762,8 @@
       });
     }
   }
+  NG.d = 0; // what follows the blocks belongs to no district
+  NG.y0 = null;
   if (ROME && PART !== 'rest') {
     skybridges();
     hillRooms(); // the small buildings and the pipes along the hill stairs (71-hill-rooms.js)

@@ -167,3 +167,8 @@
         mt.customProgramCacheKey = () => 'glassOf:' + k;
       } else mt.onBeforeCompile = glassMaskHook;
   }
+  // window walls light their windows by floor state: lived in, fraying, forgotten (04-world/neglect-light.js)
+  for (const k in m.wall) {
+    const mt = m.wall[k];
+    if (mt && mt.isMeshLambertMaterial && mt.emissiveMap && m.fh[k] && !/^arcR/.test(k)) neglectHook(mt, m.fh[k]);
+  }

@@ -3,6 +3,8 @@ const S = {
   paths: [],
   hm: new Float32Array(HV * HV),
   zone: new Uint8Array(ZN * ZN),
+  dist: new Uint8Array(ZN * ZN), // the district of each zone cell, 0 none (00-core/districts.js)
+  districts: [], // the districts themselves: name, pattern and numbers
   stations: [],
   marks: [],
   bounds: [], // boundaries of light (zoning item 57): drawn lines, not streets; see 03-editor/bounds-tool.js

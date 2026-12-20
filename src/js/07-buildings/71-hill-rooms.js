@@ -68,6 +68,7 @@
       k.pos.push(p[0], p[1], p[2]);
       k.nor.push(n[0], n[1], n[2]);
       k.uv.push(u, v);
+      ngFill(k);
     };
     // a round surface: rings of m points with their normals, the cell wrapped round it
     const skin = (cell, rows) => {

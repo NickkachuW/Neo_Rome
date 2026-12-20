@@ -13,6 +13,8 @@ function histSnap(what, prev) {
     stations: JSON.stringify(S.stations),
     marks: JSON.stringify(S.marks),
     bounds: JSON.stringify(packBounds()),
+    dist: !prev || what.zone || prev.world !== WORLD ? S.dist.slice() : prev.dist,
+    districts: JSON.stringify(S.districts),
     world: WORLD
   };
 }
@@ -39,6 +41,8 @@ function histRestore(s) {
   S.stations = JSON.parse(s.stations || '[]');
   S.marks = JSON.parse(s.marks || '[]');
   S.bounds = unpackBounds(JSON.parse(s.bounds || '[]'));
+  if (s.dist) S.dist.set(s.dist);
+  S.districts = JSON.parse(s.districts || '[]');
   ED.bsel = null;
   ED.bdraft = null;
   dirty.heights = dirty.roads = dirty.terrainLayer = dirty.zoneLayer = true;
@@ -114,6 +118,7 @@ const HINTS = {
   station: 'Click on a rail line to place a station. Click a station to remove it.',
   mark: 'Click to place a landmark and drag to turn it. Click a landmark to remove it (a Guild tower or Giant-order temple is selected instead; Delete removes it).',
   zone: '',
+  district: 'Click a block to give it to the chosen district.',
   terrain: '',
   spawn: '',
   bound:

@@ -303,6 +303,7 @@
       // test hook: W3.stairLog = [] collects [x, z, width, base height, shade] of every lot on a flight
       if (stairFront && W3.stairLog) W3.stairLog.push([mid[0], mid[1], u1 - u0, yF - stairFront.low, o.rome || '-']);
       y0 = Math.min(yF, hb[0], hb[1], hb[2], hb[3]) - 1.5; // each lot sits on its own street level
+      ngLot(mid, yF); // its floors count from here (window lights by floor, 00-core/districts.js)
       // test hook: W3.lotLog = [] (with W3.towerLog) collects [shade, block, floors, inner ring, footprint] for every lot
       if (W3.lotLog) W3.lotLog.push([W3.logT, W3.logB, at.floors, o.inner ? 1 : 0, base]);
       if (o.rome === 'villa') {
@@ -474,6 +475,7 @@
         nOut = [-e.nIn[0], -e.nIn[1]];
       yF = Math.max(hAt(mid[0], mid[1]), SHORE, streetY(mid[0], mid[1]));
       y0 = Math.min(yF, hb[0], hb[1], hb[2], hb[3]) - 1.5;
+      ngLot(mid, yF);
       const hsA = hash2(mid[0] * 3.1, mid[1] * 7.7),
         hsB = hash2(mid[1] * 1.7, mid[0] * 5.3),
         Fl =
