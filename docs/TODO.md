@@ -9,7 +9,10 @@
   branch claude/project-thread-iek1o9): lots meet on the halfway line at corners off square. The two triangles at
   919, 1306 went from 79 and 72 % built over to 90 and 91 %. Open: pieces still left where a short stub of street
   sits between two lots, strips where lots stand back from the outline, and the courtyard-less wedge houses have no
-  light wells. City: +4 % triangles.
+  light wells. City: +4 % triangles. New in the street check (not accepted as known): a corner house cornice and an
+  arcade over the footpath at 1677.6 2931.1, a portico column 1.2 m up at 2683.6 1593.9, the foot of the stair tower
+  at 1124.8 2418.7, alley 1014 at 1061.7 276.1. Saved view 'The harbour cluster and the western viaduct' moved 5 m
+  onto the street (its old spot is now built).
 - **Excavated via runs under the crossing streets** (20 Dec 2026, Nicolas's ask, branch claude/project-thread-rfcb5a):
   both vias (about 400 m and 330 m) are one walkable cut end to end, with a low vaulted passage under each of the 7 + 6
   crossings (shops go on, bronze ribs, hung lamps, a parapet along the street's edge). Open: the glass-deck via and the
