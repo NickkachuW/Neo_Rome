@@ -1,4 +1,5 @@
-"""Neo Rome, Unreal test B: the street around the Market rebuilt from data, by placing kit pieces.
+"""Neo Rome, Unreal test B: the houses around the Market rebuilt from data, by placing kit pieces, and (with
+market_*.glb beside it) the rest of the district imported as meshes around them, level /Game/NeoRome/DistrictB.
 Run inside the Unreal editor, from a folder holding street-lots.json, kit.glb, kit.json, street_rules.py,
 import_market.py and retake_shots.py (the last two for the sky, glow and shots):
   UnrealEditor.exe <project> -ExecCmds="py <this file>"
@@ -19,8 +20,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import street_rules  # noqa: E402
 
-LEVEL = '/Game/NeoRome/StreetB'
-KIT = '/Game/NeoRome/KitB'
+# with market_*.glb beside it (export_unreal.py --street R --no-lots): a whole district, the houses from data and the
+# rest (halls, gate, streets, trees, lamps, cameras) as meshes; without them: the houses alone (the first test B)
+GLBS = sorted(f for f in os.listdir(HERE) if f.startswith('market') and (f.endswith('.glb') or '.glb.part' in f))
+LEVEL = '/Game/NeoRome/DistrictB' if GLBS else '/Game/NeoRome/StreetB'
+ROOT = '/Game/NeoRome/District' if GLBS else '/Game/NeoRome/KitB'
+KIT = ROOT + '/Kit' if GLBS else ROOT
+MESHES = ROOT + '/Meshes'
 WALLS_FROM = ['/Game/NeoRome/Market4', '/Game/NeoRome/Market3']
 
 # the helpers of import_market.py (sky, glow, logging), with the kit's glow values and folder
@@ -28,7 +34,7 @@ _g = {'__file__': os.path.join(HERE, 'import_market.py'), '__name__': 'helpers'}
 _src = open(_g['__file__']).read()
 exec(_src[: _src.index('def main():')], _g)
 log, eas, les = _g['log'], _g['eas'], _g['les']
-_g['DEST'] = KIT
+_g['DEST'] = ROOT  # the glow helper looks through everything under ROOT
 _g['LEVEL'] = LEVEL
 _g['MATS'].update(json.load(open(os.path.join(HERE, 'kit.json')))['sidecar'])
 
@@ -203,11 +209,20 @@ def main():
         return
     m = axis_map(meshes)
     place(meshes, m, wall_materials(), data['lots'])
-    ground_and_cameras(m, data)
+    if GLBS:
+        # the rest of the district: import_market.py's scene import (it joined the .partN files when it loaded)
+        _g['DEST'] = MESHES
+        for f in sorted(x for x in os.listdir(HERE) if x.startswith('market') and x.endswith('.glb')):
+            _g['import_scene'](os.path.join(HERE, f))
+        _g['DEST'] = ROOT
+        _g['no_nanite_for_see_through']()
+        _g['setup_lights']()
+    else:
+        ground_and_cameras(m, data)
     sun = _g['setup_sky']()
     _g['set_time'](sun, False)
     les.save_current_level()
-    log('assets saved:', unreal.EditorAssetLibrary.save_directory(KIT, only_if_is_dirty=False, recursive=True))
+    log('assets saved:', unreal.EditorAssetLibrary.save_directory(ROOT, only_if_is_dirty=False, recursive=True))
     # the shots: retake_shots.py with this level and its own shots folder
     rs = os.path.join(HERE, 'retake_shots.py')
     src = open(rs).read()
@@ -215,7 +230,7 @@ def main():
     src = src.replace("SHOTS = os.path.join(HERE, 'shots', 'pass4')", "SHOTS = os.path.join(HERE, 'shots')")
     # its glow helper must look at the kit's materials, with the kit's glow values
     hook = "exec(_src[: _src.index('def main():')], _g)"
-    src = src.replace(hook, hook + "\n_g['DEST'] = %r\n_g['MATS'].update(%r)" % (KIT, _g['MATS']), 1)
+    src = src.replace(hook, hook + "\n_g['DEST'] = %r\n_g['MATS'].update(%r)" % (ROOT, _g['MATS']), 1)
     exec(src, {'__file__': rs, '__name__': 'retake'})
 
 

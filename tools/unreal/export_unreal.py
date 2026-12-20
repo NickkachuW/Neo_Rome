@@ -32,6 +32,7 @@ async def main():
     ap.add_argument('--name', default='market'); ap.add_argument('--at', nargs=2, type=float, default=[602, 1880])
     ap.add_argument('--radius', type=float, default=180); ap.add_argument('--data-only', action='store_true')
     ap.add_argument('--hour', type=float, default=12); ap.add_argument('--quarters', action='store_true', help='four files, one per quarter (the cameras go in the first)')
+    ap.add_argument('--no-lots', action='store_true', help='with --street: also write the meshes (market_*.glb), leaving out the lots the street data rebuilds')
     ap.add_argument('--street', type=float, default=0, help='test B: write street-lots.json (lots within this many metres) and kit.glb, no meshes')
     ap.add_argument('--view', action='append', default=[], help='name x z y yaw pitch: a camera for the shots (game position)')
     a = ap.parse_args(); T = time.time()
@@ -54,13 +55,15 @@ async def main():
             open(os.path.join(dst, 'kit.glb'), 'wb').write(glb)
             open(os.path.join(dst, 'kit.json'), 'w').write(json.dumps({'sidecar': kit['sidecar'], 'pieces': kit['pieces']}, indent=1))
             print('street-lots.json', len(lots), 'lots; kit.glb', len(glb) // 1024, 'KB,', kit['pieces'])
-        elif not a.data_only:
-            await enter_walk(pg, False)
+        if (a.street and a.no_lots) or (not a.street and not a.data_only):
+            if not a.street:
+                await enter_walk(pg, False)
             await pg.evaluate(f'() => {{ S.sun = {a.hour}; setSun({a.hour}); }}')
             views = [[v.split()[0]] + [float(t) for t in v.split()[1:6]] for v in a.view]
             parts = [(a.name, None, views)] if not a.quarters else [(f'{a.name}_{q}', q, views if q == 0 else []) for q in range(4)]
             for fname, q, vw in parts:
-                res = await pg.evaluate(f'() => nrExportScene({a.at[0]}, {a.at[1]}, {a.radius}, {json.dumps(vw)}, {json.dumps(q)})')
+                opts = {'noLots': a.street} if a.street and a.no_lots else {}
+                res = await pg.evaluate(f'() => nrExportScene({a.at[0]}, {a.at[1]}, {a.radius}, {json.dumps(vw)}, {json.dumps(q)}, {json.dumps(opts)})')
                 glb = emissive_strength(base64.b64decode(res.pop('glb')), res['sidecar'])
                 open(os.path.join(dst, fname + '.glb'), 'wb').write(glb)
                 res.update(name=fname, centre=a.at, radius=a.radius, quarter=q)

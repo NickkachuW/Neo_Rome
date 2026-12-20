@@ -84,7 +84,36 @@ function nrExportData() {
     city: packCity()
   };
 }
-function nrExportScene(cx, cz, r, views, quad) {
+function nrExportScene(cx, cz, r, views, quad, opts) {
+  // opts.noLots = R: leave out every triangle standing on a lot whose front middle lies within R of the centre (the
+  // lots test B rebuilds from data, nrExportLots), so the meshes carry only the rest: halls, landmarks, streets, trees
+  const lotCells = new Map(),
+    LC = 8;
+  if (opts && opts.noLots)
+    for (const L of W3.lotRec || []) {
+      const [A, B] = L.front;
+      if (Math.hypot((A[0] + B[0]) / 2 - cx, (A[1] + B[1]) / 2 - cz) > opts.noLots) continue;
+      const d = L.depth + 0.6,
+        poly = [
+          [A[0] - L.nIn[0] * 0.6, A[1] - L.nIn[1] * 0.6],
+          [B[0] - L.nIn[0] * 0.6, B[1] - L.nIn[1] * 0.6],
+          [B[0] + L.nIn[0] * d, B[1] + L.nIn[1] * d],
+          [A[0] + L.nIn[0] * d, A[1] + L.nIn[1] * d]
+        ],
+        e = { poly, y: L.y - 0.3 };
+      const xs = poly.map(q => q[0]),
+        zs = poly.map(q => q[1]);
+      for (let gx = Math.floor(Math.min(...xs) / LC); gx <= Math.floor(Math.max(...xs) / LC); gx++)
+        for (let gz = Math.floor(Math.min(...zs) / LC); gz <= Math.floor(Math.max(...zs) / LC); gz++) {
+          const k = gx + ',' + gz;
+          if (!lotCells.has(k)) lotCells.set(k, []);
+          lotCells.get(k).push(e);
+        }
+    }
+  const onLot = (x, y, z) => {
+    const list = lotCells.get(Math.floor(x / LC) + ',' + Math.floor(z / LC));
+    return !!list && list.some(e => y >= e.y && pointInPoly(x, z, e.poly));
+  };
   const names = nrMatNames(),
     out = new THREE.Scene(),
     groups = new Map(), // export material -> { pos, nor, uv }
@@ -202,6 +231,7 @@ function nrExportScene(cx, cz, r, views, quad) {
       mx /= 3;
       mz /= 3;
       if (Math.abs(mx - cx) > r || Math.abs(mz - cz) > r) continue;
+      if (lotCells.size && onLot(mx, (v[0].y + v[1].y + v[2].y) / 3, mz)) continue;
       // one quarter of the square only (0..3: -x-z, +x-z, -x+z, +x+z), for files small enough to copy
       if (quad !== undefined && quad !== null && (mx >= cx ? 1 : 0) + (mz >= cz ? 2 : 0) !== quad) continue;
       for (let k = 0; k < 3; k++) {

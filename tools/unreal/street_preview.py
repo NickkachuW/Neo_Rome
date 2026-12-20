@@ -1,6 +1,6 @@
 """Test B check without Unreal: places the kit pieces by street_rules.py in a plain three.js page and renders the
 test views, so a mistake in the rules shows before the Unreal run. Writes test-out/unreal/preview_<view>.png.
-  python3 tools/unreal/street_preview.py"""
+  python3 tools/unreal/street_preview.py [--meshes]   (--meshes: with the rest of the district from market_*.glb)"""
 import asyncio, base64, json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -10,7 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, 'test-out', 'unreal')
 TJS = os.path.join(ROOT, 'node_modules', 'three')
 
-PAGE = """(async ([kit, pl, views]) => {
+PAGE = """(async ([kit, pl, views, extra]) => {
   const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   r.setSize(1280, 720); document.body.appendChild(r.domElement); r.outputEncoding = THREE.sRGBEncoding;
   const sc = new THREE.Scene(); sc.background = new THREE.Color(0x9ab8d8);
@@ -32,6 +32,11 @@ PAGE = """(async ([kit, pl, views]) => {
     m.matrix.compose(new THREE.Vector3(...o), new THREE.Quaternion().setFromRotationMatrix(R), new THREE.Vector3(...s));
     sc.add(m);
   }
+  // with --meshes: the rest of the district as exported (market_*.glb without the lots), as Unreal gets it
+  for (const url of extra) {
+    const g2 = await new Promise((res, rej) => new THREE.GLTFLoader().load(url, res, undefined, rej));
+    sc.add(g2.scene);
+  }
   const cam = new THREE.PerspectiveCamera(68, 16 / 9, 0.2, 3000);
   const shots = [];
   for (const [n, x, z, y, yaw, pitch, cx, cz] of views) {
@@ -48,12 +53,18 @@ async def main():
     kit = base64.b64encode(open(os.path.join(OUT, 'kit.glb'), 'rb').read()).decode()
     views = [v + d['centre'] for v in d['views']] + [['above', d['centre'][0] - 60, d['centre'][1] - 80, 120, 0.9, -0.9] + d['centre']]
     async with async_playwright() as pw:
-        b = await pw.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
+        b = await pw.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'])
         pg = await b.new_page(viewport={'width': 1280, 'height': 720})
-        await pg.set_content('<body style="margin:0"></body>')
+        blank = os.path.join(OUT, 'preview.html'); open(blank, 'w').write('<body style="margin:0"></body>')
+        await pg.goto('file://' + blank)
         await pg.add_script_tag(path=os.path.join(TJS, 'build', 'three.min.js'))
         await pg.add_script_tag(path=os.path.join(TJS, 'examples', 'js', 'loaders', 'GLTFLoader.js'))
-        shots = await pg.evaluate(PAGE, [kit, [list(p[:5]) for p in pl], views])
+        extra = []
+        if '--meshes' in sys.argv:
+            for q in range(4):
+                f = os.path.join(OUT, f'market_{q}.glb')
+                if os.path.exists(f): extra.append('file://' + f)
+        shots = await pg.evaluate(PAGE, [kit, [list(p[:5]) for p in pl], views, extra])
         for n, url in shots:
             f = os.path.join(OUT, f'preview_{n}.png'); open(f, 'wb').write(base64.b64decode(url.split(',')[1])); print(f)
         await b.close()
