@@ -1,0 +1,43 @@
+"""Export a district of the showcase city for Unreal: a glTF binary of every mesh near a point, plus the city data file.
+
+  python3 tools/unreal/export_unreal.py --name market --at 602 1880 --radius 180
+  python3 tools/unreal/export_unreal.py --data-only
+
+Writes test-out/unreal/<name>.glb, <name>.json (what was exported) and city-data.json."""
+import asyncio, sys, os, json, base64, argparse, time
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'test'))
+from common import build_page, open_page, load_city, enter_walk, OUT
+from playwright.async_api import async_playwright
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+THREE = os.path.join(HERE, '..', '..', 'node_modules', 'three', 'examples', 'js', 'exporters', 'GLTFExporter.js')
+
+async def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--name', default='market'); ap.add_argument('--at', nargs=2, type=float, default=[602, 1880])
+    ap.add_argument('--radius', type=float, default=180); ap.add_argument('--data-only', action='store_true')
+    ap.add_argument('--hour', type=float, default=12)
+    ap.add_argument('--view', action='append', default=[], help='name x z y yaw pitch: a camera for the shots (game position)')
+    a = ap.parse_args(); T = time.time()
+    dst = os.path.join(OUT, 'unreal'); os.makedirs(dst, exist_ok=True)
+    page = build_page()
+    async with async_playwright() as pw:
+        b, pg, errs = await open_page(pw, 640, 400, 'low', False, area=True)
+        await load_city(pg, page, 'show', {'x': a.at[0], 'z': a.at[1], 'r': a.radius + 60})
+        await pg.add_script_tag(path=THREE); await pg.add_script_tag(path=THREE.replace('exporters/GLTFExporter.js', 'utils/BufferGeometryUtils.js')); await pg.add_script_tag(path=os.path.join(HERE, 'export-page.js'))
+        data = await pg.evaluate('() => JSON.stringify(nrExportData())')
+        open(os.path.join(dst, 'city-data.json'), 'w').write(data); print('city-data.json', len(data) // 1024, 'KB')
+        if not a.data_only:
+            await enter_walk(pg, False)
+            await pg.evaluate(f'() => {{ S.sun = {a.hour}; setSun({a.hour}); }}')
+            views = [[v.split()[0]] + [float(t) for t in v.split()[1:6]] for v in a.view]
+            res = await pg.evaluate(f'() => nrExportScene({a.at[0]}, {a.at[1]}, {a.radius}, {json.dumps(views)})')
+            glb = base64.b64decode(res.pop('glb'))
+            open(os.path.join(dst, a.name + '.glb'), 'wb').write(glb)
+            res.update(name=a.name, centre=a.at, radius=a.radius)
+            open(os.path.join(dst, a.name + '.json'), 'w').write(json.dumps(res, indent=1))
+            print(a.name + '.glb', len(glb) // 1024, 'KB,', res['tris'], 'triangles,', res['meshes'], 'materials, skipped', res['skipped'])
+        await b.close()
+    print('errors:', '\n'.join(errs[:10]) if errs else 'none'); print(f'{time.time() - T:.0f} s')
+
+asyncio.run(main())
