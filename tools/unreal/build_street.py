@@ -51,6 +51,35 @@ def import_kit():
                 if piece in name and piece not in meshes:
                     meshes[piece] = a
                     break
+    if len(meshes) < 8:
+        # kit.glb's meshes carry no names, so the importer may call them Mesh_0 and so on: tell the pieces apart by
+        # their material slots and bounds instead
+        for ad in reg.get_assets_by_path(KIT, recursive=True):
+            a = ad.get_asset()
+            if not isinstance(a, unreal.StaticMesh):
+                continue
+            slots = ' '.join(str(s.material_slot_name) + ' ' + (s.material_interface.get_name() if s.material_interface else '')
+                             for s in a.static_materials).upper()
+            bb = a.get_bounding_box()
+            mid = sorted([bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z])[1]
+            if 'GLASS_LIT' in slots:
+                piece = 'KIT_BAY_UPPER_LIT'
+            elif 'SHOP' in slots:
+                piece = 'KIT_BAY_GROUND'
+            elif 'GLASS' in slots:
+                piece = 'KIT_BAY_UPPER'
+            elif 'ROOF' in slots:
+                piece = 'KIT_ROOF'
+            elif 'WALL' in slots:
+                piece = 'KIT_WALL'
+            elif mid > 60:
+                piece = 'KIT_CORNICE'
+            elif mid > 35:
+                piece = 'KIT_PIER'
+            else:
+                piece = 'KIT_BAND'
+            meshes.setdefault(piece, a)
+            log('kit mesh', a.get_name(), '->', piece)
     log('kit pieces found:', sorted(meshes), 'of 8')
     return meshes
 
