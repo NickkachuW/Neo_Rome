@@ -327,7 +327,21 @@
         return;
       }
       if (o.rome) {
-        romeLot(pt, u0, u1, at, trim0, trim1, open0, open1, Dl, yF, y0, o, Math.max(0, Math.floor((Dl - 5) / o.step)));
+        romeLot(
+          pt,
+          u0,
+          u1,
+          at,
+          trim0,
+          trim1,
+          open0,
+          open1,
+          Dl,
+          yF,
+          y0,
+          o,
+          at.mRoof ? 0 : Math.max(0, Math.floor((Dl - 5) / o.step))
+        );
         stairCellar(pt, yF);
         stairFront = null;
         return;
@@ -691,6 +705,103 @@
         return [q[0] + ((cx - q[0]) * d) / l, q[1] + ((cy - q[1]) * d) / l];
       });
     };
+    /* The roofs of a mitred block (Nicolas, 20 Dec 2026, ideas 1, 3, 4, 5 of project files odd-blocks/2-roof-ideas.png):
+       about half of them get one roof of coppi (mitreRoofs, below): every lot on a mitred street is a slope rising from
+       its street, all from one eave, so neighbours meet in ridges on the halfway lines, with a belvedere where the ridges
+       meet; the others keep roof gardens (the Stepped terraces, or a cotto terrace with a pergola on the Stacked lots).
+       Billboards stand on the roof edges, more in the Stacked insulae than in the calmer shades. */
+    const mStyle = () =>
+        E.some(e => e && e.lims.length) ? (hash2(seed * 0.013 + 3.7, 9.1) < 0.55 ? 'tile' : 'garden') : null,
+      tileLots = [],
+      boards = [];
+    function mitreRoofs(lots, boards) {
+      const PITCH = 0.32,
+        R3 = (L, q, y) => P3(L.P(q[0], q[1]), y);
+      // one eave for the block: the middle height of its lots; a lot up to a storey lower is raised to it (an attic),
+      // taller lots and much lower ones keep their own (a tower is never lifted, nor a low house pulled up to it)
+      const tops = lots.map(L => L.top).sort((a, b) => a - b),
+        yM = tops.length ? tops[tops.length >> 1] : 0;
+      for (const L of lots) L.eave = L.top < yM && yM - L.top <= 3.5 ? yM : L.top;
+      const corners = L => [[L.u0, 0], [L.u1, 0], L.back ? L.back[1] : [L.u1, L.Dl], L.back ? L.back[0] : [L.u0, L.Dl]],
+        roofY = (L, q) => (L.at.mRoof ? L.eave + PITCH * q[1] : L.top);
+      let apex = null;
+      for (const L of lots) {
+        const yE = L.eave;
+        const Q = corners(L),
+          W = Q.map(q => L.P(q[0], q[1])),
+          key = L.at.tier || L.at.wall;
+        // up to the common eave: the lower lots get an attic storey
+        if (yE - L.top > 0.05) {
+          for (let j = 0; j < 4; j++) wall(key, W[j], W[(j + 1) % 4], L.top, yE, L.top);
+          solid(W, L.top, yE);
+        }
+        // the slope, and the walls under it at the sides and the back
+        const Y = Q.map(q => yE + PITCH * q[1]),
+          T = Q.map((q, j) => R3(L, q, Y[j]));
+        slopeTri('coppi', T[0], T[1], T[0], T[1], T[2]);
+        slopeTri('coppi', T[0], T[1], T[0], T[2], T[3]);
+        for (const [a, b] of [
+          [1, 2],
+          [2, 3],
+          [3, 0]
+        ]) {
+          if (Math.max(Y[a], Y[b]) - yE < 0.05) continue;
+          const len = Math.hypot(W[b][0] - W[a][0], W[b][1] - W[a][1]);
+          if (len < 0.05) continue;
+          quad(
+            'W:' + key,
+            P3(W[a], yE),
+            P3(W[b], yE),
+            P3(W[b], Y[b]),
+            P3(W[a], Y[a]),
+            [0, 0],
+            [len, 0],
+            [len, Y[b] - yE],
+            [0, Y[a] - yE]
+          );
+        }
+        // a stone eave along the street, and a chimney
+        wall('marble', L.P(L.u0, -0.35), L.P(L.u1, -0.35), yE - 0.35, yE + 0.12, yE - 0.35);
+        flat('travRoof', [W[0], W[1], L.P(L.u1, -0.35), L.P(L.u0, -0.35)], yE + 0.12);
+        const hc = hash2(L.u0 * 3.1 + W[0][0], W[0][1] * 0.7);
+        if (L.u1 - L.u0 > 5 && hc < 0.7) {
+          const u = L.u0 + (L.u1 - L.u0) * (0.25 + 0.5 * hc),
+            v = Math.min(Q[2][1], Q[3][1], L.Dl) * 0.6,
+            r = yE + PITCH * v;
+          rfPut(RO.chim, L.P, u, v, r - 0.4, 1, 1.25, 1, null);
+        }
+        // the highest point: where the ridges meet
+        for (const q of [Q[2], Q[3]]) if (!apex || q[1] > apex.v) apex = { v: q[1], p: L.P(q[0], q[1]), y: yE };
+      }
+      // the belvedere on the top, in about two blocks in three, where the roof rises high enough to hold it
+      if (apex && apex.v > 9 && hash2(seed * 0.71, 4.3) < 0.68) {
+        const f = frame(apex.p[0], apex.p[1], 0);
+        tholos(f, 0, 0, 2.2, apex.y + PITCH * apex.v - 0.6, false, 'vVerd');
+        solid(
+          ring(f, 0, 0, 3.8, 10, 0).map(q => [q[0], q[2]]),
+          apex.y,
+          apex.y + PITCH * apex.v + 1.2
+        );
+      }
+      // billboards: a framed screen on two steel legs at the street edge of the roof, turned to the street
+      for (const L of boards) {
+        const len = L.u1 - L.u0,
+          w = Math.min(len - 2, 9),
+          uc = (L.u0 + L.u1) / 2,
+          ua = uc - w / 2,
+          ub = uc + w / 2,
+          v = 1.3,
+          yb = roofY(L, [uc, v]),
+          ya = yb + 1.6,
+          yt = ya + Math.min(4.5, w * 0.45),
+          k = (hash2(uc * 2.3 + L.u0, L.top * 0.9) * 5) | 0;
+        for (const u of [ua + 0.6, ub - 0.6])
+          box('metal', L.P, u - 0.12, u + 0.12, v + 0.05, v + 0.29, yb - 0.4, ya, null);
+        box('metal', L.P, ua - 0.15, ub + 0.15, v, v + 0.25, ya - 0.18, yt + 0.18, 'metal');
+        screenDecal(k, L.P, ua, ub, v - 0.03, ya, yt, 0);
+        if (W3.boardLog) W3.boardLog.push([...L.P(uc, 0), LIGHT.z]);
+      }
+    }
     const lotDepthAt = (e, u, dep) => {
       let h = dep;
       for (const l of e.lims) h = Math.min(h, l[0] * u + l[1]);
@@ -1043,6 +1154,7 @@
           );
         }
       }
+    const blockStyle = mitre ? mStyle() : null;
     for (let i = 0; i < n; i++) {
       const ed = E[i];
       if (!ed) continue;
@@ -1182,26 +1294,25 @@
           const la = cuts[k] + (k === gapAt ? 2.4 : 0),
             lb = cuts[k + 1] - (k + 1 === gapAt ? 2.4 : 0),
             // its back corners, where a mitred corner cuts it (mitredBack)
-            back = ed.lims.length ? mitredBack(ed, la, lb, Dl) : null;
-          lot(
-            O0,
-            t,
-            nIn,
-            la,
-            lb,
-            atStart
+            back = ed.lims.length ? mitredBack(ed, la, lb, Dl) : null,
+            mr = ed.lims.length ? blockStyle : null,
+            at0 = atStart
               ? c0.at
               : atEnd
                 ? c1.at
                 : attr(hash2(i * 17 + k * 5 + ri * 53, seed + 1), false, ed.P((cuts[k] + cuts[k + 1]) / 2, 0)),
-            atStart && c0.sharp,
-            atEnd && c1.sharp,
-            k === gapAt,
-            k + 1 === gapAt,
-            Dl,
-            back
-          );
+            atL = mr ? Object.assign({}, at0, mr === 'tile' ? { mRoof: true } : { mGarden: true }) : at0;
+          lot(O0, t, nIn, la, lb, atL, atStart && c0.sharp, atEnd && c1.sharp, k === gapAt, k + 1 === gapAt, Dl, back);
           built++;
+          if (mr) {
+            const top = W3.ranch.length ? W3.ranch[W3.ranch.length - 1].top : yF + GF,
+              L = { P: ed.P, u0: la, u1: lb, Dl, back, at: atL, top };
+            if (mr === 'tile') tileLots.push(L);
+            // a billboard on the roof's street edge: about one long front in two in the Stacked insulae, fewer elsewhere
+            const pB = LIGHT.z === ZT.OLD ? 0.5 : LIGHT.z === ZT.SETBACK ? 0.3 : 0.12;
+            if ((mr === 'tile' || o.rome === 'stack') && lb - la >= 7 && hash2(la * 1.9 + seed * 7, lb * 0.7) < pB)
+              boards.push(L);
+          }
           if (back) avoid.push(shrinkPoly([ed.P(la, 0), ed.P(lb, 0), ed.P(...back[1]), ed.P(...back[0])], 0.3));
           else {
             const ua = cuts[k] + 0.3,
@@ -1211,6 +1322,7 @@
         }
       });
     }
+    mitreRoofs(tileLots, boards);
     plots.forEach((p, k) => {
       towerPlot(E[p.i], p, k);
       built++;

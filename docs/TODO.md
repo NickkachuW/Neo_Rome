@@ -13,6 +13,13 @@
   arcade over the footpath at 1677.6 2931.1, a portico column 1.2 m up at 2683.6 1593.9, the foot of the stair tower
   at 1124.8 2418.7, alley 1014 at 1061.7 276.1. Saved view 'The harbour cluster and the western viaduct' moved 5 m
   onto the street (its old spot is now built).
+  Roofs (same day, Nicolas chose ideas 1, 3, 4 and 5 of odd-blocks/2-roof-ideas.png): about half the mitred blocks
+  get one roof of coppi (each lot on a mitred street a slope from one common eave, ridges on the halfway lines, an attic
+  storey on the lower lots, a stone eave, chimneys) with a tholos belvedere with a verdigris dome where the ridges meet
+  (two blocks in three, apex over 9 m from a street); the other half keep roof gardens (Stepped terraces, cotto
+  terraces on Stacked lots); billboards (screens on steel legs) on the street edge of roofs: about 1 long front in 2
+  in the Stacked insulae, 3 in 10 in the Stepped, 1 in 8 elsewhere. Open: the belvedere has no light at night; on
+  steep ground the common eave can give a lot a tall attic.
 - **Excavated via runs under the crossing streets** (20 Dec 2026, Nicolas's ask, branch claude/project-thread-rfcb5a):
   both vias (about 400 m and 330 m) are one walkable cut end to end, with a low vaulted passage under each of the 7 + 6
   crossings (shops go on, bronze ribs, hung lamps, a parapet along the street's edge). Open: the glass-deck via and the

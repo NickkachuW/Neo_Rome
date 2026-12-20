@@ -213,7 +213,13 @@
       h2 = hash2(c0[1] * 0.71, c0[0] * 0.29 + 5.3),
       age = ageAt(c0[0], c0[1]),
       conc = /^conc/.test(at.tier),
-      kind = h < (conc ? 0.18 : 0.3 + 0.25 * age) ? 'hip' : h < (conc ? 0.72 : 0.62 + 0.1 * age) ? 'tank' : 'terrace';
+      kind = at.mGarden // a mitred block's roof garden (10-lots.js)
+        ? 'terrace'
+        : h < (conc ? 0.18 : 0.3 + 0.25 * age)
+          ? 'hip'
+          : h < (conc ? 0.72 : 0.62 + 0.1 * age)
+            ? 'tank'
+            : 'terrace';
     if (kind === 'hip') {
       flat('grey', Q, yt);
       const U0 = a0 - 0.25,
