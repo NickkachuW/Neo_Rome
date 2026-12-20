@@ -111,8 +111,8 @@ their density is dosed by district and age.
 - `docs/districts/assign_blocks.py` and `seeds.json`: how the assignment was made.
 - Sketches: `1-first-proposal.png` (free polygons, superseded), `2-districts-by-block.png` (the agreed map),
   `3-rots-from-the-top.png`, `4-remaining-districts.png` (cross-sections; Forum Vetus, Euripus and Portus in sheet 3
-  were later made intact), `5-street-looks.png`, `6-by-building-type.png` (row 3 superseded by the reclaimed
-  version in the same file's growth rules), `7-forgotten-age-and-hidden-life.png`.
+  were later made intact), `5-street-looks.png`, `6-by-building-type.png` (its forgotten row shows decades of growth; younger
+  places get less, per the growth rules), `7-forgotten-age-and-hidden-life.png`.
 - `districts.json` also holds each district's `forgotten_age` and the `hidden_life_share` (0.25).
 
 ## Not decided yet
