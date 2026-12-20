@@ -5,8 +5,19 @@
   Known: one portico column starts 0.9 m up near 2069, 697.
 
 ## Next up
+- **Excavated via runs under the crossing streets** (20 Dec 2026, Nicolas's ask, branch claude/project-thread-rfcb5a):
+  both vias (about 400 m and 330 m) are one walkable cut end to end, with a low vaulted passage under each of the 7 + 6
+  crossings (shops go on, bronze ribs, hung lamps, a parapet along the street's edge). Open: the glass-deck via and the
+  cryptoporticus still stop at crossings; a passage is 2 m shorter than the gap the old runs left, so on a skewed
+  crossing its face sits square to the via, not along the street; the first via has 93 m without a stair (s 260 to 353,
+  three crossings close together); the footbridges moved with the joined run (one now sits right under the spot in
+  Nicolas's screenshot).
+  Life in the via (same day, sketches approved: project files sunken-road/life/): the dig's band over the shops,
+  windows into the old city every third arch, street counters with steam and a hologram menu (warm, by the light
+  rule), cables and lanterns, and the crowd on the floor and stairs (`plTrench`). Open: nobody sits at the café
+  tables (no sitting pose), no vendor behind the counters, the steam stands still, no drones.
 - **Transport: boats, metro M1, M2 and the M3 loop built** (18-19 Dec 2026; sketches and notes in docs/transport.md,
-  docs/transport/). Boats: water buses with 8 pontoon stops, taxis, barges, the harbour ferry to the megastructure
+  docs/transport/). Boats: water buses along the whole river (20 Dec) with 12 pontoon stops, taxis, barges, the harbour ferry to the megastructure
   island. M1: north-south under the via triumphalis at 45 m, its own viaduct over the gorge. M2: west-east from Litus
   (a hall on a viaduct) into the hill, under the Forum (stair to M1), over the gorge to Porta Orientalis. M3: a 6.8 km loop
   with 16 stations round the city, through the megastructure (station Megastructura), changes to M1 at Porta
@@ -745,3 +756,12 @@ made); lit lanterns in road-bridge arches and backlit posters from idea 3/1 not 
 Hanging railway (19 Dec 2026, branch claude/project-thread-cbr3wo): built, all eight lines. Open: cars run
 independently (not cable-coupled pairs); no night lights on arches or stations yet; stations carved into houses
 have no signs or name boards; carving takes only what the block's own pass built; not checked against the zigzag-stairs thread's changes.
+
+## Fog banks (20 Dec 2026)
+
+River fog and Low cloud sliders built (`04-world/fog-banks.js`; sheets in the project files, fog/). Open:
+- The cloud is a layer with drifting holes, not lumpy 3D cumulus; from above its top is flat. Real cloud tops would need
+  geometry or a ray-marched pass on High.
+- Most towers are lower than the cloud base (95 m at 100 %), so few pierce it.
+- The holograms' own fog takes the banks only at the camera, not along the ray.
+- The fog drifts by the clock; test renders stop it (W3.tileSync).

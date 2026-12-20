@@ -52,6 +52,7 @@
 04-world/materials/90-pool-hall.js
 04-world/street-mats.js
 04-world/world-sky-haze.js
+04-world/fog-banks.js
 05-gfx/postfx.js
 06-build/terrain.js
 06-build/roads.js
@@ -96,6 +97,7 @@
 07-buildings/80-blocks.js
 07-buildings/81-drawn-lines.js
 07-buildings/82-dead-ends.js
+07-buildings/88-trench-life.js
 07-buildings/89-water-edge.js
 07-buildings/89-arch-homes.js
 07-buildings/90-station-towers-trenches.js

@@ -653,6 +653,20 @@ function leaveWorld() {
       localStorage.setItem('neo-rome-haze', String(W3.haze));
     } catch (err) {}
   });
+  // river fog and low cloud (fog-banks.js), remembered like the haze
+  for (const [id, key] of [
+    ['river-fog', 'neo-rome-river-fog'],
+    ['low-cloud', 'neo-rome-low-cloud']
+  ])
+    $('in-' + id).addEventListener('input', e => {
+      if (id === 'river-fog') setFogBanks(e.target.value, null);
+      else setFogBanks(null, e.target.value);
+      if (W3.sky) setSun(S.sun);
+      try {
+        localStorage.setItem(key, String(id === 'river-fog' ? W3.riverFog : W3.lowCloud));
+      } catch (err) {}
+    });
+  setFogBanks(fogBankStored('neo-rome-river-fog'), fogBankStored('neo-rome-low-cloud'));
   $('in-gfx').value = GFX.level;
   $('in-gfx').addEventListener('change', e => {
     setGfx(e.target.value);

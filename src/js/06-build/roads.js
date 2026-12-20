@@ -218,9 +218,11 @@ function pathProfile(p) {
         kR = Math.min(iR, n - 1),
         sL = sm.s[kL],
         span = sm.s[kR] - sL || 1;
-      /* a stone bridge (p.stone) rises gently to its middle, so its arches stand clear of the water: a parabola over
-         the span, at most 10 in 100 at its ends (the street would be stepped from 12, 91-level-roads-processional.js) */
-      const deckAt = u => lerp(hL, hR, u) + (p.stone ? 0.1 * span * u * (1 - u) : 0);
+      /* a stone bridge (p.stone) is a humpback: a parabola over the span rising a quarter of its length times
+         STONE_HUMP, so that its middle three arches stand high enough for the water buses (Nicolas, 20 Dec 2026: the
+         boat lines follow the whole river). Its ends are steeper than 12 in 100, so they are stepped there
+         (91-level-roads-processional.js) and the middle stays a ramp. */
+      const deckAt = u => lerp(hL, hR, u) + (p.stone ? STONE_HUMP * span * u * (1 - u) : 0);
       for (let k = kL; k <= kR; k++) base[k] = Math.max(base[k], deckAt((sm.s[k] - sL) / span));
       spansG.push([kL, kR, hL, hR, sL, span, deckAt]);
     }
@@ -1310,6 +1312,7 @@ function buildPaths(city, profiles) {
           const gb = Math.max(g, -6) - 1,
             Hh = top - TH - gb;
           if (w <= 3 || Hh <= 3.5) return false;
+          if (p.kind === 'foot' && p.arch && g < SHORE) return steelArch(a, b);
           const pw = Math.min(
               clamp(w * 0.12, 1.8, 3.2),
               0.8 * Math.min(sm.s[a + 1] - sm.s[a], sm.s[b] - sm.s[b - 1]) * 2
@@ -1318,7 +1321,13 @@ function buildPaths(city, profiles) {
             x1 = w - pw / 2,
             yb = 1,
             yt = Hh - 1.4,
-            rise = clamp(yt - yb - 4.2, Math.min(1.5, (yt - yb) * 0.3), (x1 - x0) / 2),
+            // over the river the arch springs from the water, so that it reads as an arch from end to end rather
+            // than a thin band over a tall opening (the footbridge, 20 Dec 2026)
+            rise = clamp(
+              g < SHORE ? yt - (WATER + 0.3 - gb) : yt - yb - 4.2,
+              Math.min(1.5, (yt - yb) * 0.3),
+              (x1 - x0) / 2
+            ),
             ys = yt - rise,
             sh = new THREE.Shape(),
             hp = new THREE.Path();
@@ -1357,6 +1366,89 @@ function buildPaths(city, profiles) {
           }
           arcUV(pa, na);
           geo.dispose();
+          return true;
+        };
+        /* A footbridge raised for the boats (p.arch) is too light for a masonry arch: over the water it stands on
+           two steel ribs, half ellipses springing from the foot of each quay wall to just under the deck, with posts
+           up to the deck every 4.5 m and on columns over the land at either end (Nicolas, 20 Dec 2026: the boat
+           lines follow the whole river; docs/transport.md). */
+        const steelArch = (a, b) => {
+          const G0 = BR.girder;
+          let w0 = -1,
+            w1 = -1,
+            crown = Infinity;
+          for (let k = a; k <= b; k++)
+            if (hAt(sm.x[k], sm.y[k]) < SHORE) {
+              if (w0 < 0) w0 = k;
+              w1 = k;
+              crown = Math.min(crown, pr.d[k]);
+            }
+          if (w0 < 0 || w1 - w0 < 2) return false;
+          const sa = sm.s[w0] - 1.5,
+            sb = sm.s[w1] + 1.5,
+            y0 = WATER + 0.4,
+            yc = crown - TH - 0.25,
+            RD = 0.8,
+            ribY = sv => {
+              const u = clamp((2 * (sv - sa)) / (sb - sa) - 1, -1, 1);
+              return y0 + (yc - y0) * Math.sqrt(1 - u * u);
+            };
+          const at = (k, sv) => {
+            // a point of the path at distance sv between samples k and k + 1
+            const j = Math.min(k + 1, sm.n - 1),
+              t = clamp((sv - sm.s[k]) / (sm.s[j] - sm.s[k] || 1), 0, 1);
+            return [
+              lerp(sm.x[k], sm.x[j], t),
+              lerp(sm.y[k], sm.y[j], t),
+              sm.nx[k],
+              sm.ny[k],
+              lerp(pr.d[k], pr.d[j], t)
+            ];
+          };
+          const box = (P0, P1, y0a, y0b, y1a, y1b, hw) => {
+            // a box section from P0 to P1 ([x, z, nx, nz] each), its bottom at y0a/y1a and its top at y0b/y1b
+            for (const sg of [-1, 1]) {
+              const o0 = [P0[0] + P0[2] * hw * sg, P0[1] + P0[3] * hw * sg],
+                o1 = [P1[0] + P1[2] * hw * sg, P1[1] + P1[3] * hw * sg],
+                out = [P0[2] * sg, 0, P0[3] * sg];
+              bq(G0, [o0[0], y0a, o0[1]], [o1[0], y1a, o1[1]], [o1[0], y1b, o1[1]], [o0[0], y0b, o0[1]], out);
+            }
+            const l0 = [P0[0] - P0[2] * hw, P0[1] - P0[3] * hw],
+              r0 = [P0[0] + P0[2] * hw, P0[1] + P0[3] * hw],
+              l1 = [P1[0] - P1[2] * hw, P1[1] - P1[3] * hw],
+              r1 = [P1[0] + P1[2] * hw, P1[1] + P1[3] * hw];
+            bq(G0, [l0[0], y0b, l0[1]], [r0[0], y0b, r0[1]], [r1[0], y1b, r1[1]], [l1[0], y1b, l1[1]], [0, 1, 0]);
+            bq(G0, [l0[0], y0a, l0[1]], [r0[0], y0a, r0[1]], [r1[0], y1a, r1[1]], [l1[0], y1a, l1[1]], [0, -1, 0]);
+          };
+          let k = a;
+          const pt = sv => {
+            while (k < b && sm.s[k + 1] <= sv) k++;
+            return at(k, sv);
+          };
+          for (const sg of [-1, 1]) {
+            const v = sg * Math.max(dw - 0.7, 0.4),
+              off = P => [P[0] + P[2] * v, P[1] + P[3] * v, P[2], P[3], P[4]];
+            k = a;
+            const n = Math.max(24, Math.ceil((sb - sa) / 2));
+            let prev = null;
+            for (let q = 0; q <= n; q++) {
+              const sv = sa + ((sb - sa) * q) / n,
+                P = off(pt(sv)),
+                y = ribY(sv);
+              if (prev) box(prev[0], P, prev[1] - RD, prev[1], y - RD, y, 0.25);
+              prev = [P, y];
+            }
+            // posts from the rib (or the ground, beyond the water) up to the deck
+            k = a;
+            for (let sv = sm.s[a] + 2; sv < sm.s[b] - 1; sv += 4.5) {
+              const P = off(pt(sv)),
+                yTop = P[4] - TH,
+                yBot = sv > sa && sv < sb ? ribY(sv) : Math.max(WATER, hAt(P[0], P[1])),
+                Q = [P[0] + P[3] * 0.15, P[1] - P[2] * 0.15, P[2], P[3]];
+              if (yTop - yBot > 0.3) box(P, Q, yBot, yTop, yBot, yTop, 0.15);
+            }
+          }
+          // no entry in W3.waterBays: the opening is the whole river, and the boats keep their lanes under it
           return true;
         };
         let a = ra;
