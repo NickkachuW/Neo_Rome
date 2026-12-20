@@ -13,6 +13,8 @@
   };
   // the round 2 signs: trade frescoes, blade signs, new banners, screens and vertical neon (signs-r2.js)
   R2SIGNS.make(m);
+  // the light mosaics, their ticker and the advertising columns' band (signs-anim.js)
+  SIGNANIM.make(m);
   m.wall.granite = new L({
     map: canvasTex(
       64,

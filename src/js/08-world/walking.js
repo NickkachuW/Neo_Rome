@@ -42,7 +42,11 @@ function surfaceAt(x, z, feet) {
       well = pf < hAt(x, z) - 0.5 && (W3.wellHoles || []).some(h => pointInPoly(x, z, h));
     }
   }
-  if (!well) {
+  // on a tread or landing of zigzag stairs the ramp and the ground under them are not walked on: the steps are
+  // solids (01-map/zigzag-stairs.js)
+  const zig = !well && zigOver(x, z);
+  if (zig) g = WATER - 0.7;
+  if (!well && !zig) {
     const lg = W3.levelGrid && W3.levelGrid.get(((x / 12) | 0) * 1024 + ((z / 12) | 0));
     if (lg) {
       let best = null,

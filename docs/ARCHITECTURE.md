@@ -19,7 +19,7 @@ A first map of the code. Each section names the files to open for a kind of chan
 | `01-map` | heights `hAt`, path sampling (`samplePath`, `pathAt`), polygon tools (inset, simplify, pole), `extractBlocks()`: the street grid cut into city blocks (one block per shade type in a street block, at the 99th percentile of its painted heights) |
 | `02-cities` | saving and loading the city format; the one built-in city, `showcaseCity()` (`showcase-city.js`, zoning wave 4): 3.2 km, tiled, a river in a gorge crossed by a high bridge, the old core on the highest hill, two skyline peaks and the megastructure, the seafront, every shade and landmark, with its saved viewpoints; and `showcaseCity2()` (`showcase-city-2.js`, menu "Showcase city, new streets"): the same city built first, its streets replaced by street plan v5 (`showcase-plan-v5.js`, a compact string written by `docs/street-plan/to_city2.py` from the approved plan), each street block repainted in the shade most of it had. The older built-in cities (example, hill, Rome, mega, river) were removed on 12 Dec 2026; `tools/city2/` is the old river city's generator and audit, kept as an archive |
 | `03-editor` | undo/redo, map drawing, map mouse and keyboard tools |
-| `04-world` | canvas textures (`canvasTex`, `wallTex`), every material (`makeMaterials`, in nine pieces under `materials/`: facades, Rome, megastructure and paving, decals and water, weathering and signs, trains and roads, roofs, baths, pool hall), the wall art (`WALLART`, in pieces under `wallart/`) and the round 2 signs (`R2SIGNS`, under `signs-r2/`), scene setup `initWorld`, sky, sun, haze. Like `07-buildings`, the files in each of those folders are consecutive pieces of one function or scope |
+| `04-world` | canvas textures (`canvasTex`, `wallTex`), every material (`makeMaterials`, in nine pieces under `materials/`: facades, Rome, megastructure and paving, decals and water, weathering and signs, trains and roads, roofs, baths, pool hall), the wall art (`WALLART`, in pieces under `wallart/`) and the round 2 signs (`R2SIGNS`, under `signs-r2/`; its last piece `65-moving-neon.js` is the neon that lights letter by letter), the light mosaics and advertising columns' band (`SIGNANIM`, `signs-anim.js`), scene setup `initWorld`, sky, sun, haze. Like `07-buildings`, the files in each of those folders are consecutive pieces of one function or scope |
 | `05-gfx` | the High graphics pipeline: depth AO, bloom, light shafts, colour grade (`gfxBuild`, `renderView`) |
 | `06-build` | terrain mesh, roads and bridges (`pathProfile`: a road's height along its length), stations, lot helpers |
 | `07-buildings` | `buildBuildings(city, blocks)`, in pieces (below) |
@@ -63,7 +63,7 @@ A first map of the code. Each section names the files to open for a kind of chan
 | `94-state-eyes` | zoning item 66: `emperorOfLight` and `censusHall` (the hand-placed `emperor` and `census`, via `stateMark`), `eagleStandard` (pairs along avenues and the via triumphalis; at gates through the global `eagleAtGate`, which queues until a build); materials, `emperorDims` and `eagleAtGate` in `04-world/state-mats.js`; the still solid light `holoE` (holo-shader.js `still`) |
 | `95-kerb-bays` | the kerb bays on the avenues, planned by `kerbBays` in sky-craft.js (`W3.skyPlan.bays`): dark field, bronze inlay and slot rings, warm edge light, posts with lamps |
 | `80-blocks` | `romeBlock`, and the main loop over all blocks that decides what each block becomes (one branch per shade; Market quarter and Works share a marked placeholder branch) |
-| `90-...` to `99-...` | towers over stations, excavated streets (and the garden avenue, `gardenVia`: three stepped levels of arcades with hanging gardens, footbridges, stairs and a vault under every street that crosses or meets it; `excCross` in constants.js finds those), level roads with retaining walls, steps and lift towers on steep roads (`zig`, `liftTower`), processional ways and aqueduct water, street life (fountains, stalls, plaques, holograms), deck shops, station stoas, hand-placed landmarks |
+| `90-...` to `99-...` | towers over stations, excavated streets (and the garden avenue, `gardenVia`: three stepped levels of arcades with hanging gardens, footbridges, stairs and a vault under every street that crosses or meets it; `excCross` in constants.js finds those), level roads with retaining walls, steps, zigzag stairs and stair towers on roads over 45 % (`zigzag`, `stairTower`; the plan in `01-map/zigzag-stairs.js`), processional ways and aqueduct water, street life (fountains, stalls, plaques, holograms), deck shops, station stoas, hand-placed landmarks |
 
 ## Conventions that matter
 
@@ -101,8 +101,9 @@ leave the grid with it. `W3.tileSync = true` (set by the test tools) builds ever
   with the game's collision (in at the portico, up the stair, round the gallery); `--type poolhall` does the same for
   the pool hall; `W3.baths` holds each one's type and floor.
 
-- `W3.liftLog = []` set before a build collects `[x, z, foot height, climb, bridge length]` for every lift tower on
-  the roads too steep for steps (`liftTower` in 91-level-roads-processional.js).
+- `W3.liftLog = []` set before a build collects `[x, z, foot height, climb, bridge length]` for every stair tower on
+  the roads too steep for zigzags (`stairTower` in 91-level-roads-processional.js); `W3.zigLog = []` one line per
+  zigzag stair, `W3.stairTowerLog = []` each tower's way up for the walking tests.
 - `W3.towerLog = []` set before a build collects `[shade, height, plot width, plot depth]` for every tower of the
   Temple quarter, Academy plaza and Imperial skyline (tallest tower per shade without rendering).
 - `W3.testRegion = { x, z, r }` set before a build keeps only the blocks within r metres (used by `spot.py` and

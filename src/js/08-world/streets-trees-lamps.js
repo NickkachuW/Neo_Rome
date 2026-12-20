@@ -106,6 +106,7 @@ function buildRomeStreets(city, profiles) {
           for (const e of [-0.8, 0.8])
             if (car(x - sm.ny[i] * d + sm.nx[i] * e, z + sm.nx[i] * d + sm.ny[i] * e)) bad = true;
         if (bad) continue;
+        if (zigAt(o, sm.s[i])) continue;
         fountains.push([x, pr.d[i] + 0.1, z, Math.atan2(-sm.ny[i], sm.nx[i]), side]);
       }
     }
@@ -114,7 +115,7 @@ function buildRomeStreets(city, profiles) {
       for (let i = 0; i < sm.n; i++) {
         if (sm.s[i] < next) continue;
         next = sm.s[i] + 24;
-        if (pr.e[i] > 0.3) continue;
+        if (pr.e[i] > 0.3 || zigAt(o, sm.s[i])) continue;
         for (const off of [-1.15, 0, 1.15])
           stones.push([
             sm.x[i] + sm.nx[i] * off,
@@ -331,7 +332,7 @@ function buildTrees(city, profiles) {
       if (ok && zt !== ZT.FOREST && W3.clearings && W3.clearings.some(c => Math.hypot(x - c[0], z - c[1]) < c[2]))
         ok = false;
       // none on a stair, its landings or its edges (stair walk, 18 Dec 2026: a tree at the foot of stair 7)
-      if (ok && isRome() && stairBayAt(x, z, 2.5)) ok = false;
+      if (ok && isRome() && (stairBayAt(x, z, 2.5) || zigIn(x, z))) ok = false;
       // nor under or beside a metro viaduct, whose deck its crown would grow through
       if (ok && typeof metroAirNear === 'function' && metroAirNear(x, z, METRO.HW + 4)) ok = false;
       if (ok)
@@ -553,6 +554,8 @@ function buildLamps(city, profiles) {
         x = sm.x[i] + sm.nx[i] * off,
         z = sm.y[i] + sm.ny[i] * off;
       if (x < 0 || z < 0 || x >= WORLD || z >= WORLD) continue;
+      // zigzag stairs have lamps of their own; none just before or after one, in the way on to it
+      if (R && (zigAt(o, sm.s[i]) || zigAt(o, sm.s[i] - 2.5) || zigAt(o, sm.s[i] + 2.5))) continue;
       if (M.carA[Math.min(ZN - 1, (z / ZC) | 0) * ZN + Math.min(ZN - 1, (x / ZC) | 0)] > 30) continue;
       const w = clamp(o.pr.e[i] / 0.6, 0, 1),
         sb = R ? stairBayAt(x, z, 0.3) : null; // beside a stair: on its steps

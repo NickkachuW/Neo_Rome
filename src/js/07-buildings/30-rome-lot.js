@@ -130,9 +130,14 @@
     h < 0.34
       ? decal('banner', pt, ua, ub, v, ya, yb)
       : decal('bannerR2', pt, ua, ub, v, ya, yb, 0, R2SIGNS.cell('bannerR2', h < 0.67 ? 0 : 1));
-  /* a screen: scr0..scr2, the news screen scr3 (with its ticker strip just in front) or the garum screen scr4; noted in
+  /* a screen: scr0..scr2 (or a light mosaic in their place), the news screen scr3 (with its ticker strip just in front) or the garum screen scr4; noted in
      W3.scrPos so the animation runs only near the player (R2SIGNS.step) */
   const screenDecal = (k, pt, ua, ub, v, ya, yb, facing) => {
+    // one in two of the old screens (scr0..scr2) is a light mosaic where the light rule allows moving signs
+    // (signs-anim.js; Nicolas, 19 Dec 2026)
+    const cm = pt((ua + ub) / 2, v),
+      hm = hash2(cm[0] * 0.91 + ya, cm[1] * 1.37);
+    if (k < 3 && lightAnim() && hm < 0.5) return decal(SIGNANIM.key(hm * 2), pt, ua, ub, v, ya, yb, facing);
     decal('scr' + k, pt, ua, ub, v, ya, yb, facing);
     if (k === 3) {
       const du = (ub - ua) / 32,
@@ -151,6 +156,9 @@
     const c = pt((ua + ub) / 2, v);
     (W3.scrPos || (W3.scrPos = new Map())).set(((c[0] * 2) | 0) + ',' + ((c[1] * 2) | 0) + ',' + k, [c[0], c[1], k]);
   };
+  /* the material of a neon sign: one in about two and a half (h, 0..1) lights its tubes letter by letter where the light
+     rule allows moving signs (65-moving-neon.js); the two halves of those run half a cycle apart */
+  const movingNeonKey = (key, h) => 'W:' + key + (lightAnim() && h < 0.4 ? 'A' + (h < 0.2 ? 0 : 1) : '');
   const neonQuad = (key, p, q, ya, yb) => quad('W:' + key, P3(p, ya), P3(q, ya), P3(q, yb), P3(p, yb), Z2, Z2, Z2, Z2);
   /* One Roman lot: an arcaded ground floor and a brick or travertine base, then whatever later ages put on top.
      pt(u, v): u along the street, v into the block. */
@@ -753,9 +761,10 @@
       const mir = (B[0] - A[0]) * (A2[1] - A[1]) - (B[1] - A[1]) * (A2[0] - A[0]) < 0,
         [cl, c1, cr, c3] = R2SIGNS.cell('blades', ti),
         c0 = mir ? cr : cl,
-        c2 = mir ? cl : cr;
-      quad('W:blades', P3(A, ys0), P3(B, ys0), P3(B, ys1), P3(A, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
-      quad('W:blades', P3(B2, ys0), P3(A2, ys0), P3(A2, ys1), P3(B2, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
+        c2 = mir ? cl : cr,
+        bk2 = movingNeonKey('blades', hash2(F0[0] * 4.3 + u0, F0[1] * 2.9));
+      quad(bk2, P3(A, ys0), P3(B, ys0), P3(B, ys1), P3(A, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
+      quad(bk2, P3(B2, ys0), P3(A2, ys0), P3(A2, ys1), P3(B2, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
       wall('metal', B, B2, ys0, ys1, ys0);
       flat('grey', [A, B, B2, A2], ys1);
       flat('grey', [A, B, B2, A2], ys0);
@@ -772,7 +781,17 @@
         uc = (u0 + u1) / 2 + 0.3,
         yb1 = yG - (at.band ? 0.72 : 0.42),
         yb0 = yb1 - Math.min(0.9, bw * 0.19);
-      decal('fascN', pt, uc - bw / 2, uc + bw / 2, -0.75, yb0, yb1, 0, R2SIGNS.cell('fascN', ci));
+      decal(
+        movingNeonKey('fascN', (hN * 7.7) % 1).slice(2),
+        pt,
+        uc - bw / 2,
+        uc + bw / 2,
+        -0.75,
+        yb0,
+        yb1,
+        0,
+        R2SIGNS.cell('fascN', ci)
+      );
       if (W3.fascLog) W3.fascLog.push([...pt(uc + 2, -7), ...pt(uc, 0), yS]);
       box('metal', pt, uc - bw / 2 - 0.04, uc + bw / 2 + 0.04, -0.79, -0.02, yb1, yb1 + 0.05, null); // its hood, out over the door's lamp
       const sp = ['spillM', 'spillC', 'spillG'][ci % 3];

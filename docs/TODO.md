@@ -674,16 +674,20 @@ the Roman city builder; the visuals above can be built now.
   instanced piece).
 - Neon is now sunset-only by material colour (neonC warm white-gold, neonV deep red, neonK apricot); the aqueduct
   glow (aquaFall/aquaGlow) is still cyan, and the Colossus note in constants.js still says the torch burns cyan.
-- Lift towers on roads steeper than 45 % (91-level-roads-processional.js, 16 Dec 2026): the showcase city gets 172.
-  Open: (1) about half stand on the 50 % ramps by which alleys leave a junction (JUNC_STEPS in roads.js), 4 to 6 m
-  up; at 44 % those ramps would get zigzag steps and the lifts would be left to the steep land (about 95). (2) Tower
-  and bridge stand in the road's own strip: in an alley they take 2.5 m of its 6 m, and balconies, blade signs,
-  street-name posts and lamps of that side can stick through them; nothing keeps the lots or the street furniture
-  away. (3) The long ones in the gorge are viaducts of up to 55 m on brick arches, one in almost every alley down
-  to the river: a strong new motif there, worth a look from the river before publishing. (4) The lift does not
-  move and the tower is one solid: you walk the bridge to a door you cannot enter. (5) No real retaining wall as in
-  the sketch: the tower stands on the ramp, its back in the slope, and the bridge wall is solid only where the ramp
-  comes within 2.4 m of the deck.
+- Zigzag stairs and stair towers instead of the lift towers (Nicolas, 19 Dec 2026; sketches in
+  /mnt/project-files/zigzag-stairs/, code in 01-map/zigzag-stairs.js and zigzag/stairTower in
+  91-level-roads-processional.js). Showcase city: 170 stretches over 45 %, 132 zigzags (108 alleys, 24 streets) and
+  38 tower stretches (40 towers). The sketch guessed 147 zigzags; a zigzag needs legs at least 27 degrees off the road
+  that do not overlap, so more alleys over about 100 % got towers. Open: (1) the street check (streetcheck.js) walks
+  every one from the road below to the road above: 1 zigzag (road 1157 at 1530 m, a brick pier just past the top
+  landing) and 11 towers fail, mostly where two or three towers follow each other up a cliff and at the cliff foot
+  where the road meets the door; listed as known faults in tests/baseline/streets.json. Before, the lift stretches
+  counted as climbed without a test, so some may be as old as the lift towers. (2) Crowds walk only the first lane
+  of a two-lane street zigzag. (3) Solids went from about 44k to 90k (a solid per step) and triangles +458k; build
+  time is unchanged (40 s). (4) Between the legs the planted ramp is walkable, so you can climb a wedge and step on
+  to a landing; that was intended, but the ramp at road height can be climbed straight up past the stair. (5) Four of
+  the eight hanging railway lines run over zigzags; one look (view zig-under-hanging) is fine and the walk check
+  passes there, the rest not looked at.
 
 ## Ideas not started
 - Joined tops for turned tiers (upper tiers at an angle that meet across a block).
@@ -699,6 +703,20 @@ the Roman city builder; the visuals above can be built now.
 - Aqueduct streaks on the arcade are faint at Low graphics; the lime/damp texture could be stronger.
 - Steel bridges: no lamps or fascia inscription yet; the old see-through rail stays behind the new balustrade; abutments have no collision (like the arcades).
 - templeTower porches (50-skyline) get the new pediment through pediment(); their entablatures are still plain boxes.
+
+## Signs that move and glow (19 Dec 2026, Nicolas chose items 1, 2, 5, 6 of /mnt/project-files/animated-signs)
+
+- Built: light mosaics (`SIGNANIM` in 04-world/signs-anim.js: four 48 x 24 tessera scenes, chariot race, eagle with
+  S P Q R, gladiators, a ship into Ostia; 4 frames at 4 a second, two phases) on half the old screens (scr0..2) via
+  `screenDecal` and on the dead-end walls of adverts; giant ones over a scrolling ticker on about one in five exposed
+  party walls (`partyDress`, needs 8 m of width); moving neon (signs-r2/65-moving-neon.js: `bladesA0/1`, `fascNA0/1`,
+  `vsR2A0/1`, six glow frames picked in the shader, about 2 in 5 blades and shop boards); advertising columns at about
+  one crossing in two (`adColumn` in 92-street-life.js, spiral band `colBand` climbing). All only where `lightAnim()`
+  allows (signs level 2 or 3). Positions in `W3.colLog`, `W3.mosLog`.
+- Open: the neon moves only at night (by day the tubes are the painted picture); the vs0..vs3 verticals and the
+  hill-room blades do not move; scenes are stepped for all copies of one phase together; columns can stand close to
+  a lamp post or tree; the existing party-wall frescoes may be mirrored on half the walls (the giant mosaics had this
+  and were fixed by the wall's `right`); not looked at on a GPU or at High graphics.
 
 ## Walkthrough 19 Dec 2026 (beauty, Roman cyberpunk, all transport ridden)
 Sheets in project files walkthrough-1219/ (0-bugs.png, 1-7 sketches), waiting for Nicolas's choice.

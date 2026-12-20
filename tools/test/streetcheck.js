@@ -2,8 +2,9 @@
    Run by tools/test/streets.py inside the page after the world is built. Every fault is
    { rule, id, x, z, y, yaw, note }: x z y yaw is a place to stand and look at it.
 
-   passable  every street, alley and walkway on the ground can be walked from one end to the other (a lift tower's
-             stretch counts as climbed: its ramp is open)
+   passable  every street, alley and walkway on the ground can be walked from one end to the other; a zigzag stair or
+             stair tower (zigzag-stairs.js) is left out of that and walked instead: from the road before it, up its
+             flights or its switchback, to the road after it
    jolt      and without being thrown up more than 0.9 m at once
    straight  a stair (25 to 45 %, straight flights) can be climbed by simply holding W: some line along the road, a
              body wide, is free from one end of the piece to the other
@@ -42,10 +43,19 @@ window.streetChecks = opt => {
   const segs = [];
   for (const o of roads) {
     stats.roads++;
-    const L = o.pr.sm.len;
-    for (let s = 2; s < L - 4; s += SEG) {
-      const e = Math.min(L - 2, s + SEG + 8), // the pieces overlap, so a blockage at a joint is not missed
-        a = at(o, (s + e) / 2);
+    const L = o.pr.sm.len,
+      // the stretches that are climbed by a zigzag stair or a stair tower: walked below, not flooded
+      cut = (zigPlan().by.get(o) || []).map(st => [Math.min(st.sLo, st.sHi) - 1, Math.max(st.sLo, st.sHi) + 1]);
+    for (let s = 2, next; s < L - 4; s = next) {
+      let e = Math.min(L - 2, s + SEG + 8); // the pieces overlap, so a blockage at a joint is not missed
+      next = s + SEG;
+      const c = cut.find(([p, q]) => p < e && q > s);
+      if (c) {
+        e = c[0];
+        next = c[1]; // carry on after the stretch
+      }
+      if (e - s < 4) continue;
+      const a = at(o, (s + e) / 2);
       if (inBox(a.x, a.z)) segs.push({ o, s, e, t: ((a.x / 400) | 0) * 64 + ((a.z / 400) | 0), a });
     }
   }
@@ -116,7 +126,14 @@ window.streetChecks = opt => {
         g2 = surfaceAt(c[0] - c[4] * 1.6, c[1], c[2] + 0.4),
         gap = c[2] - Math.max(g, g2);
       if (gap > 0.35)
-        faults.push({ rule: 'floating', id: '', x: c[0], z: c[1], y: Math.max(g, g2), note: `column starts ${gap.toFixed(1)} m up` });
+        faults.push({
+          rule: 'floating',
+          id: '',
+          x: c[0],
+          z: c[1],
+          y: Math.max(g, g2),
+          note: `column starts ${gap.toFixed(1)} m up`
+        });
     }
   };
   const point = (x, y, z, name) => {
@@ -212,7 +229,9 @@ window.streetChecks = opt => {
     {
       const pts = [];
       for (let s = sg.s; s < sg.e; s += STEP) {
-        const g = Math.abs(at(sg.o, Math.min(sg.e, s + 2)).y - at(sg.o, Math.max(sg.s, s - 2)).y) / (Math.min(sg.e, s + 2) - Math.max(sg.s, s - 2));
+        const g =
+          Math.abs(at(sg.o, Math.min(sg.e, s + 2)).y - at(sg.o, Math.max(sg.s, s - 2)).y) /
+          (Math.min(sg.e, s + 2) - Math.max(sg.s, s - 2));
         if (g >= 0.26 && g <= 0.44) pts.push(at(sg.o, s));
       }
       if (pts.length * STEP >= 9) {
@@ -233,7 +252,15 @@ window.streetChecks = opt => {
             if (!best || n < best.n) best = { n, p0 };
           }
         if (best.n)
-          faults.push({ rule: 'straight', id: sg.o.p.id, x: best.p0[0], z: best.p0[1], y: best.p0[2].y, yaw: 0, note: `${sg.o.p.kind}, no straight way up at ${Math.round(sg.s)} m (${(best.n * STEP).toFixed(1)} m in the way)` });
+          faults.push({
+            rule: 'straight',
+            id: sg.o.p.id,
+            x: best.p0[0],
+            z: best.p0[1],
+            y: best.p0[2].y,
+            yaw: 0,
+            note: `${sg.o.p.kind}, no straight way up at ${Math.round(sg.s)} m (${(best.n * STEP).toFixed(1)} m in the way)`
+          });
       }
     }
     // the game lifts you to the ground however high it jumps; a rise of more than 0.9 m in a quarter of a metre is a jolt
@@ -262,6 +289,98 @@ window.streetChecks = opt => {
         (w ? `, stopped by something ${(w.y1 - r.bp[2]).toFixed(1)} m high` : '')
     });
   }
+  /* ---- the zigzag stairs and stair towers: walked with the game's body from the road before to the road after ---- */
+  const walk = pts => {
+    const P = { x: pts[0][0], z: pts[0][2], y: 0 };
+    P.y = surfaceAt(P.x, P.z, pts[0][1] + 0.5);
+    for (let k = 1; k < pts.length; k++) {
+      const [tx, , tz] = pts[k];
+      for (let it = 0; Math.hypot(tx - P.x, tz - P.z) > 0.15; it++) {
+        if (it > 400) return { stuck: [P.x, P.z, P.y], k };
+        const d = Math.hypot(tx - P.x, tz - P.z),
+          st = Math.min(0.12, d);
+        let nx = P.x + ((tx - P.x) / d) * st,
+          nz = P.z + ((tz - P.z) / d) * st;
+        if (!wallAt(P.x, P.z, P.y)) [nx, nz] = bodyMove(P, nx, nz);
+        const g = surfaceAt(nx, nz, P.y);
+        if (g > P.y + 0.9) return { jolt: [P.x, P.z, P.y], k };
+        P.x = nx;
+        P.z = nz;
+        P.y = g;
+      }
+    }
+    return Math.abs(P.y - pts[pts.length - 1][1]) < 0.6 ? {} : { stuck: [P.x, P.z, P.y], k: 'the end' };
+  };
+  const climbs = [];
+  for (const o of roads)
+    for (const st of zigPlan().by.get(o) || []) {
+      const p = zigPt(o, st.sLo, 0);
+      if (!inBox(p[0], p[1])) continue;
+      const dir = Math.sign(st.sHi - st.sLo) || 1,
+        road = (s, v = 0) => {
+          const c = at(o, clamp(s, 0, o.pr.sm.len));
+          return [c.x + c.nx * v, c.y, c.z + c.nz * v];
+        };
+      climbs.push({ o, st, p, road, dir });
+    }
+  for (const c of climbs) {
+    const { o, st, p, road, dir } = c;
+    near(p[0], p[1], 45);
+    let pts = st.kind === 'zig' && st.path;
+    if (!pts) {
+      // the tower's own way up, logged when its tile was built
+      const w = new Map();
+      for (const l of W3.stairTowerLog || [])
+        if (
+          Array.isArray(l) &&
+          Math.hypot(l[0][0] - p[0], l[0][2] - p[1]) < Math.abs(st.sHi - st.sLo) + 12 &&
+          l[0][1] > st.yLo - 1.5 &&
+          l[0][1] < st.yHi - 1
+        )
+          w.set(l[0].map(Math.round).join(), l);
+      if (!w.size) continue;
+      pts = [...w.values()].sort((a, b) => a[0][1] - b[0][1]).flat();
+    }
+    // on and off straight along the road, in line with the first and last landings (or the tower's door and bridge)
+    const vOf = (q, s) => {
+        const c = at(o, s);
+        return (q[0] - c.x) * c.nx + (q[2] - c.z) * c.nz;
+      },
+      v0 = vOf(pts[0], st.sLo),
+      v1 = vOf(pts[pts.length - 1], st.sHi);
+    const zig = st.kind === 'zig',
+      // in from the middle of the road and out to it again, in line with the first and last landings at the ends, or
+      // 0.5 m nearer the middle (past a pier or a column at the side)
+      way = d => {
+        const i0 = v0 - Math.sign(v0) * d,
+          i1 = v1 - Math.sign(v1) * d;
+        return zig
+          ? [
+              road(st.sLo - 4 * dir),
+              road(st.sLo - dir, i0),
+              road(st.sLo + 0.3 * dir, i0),
+              ...pts,
+              road(st.sHi - 0.3 * dir, i1),
+              road(st.sHi + dir, i1),
+              road(st.sHi + 4 * dir)
+            ]
+          : [road(st.sLo - 4 * dir, v0), ...pts, road(st.sHi + 4 * dir, v1)]; // a tower's way runs from its door to the road
+      };
+    let r = walk(way(0));
+    if (zig && (r.stuck || r.jolt)) r = walk(way(0.5));
+    const at3 = r.stuck || r.jolt;
+    stats.climbs = (stats.climbs || 0) + 1;
+    if (at3)
+      faults.push({
+        rule: r.jolt ? 'jolt' : 'passable',
+        id: o.p.id,
+        x: at3[0],
+        z: at3[1],
+        y: at3[2],
+        yaw: 0,
+        note: `${o.p.kind}, ${st.kind === 'zig' ? 'zigzag stair' : 'stair tower'} at ${Math.round(Math.min(st.sLo, st.sHi))} m ${r.jolt ? 'needs a jump' : 'cannot be walked up'} (way point ${r.k} of ${pts.length + (zig ? 6 : 2)})`
+      });
+  }
   const byRoad = new Map();
   for (const h of hits.values()) if (h.n >= 4) byRoad.set(h.o.p.id, [...(byRoad.get(h.o.p.id) || []), h]);
   for (const [id, l] of byRoad) {
@@ -274,7 +393,16 @@ window.streetChecks = opt => {
         .map(a => a[0])
         .join(' ');
     if (inBox(h.x, h.z))
-      faults.push({ rule: 'inroad', id, x: c.x, z: c.z, y: c.y, yaw: Math.atan2(h.z - c.z, h.x - c.x), mat: top, note: `${h.o.p.kind}, ${l.length} place(s), made of ${top}` });
+      faults.push({
+        rule: 'inroad',
+        id,
+        x: c.x,
+        z: c.z,
+        y: c.y,
+        yaw: Math.atan2(h.z - c.z, h.x - c.x),
+        mat: top,
+        note: `${h.o.p.kind}, ${l.length} place(s), made of ${top}`
+      });
   }
   return { faults, stats };
 };

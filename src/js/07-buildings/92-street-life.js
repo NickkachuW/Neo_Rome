@@ -46,6 +46,48 @@
       return false;
     };
     let sgN = 0;
+    W3.colLog = []; // the advertising columns: [x, z, y]
+    const adColumn = (f, y) => {
+      const r = 0.72,
+        y0 = y + 0.72,
+        y1 = y + 4.9,
+        N = 20;
+      box('marble', f, -0.95, 0.95, -0.95, 0.95, y, y + 0.5, 'travRoof');
+      loft([ring(f, 0, 0, 0.86, N, y + 0.5), ring(f, 0, 0, 0.86, N, y0)], 'bronzeP', 'bronzeR', y + 0.5, true);
+      for (let i = 0; i < N; i++) {
+        const a0 = (i / N) * 2 * Math.PI,
+          a1 = ((i + 1) / N) * 2 * Math.PI,
+          p0 = f(Math.cos(a0) * r, Math.sin(a0) * r),
+          p1 = f(Math.cos(a1) * r, Math.sin(a1) * r),
+          v1 = (y1 - y0) / SIGNANIM.COL_PITCH;
+        quad(
+          'W:colBand',
+          [p1[0], y0, p1[1]],
+          [p0[0], y0, p0[1]],
+          [p0[0], y1, p0[1]],
+          [p1[0], y1, p1[1]],
+          [1 - (i + 1) / N, 0],
+          [1 - i / N, 0],
+          [1 - i / N, v1],
+          [1 - (i + 1) / N, v1]
+        );
+      }
+      loft([ring(f, 0, 0, 0.92, N, y1), ring(f, 0, 0, 0.92, N, y1 + 0.25)], 'bronzeP', 'bronzeR', y1, true);
+      loft(
+        [ring(f, 0, 0, 0.82, N, y1 + 0.25), ring(f, 0, 0, 0.62, N, y1 + 0.7), ring(f, 0, 0, 0.3, N, y1 + 1.0)],
+        'bronzeP',
+        'bronzeR',
+        y1 + 0.25,
+        true
+      );
+      loft([ring(f, 0, 0, 0.14, 8, y1 + 1.0), ring(f, 0, 0, 0.14, 8, y1 + 1.3)], 'trimGold', 'goldR', y1 + 1.0, true);
+      solid(
+        ring(f, 0, 0, 0.95, 12, 0).map(q => [q[0], q[2]]),
+        y,
+        y1 + 1.3
+      );
+      W3.colLog.push([+f(0, 0)[0].toFixed(1), +f(0, 0)[1].toFixed(1), +y.toFixed(1)]);
+    };
     for (const j of jn) {
       if (nearMk(j.x, j.z, 14)) continue;
       (W3.dbgUsed = W3.dbgUsed || []).push([Math.round(j.x), Math.round(j.z), wide(j.A.p.kind) && wide(j.B.p.kind)]);
@@ -133,7 +175,14 @@
       quad(k, P3(B0, yb), P3(A0, yb), P3(A0, yb + 0.6), P3(B0, yb + 0.6), [1, 0], [0, 0], [0, 1], [1, 1]);
       quad(k, P3(A1, yb), P3(B1, yb), P3(B1, yb + 0.6), P3(A1, yb + 0.6), [1, 0], [0, 0], [0, 1], [1, 1]);
       box('bronzeP', f, -1.0, 1.0, -0.09, 0.09, yb - 0.08, yb, 'bronzeR');
-      if ((wide(j.A.p.kind) || wide(j.B.p.kind)) && corners.length > 1) {
+      /* an advertising column (columna nuntiorum) at a second free corner, at about one crossing in two where the light
+         rule allows moving signs: a drum wound with a spiral band of lit tesserae that climbs slowly (signs-anim.js;
+         Nicolas, 19 Dec 2026) */
+      const holo = (wide(j.A.p.kind) || wide(j.B.p.kind)) && corners.length > 1,
+        zj = zoneType(S.zone[Math.min(ZN - 1, (j.z / ZC) | 0) * ZN + Math.min(ZN - 1, (j.x / ZC) | 0)]);
+      if (corners.length > (holo ? 2 : 1) && lightAnim(zj) && hash2(j.x * 0.37, j.z * 0.61 + 4.4) < 0.5)
+        adColumn(frame(corners[1][0], corners[1][1], hash2(j.z, j.x) * 6.28), y);
+      if (holo) {
         const h = corners[corners.length - 1],
           fh = frame(h[0], h[1], sgN);
         loft([ring(fh, 0, 0, 1.4, 16, y), ring(fh, 0, 0, 1.4, 16, y + 0.7)], 'marble', 'travRoof', y, true);

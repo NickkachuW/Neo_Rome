@@ -277,10 +277,11 @@
         B('bronzeP', u0 - 0.09, u1 + 0.09, v0 - 0.1, v0, y0 - 0.09, y1 + 0.09);
         decal(key, f, u0, u1, v0 - 0.115, g + y0, g + y1, 0, uvr);
       };
-      board(scr(0), -2.6 * k, 2.6 * k, 9.1, 9.1 + 2.6 * k);
-      board('vsR2', -2.6 * k, -2.6 * k + 0.68, 5.2, 8.8, R2SIGNS.cell('vsR2', 0));
-      board('vsR2', 2.6 * k - 0.68, 2.6 * k, 5.2, 8.8, R2SIGNS.cell('vsR2', 1));
-      board(scr(1), -1.7, 1.7, 7.1, 8.8);
+      // the top board is a light mosaic (a scene by h), the middle one the eagle (signs-anim.js; Nicolas, 19 Dec 2026)
+      board(SIGNANIM.key(h, n % SIGNANIM.NSC === 1 ? 0 : n % SIGNANIM.NSC), -2.6 * k, 2.6 * k, 9.1, 9.1 + 2.6 * k);
+      board('vsR2A0', -2.6 * k, -2.6 * k + 0.68, 5.2, 8.8, R2SIGNS.cell('vsR2', 0));
+      board('vsR2A1', 2.6 * k - 0.68, 2.6 * k, 5.2, 8.8, R2SIGNS.cell('vsR2', 1));
+      board(SIGNANIM.key(h, 1), -1.7, 1.7, 7.1, 8.8);
       board('trades', -1.7, 1.7, 5.2, 6.9, R2SIGNS.cell('trades', ((h * 180) | 0) % 18));
       board(scr(2), -1.9, 1.9, 3.1, 5.0);
       if (k > 1.2)

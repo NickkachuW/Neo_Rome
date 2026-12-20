@@ -437,9 +437,28 @@ function crowdBuildNet(profiles) {
         pts = [],
         free = [],
         trim = W3.deadTrim && W3.deadTrim.get(o.p); // what stands on the last metres of a dead end (82-dead-ends.js)
+      let zigDone = null;
       for (let j = 0; j < n; j++) {
         const i = j % sm.n,
-          ms = Math.min(sm.ms[i] || 1, 2),
+          zs = zigAt(o, sm.s[i]);
+        /* zigzag stairs (01-map/zigzag-stairs.js): the walk up the middle follows the first zigzag, landing to landing
+           and tread by tread; the pavements stop at its foot and head */
+        if (zs) {
+          if (!road) {
+            const q = zigPt(o, sm.s[i], off0);
+            pts.push([q[0], pr.d[i], q[1], 0]);
+            free.push(false);
+            continue;
+          }
+          if (zigDone === zs) continue;
+          zigDone = zs;
+          for (const q of zs.dir > 0 ? zs.path : zs.path.slice().reverse()) {
+            pts.push([q[0], q[1] + 0.03, q[2], 1]);
+            free.push(true);
+          }
+          continue;
+        }
+        const ms = Math.min(sm.ms[i] || 1, 2),
           // beside the small buildings of a hill stair (hill-stairs.js): nobody on their side, and on an alley the
           // people in the middle keep over to the other
           hv = C.half + K.walk - HSTAIR.wide / 2,

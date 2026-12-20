@@ -615,30 +615,11 @@
               B2 = pt(us, sv1),
               A2 = pt(us + 0.14, sv0),
               B3 = pt(us + 0.14, sv1),
-              [c0, c1, c2, c3] = R2SIGNS.cell('blades', ti);
+              [c0, c1, c2, c3] = R2SIGNS.cell('blades', ti),
+              bk2 = movingNeonKey('blades', hash2(us * 3.1, ys0 * 1.7));
             if (ys1 > ys0 + 2) {
-              quad(
-                'W:blades',
-                P3(A, ys0),
-                P3(B2, ys0),
-                P3(B2, ys1),
-                P3(A, ys1),
-                [c2, c1],
-                [c0, c1],
-                [c0, c3],
-                [c2, c3]
-              );
-              quad(
-                'W:blades',
-                P3(B3, ys0),
-                P3(A2, ys0),
-                P3(A2, ys1),
-                P3(B3, ys1),
-                [c2, c1],
-                [c0, c1],
-                [c0, c3],
-                [c2, c3]
-              );
+              quad(bk2, P3(A, ys0), P3(B2, ys0), P3(B2, ys1), P3(A, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
+              quad(bk2, P3(B3, ys0), P3(A2, ys0), P3(A2, ys1), P3(B3, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
               wall('metal', B2, B3, ys0, ys1, ys0);
               flat('grey', [A, B2, B3, A2], ys1);
               flat('grey', [A, B2, B3, A2], ys0);

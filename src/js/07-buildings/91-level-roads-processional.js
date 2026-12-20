@@ -245,34 +245,8 @@
   }
   /* ----- Rome: processional ways, grand stairways, aqueducts that carry water ----- */
   /* True where the point q, or anything within r metres of it, lies in the strip of another road on the ground than
-     `own` (a lift tower and its bridge keep out of the roads their own road meets). Every road's bounding box is made
-     once, when the first lift asks. */
-  let liftRoadBoxes = null;
-  const onOtherRoad = (q, r, own) => {
-    if (!liftRoadBoxes)
-      liftRoadBoxes = W3.profiles.map(o2 => {
-        const m = o2.pr.sm,
-          K2 = KINDS[o2.p.kind],
-          b = { o: o2, h: K2.road / 2 + (K2.walk || 0), x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
-        for (let i = 0; i < m.n; i++) {
-          b.x0 = Math.min(b.x0, m.x[i]);
-          b.x1 = Math.max(b.x1, m.x[i]);
-          b.z0 = Math.min(b.z0, m.y[i]);
-          b.z1 = Math.max(b.z1, m.y[i]);
-        }
-        return b;
-      });
-    for (const b of liftRoadBoxes) {
-      const lim = b.h + r;
-      if (b.o === own || q[0] < b.x0 - lim || q[0] > b.x1 + lim || q[1] < b.z0 - lim || q[1] > b.z1 + lim) continue;
-      const m = b.o.pr.sm,
-        e = b.o.pr.e;
-      // a deck more than 3 m up (a viaduct, the railway) is not in the way
-      for (let i = 0; i < m.n - 1; i++)
-        if (e[i] < 3 && distSeg(q[0], q[1], m.x[i], m.y[i], m.x[i + 1], m.y[i + 1]) < lim) return true;
-    }
-    return false;
-  };
+     `own` (a tower and its bridge keep out of the roads their own road meets). */
+  const onOtherRoad = roadStripHit; // 01-map/zigzag-stairs.js
   if (closeWedges) closeWedges();
   if (ROME && REST)
     for (const o of W3.profiles) {
@@ -307,8 +281,8 @@
       /* Steps on steep roads (Nicolas, 16 Dec 2026). A street, alley or walkway on the ground is stepped wherever it climbs
          between 12 % and 45 %: low, deep steps (1.5 m treads) across its full width, with a smooth strip left down the
          middle for carts. Each tread lies at the height of its uphill edge, over the road's own ramp. Level places at
-         junctions have no slope, so they stay plain. From 25 to 45 % it is a straight flight of real steps (flight, below). Above 45 % the road is
-         left a bare ramp and a lift tower takes people up (liftTower, below). */
+         junctions have no slope, so they stay plain. From 25 to 45 % it is a straight flight of real steps (flight, below). Above 45 % it gets
+         zigzag stairs over its whole width, or a stair tower and footbridge (zigzag and stairTower, below). */
       if ((p.kind === 'street' || p.kind === 'alley' || p.kind === 'foot') && p.level === 'ground') {
         const half = K.road / 2 + (K.walk || 0),
           run = 1.5,
@@ -422,60 +396,21 @@
           wall('stepRiser', P(Ln, -half), P(Ln, half), Y(Ln) - 0.2, Y(Ln), Y(Ln) - 0.2);
           wall('stepRiser', P(Ln, half), P(Ln, -half), Y(Ln) - 0.2, Y(Ln), Y(Ln) - 0.2);
         };
-        /* Lift towers, above 45 % (Nicolas, 16 Dec 2026). No steps can take such a slope, so every continuous stretch of
-           bays steeper than 45 % gets a lift: a brick tower with arched openings and a bronze cage in it, at the foot
-           of the stretch and as tall as the stretch climbs, and from its top a footbridge on brick arches to the place
-           where the road has climbed to that height. Tower and bridge stand in the road's own strip, hard against one
-           edge (on a street that is the pavement; an alley has houses on both edges and no other room, so there they
-           take its side and leave the rest of the ramp open). One bay alone is too short for a lift. A single bay in
-           the zigzag range between two too-steep ones does not end a stretch, and is left a ramp like its neighbours.
-           A climb over LIFT_MAX is shared between towers, one after the other up the road. A lift is only built for
-           a climb of LIFT_MIN (8 m) or more: a shorter steep stretch, and a single steep bay, gets zigzag steps like
-           the 25 to 45 % range, with more and higher steps. The ramps by which alleys leave a junction
-           (levelJunctions in roads.js, JUNC_STEPS) are kept just under the lift limit for the same reason.
-           W3.liftLog = [] set before a build collects [x, z, foot height, climb, bridge length] of every tower. */
+        /* Above 45 % (Nicolas, 19 Dec 2026: zigzag stairs, no lifts). Every stretch steeper than 45 % that climbs 8 m
+           or more (zigPlan, 01-map/zigzag-stairs.js) gets zigzag stairs over the road's whole width (zigzag, below), or,
+           where none fits, a tower with a stair in it and a footbridge from its top (stairTower, below). A shorter steep
+           stretch, and a single steep bay, gets steps like the 25 to 45 % range, with more and higher steps. The ramps by
+           which alleys leave a junction (levelJunctions in roads.js, JUNC_STEPS) are kept just under 45 % for the same
+           reason. W3.liftLog = [] set before a build collects [x, z, foot height, climb, bridge length] of every tower,
+           W3.zigLog = [] [x, z, foot height, climb, legs, lanes] of every zigzag. */
         const LIFT = HSTAIR.max,
-          LIFT_MAX = 40,
-          LIFT_MIN = 8, // no lift for a smaller climb than this: zigzag steps instead
+          TOWER_MAX = 40, // a climb over this is shared between towers, one after the other up the road
           NB = Math.floor(sm.len / BAY),
           gB = [],
-          lifts = [],
-          plan = [],
+          plan = zigPlan().by.get(o) || [],
           lifted = new Set();
         for (let k = 0; k < NB; k++) gB.push((profileY(pr, (k + 1) * BAY) - profileY(pr, k * BAY)) / BAY);
-        for (let k = 0; k < NB;) {
-          const sg = Math.sign(gB[k]);
-          let e = k;
-          while (e < NB && (gB[e] * sg > LIFT || (e > k && gB[e] * sg >= 0.25 && e + 1 < NB && gB[e + 1] * sg > LIFT)))
-            e++;
-          if (e - k >= 2) lifts.push([k, e, sg]);
-          k = Math.max(e, k + 1);
-        }
-        for (const [k0, k1, sg] of lifts) {
-          let sLo = (sg > 0 ? k0 : k1) * BAY,
-            sHi = (sg > 0 ? k1 : k0) * BAY;
-          /* Out of the roads this one meets. Its ramp often begins a metre inside the strip of the road it has just
-             left, so the foot moves up the ramp until the tower stands clear of that road. The landing may lie on the
-             edge of the upper road (that is where the bridge should land); it moves down only from deep inside one. */
-          const cross = (s, r) => {
-            const i = near(s);
-            return onOtherRoad(F(i)(s - sm.s[i], 0), r, o);
-          };
-          for (let i = 0; i < 12 && (cross(sLo, 0) || cross(sLo + sg * 2.4, 0)); i++) sLo += sg;
-          for (let i = 0; i < 12 && cross(sHi, -3); i++) sHi -= sg;
-          const yLo = profileY(pr, sLo),
-            yHi = profileY(pr, sHi);
-          if (
-            (sHi - sLo) * sg < 6 ||
-            yHi - yLo < LIFT_MIN ||
-            cross(sLo, 0) ||
-            cross(sLo + sg * 2.4, 0) ||
-            cross(sHi, -3)
-          )
-            continue;
-          plan.push([sLo, sHi, yLo, yHi, sg]);
-          for (let j = k0; j < k1; j++) lifted.add(j);
-        }
+        for (const st of plan) for (let j = st.k0; j < st.k1; j++) lifted.add(j);
         /* What each bay gets: a flight (2), the deep cart treads (1), or nothing (0) (stairKinds, 01-map/hill-stairs.js:
            a flight runs on through the cart-tread bays and the sloping part of a level bay at either end, so the steps go
            on to where the road levels out; stair walk, 18 Dec 2026). */
@@ -486,15 +421,255 @@
           else if (kindB[k] !== 3 || Math.abs(gB[k]) > LIFT || Math.abs(gB[k]) < 0.25)
             for (let k2 = 0; k2 < 3; k2++) tread(s + k2 * run);
         }
-        /* One lift: the tower at sLo (its foot), the bridge up the road (dir: +1 with the line, -1 against it) to where
-           the road reaches yTop, at the latest sEnd. Returns where the bridge lands. */
-        const liftTower = (sLo, yTop, dir, sEnd) => {
+        /* Zigzag stairs (zigLayout, 01-map/zigzag-stairs.js, has laid out the flights and landings). Every step is a
+           travertine tread on a stone block, a solid to walk on; every landing a slab. Between the legs the ground is
+           drawn again over the road's sunk surface: the ramp, planted, kept just under any tread above it. A flight
+           side that stands 0.4 m or more over that ground has an iron rail; where the ground is higher than the treads
+           a stone face holds it back. Both sides of every flight are closed to walking at rail height, so the way up is
+           the stair (from the planted wedges you can still step on to a landing). A lamp on every other landing, by
+           the wall; on a 12 m street a fountain on the terraces across the middle. */
+        const zigzag = st => {
+          const { lanes, n } = st,
+            R = s => profileY(pr, clamp(s, 0, sm.len)),
+            lay = (o.lay || 0.18) + 0.05,
+            a0 = Math.min(st.sLo, st.sHi),
+            a1 = Math.max(st.sLo, st.sHi),
+            M = (s, v) => zigPt(o, s, v),
+            foot = [];
+          for (const ln of lanes) {
+            for (const f of ln.flights) for (const t of f.steps) foot.push(t);
+            for (const ld of ln.landings) foot.push(ld);
+          }
+          // bounding box of each footprint, so the tests below skip far ones quickly
+          for (const t of foot) {
+            let s0 = Infinity,
+              s1 = -Infinity,
+              v0 = Infinity,
+              v1 = -Infinity;
+            for (const [a, b] of t.sv) {
+              s0 = Math.min(s0, a);
+              s1 = Math.max(s1, a);
+              v0 = Math.min(v0, b);
+              v1 = Math.max(v1, b);
+            }
+            t.fb = [s0, s1, v0, v1];
+          }
+          const near = (t, s, v, d) => s > t.fb[0] - d && s < t.fb[1] + d && v > t.fb[2] - d && v < t.fb[3] + d;
+          const under = (s, v) => {
+              let m = Infinity;
+              for (const t of foot) if (t.top < m && near(t, s, v, 0) && pointInPoly(s, v, t.sv)) m = t.top;
+              return m;
+            },
+            // the same, for points within 0.3 m of a tread or landing too: the ground's cut ends under the kerb (edge)
+            underNear = (s, v) => {
+              if (s < a0 || s > a1) return under(s, v); // the road beyond the first and last landings, left whole
+              let m = Infinity;
+              for (const t of foot)
+                if (t.top < m && near(t, s, v, 0.3) && (pointInPoly(s, v, t.sv) || distToPoly(s, v, t.sv) < 0.3))
+                  m = t.top;
+              return m;
+            },
+            ground = s => R(s) + lay,
+            H = (s, v) => Math.min(ground(s), underNear(s, v) - 0.6);
+          /* One edge of a tread or landing, p to r in (s, v), c a point inside it: open where it meets another tread or
+             landing; an iron rail where it stands 0.4 m or more over the ground beside it (its top yA + 1 to yB + 1);
+             else a stone kerb 0.6 m deep that holds the ground back and covers its cut. Closed to walking at rail
+             height either way. */
+          const edge = (p, r, c, top, yA, yB) => {
+            const L = Math.hypot(r[0] - p[0], r[1] - p[1]);
+            if (L < 0.02) return;
+            let nx = -(r[1] - p[1]) / L,
+              nz = (r[0] - p[0]) / L;
+            const mx = (p[0] + r[0]) / 2,
+              mz = (p[1] + r[1]) / 2;
+            if (nx * (mx - c[0]) + nz * (mz - c[1]) < 0) {
+              nx = -nx;
+              nz = -nz;
+            }
+            if (under(mx + nx * 0.2, mz + nz * 0.2) < Infinity) return;
+            const gOut = ground(mx + nx * 0.3),
+              o2 = (q, d) => M(q[0] + nx * d, q[1] + nz * d),
+              P0 = M(p[0], p[1]),
+              R0 = M(r[0], r[1]);
+            if (top - gOut >= 0.4) {
+              const len = Math.hypot(R0[0] - P0[0], R0[1] - P0[1]);
+              quad(
+                'W:wkGate',
+                P3(P0, top),
+                P3(R0, top),
+                P3(R0, yB + 1),
+                P3(P0, yA + 1),
+                [0, 0],
+                [len, 0],
+                [len, yB + 1 - top],
+                [0, yA + 1 - top]
+              );
+              quad('W:bronzeP', P3(P0, yA + 1), P3(R0, yB + 1), P3(R0, yB + 1.06), P3(P0, yA + 1.06), Z2, Z2, Z2, Z2);
+              solid([P0, R0, o2(r, 0.12), o2(p, 0.12)], top - 0.5, top + 1.3);
+            } else {
+              const yo = Math.max(top + 0.25, gOut + 0.2),
+                Po = o2(p, 0.6),
+                Ro = o2(r, 0.6);
+              wall('stepRiser', P0, R0, top - 0.05, yo, top);
+              flat('travRoof', [P0, R0, Ro, Po], yo);
+              wall('stepRiser', Ro, Po, Math.min(top, gOut) - 0.3, yo, top);
+              // its ends, where the next kerb along steps up or down
+              wall('stepRiser', Po, P0, Math.min(top, gOut) - 0.3, yo, top);
+              wall('stepRiser', R0, Ro, Math.min(top, gOut) - 0.3, yo, top);
+              solid([P0, R0, Ro, Po], top - 0.5, Math.max(yo, top + 1.3));
+            }
+          };
+          /* the ground between the legs, over the stretch and the samples next to it, where the road's surface slopes
+             down to its sunk part */
+          let b0 = a0,
+            b1 = a1;
+          for (let i = 0; i < sm.n; i++) {
+            if (sm.s[i] <= a0 + 0.3) b0 = Math.min(a0, sm.s[i]);
+            if (sm.s[i] >= a1 - 0.3 && b1 === a1) b1 = Math.max(a1, sm.s[i]);
+          }
+          b0 = Math.max(0, Math.max(b0, a0 - 3));
+          b1 = Math.min(sm.len, Math.min(b1, a1 + 3));
+          {
+            const NS = Math.max(2, Math.ceil((b1 - b0) / 0.25)),
+              NV = Math.max(2, Math.ceil((2 * half) / 0.25)),
+              gs = [],
+              hid = []; // under a tread or landing: a cell with all four corners hidden is not drawn
+            for (let i = 0; i <= NS; i++) {
+              const s = b0 + ((b1 - b0) * i) / NS,
+                row = [],
+                hr = [];
+              for (let j = 0; j <= NV; j++) {
+                const v = -half + (2 * half * j) / NV,
+                  q = M(s, v);
+                const y = H(s, v);
+                row.push([q[0], y, q[1], y >= ground(s) - 1e-6]);
+                hr.push(under(s, v) < Infinity);
+              }
+              gs.push(row);
+              hid.push(hr);
+            }
+            for (let i = 0; i < NS; i++) {
+              const sc = b0 + ((b1 - b0) * (i + 0.5)) / NS,
+                key = sc > a0 && sc < a1 ? 'R:hedgeTop' : 'R:stepTread';
+              const A = gs[i],
+                B = gs[i + 1],
+                plain = j => A[j][3] && A[j + 1][3] && B[j][3] && B[j + 1][3];
+              for (let j = 0; j < NV; j++) {
+                if (hid[i][j] && hid[i + 1][j] && hid[i + 1][j + 1] && hid[i][j + 1]) continue;
+                // a run of cells at the ground's own height is one quad (the ground is level across the road)
+                let j1 = j + 1;
+                if (plain(j)) while (j1 < NV && plain(j1)) j1++;
+                quad(key, A[j], B[j], B[j1], A[j1], Z2, Z2, Z2, Z2);
+                j = j1 - 1;
+              }
+            }
+          }
+          const lowAt = sv => Math.min(...sv.map(q => ground(q[0]))) - 0.6;
+          for (const ln of lanes) {
+            for (const f of ln.flights) {
+              const T = f.steps,
+                ns = T.length;
+              for (let i = 0; i < ns; i++) {
+                const t = T[i],
+                  q = t.q,
+                  base = lowAt(t.sv);
+                flat('stepTread', q, t.top);
+                wall('stepRiser', q[3], q[0], base, t.top, base);
+                wall('stepRiser', q[0], q[1], base, t.top, base);
+                wall('stepRiser', q[2], q[3], base, t.top, base);
+                if (i === ns - 1) wall('stepRiser', q[1], q[2], base, t.top, base);
+                solid(q, base, t.top);
+              }
+              // the sides: corners 0-1 of each step on one, 3-2 on the other
+              for (const [ia, ib, ic] of [
+                [0, 1, 3],
+                [3, 2, 0]
+              ])
+                for (let i = 0; i < ns; i++) {
+                  const t = T[i];
+                  edge(
+                    t.sv[ia],
+                    t.sv[ib],
+                    t.sv[ic],
+                    t.top,
+                    f.y0 + ((f.y1 - f.y0) * i) / ns,
+                    f.y0 + ((f.y1 - f.y0) * (i + 1)) / ns
+                  );
+                }
+            }
+            for (const ld of ln.landings) {
+              const q = ld.q,
+                base = lowAt(ld.sv);
+              flat('stepTread', q, ld.top);
+              for (let i = 0; i < q.length; i++) wall('stepRiser', q[i], q[(i + 1) % q.length], base, ld.top, base);
+              solid(q, base, ld.top);
+              const sv = ld.sv,
+                cs = sv.reduce((m, p) => [m[0] + p[0] / sv.length, m[1] + p[1] / sv.length], [0, 0]);
+              for (let i = 0; i < sv.length; i++) {
+                const p = sv[i],
+                  r = sv[(i + 1) % sv.length];
+                // not along the houses
+                if (Math.abs(Math.abs(p[1]) - half) < 0.05 && Math.abs(Math.abs(r[1]) - half) < 0.05) continue;
+                // the first and last landings open on to the road below and above
+                const sEnd = ld.k === 0 ? st.sLo : ld.k === n ? st.sHi : null;
+                if (sEnd !== null && Math.abs(p[0] - sEnd) < 0.05 && Math.abs(r[0] - sEnd) < 0.05) continue;
+                edge(p, r, cs, ld.top, ld.top, ld.top);
+              }
+              const k = ld.k,
+                v = ln.vc + ld.side * (st.Wl / 2 - 0.3),
+                centre = st.two && Math.abs(v) < 1;
+              if (centre) {
+                if (k === 0 || k === n || ln !== lanes[0]) continue;
+                // a fountain where the two lanes' landings meet across the middle
+                const f = frame(...M(st.S[k], 0), 0);
+                solid(
+                  box('marble', f, -0.45, 0.45, -0.45, 0.45, ld.top, ld.top + 0.5, 'travRoof'),
+                  ld.top,
+                  ld.top + 0.5
+                );
+                flat('waterR', [f(-0.38, -0.38), f(0.38, -0.38), f(0.38, 0.38), f(-0.38, 0.38)], ld.top + 0.52);
+                box('bronzeP', f, -0.06, 0.06, -0.06, 0.06, ld.top + 0.5, ld.top + 1.3, 'bronzeR');
+                continue;
+              }
+              if (k % 2 !== 1 || k === n) continue;
+              const at = M(st.S[k], v),
+                fr = frame(at[0], at[1], 0);
+              box('bronzeP', fr, -0.04, 0.04, -0.04, 0.04, ld.top, ld.top + 2.3, null);
+              box('neonT', fr, -0.17, 0.17, -0.17, 0.17, ld.top + 2.3, ld.top + 2.66, null);
+            }
+          }
+          // a few hedges in the wedges between the legs
+          for (const ln of lanes)
+            for (let k = 0; k + 2 <= n; k++) {
+              const side = ln.landings[k].side,
+                sA = st.S[k],
+                sC = st.S[k + 2];
+              for (const t of [0.4, 0.6]) {
+                const s = sA + (sC - sA) * t,
+                  v = ln.vc + side * (st.Wl / 2 - 0.6);
+                if (under(s, v) < Infinity || under(s, v - 0.5) < Infinity || under(s, v + 0.5) < Infinity) continue;
+                const q = M(s, v),
+                  y = ground(s),
+                  fr = frame(q[0], q[1], hash2(q[0], q[1]) * 3),
+                  r = 0.35 + hash2(q[1], q[0]) * 0.2;
+                box('hedge', fr, -r, r, -r, r, y - 0.3, y + 0.5 + r, 'hedgeTop');
+              }
+            }
+          if (W3.zigLog)
+            W3.zigLog.push([...M(st.sLo, 0), st.yLo, st.yHi - st.yLo, n, lanes.length].map(v => +v.toFixed(1)));
+        };
+        /* One stair tower (Nicolas, 19 Dec 2026; until then a lift): the tower at sLo (its foot), the bridge up the road
+           (dir: +1 with the line, -1 against it) to where the road reaches yTop, at the latest sEnd. Returns where the
+           bridge lands. Inside is a switchback stair: flights 1.05 m wide either side of a brick spine, between a landing
+           at the front, over the door at the foot, and one at the back, where the last flight arrives at the door to the
+           bridge (so an odd number of flights, none steeper than 62 %). Wide arches on the side to the road show it. */
+        const stairTower = (sLo, yTop, dir, sEnd) => {
           const P = (s, v) => {
               const i = near(s);
               return F(i)(s - sm.s[i], v);
             },
-            D = 2.4,
-            W = half < 2.5 ? 1.9 : 2.4, // a walkway is only 3.6 m wide: a slimmer tower
+            D = 5.6,
+            W = 2.8,
             sC = sLo + (dir * D) / 2,
             iC = near(sC),
             hL = hAt(...P(sC, half)),
@@ -538,10 +713,10 @@
           for (let k = 0; k < nS; k++) {
             const y0 = yF + k * hS,
               y1 = y0 + hS;
-            // the door at the foot faces down the road; a window in every storey over it and on the side to the road
-            // (in the lowest storey its sill clears the ramp, which climbs along that side)
+            // the door at the foot faces down the road; a window in every storey over it, and a wide arch on the side to
+            // the road (in the lowest storey its sill clears the ramp, which climbs along that side)
             storey(front, y0, y1, k ? 1.0 : 1.2, k ? 1.3 : 0);
-            storey(road, y0, y1, 1.0, k ? 1.3 : Math.max(1.3, yBk - yF + 0.4));
+            storey(road, y0, y1, 2.6, k ? 0.9 : Math.max(1.3, yBk - yF + 0.4));
             storey(back, y0, y1, 0, 0);
             storey(outer, y0, y1, 0, 0);
             // a travertine string course under every floor
@@ -549,70 +724,89 @@
           }
           storey(back, yD, yT, 1.2, 0); // the door to the bridge
           storey(front, yD, yT, 1.0, 1.1);
-          storey(road, yD, yT, 1.0, 1.1);
+          storey(road, yD, yT, 2.6, 0.9);
           storey(outer, yD, yT, 0, 0);
           box('marble', f, -D / 2 - 0.15, D / 2 + 0.15, -W / 2 - 0.15, W / 2 + 0.15, yT, yM, 'travRoof');
-          solid(cn, yB, yM);
-          // the two blind walls are lined dark inside, so the openings across from them read as openings into a shaft
-          wall('wkIron', f(D / 2 - 0.04, -W / 2 + 0.04), f(D / 2 - 0.04, W / 2 - 0.04), yF, yD, yF);
-          wall('wkIron', f(-D / 2 + 0.04, -rs * (W / 2 - 0.04)), f(D / 2 - 0.04, -rs * (W / 2 - 0.04)), yF, yT, yF);
-          /* the winding house on the roof: four brick piers under a bronze cap, open, so the wheel shows. The wheel
-             stands on edge along the road; one cable drops from it to the cage, the other to the counterweight. */
-          const yR = yM + 1.68,
-            yW = yM + 0.8,
-            uW = 0.25,
-            wp = (a, rad, v) => {
-              const q = f(uW + Math.cos(a) * rad, v);
-              return [q[0], yW + Math.sin(a) * rad, q[1]];
-            };
-          for (const su of [-1, 1])
-            for (const sv of [-1, 1]) {
-              const u = su * (D / 2 - 0.22),
-                v = sv * (W / 2 - 0.22);
-              box('wkBrick', f, u - 0.2, u + 0.2, v - 0.2, v + 0.2, yM, yM + 1.5, null);
-            }
-          box('bronzeP', f, -D / 2 - 0.05, D / 2 + 0.05, -W / 2 - 0.05, W / 2 + 0.05, yM + 1.5, yR, null);
-          const ev = [
-            f(-D / 2 - 0.25, -W / 2 - 0.25),
-            f(D / 2 + 0.25, -W / 2 - 0.25),
-            f(D / 2 + 0.25, W / 2 + 0.25),
-            f(-D / 2 - 0.25, W / 2 + 0.25)
-          ];
-          flat('bronzeR', ev, yR);
-          for (let i = 0; i < 4; i++)
-            tri3(bk('R:bronzeR'), P3(ev[i], yR), P3(ev[(i + 1) % 4], yR), [c[0], yR + 0.95, c[1]], Z2, Z2, Z2);
-          for (let i = 0; i < 12; i++) {
-            const a0 = (i / 12) * 2 * Math.PI,
-              a1 = ((i + 1) / 12) * 2 * Math.PI;
-            for (const v of [-0.08, 0.08])
-              quad('W:bronzeP', wp(a0, 0.4, v), wp(a0, 0.55, v), wp(a1, 0.55, v), wp(a1, 0.4, v), Z2, Z2, Z2, Z2);
-            for (const rad of [0.4, 0.55])
-              quad(
-                'W:bronzeP',
-                wp(a0, rad, -0.08),
-                wp(a0, rad, 0.08),
-                wp(a1, rad, 0.08),
-                wp(a1, rad, -0.08),
-                Z2,
-                Z2,
-                Z2,
-                Z2
-              );
+          // the walls, to walk against, with the door at the foot and the one at the top left open
+          const T = 0.25,
+            U0 = -D / 2,
+            U1 = D / 2,
+            V0 = -W / 2,
+            V1 = W / 2,
+            ws = (u0, u1, v0, v1, y0, y1) => solid([f(u0, v0), f(u1, v0), f(u1, v1), f(u0, v1)], y0, y1);
+          ws(U0, U0 + T, V0, V1, yF + 2.5, yM);
+          ws(U0, U0 + T, V0, -0.6, yB, yF + 2.5);
+          ws(U0, U0 + T, 0.6, V1, yB, yF + 2.5);
+          ws(U1 - T, U1, V0, V1, yB, yD);
+          ws(U1 - T, U1, V0, V1, yD + 2.5, yM);
+          ws(U1 - T, U1, V0, -0.6, yD, yD + 2.5);
+          ws(U1 - T, U1, 0.6, V1, yD, yD + 2.5);
+          ws(U0, U1, V0, V0 + T, yB, yM);
+          ws(U0, U1, V1 - T, V1, yB, yM);
+          ws(U0, U1, V0, V1, yB, yF); // the floor, and the doorsteps
+          ws(U1 - T - 0.02, U1 + 0.02, -0.6, 0.6, yD - 0.3, yD);
+          zigFoot([f(U0, V0), f(U1, V0), f(U1, V1), f(U0, V1)], yF); // inside, the road's ramp is not walked on
+          flat('stepTread', [f(U0, V0), f(U1, V0), f(U1, V1), f(U0, V1)], yF + 0.01);
+          // inside, the dark of the shaft behind the arches
+          wall('wkIron', f(U0 + 0.04, -rs * (W / 2 - 0.04)), f(U1 - 0.04, -rs * (W / 2 - 0.04)), yF, yT, yF);
+          /* the switchback: m flights, the first from the floor at the front up the lane on one side of the spine, the
+             next back down the other lane's length to the front, and so on; landings across the whole width */
+          const Ld = 1.1,
+            ua = U0 + T + Ld,
+            ub = U1 - T - Ld,
+            run = ub - ua,
+            m0 = Math.ceil((yD - yF) / (run * 0.62)),
+            m = m0 % 2 ? m0 : m0 + 1,
+            hf = (yD - yF) / m,
+            ns = Math.max(3, Math.ceil(hf / 0.18)),
+            dd = run / ns,
+            lane = [
+              [V0 + T, -0.06],
+              [0.06, V1 - T]
+            ];
+          for (let j = 1; j <= m; j++) {
+            const y = yF + j * hf,
+              [u0, u1] = j % 2 ? [ub, U1 - T] : [U0 + T, ua];
+            solid(box('stepRiser', f, u0, u1, V0 + T, V1 - T, y - 0.3, y, 'stepTread'), y - 0.3, y);
           }
-          box('bronzeP', f, uW - 0.5, uW + 0.5, -0.05, 0.05, yW - 0.04, yW + 0.04, 'bronzeR'); // its spokes
-          box('bronzeP', f, uW - 0.04, uW + 0.04, -0.05, 0.05, yW - 0.5, yW + 0.5, null);
-          box('bronzeP', f, uW - 0.07, uW + 0.07, -W / 2 + 0.3, W / 2 - 0.3, yW - 0.07, yW + 0.07, 'bronzeR'); // the axle
-          // the lights: a lamp in the winding house, a lantern over each door, a red one on the tip of the cap
-          const lv = rs * (W / 2 - 0.55);
-          box('neonT', f, -0.75, -0.2, lv - 0.25, lv + 0.25, yM + 1.0, yM + 1.5, null);
-          // a red-orange line round the head of the shaft and a tube up each corner of the front, so it reads at night
+          for (let j = 0; j < m; j++) {
+            const y0 = yF + j * hf,
+              [v0, v1] = lane[(j + (rs > 0 ? 1 : 0)) % 2],
+              up = j % 2 === 0;
+            for (let i = 0; i < ns; i++) {
+              const top = y0 + (hf * (i + 1)) / ns,
+                u0 = up ? ua + i * dd : ub - (i + 1) * dd;
+              solid(box('stepRiser', f, u0, u0 + dd, v0, v1, top - 0.25, top, 'stepTread'), top - 0.25, top);
+            }
+          }
+          solid(box('wkBrick', f, ua, ub, -0.06, 0.06, yF, yD + 1.1, 'travRoof'), yF, yM); // too high to climb on to
+          // tests: the way up, from the ramp in front of the door over the bridge to the road (W3.stairTowerLog = [])
+          let towerWay = null;
+          if (W3.stairTowerLog) {
+            const way = [[...f(U0 - 1.2, 0), yF]],
+              at = (u, v, y) => way.push([...f(u, v), y]);
+            at(U0 + T + 0.55, 0, yF);
+            for (let j = 0; j < m; j++) {
+              const [v0, v1] = lane[(j + (rs > 0 ? 1 : 0)) % 2],
+                vm = (v0 + v1) / 2,
+                up = j % 2 === 0;
+              at(up ? U0 + T + 0.55 : U1 - T - 0.55, vm, yF + j * hf);
+              at(up ? U1 - T - 0.55 : U0 + T + 0.55, vm, yF + (j + 1) * hf);
+            }
+            at(U1 - T - 0.55, 0, yD);
+            at(U1 + 1.5, 0, yD);
+            W3.stairTowerLog.push((towerWay = way.map(q => [q[0], q[2], q[1]])));
+          }
+          // a lantern on the roof, and red-orange lines round the head of the shaft and up the corners of the front
+          box('bronzeP', f, -0.45, 0.45, -0.45, 0.45, yM, yM + 0.9, 'bronzeR');
+          box('neonT', f, -0.3, 0.3, -0.3, 0.3, yM + 0.9, yM + 1.25, 'bronzeR');
+          box('bronzeP', f, -0.04, 0.04, -0.04, 0.04, yM + 1.25, yM + 1.6, null);
+          box('neonP', f, -0.12, 0.12, -0.12, 0.12, yM + 1.6, yM + 1.84, null);
           box('neonT', f, -D / 2 - 0.19, D / 2 + 0.19, -W / 2 - 0.19, W / 2 + 0.19, yT - 0.1, yT - 0.02, null);
           for (const sv of [-1, 1]) {
             const v = sv * (W / 2 - 0.16);
             box('neonT', f, -D / 2 - 0.08, -D / 2 - 0.01, v - 0.04, v + 0.04, yF + 3.1, yT - 0.1, null);
           }
-          box('bronzeP', f, -0.04, 0.04, -0.04, 0.04, yR + 0.85, yR + 1.3, null);
-          box('neonP', f, -0.12, 0.12, -0.12, 0.12, yR + 1.3, yR + 1.54, null);
           for (const [su, y] of [
             [-1, yF],
             [1, yD]
@@ -621,26 +815,11 @@
             box('bronzeP', f, u0 - 0.2, u0 + 0.2, -0.04, 0.04, y + 2.78, y + 2.85, null);
             box('neonT', f, u0 - 0.2, u0 + 0.2, -0.24, 0.24, y + 2.36, y + 2.78, null);
           }
-          /* the cage: a bronze floor and roof, posts, bars between them, a lamp inside. It has stopped at one of the
-             floors (which one differs from tower to tower), the counterweight hangs as far from the top as the cage is
-             from the foot. Two guide rails run the height of the shaft. */
-          const cu0 = -D / 2 + 0.25,
-            cu1 = 0.35,
-            cv = W / 2 - 0.4,
-            yc = yF + Math.floor(hash2(c[0] * 5 + 3, c[1] * 5 + 9) * (nS + 1)) * hS + 0.1,
-            ycw = yF + (yD + 0.1 - yc) + 0.4;
-          box('bronzeP', f, cu0, cu1, -cv, cv, yc, yc + 0.12, 'bronzeR');
-          box('bronzeP', f, cu0, cu1, -cv, cv, yc + 2.25, yc + 2.4, 'bronzeR');
-          box('wkGate', f, cu0 + 0.03, cu1 - 0.03, -cv + 0.03, cv - 0.03, yc + 0.12, yc + 2.25, null);
-          for (const u of [cu0, cu1 - 0.1])
-            for (const v of [-cv, cv - 0.1]) box('bronzeP', f, u, u + 0.1, v, v + 0.1, yc + 0.12, yc + 2.25, null);
-          box('neonT', f, -0.44, -0.16, -0.14, 0.14, yc + 2.0, yc + 2.25, null);
-          box('wkIron', f, 0.7, 0.9, -cv, cv, ycw, ycw + 1.4, 'wkIron');
-          box('wkIron', f, -0.32, -0.28, -0.02, 0.02, yc + 2.4, yW, null);
-          box('wkIron', f, 0.78, 0.82, -0.02, 0.02, ycw + 1.4, yW, null);
-          for (const sv of [-1, 1]) {
-            const v = sv * (W / 2 - 0.16);
-            box('wkIron', f, -0.35, -0.25, v - 0.05, v + 0.05, yF, yT, null);
+          // a lamp on the wall over every landing
+          for (let j = 1; j <= m; j++) {
+            const y = yF + j * hf,
+              u = j % 2 ? U1 - T - 0.03 : U0 + T + 0.03;
+            box('neonT', f, u - 0.06, u + 0.06, -0.15, 0.15, y + 2.0, y + 2.3, null);
           }
           /* The footbridge, from the door in the tower's back along the same edge of the road: a travertine deck on
              brick arches in tiers, like an aqueduct, the piers standing on the ramp. Where the ramp has come too near
@@ -726,12 +905,22 @@
             }
           }
           if (W3.liftLog) W3.liftLog.push([c[0], c[1], yF, yD - yF, Lb].map(v => +v.toFixed(1)));
+          if (towerWay) {
+            // along the deck to where it lands, and off it on to the road
+            const q = P(sLand, vF),
+              r = P(sLand + dir * 0.6, vF - side * (W / 2 + 0.6));
+            towerWay.push([q[0], yD, q[1]], [r[0], profileY(pr, sLand + dir * 0.6), r[1]]);
+          }
           return sLand;
         };
-        for (const [s0, sHi, yLo, yHi, sg] of plan) {
-          const nT = Math.ceil((yHi - yLo) / LIFT_MAX);
-          let sLo = s0;
-          for (let t = 1; t <= nT; t++) sLo = liftTower(sLo, yLo + ((yHi - yLo) * t) / nT, sg, sHi);
+        for (const st of plan) {
+          if (st.kind === 'zig') {
+            zigzag(st);
+            continue;
+          }
+          const nT = Math.ceil((st.yHi - st.yLo) / TOWER_MAX);
+          let sLo = st.sLo;
+          for (let t = 1; t <= nT; t++) sLo = stairTower(sLo, st.yLo + ((st.yHi - st.yLo) * t) / nT, st.dir, st.sHi);
         }
       }
       if (p.kind === 'triumph') {
