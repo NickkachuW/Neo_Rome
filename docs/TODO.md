@@ -811,3 +811,15 @@ the sky dome filtered into an environment map on every sun change, paving wet at
 reflections, which the trial turns on). Sheets: project files graphics-upgrade/. Open: bronze-tinted curtain glass loses
 its tint; gold and bronze read dark without bright surroundings; hemisphere light simply scaled by 0.55; Phong and Basic
 materials unchanged; not looked at on a GPU or for frame rate.
+
+## Unreal district test A (Market), 20 Dec
+
+Four passes on Nicolas's PC (Unreal 5.9, Lumen, RX 9070 XT), level /Game/NeoRome/MarketTest3; tools/unreal/.
+Sheets: project files unreal/test-a/1-day.jpg, 2-night.jpg. GPU 2.7-3.5 ms per frame. Night: fixed EV 0, 1 lux moon;
+day auto exposure EV -3..-1; Lumen surface cache 6144 (was 108% oversubscribed at 4096).
+Open, before Unreal beats three.js at night:
+- real lights at street lamps, lanterns and shopfronts (the fake light pools are skipped by the export), export as
+  glTF KHR_lights_punctual point/spot lights
+- instance colours on glowing materials are lost (dome eyes white instead of coloured; neon colours)
+- sky at night: stars, haze; distant tile massing towers come in as blank boxes
+- export per building instead of 180 m merged meshes (Lumen cards, culling)

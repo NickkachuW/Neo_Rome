@@ -7,7 +7,7 @@ import time
 import unreal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SHOTS = os.path.join(HERE, 'shots')
+SHOTS = os.path.join(HERE, 'shots', 'pass4')
 LEVEL = '/Game/NeoRome/MarketTest3'
 
 
@@ -56,13 +56,8 @@ exec(_src[: _src.index('def main():')], _g)
 
 
 def set_time(sun, night):
-    # same values as import_market.py
-    sun.set_actor_rotation(unreal.Rotator(0, -12 if not night else 25, 225), False)
-    sun.get_component_by_class(unreal.DirectionalLightComponent).set_editor_property('intensity', 10.0 if not night else 0.05)
-    try:
-        _g['set_glow'](night)
-    except Exception as e:
-        log('glow', e)
+    # one copy of the look, in import_market.py
+    _g['set_time'](sun, night)
 
 
 les.load_level(LEVEL)
@@ -79,9 +74,9 @@ try:
 except Exception as e:
     log('scale check failed:', e)
 
-sun = [a for a in actors if isinstance(a, unreal.DirectionalLight)][0]
+sun = [a for a in actors if isinstance(a, unreal.DirectionalLight) and a.get_actor_label() != 'Moon'][0]
 cams = [a for a in actors if isinstance(a, unreal.CameraActor) and 'CAM_' in a.get_actor_label()]
-for c in ('t.MaxFPS 0', 'r.VSync 0', 'r.VSyncEditor 0', 't.IdleWhenNotForeground 0'):
+for c in ('r.LumenScene.SurfaceCache.AtlasSize 6144', 't.MaxFPS 0', 'r.VSync 0', 'r.VSyncEditor 0', 't.IdleWhenNotForeground 0'):
     unreal.SystemLibrary.execute_console_command(world, c)
 def set_throttle(on):
     """Unreal drops to about 3 fps when its window is in the background. Changed in memory only; returns the old value."""

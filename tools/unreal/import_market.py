@@ -130,6 +130,45 @@ def setup_sky():
     return sun
 
 
+# the look by day and at night, in one place (retake_shots.py uses these too). Exposure is in EV100: higher = darker picture
+NIGHT_EV = 0.0          # fixed at night: no auto exposure, so the neon and the paintings keep their colours
+MOON = 1.0              # lux, soft bluish moonlight so walls and paving stay dimly visible
+MOON_ROT = (0, -50, 120)  # roll, pitch, yaw
+DAY_EV = (-3.0, -1.0)   # auto exposure by day, kept between these (lower = brighter limit)
+# night glow: the export values as they are (factor 1); with the fixed exposure above they are no longer burnt out
+
+
+def set_exposure(lo, hi, fixed):
+    """Exposure on the unbound post-process volume: one fixed value, or auto exposure kept between lo and hi."""
+    for v in [a for a in eas.get_all_level_actors() if isinstance(a, unreal.PostProcessVolume)]:
+        s = v.get_editor_property('settings')
+        vals = {'auto_exposure_method': unreal.AutoExposureMethod.AEM_MANUAL if fixed else unreal.AutoExposureMethod.AEM_HISTOGRAM,
+                'auto_exposure_apply_physical_camera_exposure': False,
+                'auto_exposure_bias': -float(lo) if fixed else 0.0,
+                'auto_exposure_min_brightness': float(lo),
+                'auto_exposure_max_brightness': float(hi)}
+        for k, x in vals.items():
+            s.set_editor_property('override_' + k, True)
+            s.set_editor_property(k, x)
+        v.set_editor_property('settings', s)
+        log('exposure', 'fixed' if fixed else 'auto', lo, hi, 'on', v.get_actor_label(), v.get_editor_property('settings').get_editor_property('auto_exposure_method'))
+
+
+def set_moon(lux):
+    moon = [a for a in eas.get_all_level_actors() if a.get_actor_label() == 'Moon']
+    moon = moon[0] if moon else spawn(unreal.DirectionalLight, (0, 0, 2500))
+    moon.set_actor_label('Moon')
+    moon.set_actor_rotation(unreal.Rotator(*MOON_ROT), False)
+    mc = moon.get_component_by_class(unreal.DirectionalLightComponent)
+    for prop, val in (('atmosphere_sun_light', False), ('cast_shadows', True), ('intensity', float(lux)),
+                      ('light_color', unreal.Color(r=150, g=180, b=255, a=255))):
+        try:
+            mc.set_editor_property(prop, val)
+        except Exception as e:
+            log('moon', prop, e)
+    log('moon lux', mc.get_editor_property('intensity'))
+
+
 def set_time(sun, night):
     # late afternoon sun from the south-west, or a sun well below the horizon (the sky goes dark, the neon and the
     # lit windows light the street through Lumen)
@@ -139,6 +178,11 @@ def set_time(sun, night):
         sc.set_editor_property('intensity', 10.0 if not night else 0.05)
     except Exception:
         pass
+    set_moon(MOON if night else 0)
+    if night:
+        set_exposure(NIGHT_EV, NIGHT_EV, True)
+    else:
+        set_exposure(DAY_EV[0], DAY_EV[1], False)
     set_glow(night)
 
 
