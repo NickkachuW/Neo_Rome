@@ -223,7 +223,7 @@ function buildWorld() {
   const moving = (W3.moving = new THREE.Group());
   city.add(moving);
   buildTrains(moving, profiles);
-  W3.movers = [R2SIGNS.step, SIGNANIM.step];
+  W3.movers = [R2SIGNS.step, SIGNANIM.step, MKTLIGHT.step];
   if (W3.megaCores.length || (W3.tiles && S.marks.some(m => m.t === 'mega'))) W3.movers.push(megaCoreFlicker);
   buildMovers(moving, profiles);
   buildCrowds(moving, profiles); // people and automata on the pavements near the player (crowds.js)
