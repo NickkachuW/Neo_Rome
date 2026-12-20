@@ -6,8 +6,7 @@ What it does:
  2. imports market.glb (or the four quarters market_0..3.glb) into it as actors (meshes, materials, textures and the test cameras), through Interchange
  3. adds a sun, sky atmosphere, sky light (real-time capture), height fog, clouds and an unbound post-process volume
     (Lumen lighting and reflections are the UE5 project default)
- 4. takes a 1920x1080 screenshot from every camera by day and at night, into shots/ next to this file
- 5. saves the level
+ 4. saves the level, then runs retake_shots.py: day and night 1920x1080 shots from every camera into shots/, frame rate
 
 Everything it does is printed with the prefix [NeoRome], so the Output Log shows how far it got."""
 import json
@@ -218,43 +217,6 @@ def cameras():
     return cams
 
 
-class Shooter:
-    """High-res screenshots run on the next frames, so they are queued and taken one per few ticks."""
-
-    def __init__(self, sun, cams):
-        os.makedirs(SHOTS, exist_ok=True)
-        self.jobs = []
-        for night in (False, True):
-            for c in cams:
-                self.jobs.append((night, c))
-        self.sun, self.wait, self.handle, self.last = sun, 0, None, None
-
-    def start(self):
-        self.handle = unreal.register_slate_post_tick_callback(self.tick)
-
-    def tick(self, dt):
-        if self.wait > 0:
-            self.wait -= 1
-            return
-        if not self.jobs:
-            unreal.unregister_slate_post_tick_callback(self.handle)
-            les.save_current_level()
-            log('all shots taken, level saved. Shots in', SHOTS)
-            return
-        night, cam = self.jobs.pop(0)
-        if night != self.last:
-            set_time(self.sun, night)
-            self.last = night
-            self.wait = 90  # let the sky light, Lumen and auto exposure settle
-            self.jobs.insert(0, (night, cam))
-            return
-        name = cam.get_actor_label().split('CAM_')[-1] + ('_night' if night else '_day')
-        path = os.path.join(SHOTS, name + '.png')
-        unreal.AutomationLibrary.take_high_res_screenshot(RES[0], RES[1], path, cam)
-        log('shot', path)
-        self.wait = 40
-
-
 def main():
     if not GLBS:
         log('no market*.glb next to this script in', HERE)
@@ -266,11 +228,9 @@ def main():
     sun = setup_sky()
     set_time(sun, False)
     les.save_current_level()
-    cams = cameras()
-    if cams:
-        Shooter(sun, cams).start()
-    else:
-        log('no cameras came in with the import; the level is saved, look round by hand')
+    # the shots, frame rate and scale check: retake_shots.py, which can also be run on its own later
+    rs = os.path.join(HERE, 'retake_shots.py')
+    exec(open(rs).read(), {'__file__': rs, '__name__': 'retake'})
 
 
 main()
