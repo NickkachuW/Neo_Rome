@@ -16,8 +16,8 @@
   census hall power beam; stone ledges with rails under downhill doors of stepped lots (left out where they would
   reach into the street or a zigzag). Open: stair towers 1123, 1130, 1208, 1209, 1411, 1917, 1958, 1959 and the zigzag
   1157 still fail the walk (jolts 1007, 1047, 1123, 1208, 1213); 4 short zigzags (roads 1015, 1037, 1069, 1591) can be
-  climbed straight up the planting (hedge rows tried, they blocked the flights); uphill retaining walls 1.5-2.5 m tall
-  stand in front of shop arcades on level hillside streets (175 places near 1400 520; needs Nicolas's choice); one tram
+  climbed straight up the planting (hedge rows tried, they blocked the flights); uphill retaining walls in front of shop arcades:
+  done (option A, 20 Dec: cuts dug 1.2 m further into banks 0.6-3.4 m high, houses on the street, wall behind their fronts); one tram
   turn loop touches a fountain at 510 2144; two trams can overlap in a junction; accepted in-road: market-hall steps
   1222/1289/1290, hanging station 1728, spill at 1236, market blade over footway 1207 (868.9 1523.5).
 - **Mitred lots in odd-shaped blocks** (20 Dec 2026, Nicolas chose idea A of project files odd-blocks/1-two-ideas.png;

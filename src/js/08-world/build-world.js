@@ -165,6 +165,7 @@ function buildWorld() {
   W3.dbgUsed = [];
   W3.levelGrid = new Map();
   W3.cutQuads = [];
+  W3.digGrid = new Map();
   W3.retain = [];
   W3.moverGrid = new Map();
   W3.trains = [];

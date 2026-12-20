@@ -779,6 +779,20 @@ function levelYAt(x, z) {
   return best && levelYOf(best, x, z);
 }
 
+/* the height of the level road whose cut was dug into the bank beside it at (x, z) (levelRoad, DIG), or null */
+function digAt(x, z) {
+  const l = W3.digGrid && W3.digGrid.get(((x / 12) | 0) * 1024 + ((z / 12) | 0));
+  if (l)
+    for (const o of l)
+      if (pointInPoly(x, z, o.poly)) {
+        const P = o.poly,
+          dx = P[1][0] - P[0][0],
+          dz = P[1][1] - P[0][1],
+          t = Math.max(0, Math.min(1, ((x - P[0][0]) * dx + (z - P[0][1]) * dz) / (dx * dx + dz * dz || 1)));
+        return o.y0 + (o.y1 - o.y0) * t;
+      }
+  return null;
+}
 /* a road that keeps level across its width: remember where to cut the ground, where to build walls, and the height to walk on */
 function levelRoad(p, pr, sm, n, tot) {
   const E = (i, v) => [sm.x[i] + sm.nx[i] * v * sm.ms[i], sm.y[i] + sm.ny[i] * v * sm.ms[i]];
@@ -811,32 +825,75 @@ function levelRoad(p, pr, sm, n, tot) {
     // under zigzag stairs the cut goes deeper, out of sight under them (01-map/zigzag-stairs.js)
     const z0 = zigSink({ pr }, sm.s[i]),
       z1 = zigSink({ pr }, sm.s[i + 1]);
+    /* where the ground at the road's edge stands 0.6 to 3.4 m over it, the cut goes DIG m further in on that side, and the
+       houses along it stand on the road (digAt, lots in 10-lots.js): their shops open on the street, their back rooms
+       lie in the hill, and the retaining wall stands behind their fronts, not in front of them (Nicolas chose this
+       over a raised walk, 20 Dec 2026). Taller banks keep the wall at the road, with rooms in it (wallRooms). */
+    const DIG = 1.2,
+      dig = sg => {
+        if (z0 || z1) return 0;
+        for (const j of [i, i + 1]) {
+          const q = E(j, sg * (tot + 0.8)),
+            rise = hAt(q[0], q[1]) - pr.t[j];
+          if (!(rise >= 0.6 && rise < 3.4)) return 0;
+        }
+        return DIG;
+      },
+      eL = dig(-1),
+      eR = dig(1);
+    for (const [sg, e] of [
+      [-1, eL],
+      [1, eR]
+    ])
+      if (e) {
+        const poly = [
+            E(i, sg * (tot - 0.5)),
+            E(i + 1, sg * (tot - 0.5)),
+            E(i + 1, sg * (tot + 0.2 + e)),
+            E(i, sg * (tot + 0.2 + e))
+          ],
+          o = { poly, y0: pr.t[i], y1: pr.t[i + 1] };
+        const xs = poly.map(q => q[0]),
+          zs = poly.map(q => q[1]);
+        for (let gx = (Math.min(...xs) / 12) | 0; gx <= ((Math.max(...xs) / 12) | 0); gx++)
+          for (let gz = (Math.min(...zs) / 12) | 0; gz <= ((Math.max(...zs) / 12) | 0); gz++) {
+            const k = gx * 1024 + gz;
+            let l = W3.digGrid.get(k);
+            if (!l) W3.digGrid.set(k, (l = []));
+            l.push(o);
+          }
+      }
     W3.cutQuads.push([
-      E(i, -tot - 0.2),
-      E(i + 1, -tot - 0.2),
-      E(i + 1, tot + 0.2),
-      E(i, tot + 0.2),
+      E(i, -tot - 0.2 - eL),
+      E(i + 1, -tot - 0.2 - eL),
+      E(i + 1, tot + 0.2 + eR),
+      E(i, tot + 0.2 + eR),
       pr.t[i] - z0,
       pr.t[i + 1] - z1,
       tot,
       p,
       // the road's own heights: [4] and [5] are the floor's, which may be lowered under a lower carriageway (roads.js)
       pr.t[i] - z0,
-      pr.t[i + 1] - z1
+      pr.t[i + 1] - z1,
+      eL,
+      eR
     ]);
-    for (const sg of [-1, 1])
+    for (const sg of [-1, 1]) {
+      const e = sg < 0 ? eL : eR;
       W3.retain.push({
-        a: E(i, sg * (tot + 0.15)),
-        b: E(i + 1, sg * (tot + 0.15)),
-        oa: E(i, sg * (tot + 0.8)),
-        ob: E(i + 1, sg * (tot + 0.8)),
-        fa: E(i, sg * (tot + 1.8)),
-        fb: E(i + 1, sg * (tot + 1.8)),
+        a: E(i, sg * (tot + 0.15 + e)),
+        b: E(i + 1, sg * (tot + 0.15 + e)),
+        oa: E(i, sg * (tot + 0.8 + e)),
+        ob: E(i + 1, sg * (tot + 0.8 + e)),
+        fa: E(i, sg * (tot + 1.8 + e)),
+        fb: E(i + 1, sg * (tot + 1.8 + e)),
         ya: pr.t[i],
         yb: pr.t[i + 1],
         sg,
-        p
+        p,
+        dug: e > 0
       });
+    }
     // the open end of the road, where the path itself ends (in a junction, or against something else)
     if (i === 0) W3.retain.push(levelEnd(sm, pr, 0, 1, tot, p, E));
     if (i + 1 === n - 1) W3.retain.push(levelEnd(sm, pr, n - 1, n - 2, tot, p, E));
