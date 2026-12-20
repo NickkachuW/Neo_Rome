@@ -462,8 +462,14 @@
       A2 = [A[0] + tx * 0.14, A[1] + tz * 0.14],
       B2 = [B[0] + tx * 0.14, B[1] + tz * 0.14],
       tall = !low && yTop - yb > 8,
-      ys0 = yb + (tall ? 5.5 : 2.6),
+      // 2.6 m clear over the street under its outer edge, which on a sloping street can lie above the shop floor
+      gY = q => {
+        const l = GROUND_OVR === null ? levelYAt(q[0], q[1]) : null;
+        return l === null ? hAt(q[0], q[1]) : l;
+      },
+      ys0 = Math.max(yb + (tall ? 5.5 : 2.6), gY(B) + 2.6, gY(B2) + 2.6),
       ys1 = ys0 + (tall ? Math.min(4.6, yTop - ys0 - 0.6) : 2.0);
+    if (ys0 > yb + (tall ? 5.5 : 2.6) && ys1 > yTop - 0.3) return; // raised past the front's top: none
     const [c0, c1, c2, c3] = R2SIGNS.cell('blades', ti),
       // item 2: in the market every blade is the moving neon (letters lighting one by one)
       bk2 = lightAnim() ? 'W:bladesA' + (hash2(bx * 1.3, bz * 2.1) < 0.5 ? 0 : 1) : 'W:blades';

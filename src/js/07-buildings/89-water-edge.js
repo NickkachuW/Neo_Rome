@@ -351,6 +351,11 @@
         kind = (r * 3) | 0;
       const P = (a, b) => G(a, b);
       const key = ['brickP', 'plasterP', 'weWood'][((r * 13) % 3) | 0];
+      // no tree of the park strip grows through its roof (buildTrees keeps out of W3.clearings)
+      for (let a2 = u + 2; a2 < u + w; a2 += 3.5) {
+        const q = G(a2, (v0 + v1) / 2);
+        if (W3.clearings) W3.clearings.push([q[0], q[1], d / 2 + 2.5]);
+      }
       wall(key, P(u, v0), P(u + w, v0), y, y + h, y);
       wall(key, P(u + w, v0), P(u + w, v1), y, y + h, y);
       wall(key, P(u, v1), P(u, v0), y, y + h, y);

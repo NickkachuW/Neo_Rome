@@ -673,12 +673,11 @@
           yP = Y + 1.05,
           SW = 1.5;
         // each platform's stair, or its other one where the first would come up under a building or a landmark
+        // (looked at where the stair is built: along the line, after its level passage d)
         const clear = t => {
-          const q0 = metroAt(MP, t.sA, t.side * METRO.STAIR),
-            f = frame(q0[0], q0[1], Math.atan2(q0[5], q0[4]) + (t.dir < 0 ? Math.PI : 0));
           for (let u = Math.max(0, t.run - 8); u <= t.run + 4; u += 1)
             for (const v of [-SW - 0.4, 0, SW + 0.4]) {
-              const q = f(u, v);
+              const q = metroAt(MP, t.sA + t.dir * (t.d + u), t.side * METRO.STAIR + v);
               if (solidAt(q[0], q[1], o => o.y1 > t.top + 0.8 && o.y0 < t.top + 2.5)) return false;
               // nor into a sunken lane or a trench beside it (another pit, its floor 1.5 to 8 m under the ground; the tunnels lie deeper)
               const pf = pitAt(q[0], q[1], t.top - 2.5);
@@ -730,9 +729,12 @@
                 gb = g(D, 0);
               addPit(ga, gb, SW, yP, yP, hAt(ga[0], ga[1]), hAt(gb[0], gb[1]));
             }
-            const q0 = metroAt(MP, sE + stair.dir * stair.d, v),
-              dirA = Math.atan2(q0[5], q0[4]) + (stair.dir < 0 ? Math.PI : 0),
-              f = frame(q0[0], q0[1], dirA),
+            /* the stairway follows the line (u along it, w across): drawn straight, a 45 m stair on the loop's 75 m curves
+               cut into the tunnel beside it (Thermae, walkthrough of 19 Dec 2026) */
+            const f = (u, w) => {
+                const q = metroAt(MP, sE + stair.dir * (stair.d + u), v + (stair.dir > 0 ? -w : w));
+                return [q[0], q[1]];
+              },
               N = Math.ceil(stair.run / 0.5),
               top = stair.top;
             for (let k = 0; k < N; k++) {
@@ -773,9 +775,11 @@
               } else if (uOpen === stair.run) uOpen = u;
             }
             // the pit: the stairway's floor, and a hole in the lid all along it so the steps decide where you stand
-            const pa = f(-1, 0),
-              pb = f(stair.run + 0.3, 0);
-            addPit(pa, pb, SW, yP, yP, top, top);
+            for (let u = -1, n3 = Math.ceil((stair.run + 1.3) / 3); n3 > 0; n3--) {
+              const u1 = Math.min(stair.run + 0.3, u + 3);
+              addPit(f(u, 0), f(u1, 0), SW, yP, yP, top, top); // in pieces, along the curve
+              u = u1;
+            }
             W3.pitHoles.push([
               f(uOpen - 2.5, -SW),
               f(stair.run + 0.3, -SW),

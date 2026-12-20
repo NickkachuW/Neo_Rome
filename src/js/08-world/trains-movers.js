@@ -305,6 +305,13 @@ function trainCarTpl(type, ends, front, D) {
       B('trainBronze', d - DW - 0.05, d + DW + 0.05, FY + 2.1, FY + 2.18, sd * (HW - 0.02), sd * (OW + 0.02));
       B(D.stripe, d - DW - 0.03, d + DW + 0.03, FY + 2.18, FY + 2.24, sd * OW, sd * (OW + 0.03));
       B('trainFloor', d - DW, d + DW, FY - 0.02, FY + 0.005, sd * HW, sd * OW, 'in');
+      // a tram's floor is 55 cm over the street: a bronze step half way down under each door (walkthrough, 19 Dec 2026)
+      if (tram) {
+        B('trainBronze', d - DW, d + DW, FY / 2 - 0.05, FY / 2, sd * (OW - 0.02), sd * (OW + 0.3));
+        B('trainFloor', d - DW + 0.03, d + DW - 0.03, FY / 2, FY / 2 + 0.005, sd * OW, sd * (OW + 0.28));
+        for (const x of [d - DW, d + DW - 0.04])
+          B('trainBronze', x, x + 0.04, FY / 2 - 0.05, FY, sd * (OW - 0.02), sd * (OW + 0.04));
+      }
       for (const dx of [-1, 1]) {
         const x0 = dx < 0 ? d - DW : d,
           x1 = dx < 0 ? d : d + DW,
@@ -1061,6 +1068,74 @@ function buildTramNet(city, ways, at, ribbon) {
     edges.push(e);
     return e;
   };
+  /* nothing built may stand in a tram's way (a landmark's stair, a gate, the quay's sheds, a fountain: the trams swept
+     through them; walkthrough of 19 Dec 2026, street check 20 Dec 2026). blocked: a solid of the city (not of a tile:
+     the blocks keep off the roads) across the car's width, from just over the rail to its roof. A lane piece is cut
+     where it is blocked, and each part turns round CAP short of it; a curve at a junction that is blocked is left out. */
+  const blockedAt = (x, z, y) => {
+    for (const sd of W3.solidGrid.get(((x / 40) | 0) * 1024 + ((z / 40) | 0)) || [])
+      if (
+        !sd.t &&
+        sd.y1 > y + 0.35 &&
+        sd.y0 < y + 3.4 &&
+        x >= sd.x0 &&
+        x <= sd.x1 &&
+        z >= sd.z0 &&
+        z <= sd.z1 &&
+        pointInPoly(x, z, sd.outer)
+      )
+        return true;
+    return false;
+  };
+  const ptsBlocked = pts => {
+    for (let i = 0; i < pts.length; i++) {
+      const q = pts[i],
+        r = pts[Math.min(i + 1, pts.length - 1)],
+        l = pts[Math.max(0, i - 1)],
+        d = Math.hypot(r[0] - l[0], r[2] - l[2]) || 1,
+        nx = -(r[2] - l[2]) / d,
+        nz = (r[0] - l[0]) / d;
+      for (const k of [-1.4, 0, 1.4]) if (blockedAt(q[0] + nx * k, q[2] + nz * k, q[1] - 0.36)) return true;
+    }
+    return false;
+  };
+  W3.tramCut = { pieces: 0, joins: 0 };
+  const cutPieces = (o, pieces) => {
+    const out = [];
+    for (const pc of pieces) {
+      const [a, b, ha, hb] = pc,
+        n = Math.max(2, Math.ceil(Math.abs(b - a) / 1.5)),
+        free = [];
+      for (let i = 0; i <= n; i++) {
+        const s = a + ((b - a) * i) / n;
+        free.push(!ptsBlocked(sample(o, s, s + 0.5, LANE)) && !ptsBlocked(sample(o, s, s + 0.5, -LANE)));
+      }
+      if (free.every(Boolean)) {
+        out.push(pc);
+        continue;
+      }
+      W3.tramCut.pieces++;
+      // the free runs, each trimmed CAP from a blocked end (room for the loop), and kept if long enough
+      for (let i = 0; i <= n;) {
+        if (!free[i]) {
+          i++;
+          continue;
+        }
+        let j = i;
+        while (j < n && free[j + 1]) j++;
+        // a closed way cut anywhere is a closed way no more: its parts turn round at both ends
+        const s0 = a + ((b - a) * i) / n,
+          s1 = a + ((b - a) * j) / n,
+          h0 = i === 0 && ha !== 'loop' ? ha : 'cap',
+          h1 = j === n && hb !== 'loop' ? hb : 'cap',
+          t0 = h0 === 'cap' && (i > 0 || ha === 'loop') ? s0 + Math.sign(b - a) * CAP : s0,
+          t1 = h1 === 'cap' && (j < n || hb === 'loop') ? s1 - Math.sign(b - a) * CAP : s1;
+        if ((t1 - t0) * Math.sign(b - a) > 6) out.push([t0, t1, h0, h1]);
+        i = j + 1;
+      }
+    }
+    return out;
+  };
   const arms = junc.map(() => []),
     firsts = [];
   ways.forEach((o, wi) => {
@@ -1097,7 +1172,7 @@ function buildTramNet(city, ways, at, ribbon) {
       }
       if (len - CAP - s > 6) pieces.push([s, len - CAP, head, 'cap']);
     }
-    for (const [a, b, ha, hb] of pieces) {
+    for (const [a, b, ha, hb] of cutPieces(o, pieces)) {
       const F = edge(sample(o, a, b, LANE), 'lane'),
         K = edge(sample(o, b, a, -LANE), 'lane');
       F.way = K.way = wi;
@@ -1134,7 +1209,12 @@ function buildTramNet(city, ways, at, ribbon) {
           p3 = B.outE.pts[0],
           d3 = dirOf(B.outE.pts, false);
         if (d0[0] * d3[0] + d0[2] * d3[2] < -0.6) continue; // no turning back at a junction
-        const C = edge(drape(bez(p0, d0, p3, d3), [A.inE.way, B.outE.way]), 'join');
+        const cp = drape(bez(p0, d0, p3, d3), [A.inE.way, B.outE.way]);
+        if (ptsBlocked(cp)) {
+          W3.tramCut.joins++;
+          continue;
+        }
+        const C = edge(cp, 'join');
         A.inE.next.push(C);
         C.next.push(B.outE);
       }

@@ -663,7 +663,7 @@
            bridge lands. Inside is a switchback stair: flights 1.05 m wide either side of a brick spine, between a landing
            at the front, over the door at the foot, and one at the back, where the last flight arrives at the door to the
            bridge (so an odd number of flights, none steeper than 62 %). Wide arches on the side to the road show it. */
-        const stairTower = (sLo, yTop, dir, sEnd) => {
+        const stairTower = (sLo, yTop, dir, sEnd, more) => {
           const P = (s, v) => {
               const i = near(s);
               return F(i)(s - sm.s[i], v);
@@ -909,7 +909,9 @@
             // along the deck to where it lands, and off it on to the road
             const q = P(sLand, vF),
               r = P(sLand + dir * 0.6, vF - side * (W / 2 + 0.6));
-            towerWay.push([q[0], yD, q[1]], [r[0], profileY(pr, sLand + dir * 0.6), r[1]]);
+            // (where another tower follows, its door is at the deck's end: the way goes straight on into it)
+            towerWay.push([q[0], yD, q[1]]);
+            if (!more) towerWay.push([r[0], profileY(pr, sLand + dir * 0.6), r[1]]);
           }
           return sLand;
         };
@@ -920,7 +922,8 @@
           }
           const nT = Math.ceil((st.yHi - st.yLo) / TOWER_MAX);
           let sLo = st.sLo;
-          for (let t = 1; t <= nT; t++) sLo = stairTower(sLo, st.yLo + ((st.yHi - st.yLo) * t) / nT, st.dir, st.sHi);
+          for (let t = 1; t <= nT; t++)
+            sLo = stairTower(sLo, st.yLo + ((st.yHi - st.yLo) * t) / nT, st.dir, st.sHi, t < nT);
         }
       }
       if (p.kind === 'triumph') {

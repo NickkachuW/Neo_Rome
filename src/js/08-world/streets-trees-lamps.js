@@ -554,6 +554,8 @@ function buildLamps(city, profiles) {
         x = sm.x[i] + sm.nx[i] * off,
         z = sm.y[i] + sm.ny[i] * off;
       if (x < 0 || z < 0 || x >= WORLD || z >= WORLD) continue;
+      // not right beside an advertising column (92-street-life.js): they stood touching (signs that move, 19 Dec 2026)
+      if (W3.colLog && W3.colLog.some(c => (c[0] - x) ** 2 + (c[1] - z) ** 2 < 2.4 * 2.4)) continue;
       // zigzag stairs have lamps of their own; none just before or after one, in the way on to it
       if (R && (zigAt(o, sm.s[i]) || zigAt(o, sm.s[i] - 2.5) || zigAt(o, sm.s[i] + 2.5))) continue;
       if (M.carA[Math.min(ZN - 1, (z / ZC) | 0) * ZN + Math.min(ZN - 1, (x / ZC) | 0)] > 30) continue;
