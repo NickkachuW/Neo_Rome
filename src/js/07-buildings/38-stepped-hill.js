@@ -609,10 +609,11 @@
           if (len > 5 && hash2(u1 * 1.7 + F0[1], F0[0] * 0.3) < 0.45) {
             const ti = pool[(hash2(F0[0] * 9.1, u0 * 3.3) * pool.length) | 0],
               us = u0 + 0.7,
-              ys0 = yG + 1.4,
-              ys1 = ys0 + Math.min(5.2, yBase - yG - 0.5),
               sv0 = builtOut ? -2.7 : -0.3,
               sv1 = sv0 - 1.3,
+              // 2.6 m clear over the street under its outer edge (on a steep street it can lie above the floor)
+              ys0 = Math.max(yG + 1.4, pavementY(pt, us, sv1 - 0.3, yG + 12) + 2.6),
+              ys1 = Math.min(ys0 + Math.min(5.2, yBase - yG - 0.5), yBase - 0.3),
               A = pt(us, sv0),
               B2 = pt(us, sv1),
               A2 = pt(us + 0.14, sv0),

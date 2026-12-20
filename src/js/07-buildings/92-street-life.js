@@ -87,6 +87,7 @@
         y1 + 1.3
       );
       W3.colLog.push([+f(0, 0)[0].toFixed(1), +f(0, 0)[1].toFixed(1), +y.toFixed(1)]);
+      W3.clearings.push([f(0, 0)[0], f(0, 0)[1], 2.6]); // no tree planted against it (buildTrees)
     };
     for (const j of jn) {
       if (nearMk(j.x, j.z, 14)) continue;

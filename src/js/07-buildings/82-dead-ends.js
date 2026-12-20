@@ -188,10 +188,35 @@
         v1 = 0.9,
         y = g + 0.1,
         B = (key, u0, u1, b0, b1, y0, y1, rk) => box(key, f, u0, u1, b0, b1, g + y0, g + y1, rk || null);
-      B('marble', -a, a, -L - 0.22, -L, -0.5, 0.17, 'travRoof');
-      const G = [f(-a, -L), f(a, -L), f(a, v1), f(-a, v1)];
+      /* on a sloping way the garden, level at the end's height, stood up to 1.8 m over the road at its kerb: steps up
+         from the road into it there (street check, 20 Dec 2026) */
+      const kq = f(0, -L - 0.3),
+        kl = levelYAt(kq[0], kq[1]),
+        gK = kl === null ? hAt(kq[0], kq[1]) : kl,
+        nS = y - gK > 0.4 ? Math.min(12, Math.ceil((y - gK) / 0.18)) : 0,
+        vS = -L + nS * 0.3;
+      B('marble', -a, a, -L - 0.22, -L, -0.5, nS ? gK - g + 0.17 : 0.17, 'travRoof');
+      // the steps between two raised planters, which carry the pots and lemon trees at the kerb
+      const aS = nS ? Math.max(0.8, a - 1.25) : a;
+      for (let k = 0; k < nS; k++) {
+        const yk = gK + ((y - gK) * (k + 1)) / nS;
+        solid(box('marble', f, -aS, aS, -L + k * 0.3, -L + (k + 1) * 0.3, g - 1, yk, 'travRoof'), g - 1, yk);
+      }
+      if (nS)
+        for (const sg of [-1, 1]) {
+          const p0 = Math.min(sg * aS, sg * a),
+            p1 = Math.max(sg * aS, sg * a);
+          solid(box('marble', f, p0, p1, -L, vS, g - 1, y, 'hedgeTop'), g - 1, y);
+        }
+      const G = [f(-aS, vS), f(aS, vS), f(aS, v1), f(-aS, v1)];
       flatUV('gravel', G, y);
-      solid(G, g - 1, y);
+      if (nS)
+        for (const [p0, p1] of [
+          [-a, -aS],
+          [aS, a]
+        ])
+          flatUV('gravel', [f(p0, vS), f(p1, vS), f(p1, v1), f(p0, v1)], y);
+      solid([f(-a, vS), f(a, vS), f(a, v1), f(-a, v1)], g - 1, y);
       // the wall that closes it: brick, a garden fresco, a coping
       const Hw = 5.6,
         wb = B('bathBrick', -hw - 0.9, hw + 0.9, v1, v1 + 0.5, -1.5, Hw);

@@ -835,8 +835,20 @@
       for (const L of hangLines())
         for (const st of L.stations)
           for (const sd of [-1, 1]) {
-            const c = frameOf(L, st, sd).P(0, L.half + DEEP / 2);
-            if (!blk.some(b => pointInPoly(c[0], c[1], b.outer))) station(L, st, sd, true);
+            const fr = frameOf(L, st, sd),
+              c = fr.P(0, L.half + DEEP / 2);
+            if (blk.some(b => pointInPoly(c[0], c[1], b.outer))) continue;
+            // the plain house would stand across another street (an alley meeting this one): no station on this side
+            // (it blocked three alleys: street check, 20 Dec 2026)
+            let onRoad = false;
+            for (let u = -H; u <= H + 0.01 && !onRoad; u += 1.5)
+              for (let w = L.half + 0.5; w <= L.half + DEEP + 0.01 && !onRoad; w += 1.5)
+                if (inRoadStrip(...fr.P(u, w))) onRoad = true;
+            if (onRoad) {
+              HL.skipped = (HL.skipped || 0) + 1;
+              continue;
+            }
+            station(L, st, sd, true);
           }
     }
     if (PART === 'blocks' && blocks && blocks.length)

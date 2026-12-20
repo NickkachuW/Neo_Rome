@@ -81,6 +81,26 @@
       if (b && b.y > y) q[1] = b.y;
       return q;
     };
+    // no pipe bridges a via triumphalis (the forum way: landmarks that arrive, 18 Dec 2026, left open)
+    const viaG = new Map();
+    for (const q of W3.profiles || [])
+      if (q.p.kind === 'triumph')
+        for (let i = 0; i < q.pr.sm.n; i++) {
+          const k = ((q.pr.sm.x[i] / 16) | 0) * 4096 + ((q.pr.sm.y[i] / 16) | 0);
+          if (!viaG.has(k)) viaG.set(k, []);
+          viaG.get(k).push([q.pr.sm.x[i], q.pr.sm.y[i]]);
+        }
+    const overVia = (A, B) => {
+      for (const t of [0.25, 0.5, 0.75]) {
+        const x = A[0] + (B[0] - A[0]) * t,
+          z = A[2] + (B[2] - A[2]) * t;
+        for (let i = -1; i <= 1; i++)
+          for (let j = -1; j <= 1; j++)
+            for (const q of viaG.get((((x / 16) | 0) + i) * 4096 + ((z / 16) | 0) + j) || [])
+              if ((q[0] - x) ** 2 + (q[1] - z) ** 2 < 144) return true;
+      }
+      return false;
+    };
     L.forEach((a, ia) => {
       const cx = (a.c[0] / cell) | 0,
         cy = (a.c[1] / cell) | 0,
@@ -112,7 +132,7 @@
             r = 0.22 + 0.25 * hash2(h, 3),
             A = at(a, a.w * 0.3, 0, y),
             B = at(b, -b.w * 0.3, 0, y);
-          if (clash(A, B, y - 1, y + 2) || atDoor(at(a, a.w * 0.3, 0, a.yF), 0.5)) continue;
+          if (clash(A, B, y - 1, y + 2) || atDoor(at(a, a.w * 0.3, 0, a.yF), 0.5) || overVia(A, B)) continue;
           // the crossing and its riser meet in a curved elbow of radius 2r
           const dx = B[0] - A[0],
             dz = B[2] - A[2],

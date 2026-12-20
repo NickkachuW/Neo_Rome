@@ -270,6 +270,13 @@ function buildBuildings(city, blocks) {
       }
     return y;
   };
+  /* The floor of a house whose front is at (x, z): the pavement where its level street was dug into the bank beside it
+     (digAt, trains-movers.js: the shops open on the street and the back rooms lie in the hill), else the ground or the
+     level street in front, whichever is higher. */
+  const floorAt = (x, z) => {
+    const d = GROUND_OVR === null ? digAt(x, z) : null;
+    return d !== null ? Math.max(SHORE, d + 0.07) : Math.max(hAt(x, z), SHORE, streetY(x, z));
+  };
   /* House fronts on the hill stairs (stair walk, 18 Dec 2026; Nicolas: step the house fronts up with the stairs). A lot
      took its floor from the street at the middle of its front, so on a 25 to 45 % flight its uphill doors and shop
      fronts were buried by up to 2 m. stairFrontAt(pt, u0, u1): where the front from u0 to u1 (pt a lot frame, v into

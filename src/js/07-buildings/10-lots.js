@@ -309,7 +309,7 @@
       const mid = pt((u0 + u1) / 2, 0),
         hb = base.map(q => hAt(q[0], q[1])),
         backG = (hb[2] + hb[3]) / 2;
-      yF = Math.max(hAt(mid[0], mid[1]), SHORE, streetY(mid[0], mid[1]));
+      yF = floorAt(mid[0], mid[1]);
       // on a flight of steps the house stands on the top step in front of it, over a stone base (stairFrontAt, 00-kit.js)
       stairFront = o.inner ? null : stairFrontAt(pt, u0, u1);
       if (stairFront) yF = Math.max(SHORE, stairFront.top);
@@ -500,7 +500,7 @@
         hb = c4.map(q => hAt(q[0], q[1])),
         T = o.tower,
         nOut = [-e.nIn[0], -e.nIn[1]];
-      yF = Math.max(hAt(mid[0], mid[1]), SHORE, streetY(mid[0], mid[1]));
+      yF = floorAt(mid[0], mid[1]);
       y0 = Math.min(yF, hb[0], hb[1], hb[2], hb[3]) - 1.5;
       ngLot(mid, yF);
       const hsA = hash2(mid[0] * 3.1, mid[1] * 7.7),
@@ -1348,7 +1348,7 @@
           M2 = (P, Q) => [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2];
         if ([V, A1, A2, C, M2(A1, A2), M2(V, A1), M2(V, A2), M2(C, M2(A1, A2))].some(q => hit(q[0], q[1]))) continue;
       }
-      yF = Math.max(hAt(V[0], V[1]), SHORE, streetY(V[0], V[1]));
+      yF = floorAt(V[0], V[1]);
       y0 = Math.min(yF, hAt(A1[0], A1[1]), hAt(A2[0], A2[1])) - 1.5;
       const yT = yF + GF + ((o.rome ? Math.min(at.floors, at.base + 2) : at.floors) - 1) * FH + at.jit;
       frontWalls(at, A1, V, [-sp.nIn[0], -sp.nIn[1]], yT, gp >= gn);

@@ -36,6 +36,8 @@
   // inside the megastructure (GROUND_OVR) the streets are the deck's own: no rule there
   const narrowFront = (x, z) => GROUND_OVR === null && roadSamples(x, z, (d2, s) => s[3] && d2 < 4.5 * 4.5);
   const inCarriageway = (x, z) => GROUND_OVR === null && roadSamples(x, z, (d2, s) => d2 < (s[2] - 0.5) ** 2);
+  // within the carriageway as the street check sees it (0.3 m inside the kerb)
+  const inRoadStrip = (x, z) => GROUND_OVR === null && roadSamples(x, z, (d2, s) => d2 < (s[2] - 0.3) ** 2);
   const mayBuildOut = (pt, u0, u1, reach) => {
     if (GROUND_OVR !== null) return true;
     for (const t of [0.5, 0.25, 0.75]) if (narrowFront(...pt(u0 + (u1 - u0) * t, -1))) return false;

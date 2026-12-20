@@ -297,6 +297,47 @@
       const nA = Math.max(1, Math.round(len / 3.6));
       door(nA % 2 ? F0 : pt(u0 + len / nA, 0), F1, nOut, yS, 2.2, 3.3, 'arcDoor', 0);
       if (o.rome === 'step' || o.rome === 'stack') lotNiche(pt, u0, len, nA, yS); // item 67, 75-street-details.js
+      /* on a flight of steps the house stands on its top step, so a door further down the front opened up to 2.4 m over
+         the treads (stair walk, 18 Dec 2026): a stone ledge along the wall from the door up to where the steps reach
+         its sill, with an iron rail on its open sides */
+      if (stairFront) {
+        const ud = nA % 2 ? (u0 + u1) / 2 : (u0 + len / nA + u1) / 2,
+          bd = stairBayAt(...pt(ud, -0.6), 1.2);
+        if (bd && yS - bd.y > 0.3) {
+          const bU = stairBayAt(...pt(ud + 1.2, -0.6), 1.2),
+            bD = stairBayAt(...pt(ud - 1.2, -0.6), 1.2),
+            sg = (bU ? bU.y : -1e9) >= (bD ? bD.y : -1e9) ? 1 : -1;
+          let ue = ud;
+          for (let k = 0; k < 48; k++) {
+            ue += sg * 0.25;
+            const b = stairBayAt(...pt(ue, -0.6), 1.2);
+            if (!b || b.y >= yS - 0.05) break;
+          }
+          const ua = ud - sg * 1.3,
+            lo = Math.min(ua, ue),
+            hi2 = Math.max(ua, ue),
+            yLow = bd.y - 0.3,
+            W = 0.95,
+            // (only where it stays out of the way: one reaching into the street's strip or a zigzag's would block the flight)
+            blocks = [0, 0.5, 1].some(t =>
+              [-W - 0.4, -W].some(v => {
+                const q = pt(lo + (hi2 - lo) * t, v);
+                return inRoadStrip(...q) || zigIn(...q);
+              })
+            );
+          if (!blocks) {
+            solid(box('stepRiser', pt, lo, hi2, -W, 0, yLow, yS, 'stepTread'), yLow, yS);
+            const rail = (p, q) => {
+              wall('wkGate', p, q, yS, yS + 1.0, yS);
+              wall('bronzeP', p, q, yS + 1.0, yS + 1.06, yS);
+              solid([p, q, ...[q, p].map(r => [r[0] + nOut[0] * 0.02, r[1] + nOut[1] * 0.02])], yS, yS + 1.3);
+            };
+            const uR = ue - sg * 1.5; // the rail stops before the top, where you step off on to the treads
+            if ((uR - ua) * sg > 0.3) rail(pt(ua, -W), pt(uR, -W));
+            rail(pt(ua, 0), pt(ua, -W));
+          }
+        }
+      }
     }
     const cor = (y, d) => {
       const C0 = pt(u0, -d),
@@ -863,28 +904,45 @@
     if (!o.inner && !gDead && len > 5 && top - yG > 6 && hash2(u1 * 1.7 + F0[1], F0[0] * 0.3) < signP) {
       const ti = pool[(hash2(F0[0] * 9.1, u0 * 3.3) * pool.length) | 0],
         us = u0 + 0.7,
-        ys0 = yG + 1.4,
-        ys1 = ys0 + Math.min(5.2, top - yG - 2),
         sv0 = o.rome === 'step' && builtOut ? -2.7 : -0.45,
-        sv1 = sv0 - 1.3;
-      const A = pt(us, sv0),
-        B = pt(us, sv1),
-        A2 = pt(us + 0.14, sv0),
-        B2 = pt(us + 0.14, sv1);
-      // the letters read the right way from both sides; a lot whose frame is turned the other way (v toward the left of
-      // u: about one lot in twelve) had them mirrored (stair walk, 18 Dec 2026, the top of stair 4)
-      const mir = (B[0] - A[0]) * (A2[1] - A[1]) - (B[1] - A[1]) * (A2[0] - A[0]) < 0,
-        [cl, c1, cr, c3] = R2SIGNS.cell('blades', ti),
-        c0 = mir ? cr : cl,
-        c2 = mir ? cl : cr,
-        bk2 = movingNeonKey('blades', hash2(F0[0] * 4.3 + u0, F0[1] * 2.9));
-      quad(bk2, P3(A, ys0), P3(B, ys0), P3(B, ys1), P3(A, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
-      quad(bk2, P3(B2, ys0), P3(A2, ys0), P3(A2, ys1), P3(B2, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
-      avoidBlade(A, B, ys0, ys1);
-      wall('metal', B, B2, ys0, ys1, ys0);
-      flat('grey', [A, B, B2, A2], ys1);
-      flat('grey', [A, B, B2, A2], ys0);
-      box('metal', pt, us - 0.06, us + 0.2, sv0 + 0.2, sv0 - 0.02 + (sv0 < -1 ? 2.4 : 0.4), ys1 - 0.4, ys1 - 0.2, null);
+        sv1 = sv0 - 1.3,
+        // 2.6 m clear over the street under its outer edge, which on a steep street can lie above the floor
+        ys0 = Math.max(
+          yG + 1.4,
+          pavementY(pt, us, sv1 - 0.3, yG + 12) + 2.6,
+          pavementY(pt, us + 0.14, sv1 - 0.3, yG + 12) + 2.6
+        ),
+        ys1 = Math.min(ys0 + Math.min(5.2, top - yG - 2), top - 0.6);
+      if (ys1 > ys0 + 1.8) {
+        const A = pt(us, sv0),
+          B = pt(us, sv1),
+          A2 = pt(us + 0.14, sv0),
+          B2 = pt(us + 0.14, sv1);
+        // the letters read the right way from both sides; a lot whose frame is turned the other way (v toward the left of
+        // u: about one lot in twelve) had them mirrored (stair walk, 18 Dec 2026, the top of stair 4)
+        const mir = (B[0] - A[0]) * (A2[1] - A[1]) - (B[1] - A[1]) * (A2[0] - A[0]) < 0,
+          [cl, c1, cr, c3] = R2SIGNS.cell('blades', ti),
+          c0 = mir ? cr : cl,
+          c2 = mir ? cl : cr,
+          bk2 = movingNeonKey('blades', hash2(F0[0] * 4.3 + u0, F0[1] * 2.9));
+        quad(bk2, P3(A, ys0), P3(B, ys0), P3(B, ys1), P3(A, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
+        quad(bk2, P3(B2, ys0), P3(A2, ys0), P3(A2, ys1), P3(B2, ys1), [c2, c1], [c0, c1], [c0, c3], [c2, c3]);
+        avoidBlade(A, B, ys0, ys1);
+        wall('metal', B, B2, ys0, ys1, ys0);
+        flat('grey', [A, B, B2, A2], ys1);
+        flat('grey', [A, B, B2, A2], ys0);
+        box(
+          'metal',
+          pt,
+          us - 0.06,
+          us + 0.2,
+          sv0 + 0.2,
+          sv0 - 0.02 + (sv0 < -1 ? 2.4 : 0.4),
+          ys1 - 0.4,
+          ys1 - 0.2,
+          null
+        );
+      }
     }
     if (at.band && !gDead) neonQuad(at.band, pt(u0 + 0.4, -0.37), pt(u1 - 0.4, -0.37), yG - 0.62, yG - 0.42);
     /* a neon shop board under the cornice: a Latin trade word in magenta, cyan or acid green tube, and a pool of the
@@ -911,13 +969,15 @@
       if (W3.fascLog) W3.fascLog.push([...pt(uc + 2, -7), ...pt(uc, 0), yS]);
       box('metal', pt, uc - bw / 2 - 0.04, uc + bw / 2 + 0.04, -0.79, -0.02, yb1, yb1 + 0.05, null); // its hood, out over the door's lamp
       const sp = ['spillM', 'spillC', 'spillG'][ci % 3];
-      const ys = yS + 0.06;
+      // the pool lies on the street, corner by corner: on a sloping alley a level pool at the door's height floated
+      // up to 2 m over the road (street check, 20 Dec 2026)
+      const ys = (u, v) => P3(pt(u, v), pavementY(pt, u, v, yS + 3) + 0.06);
       quad(
         'R:' + sp,
-        P3(pt(uc - bw / 2 - 1.2, -0.3), ys),
-        P3(pt(uc + bw / 2 + 1.2, -0.3), ys),
-        P3(pt(uc + bw / 2 + 1.2, -3.6), ys),
-        P3(pt(uc - bw / 2 - 1.2, -3.6), ys),
+        ys(uc - bw / 2 - 1.2, -0.3),
+        ys(uc + bw / 2 + 1.2, -0.3),
+        ys(uc + bw / 2 + 1.2, -3.6),
+        ys(uc - bw / 2 - 1.2, -3.6),
         [0, 0.98],
         [1, 0.98],
         [1, 0.02],
