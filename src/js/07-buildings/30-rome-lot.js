@@ -238,6 +238,40 @@
     const e0 = trim0 ? 0.25 : 0,
       e1 = trim1 ? 0.25 : 0,
       inLot = pt((u0 + u1) / 2, D / 2); // party walls face away from it
+    /* neglect up close (docs/DISTRICTS.md; 00-core/districts.js): the state of the floor at height y; green on a
+       fraying terrace (or one forgotten for months) dies brown, green forgotten for years grows wild */
+    const flSt = y => ngFloorState(y < yG - 0.1 ? 0 : Math.floor((y - yG) / FH + 0.05) + 1),
+      ageD = (districtById(NG.d) || {}).age || 'years',
+      green = (key, y) => {
+        const st = flSt(y);
+        return (st === 1 || ((st === 2 || st === 3) && ageD === 'months')) &&
+          (W3.mats.wall[key + 'D'] || W3.mats.roof[key + 'D'])
+          ? key + 'D'
+          : key;
+      },
+      wild = y => {
+        const st = flSt(y);
+        return (st === 2 || st === 3) && ageD !== 'months';
+      };
+    /* a balcony at floor level y in front of the wall line v: bare steel stubs where the floor is forgotten, boxed in
+       with panels on most fraying ones; true where it stays open (the caller adds its railing and pots) */
+    const balcony = (pp, ua, ub, v, y, slab, slabTop, th) => {
+      const st = flSt(y + 0.5);
+      if (st === 2 || st === 3) {
+        for (const uu of [ua + 0.25, (ua + ub) / 2, ub - 0.25])
+          box('metal', pp, uu - 0.06, uu + 0.06, v - 0.85, v, y - th, y - th + 0.12, 'zincDark');
+        return false;
+      }
+      box(slab, pp, ua, ub, v - 1.15, v, y - th, y, slabTop);
+      if (st === 1 && hash2(ua * 1.31 + y, v * 2.7 + NG.seed * 17) < 0.6) {
+        wall('boxPanel', pp(ua, v - 1.15), pp(ub, v - 1.15), y, y + 2.6, y);
+        wall('boxPanel', pp(ua, v), pp(ua, v - 1.15), y, y + 2.6, y);
+        wall('boxPanel', pp(ub, v - 1.15), pp(ub, v), y, y + 2.6, y);
+        flat('zincTop', [pp(ua, v - 1.15), pp(ub, v - 1.15), pp(ub, v), pp(ua, v)], y + 2.6);
+        return false;
+      }
+      return true;
+    };
     const plK = stairFront ? 'stepRiser' : 'plinth'; // on the stairs the base is the steps' own stone
     wall(plK, F0, F1, y0, yS, yS);
     const gKey0 = at.ground === 'thermG' && len < 6 ? 'tabG' : at.ground, // the bar wants a wide front
@@ -245,6 +279,7 @@
       gDead = o.inner ? '' : ngGroundKey(gKey0, u0 * 0.37 + F0[0] * 0.011),
       gKey = gDead || gKey0;
     // test hook: W3.ngLog = [] collects [x0, z0, x1, z1, floor height, key] for every shut or walled-up ground floor
+    // (and 'scaf' / 'scafNet' with the height of the scaffold's first deck)
     if (gDead && W3.ngLog) W3.ngLog.push([F0[0], F0[1], F1[0], F1[1], yF, gDead]);
     if (sunk) {
       wall(gKey, F0, F1, yS, yS + GF, yS);
@@ -528,7 +563,7 @@
                 const ua = a0 + j * pw + 0.55,
                   ub = a0 + (j + 1) * pw - 0.55;
                 if (ub - ua < 1.6) continue;
-                box('marble', pt, ua, ub, v - 1.15, v, y - 0.22, y, 'travRoof');
+                if (!balcony(pt, ua, ub, v, y, 'marble', 'travRoof', 0.22)) continue;
                 wall('iron', pt(ua, v - 1.15), pt(ub, v - 1.15), y, y + 1.05, y);
                 wall('iron', pt(ua, v), pt(ua, v - 1.15), y, y + 1.05, y);
                 wall('iron', pt(ub, v - 1.15), pt(ub, v), y, y + 1.05, y);
@@ -543,11 +578,13 @@
                     v - 0.5,
                     y,
                     y + 0.42,
-                    hf > 0.75 ? 'flowerR' : 'flowerP'
+                    green(hf > 0.75 ? 'flowerR' : 'flowerP', y)
                   );
-                  if (hf > 0.7) box('pot', pt, ub - 0.65, ub - 0.15, v - 1.0, v - 0.5, y, y + 0.42, 'flowerW');
+                  if (hf > 0.7)
+                    box('pot', pt, ub - 0.65, ub - 0.15, v - 1.0, v - 0.5, y, y + 0.42, green('flowerW', y));
                 }
-                if (hf < 0.2) wall('vine', pt(ua, v - 1.2), pt(ub, v - 1.2), y + 1.05 - 3.3, y + 1.05, y + 1.05 - 3.3);
+                if (hf < 0.2)
+                  wall(green('vine', y), pt(ua, v - 1.2), pt(ub, v - 1.2), y + 1.05 - 3.3, y + 1.05, y + 1.05 - 3.3);
               }
             }
           const C0 = pt(a0, v - 0.45),
@@ -560,11 +597,34 @@
           const pa0 = u0 + (trim0 ? vp : 0),
             pa1 = u1 - (trim1 ? vp : 0);
           if (!terraceStep(pt, pa0, pa1, vp, v, a0, a1, yb)) {
-            flat('garden', [pt(pa0 + 0.2, vp + 0.2), pt(pa1 - 0.2, vp + 0.2), pt(a1, v), pt(a0, v)], yb + 0.05);
-            if (pa1 - pa0 > 3) box('hedge', pt, pa0 + 0.5, pa1 - 0.5, vp + 0.3, vp + 0.95, yb, yb + 0.9, 'hedge');
+            const wl = wild(yb + 0.5); // a terrace forgotten for years: the hedge grows over its edge
+            flat(
+              green('garden', yb + 0.5),
+              [pt(pa0 + 0.2, vp + 0.2), pt(pa1 - 0.2, vp + 0.2), pt(a1, v), pt(a0, v)],
+              yb + 0.05
+            );
+            if (pa1 - pa0 > 3)
+              box(
+                green('hedge', yb + 0.5),
+                pt,
+                pa0 + 0.5,
+                pa1 - 0.5,
+                vp + (wl ? -0.1 : 0.3),
+                vp + (wl ? 1.6 : 0.95),
+                yb,
+                yb + (wl ? 1.9 : 0.9),
+                green('hedge', yb + 0.5)
+              );
           }
-          if (pa1 - pa0 > 3 && hash2(pa0 * 1.7 + k, vp * 3.1 + F0[1]) < 0.6)
-            wall('vine', pt(pa0 + 0.4, vp - 0.05), pt(pa1 - 0.4, vp - 0.05), yb + 0.9 - 3.3, yb + 0.9, yb + 0.9 - 3.3);
+          if (pa1 - pa0 > 3 && (wild(yb + 0.5) || hash2(pa0 * 1.7 + k, vp * 3.1 + F0[1]) < 0.6))
+            wall(
+              green('vine', yb + 0.5),
+              pt(pa0 + 0.4, vp - 0.05),
+              pt(pa1 - 0.4, vp - 0.05),
+              yb + 0.9 - (wild(yb + 0.5) ? 6.6 : 3.3),
+              yb + 0.9,
+              yb + 0.9 - 3.3
+            );
         }
         const paved = last && ROME && GROUND_OVR === null && !lawnHere(A, yt);
         if (paved) flatUV('cotto', [A, Bq, T1, T0], yt);
@@ -643,14 +703,14 @@
                 v + 1.2,
                 yt,
                 yt + 0.5,
-                pick(['flowerR', 'flowerP', 'flowerW'], u * 0.37 + hk)
+                green(pick(['flowerR', 'flowerP', 'flowerW'], u * 0.37 + hk), yt + 0.5)
               );
             for (const u of [a0 + 2, a1 - 2]) {
               const f = (uu, vv) => pt(u + uu, (v + D) / 2 + vv);
               loft(
                 [ring(f, 0, 0, 0.6, 8, yt), ring(f, 0, 0, 0.9, 8, yt + 1.5), ring(f, 0, 0, 0.05, 8, yt + 5)],
-                'hedge',
-                'hedgeTop',
+                green('hedge', yt + 0.5),
+                green('hedgeTop', yt + 0.5),
                 yt,
                 false
               );
@@ -706,7 +766,7 @@
         const ua = u0 + 0.8 + hb * len * 0.3,
           ub = Math.min(u1 - 0.8, ua + 2.5 + hb * 4);
         if (ub - ua < 1.5) continue;
-        box('concR', pt, ua, ub, v0 - 1.1, v0, y - 0.25, y, 'grey');
+        if (!balcony(pt, ua, ub, v0 + 0.05, y, 'concR', 'grey', 0.25)) continue;
         wall('iron', pt(ua, v0 - 1.1), pt(ub, v0 - 1.1), y, y + 1, y);
         if (hb > 0.8 && ub + 1.2 < u1) box('metal', pt, ub + 0.3, ub + 1.1, v0 - 0.6, v0, y + 0.6, y + 1.3, 'grey');
       }
@@ -748,6 +808,41 @@
           yF: yG + 2,
           used: 0
         });
+      }
+    }
+    /* scaffolding across the fraying floors of the front (about one run in three), hung from brackets above a
+       portico, standing on the pavement otherwise; a green debris net over half of it on some */
+    if (!o.inner && len > 4 && NG.d) {
+      const flat0 = o.rome === 'stack' || o.rome === 'twin',
+        nF = Math.round(((flat0 ? top : yBase) - yG) / FH);
+      for (let f = 1; f <= nF; f++) {
+        if (ngFloorState(f) !== 1) continue;
+        let g = f;
+        while (g + 1 <= nF && ngFloorState(g + 1) === 1) g++;
+        const hs = hash2(u0 * 0.71 + f * 3.1 + F0[0] * 0.013, F0[1] * 0.017 + NG.seed * 9);
+        if (hs < 0.36) {
+          const ua = u0 + 0.3,
+            ub = u1 - 0.3,
+            ya = yG + (f - 1) * FH,
+            yt2 = yG + g * FH + 1.1,
+            yp = !builtOut && f <= 2 ? yS : ya - 0.6,
+            n = Math.max(2, Math.round((ub - ua) / 2.4) + 1);
+          if (W3.ngLog) W3.ngLog.push([...pt(ua, 0), ...pt(ub, 0), ya, 'scaf' + (hs < 0.16 ? 'Net' : '')]);
+          for (let i = 0; i < n; i++) {
+            const u = ua + ((ub - ua) * i) / (n - 1);
+            for (const v of [-0.25, -1.25]) box('scafTube', pt, u - 0.03, u + 0.03, v - 0.03, v + 0.03, yp, yt2, null);
+          }
+          for (let y = ya; y <= yG + g * FH + 0.01; y += FH) {
+            box('scafPlank', pt, ua, ub, -1.3, -0.2, y - 0.06, y, 'scafPlank');
+            box('scafTube', pt, ua, ub, -1.28, -1.22, y + 1.0, y + 1.06, null);
+            box('scafTube', pt, ua, ub, -1.28, -1.22, y + 0.5, y + 0.54, null);
+          }
+          if (hs < 0.16) {
+            const um = ua + (ub - ua) * (0.3 + 0.4 * hash2(hs * 7, 3));
+            wall('scafNet', pt(ua, -1.34), pt(um, -1.34), ya, yt2, ya);
+          }
+        }
+        f = g;
       }
     }
     if (o.inner) innerCourt(pt, u0, u1, D, yF, yG, yBase, top, at, o, F0);

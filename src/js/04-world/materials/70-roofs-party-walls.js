@@ -172,3 +172,4 @@
     const mt = m.wall[k];
     if (mt && mt.isMeshLambertMaterial && mt.emissiveMap && m.fh[k] && !/^arcR/.test(k)) neglectHook(mt, m.fh[k]);
   }
+  neglectDetailMats(m); // dead green and scaffolding for neglect (neglect-mats.js)

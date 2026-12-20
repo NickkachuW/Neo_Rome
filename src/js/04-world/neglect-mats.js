@@ -224,3 +224,62 @@ function neglectGroundMats(m) {
     m.bay[key + '_B'] = m.bay[key];
   }
 }
+/* Close up (same brief, "Signature per building type"): the dead green of fraying terraces (hedge, lawn, flowers,
+   vines gone brown: key + 'D'), and the scaffolding hung across fraying floors: galvanised tubes, planks and a green
+   debris net. */
+function neglectDetailMats(m) {
+  const L = THREE.MeshLambertMaterial,
+    brown = new THREE.Color(0x8a6a3e).convertSRGBToLinear(),
+    dead = mt => {
+      const d = mt.clone();
+      if (d.map) d.color.copy(brown).multiplyScalar(1.25);
+      else d.color.copy(brown).multiplyScalar(0.9 + 0.2 * hash2(d.id, 3));
+      d.emissiveIntensity = 0;
+      d.userData = {};
+      return d;
+    };
+  if (m.wall.hedge) m.wall.hedgeD = dead(m.wall.hedge);
+  if (m.wall.vine) m.wall.vineD = dead(m.wall.vine);
+  for (const k of ['hedge', 'hedgeTop', 'garden', 'flowerR', 'flowerP', 'flowerW'])
+    if (m.roof[k]) m.roof[k + 'D'] = dead(m.roof[k]);
+  m.wall.scafTube = m.roof.scafTube = new L({ color: new THREE.Color(0xa7adb0).convertSRGBToLinear() });
+  m.wall.scafPlank = m.roof.scafPlank = new L({ color: new THREE.Color(0x8a6c48).convertSRGBToLinear() });
+  // a balcony boxed in with panels: corrugated sheet, a small window
+  m.wall.boxPanel = new L({
+    map: canvasTex(
+      128,
+      128,
+      g => {
+        g.fillStyle = '#b9b4a6';
+        g.fillRect(0, 0, 128, 128);
+        for (let x = 0; x < 128; x += 8) {
+          g.fillStyle = 'rgba(0,0,0,0.12)';
+          g.fillRect(x, 0, 3, 128);
+        }
+        g.fillStyle = '#3a4450';
+        g.fillRect(44, 22, 40, 34);
+        g.fillStyle = 'rgba(110,70,40,0.35)';
+        g.fillRect(0, 100, 128, 28);
+      },
+      1 / 2.4,
+      1 / 2.6
+    )
+  });
+  m.wall.scafNet = new L({
+    side: THREE.DoubleSide,
+    alphaTest: 0.4,
+    map: canvasTex(
+      64,
+      64,
+      g => {
+        g.clearRect(0, 0, 64, 64);
+        g.fillStyle = 'rgba(46,92,62,0.95)';
+        for (let y = 0; y < 64; y += 4) for (let x = (y / 4) % 2 ? 2 : 0; x < 64; x += 4) g.fillRect(x, y, 3, 3);
+        g.fillStyle = 'rgba(30,60,40,1)';
+        g.fillRect(0, 0, 64, 2);
+      },
+      1 / 1.2,
+      1 / 1.2
+    )
+  });
+}

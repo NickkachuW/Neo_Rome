@@ -123,12 +123,24 @@ function ngLot(p, yF) {
   NG.y0 = yF;
   NG.seed = hash2(p[0] * 0.731 + 17.3, p[1] * 0.419 + 5.1);
 }
+// the shader's hash (04-world/neglect-light.js, ngHash) in 32-bit steps, so both sides draw the same floors
+function ngHash(x, y, z) {
+  const f = Math.fround,
+    fr = v => f(v - Math.floor(v));
+  let a = fr(f(x * f(0.1031))),
+    b = fr(f(y * f(0.103))),
+    c = fr(f(z * f(0.0973)));
+  const d = f(f(f(a * f(b + f(33.33))) + f(b * f(a + f(33.33)))) + f(c * f(c + f(33.33))));
+  a = f(a + d);
+  b = f(b + d);
+  c = f(c + d);
+  return fr(f(f(a + b) * c));
+}
 /* The state of floor fl of the building being built, as the window lights work it out (04-world/neglect-light.js):
-   0 lived in, 1 fraying, 2 forgotten, 3 flooded, 4 kept but empty (automata). "Rots everywhere" uses its own hash
-   here, so a ground floor and the lights above it are each right by the rules but not one draw. */
+   0 lived in, 1 fraying, 2 forgotten, 3 flooded, 4 kept but empty (automata). */
 function ngFloorState(fl, d = NG.d, seed = NG.seed) {
   const D = districtById(d);
-  if (!D) return 0;
+  if (!D || W3.ngOff) return 0; // W3.ngOff: test hook, the city as before neglect
   const F = FRAY_FLOORS,
     L = +D.line || 0;
   switch (D.pattern) {
@@ -139,7 +151,7 @@ function ngFloorState(fl, d = NG.d, seed = NG.seed) {
     case 'both':
       return fl < (+D.flood || 0) ? 3 : fl >= L ? 2 : fl >= L - F ? 1 : 0;
     case 'everywhere': {
-      const h = hash2(fl * 3.7 + 0.5, seed * 71 + 3.7),
+      const h = ngHash(fl + 0.5, Math.fround(Math.fround(seed) * 71), 3.7),
         s = +D.share || 0;
       return h < s ? 2 : h < s + 0.15 ? 1 : 0;
     }

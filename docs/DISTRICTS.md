@@ -141,11 +141,22 @@ their density is dosed by district and age.
   up. A dead ground floor gets no neon band, shop board or blade sign. Test hooks: `W3.ngOff = true` before a build
   gives the city as before neglect; `W3.ngLog = []` lists every shut or walled-up front. Cost: +196 draw calls in the
   build check (the new materials). Not done: water in Ima's streets, the villa, works and market ground floors.
-- Not yet: facade detail by state
-  (scaffolding, boards, broken cornices), nature by age, hidden life beyond the light slivers, Clivus Desertus's
-  rooftop shacks, the megastructure's sealed level, and day looks (by day nothing shows yet). Shop fronts on the ground
-  floor (their own materials) stay lit everywhere. Whole-dead-building clustering for "rots everywhere" not needed so
-  far (floors per building read as decay on the skyline; to be judged in the game).
+- **Close-up detail by state** (same day). By day, in the window wall shader (`ngSurface`, neglect-light.js): on
+  fraying floors most of the dark half of the windows show closed shutters (green or brown slats); on forgotten and
+  flooded floors grime streaks run down the wall, and the panes are boarded (planks and a diagonal batten; all of
+  them under the flood line), black and broken, or dusty; curtain walls lose panels. In romeLot (30-rome-lot.js),
+  by the floor each piece stands on: about one run of fraying front floors in three gets scaffolding (tubes, a plank
+  deck per floor, rails; standing on the pavement or hung above a portico), half of those a green debris net over part
+  of it; balconies on forgotten floors are stripped to three steel stubs, and on fraying floors six in ten are boxed in
+  with corrugated panels and a little window; pots, vines, hedges, terrace gardens and roof planters turn dead brown
+  where fraying (or forgotten for only months), and grow wild where forgotten for years. `W3.ngOff` also switches
+  these off; `W3.ngLog` lists scaffolds too ('scaf', 'scafNet'). Cost with step 2: +417 draw calls, +0.3 % triangles
+  in the build check.
+- Not yet: broken cornices, other building types' balconies (stacked towers, villas), nature by age beyond the
+  terraces, hidden life beyond the light slivers, Clivus Desertus's rooftop shacks, the megastructure's sealed level.
+  Shop fronts on the ground floor (their own materials) stay lit everywhere. Whole-dead-building clustering for "rots
+  everywhere" not needed so far (to be judged in the game). The upper-floor day look shows close up; from a few
+  hundred metres the skyline looks much as before by day (the night lights carry it there).
 
 ## Not decided yet
 
