@@ -524,13 +524,13 @@ function nrExportKit() {
     ['FRAME', 0x3a3028, 0, 0],
     ['SHUTTER', 0x4f6a4a, 0, 0],
     ['IRON', 0x222222, 0, 0, 0.5],
-    // night strengths: halved after the first Unreal run (flat cream panes), raised again in run 8 (21 Dec) because
+    // night strengths: halved after the first Unreal run (flat cream panes), raised again in runs 8 and 10 (21 Dec) because
     // from a distance the kit houses read darker than the game's own lit windows
-    ['ROOM_A', 0x2a2018, 0xffb870, 0.9],
-    ['ROOM_B', 0x2a2620, 0xffe2b0, 0.8],
-    ['ROOM_C', 0x1c2230, 0x9cc0ff, 0.8],
+    ['ROOM_A', 0x2a2018, 0xffb870, 1.8],
+    ['ROOM_B', 0x2a2620, 0xffe2b0, 1.6],
+    ['ROOM_C', 0x1c2230, 0x9cc0ff, 1.6],
     ['ROOM_SIDE', 0x24201c, 0xb08058, 0.035],
-    ['CURTAIN', 0x8a7458, 0xe0b080, 0.2],
+    ['CURTAIN', 0x8a7458, 0xe0b080, 0.4],
     ['INNER', 0xcfc4b0, 0, 0],
     ['FURN', 0x1a1410, 0, 0],
     ['SHOP', 0x5a4630, 0xffb060, 0.8],

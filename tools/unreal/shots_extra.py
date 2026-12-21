@@ -1,4 +1,4 @@
-"""Neo Rome DistrictB9: extra shots after shots_district.py. House fronts whose view is checked with line traces, and
+"""Neo Rome DistrictB10: extra shots after shots_district.py. House fronts whose view is checked with line traces, and
 straight down on the red house across the tracks from the hall. Day, then night, ends on day; saves nothing."""
 import json
 import os
