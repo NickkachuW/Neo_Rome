@@ -46,6 +46,19 @@ for _f in os.listdir(HERE):
             pass
 
 
+# each glowing material's emissive colour, from the .glb files themselves: set_glow blacks it out when the glow is 0,
+# because strength 0 alone left the kit's lit windows and shops shining by day
+FACTORS = {}
+for _f in os.listdir(HERE):
+    if _f.endswith('.glb'):
+        with open(os.path.join(HERE, _f), 'rb') as _h:
+            _h.read(12)
+            _n = int.from_bytes(_h.read(8)[:4], 'little')
+            for _m in json.loads(_h.read(_n)).get('materials', []):
+                if any(_m.get('emissiveFactor', [])):
+                    FACTORS[_m['name'].replace('.', '_')] = _m['emissiveFactor']
+
+
 def log(*a):
     unreal.log('[NeoRome] ' + ' '.join(str(x) for x in a))
 
@@ -249,9 +262,25 @@ def no_nanite_for_see_through():
 EMISSIVE_PARAMS = ('EmissiveStrength', 'Emissive Strength', 'emissiveStrength', 'EmissiveFactorStrength')
 
 
+def set_glow_colour(mi, v):
+    """Black emissive colour when the glow is 0, the export's own colour otherwise. True if the material had to change."""
+    mel = unreal.MaterialEditingLibrary
+    n = mi.get_name()
+    for pre in ('MI_', 'M_', 'MAT_'):
+        if n.startswith(pre):
+            n = n[len(pre):]
+    f = FACTORS.get(n.replace('.', '_'))
+    if not f or 'EmissiveFactor' not in [str(x) for x in mel.get_vector_parameter_names(mi)]:
+        return False
+    want = unreal.LinearColor(*(f if v > 0 else (0, 0, 0)), 1)
+    mel.set_material_instance_vector_parameter_value(mi, 'EmissiveFactor', want)
+    mel.update_material_instance(mi)
+    return True
+
+
 def set_glow(night):
     """Neon and lit windows: strong at night, lit windows off by day (the export's day and night strengths)."""
-    n, lit, missing, failed = 0, 0, set(), []
+    n, lit, missing, failed, coloured = 0, 0, set(), [], 0
     mel = unreal.MaterialEditingLibrary
     for mi in imported_assets(unreal.MaterialInstanceConstant):
         info = mat_info(mi.get_name())
@@ -259,6 +288,8 @@ def set_glow(night):
             missing.add(mi.get_name())
             continue
         v = float(info['night'] if night else info['day'])
+        if info['day'] == 0 and info['night'] > 0:
+            coloured += set_glow_colour(mi, v)
         done = False
         for p in EMISSIVE_PARAMS:
             try:
@@ -276,6 +307,7 @@ def set_glow(night):
         lit += 1 if done and v > 0 else 0
         if v > 0 and not done:
             failed.append(mi.get_name())
+    log('glow colour', 'on' if night else 'black', 'on', coloured, 'night-only materials')
     log('glow set on', n, 'materials for', 'night' if night else 'day', '; above zero:', lit, '; not matched:', len(missing), sorted(missing)[:10],
         '; should glow but could not be set:', len(failed), failed[:10])
 

@@ -871,3 +871,13 @@ brief's order: street-level states and close-up detail by state are built too (o
 villa, works and market ground floors, other building types' balconies; broken cornices only on stacked houses), then nature by age
 and hidden life, Clivus Desertus's rooftop shacks and bridges, the megastructure's sealed level 4. Some blocks near
 borders may be in the wrong district (district-ids.png): fix them with the tool.
+
+## Unreal district B2 (191 lots from data + rest as meshes), 21 Dec
+- Built gently (build_district_gentle.py: rendering off, house pieces grouped, lamp shadows off) after an AMD driver
+  timeout on the one-step build. 120 fps, GPU 2.4-3.1 ms (small editor view). Sheets: project files unreal/test-b/3, 4.
+- Fixed: kit windows/shops lit by day (import_market.py blacks out the emissive colour by day), lamps off by day,
+  ground holes by the Mercatus gate and station.
+- Open: one hole at the corner of a red house across the tracks from the hall (lots 106/113/114, about x -37 z -58 m
+  in Unreal); loose tiled-roof strips, balcony/plant rows, roof trees and roof corners at the west and north edges
+  (details of lots cut at the district edge); lit kit windows read as flat white squares at night; blank distant
+  massing blocks.

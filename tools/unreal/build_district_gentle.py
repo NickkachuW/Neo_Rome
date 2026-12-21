@@ -1,0 +1,148 @@
+"""Neo Rome, whole district test B, gentle build. Same data and helpers as build_street.py, but:
+  - the house pieces are instances (one actor per piece and wall material) instead of 11,697 separate actors
+  - it works in steps, with editor ticks in between and a save after each step; a rerun skips the steps already saved
+  - lamps cast no shadows; no shots are taken here
+Meant to be run WITHOUT the graphics card, so the driver can't time out:
+  UnrealEditor-Cmd.exe <project> -nullrhi -unattended -nosplash -ExecCmds="py <this file>"
+It closes the editor when it is finished if rendering is off. Prints with the prefix [NeoRome]."""
+import json
+import math
+import os
+import time
+import traceback
+
+import unreal
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+b = {'__file__': os.path.join(HERE, 'build_street.py'), '__name__': 'build_helpers'}
+_s = open(b['__file__'], encoding='utf-8').read()
+exec(_s[: _s.rindex('\ndef main():')], b)
+_g, log, eas, les = b['_g'], b['log'], b['eas'], b['les']
+ROOT, MESHES, LEVEL = b['ROOT'], b['MESHES'], b['LEVEL']
+HEADLESS = '-nullrhi' in unreal.SystemLibrary.get_command_line().lower()
+EAL = unreal.EditorAssetLibrary
+
+
+def wait(s):
+    t = time.time()
+    while time.time() - t < s:
+        yield
+
+
+def folders():
+    return {str(a.get_folder_path()) for a in eas.get_all_level_actors()}
+
+
+def save(what):
+    ok = les.save_current_level()
+    log('saved after', what, '- level', ok, 'assets', EAL.save_directory(ROOT, only_if_is_dirty=True, recursive=True))
+
+
+def instanced(name, mesh):
+    act = eas.spawn_actor_from_class(unreal.Actor, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
+    act.set_actor_label(name)
+    sds = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
+    root = sds.k2_gather_subobject_data_for_instance(act)[0]
+    h, fail = sds.add_new_subobject(unreal.AddNewSubobjectParams(
+        parent_handle=root, new_class=unreal.InstancedStaticMeshComponent, blueprint_context=None))
+    lib = unreal.SubobjectDataBlueprintFunctionLibrary
+    comp = lib.get_object(lib.get_data(h))
+    if not comp:
+        raise RuntimeError('no instanced component for %s: %s' % (name, fail))
+    comp.set_editor_property('static_mesh', mesh)
+    act.set_folder_path('Houses')
+    return comp
+
+
+def houses(data):
+    meshes = b['import_kit']()
+    if len(meshes) < 8:
+        raise RuntimeError('kit pieces missing: %s' % sorted(meshes))
+    m, walls = b['axis_map'](meshes), b['wall_materials']()
+    slots = {k: b['wall_slot'](v) for k, v in meshes.items()}
+    ex = b['to_unreal'](m, [1, 0, 0], 1)
+    yaw0 = math.degrees(math.atan2(ex.y, ex.x))
+    groups, missing = {}, set()
+    pl = b['street_rules'].placements(data['lots'])
+    for piece, o, ax, sc, wall, li in pl:
+        a = b['to_unreal'](m, ax, 1)
+        s = [1.0, 1.0, 1.0]
+        for k, v in zip('xyz', sc):
+            s[m[k][0]] = abs(v)
+        yaw = math.degrees(math.atan2(a.y, a.x)) - yaw0
+        key = (piece, wall if slots[piece] >= 0 else None)
+        groups.setdefault(key, []).append(unreal.Transform(b['to_unreal'](m, o), unreal.Rotator(0, 0, yaw), unreal.Vector(*s)))
+    total = 0
+    for i, ((piece, wall), tr) in enumerate(sorted(groups.items(), key=str)):
+        comp = instanced('%s_%s' % (piece, wall or 'all'), meshes[piece])
+        if wall:
+            mat = walls.get(wall) or walls.get(wall.rstrip('O'))
+            if mat:
+                comp.set_material(slots[piece], mat)
+            else:
+                missing.add(wall)
+        comp.add_instances(tr, False, True)
+        total += comp.get_instance_count()
+        if i % 20 == 0:
+            yield
+    log('house pieces:', total, 'of', len(pl), 'as', len(groups), 'instanced actors; walls with no material:', sorted(missing))
+
+
+def routine():
+    data = json.load(open(os.path.join(HERE, 'street-lots.json')))
+    log('gentle build, rendering', 'off' if HEADLESS else 'ON', '; lots', len(data['lots']))
+    yield from wait(5)
+    if EAL.does_asset_exist(LEVEL):
+        log('opening', LEVEL, les.load_level(LEVEL))
+    else:
+        log('new level', LEVEL, les.new_level(LEVEL))
+    log('actors already in the level:', len(eas.get_all_level_actors()))
+    if 'Houses' not in folders():
+        yield from houses(data)
+        save('houses')
+        yield from wait(2)
+    _g['DEST'] = MESHES
+    for f in sorted(x for x in os.listdir(HERE) if x.startswith('market') and x.endswith('.glb')):
+        folder = 'District/' + f[:-4]
+        if folder in folders():
+            log('already imported', f)
+            continue
+        new = _g['import_scene'](os.path.join(HERE, f))
+        for a in new:
+            a.set_folder_path(folder)
+        save(f)
+        yield from wait(2)
+    _g['no_nanite_for_see_through']()
+    _g['DEST'] = ROOT
+    _g['setup_lights']()
+    lamps = [a.get_component_by_class(unreal.PointLightComponent) for a in eas.get_all_level_actors()]
+    for c in lamps:
+        if c:
+            c.set_editor_property('cast_shadows', False)
+    log('lamps without shadows:', sum(1 for c in lamps if c))
+    suns = [a for a in eas.get_all_level_actors() if isinstance(a, unreal.DirectionalLight) and a.get_actor_label() != 'Moon']
+    _g['set_time'](suns[0] if suns else _g['setup_sky'](), False)
+    save('lights and sky')
+    acts = eas.get_all_level_actors()
+    log('cameras:', sorted(a.get_actor_label() for a in acts if isinstance(a, unreal.CameraActor)))
+    log('GENTLE BUILD DONE, actors:', len(acts))
+    yield from wait(2)
+
+
+job = routine()
+
+
+def tick(dt):
+    try:
+        next(job)
+        return
+    except StopIteration:
+        pass
+    except Exception:
+        log('GENTLE BUILD FAILED:', traceback.format_exc())
+    unreal.unregister_slate_post_tick_callback(handle)
+    if HEADLESS:
+        unreal.SystemLibrary.quit_editor()
+
+
+handle = unreal.register_slate_post_tick_callback(tick)
