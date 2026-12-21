@@ -192,6 +192,16 @@ def set_time(sun, night):
     except Exception:
         pass
     set_moon(MOON if night else 0)
+    # one directional light leads forward shading (glass, fog, water): the sun by day, the moon at night, else Unreal
+    # warns that the two compete
+    for a in eas.get_all_level_actors():
+        if isinstance(a, unreal.DirectionalLight):
+            is_moon = a.get_actor_label() == 'Moon'
+            try:
+                a.get_component_by_class(unreal.DirectionalLightComponent).set_editor_property(
+                    'forward_shading_priority', 1 if is_moon == night else 0)
+            except Exception as e:
+                log('forward shading priority not set:', e)
     if night:
         set_exposure(NIGHT_EV, NIGHT_EV, True)
     else:
