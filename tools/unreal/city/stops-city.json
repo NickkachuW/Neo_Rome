@@ -1,0 +1,22 @@
+[
+{"name": "v01", "x": 1691.4, "z": 2077.7, "y": 55.2, "yaw": 3.1416, "pitch": -0.1, "hour": 18.2, "what": "Down the gorge from the high bridge, to the sea"},
+{"name": "v02", "x": 1691.4, "z": 2097.7, "y": 55.2, "yaw": 0, "pitch": -0.12, "hour": 9.5, "what": "Upstream from the high bridge"},
+{"name": "v03", "x": 1950.5, "z": 2217.1, "y": 51.5, "yaw": -1.6085, "pitch": 0.1, "hour": 16.5, "what": "The north skyline over the old core, from the south rim"},
+{"name": "v04", "x": 725.6, "z": 1325.7, "y": 7.1, "yaw": -2.7681, "pitch": 0.3, "hour": 18.5, "what": "The megastructure from the coast avenue"},
+{"name": "v05", "x": 708.6, "z": 1912.4, "y": 17.6, "yaw": 0.4739, "pitch": 0.25, "hour": 17, "what": "The harbour cluster and the western viaduct"},
+{"name": "v06", "x": 2201.9, "z": 2316.2, "y": 57.4, "yaw": 1.5708, "pitch": -0.1, "hour": 12, "what": "The garden avenues cross"},
+{"name": "v07", "x": 1066.7, "z": 1554.3, "y": 35.3, "yaw": -0.1419, "pitch": -0.05, "hour": 15, "what": "Zigzag avenue up to the old core"},
+{"name": "v08", "x": 1691.4, "z": 1664.8, "y": 59.3, "yaw": -1.5708, "pitch": 0.06, "hour": 10.5, "what": "The forum, from the emperor of light"},
+{"name": "v09", "x": 2864.8, "z": 960, "y": 62.9, "yaw": 1.5084, "pitch": -0.15, "hour": 10, "what": "The valley from the head of the upstream viaduct"},
+{"name": "v10", "x": 2209.5, "z": 670.5, "y": 77.2, "yaw": -1.5708, "pitch": 0.3, "hour": 14, "what": "Imperial palace on the north hill"},
+{"name": "v11", "x": 76.2, "z": 1600, "y": 300, "yaw": 0, "pitch": -0.25, "hour": 17, "what": "The whole city from over the sea"},
+{"name": "v12", "x": 1691.4, "z": 1904.8, "y": 109.6, "yaw": -1.5708, "pitch": -0.2, "hour": 22, "what": "The old core at night"},
+{"name": "v01-night", "x": 1691.4, "z": 2077.7, "y": 55.2, "yaw": 3.1416, "pitch": -0.1, "hour": 22, "what": "Down the gorge from the high bridge, to the sea"},
+{"name": "v04-night", "x": 725.6, "z": 1325.7, "y": 7.1, "yaw": -2.7681, "pitch": 0.3, "hour": 22, "what": "The megastructure from the coast avenue"},
+{"name": "v06-night", "x": 2201.9, "z": 2316.2, "y": 57.4, "yaw": 1.5708, "pitch": -0.1, "hour": 22, "what": "The garden avenues cross"},
+{"name": "v08-night", "x": 1691.4, "z": 1664.8, "y": 59.3, "yaw": -1.5708, "pitch": 0.06, "hour": 22, "what": "The forum, from the emperor of light"},
+{"name": "02-market-street-night", "x": 603, "z": 1917, "y": 8, "yaw": 0.6, "pitch": 0, "hour": 21.5},
+{"name": "03-market-roofs", "x": 602, "z": 1874, "y": 45, "yaw": 0.8, "pitch": -0.45, "hour": 12},
+{"name": "07-ripa-top", "x": 1583, "z": 1836, "y": 58, "yaw": 1.83, "pitch": -0.28, "hour": 15},
+{"name": "menu", "x": 603, "z": 1917, "y": 8, "yaw": 0.6, "pitch": 0, "hour": 12, "menu": true, "fly": true}
+]
