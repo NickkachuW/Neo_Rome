@@ -940,9 +940,12 @@ borders may be in the wrong district (district-ids.png): fix them with the tool.
   backs are exported (lotRec.back -> street-lots.json back [[u, v], [u, v]]) and street_rules builds the slanted
   plan (slanted side/back walls, roof slab from right-angled KIT_ROOF_TRI pieces, square roofs on the largest
   rectangle inside). 89 of 191 lots mitred; overlap 134 m2 (seams), 0 over streets. Run 15 not yet in Unreal.
-  Open (his ask 21 Dec): corners split into thin wedges by the mitre line (21 in the district): sketch
-  unreal/overlap/3-corner-houses-sketch.png proposes one corner house per corner. Not checked: kit houses
-  against the kept mesh buildings.
+  Corners split into thin wedges by the mitre line: his "Build it as drawn" (sketch
+  unreal/overlap/3-corner-houses-sketch.png): 10-lots.js holds the two end lots at a mitred corner without a corner
+  house back (wedge, joinCorners) and builds one cornerHouse there (two fronts, gilded turret), as tall as the
+  taller lot (W3.joinLog test hook; 20 near the Unreal district). City: -517k triangles. Plainer than the lots it
+  replaces (no arcade/shop fronts). Not checked: kit houses against the kept mesh buildings.
+- Later, not started (Nicolas 21 Dec): riding the train in the Unreal version.
 and hidden life are built too (on main), next Clivus Desertus's rooftop shacks and bridges, the megastructure's sealed level 4. Some blocks near
 borders may be in the wrong district (district-ids.png): fix them with the tool. Street check (21 Dec): neglect rubble, moss,
 low bushes and the scavengers' cart kept out of the carriageway (104 new "inroad" faults down to 4: one fallen slab
