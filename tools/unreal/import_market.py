@@ -184,6 +184,21 @@ def set_time(sun, night):
     else:
         set_exposure(DAY_EV[0], DAY_EV[1], False)
     set_glow(night)
+    set_lamps(night)
+
+
+def set_lamps(night):
+    # the export's lamp and lantern lights (LIGHT_lamp, LIGHT_lantern) burn only at night: by day they left bright
+    # pools on the paving and cost GPU time for nothing
+    n = 0
+    for a in eas.get_all_level_actors():
+        if 'LIGHT_' not in a.get_actor_label():
+            continue
+        comp = a.get_component_by_class(unreal.PointLightComponent)
+        if comp:
+            comp.set_visibility(bool(night))
+            n += 1
+    log('lamp lights', 'on' if night else 'off', ':', n)
 
 
 def imported_assets(cls):

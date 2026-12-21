@@ -93,14 +93,16 @@ function nrExportScene(cx, cz, r, views, quad, opts) {
     for (const L of W3.lotRec || []) {
       const [A, B] = L.front;
       if (Math.hypot((A[0] + B[0]) / 2 - cx, (A[1] + B[1]) / 2 - cz) > opts.noLots) continue;
-      const d = L.depth + 0.6,
-        poly = [
-          [A[0] - L.nIn[0] * 0.6, A[1] - L.nIn[1] * 0.6],
-          [B[0] - L.nIn[0] * 0.6, B[1] - L.nIn[1] * 0.6],
-          [B[0] + L.nIn[0] * d, B[1] + L.nIn[1] * d],
-          [A[0] + L.nIn[0] * d, A[1] + L.nIn[1] * d]
-        ],
-        e = { poly, y: L.y - 0.3 };
+      // the lot's own ground and paving stay (the kit has no floor): only what stands above the street floor goes,
+      // over the footprint widened 1.6 m out at the front and 1 m at the sides and back, so balconies, signs and
+      // roof parts that hang over the lot line go with their house
+      const t = [B[0] - A[0], B[1] - A[1]],
+        tl = Math.hypot(t[0], t[1]) || 1,
+        tu = [t[0] / tl, t[1] / tl],
+        n = L.nIn,
+        at = (u, v) => [A[0] + tu[0] * u + n[0] * v, A[1] + tu[1] * u + n[1] * v],
+        poly = [at(-1, -1.6), at(tl + 1, -1.6), at(tl + 1, L.depth + 1), at(-1, L.depth + 1)],
+        e = { poly, y: L.y + 0.25 };
       const xs = poly.map(q => q[0]),
         zs = poly.map(q => q[1]);
       for (let gx = Math.floor(Math.min(...xs) / LC); gx <= Math.floor(Math.max(...xs) / LC); gx++)
@@ -112,7 +114,7 @@ function nrExportScene(cx, cz, r, views, quad, opts) {
     }
   const onLot = (x, y, z) => {
     const list = lotCells.get(Math.floor(x / LC) + ',' + Math.floor(z / LC));
-    return !!list && list.some(e => y >= e.y && pointInPoly(x, z, e.poly));
+    return !!list && list.some(e => y > e.y && pointInPoly(x, z, e.poly));
   };
   const names = nrMatNames(),
     out = new THREE.Scene(),
