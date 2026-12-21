@@ -10,6 +10,7 @@ with Unreal's third-person template in it: its character, input and settings are
 Needs Node with `npm install` done, Chrome, Blender (or the bpy package) and Unreal 5.9 (UE=<UnrealEditor-Cmd.exe>)."""
 import argparse
 import glob
+import json
 import os
 import re
 import shutil
@@ -27,6 +28,21 @@ TEMPLATE = ['Characters', 'Input', 'LevelPrototyping', 'ThirdPerson']
 def blender():
     found = [os.environ.get('BLENDER'), shutil.which('blender')] + sorted(glob.glob(r'C:\Program Files\Blender Foundation\Blender*\blender.exe'), reverse=True)
     return next((b for b in found if b and os.path.exists(b)), None)
+
+
+NAMES = {'mega': 'The megastructure', 'mast': 'The mast', 'sanct': 'Sanctuary on the hill', 'emperor': 'The emperor', 'amph': 'The amphitheatre',
+         'thermae': 'The baths', 'mhall': 'The market hall', 'mhallS': 'The south market hall', 'hcol': 'The great column', 'colossus': 'The colossus',
+         'harbour': 'The harbour', 'rotunda': 'The rotunda', 'basilica': 'The basilica', 'census': 'The census hall', 'canal': 'The canal'}
+
+
+def places(out, path):
+    """The menu's Go to list: the game's saved views, then its landmarks seen from the south."""
+    with open(os.path.join(out, 'meta.json'), encoding='utf-8') as f:
+        meta = json.load(f)
+    got = list(meta['views'])
+    got += [{'n': NAMES[m['t']], 'x': m['x'], 'z': m['z'] + 70, 'y': m['y'] + 30, 'yaw': -1.5708, 'pitch': -0.2} for m in meta['marks'] if m['t'] in NAMES]
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(got, f)
 
 
 def main():
@@ -97,7 +113,9 @@ def main():
             py = os.path.join(d['project'], 'Content', 'Python')
             os.makedirs(py, exist_ok=True)
             shutil.copy(os.path.join(HERE, 'play_helpers.py'), os.path.join(py, 'init_unreal.py'))
-            shutil.copy(os.path.join(HERE, 'nr_time.py'), py)
+            for f in ('nr_time.py', 'nr_menu.py'):
+                shutil.copy(os.path.join(HERE, f), py)
+            places(d['out'], os.path.join(py, 'places.json'))
             shutil.copy(os.path.join(d['out'], 'hours.json'), py)
             script = os.path.join(HERE, 'build_city.py').replace(os.sep, '/')
             code, text = run(step, [UE, proj, '-ExecutePythonScript=' + script, '-unattended', '-nosplash', '-nopause', '-stdout', '-FullStdOutLogOutput'],
@@ -108,7 +126,7 @@ def main():
         if not ok:
             sys.exit('%s FAILED, see %s' % (step, os.path.join(d['logs'], step + '.log')))
     with open(os.path.join(work, 'play.bat'), 'w') as f:
-        f.write('@echo off\nrem Neo Rome: WASD walk, mouse look, Space jump, F fly, M mark, [ ] time, - = haze, Alt+F4 quit\n'
+        f.write('@echo off\nrem Neo Rome: WASD walk, mouse look, Space jump, Tab menu, F fly, M mark, Alt+F4 quit\n'
                 'start "" "%s" "%%~dp0project\\NeoRomeCity.uproject" -game -windowed -ResX=1920 -ResY=1080\n' % UE.replace('UnrealEditor-Cmd', 'UnrealEditor'))
     print('ok: play with', os.path.join(work, 'play.bat'))
 

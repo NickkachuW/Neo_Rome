@@ -80,11 +80,16 @@ def apply(world, hour, haze=15.0, river=0.0, cloud=0.0):
     for a in tagged(world, 'NR_Fog'):       # haze: thin air at 15 %, a street of mist at 100 %
         comp(a, F).set_fog_density(0.004 + 0.06 * h ** 1.6)
         comp(a, F).set_fog_height_falloff(lerp(0.12, 0.05, min(1, h)))
-    for a in tagged(world, 'NR_RiverFog'):  # lies at the water, gone about 25 m up
-        comp(a, F).set_fog_density(0.9 * (river / 100) ** 2)
-        comp(a, F).set_fog_height_falloff(1.2)
-    for a in tagged(world, 'NR_Clouds'):
-        a.set_actor_hidden_in_game(False)
+        low = unreal.ExponentialHeightFogData()  # the engine draws one fog a level; the river fog is its second layer
+        low.set_editor_property('fog_density', 0.9 * (river / 100) ** 2)
+        low.set_editor_property('fog_height_falloff', 1.2)
+        low.set_editor_property('fog_height_offset', -1700.0)  # cm below the haze actor (20 m): at the water
+        comp(a, F).set_second_fog_data(low)
+    V = unreal.VolumetricCloudComponent
+    for a in tagged(world, 'NR_Clouds'):    # low cloud: the layer comes down from 5 km to just over the towers, and thins
+        q = cloud / 100
+        comp(a, V).set_layer_bottom_altitude(lerp(5.0, 0.18, q))
+        comp(a, V).set_layer_height(lerp(8.0, 1.2, q))
     on = night > 0.05
     key = world.get_path_name()
     if _lamps.get(key) != on:               # thousands of lamps: only touched when they switch

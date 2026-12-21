@@ -624,7 +624,6 @@ def stage_sky():
     props(sky, real_time_capture=True)
     fog = spawn(unreal.ExponentialHeightFog, 'Haze', 'NR_Fog', (0, 0, 2000))
     props(fog.get_component_by_class(unreal.ExponentialHeightFogComponent), enable_volumetric_fog=True)
-    spawn(unreal.ExponentialHeightFog, 'RiverFog', 'NR_RiverFog', (0, 0, 300))
     spawn(unreal.VolumetricCloud, 'Clouds', 'NR_Clouds')
     post = spawn(unreal.PostProcessVolume, 'Look', 'NR_Post')
     s = post.get_editor_property('settings')

@@ -2,8 +2,10 @@
 
   F            fly on / off          (flying: Space up, C or Left Ctrl down, Left Shift fast)
   M            mark this spot        (adds a line to marks/marks.jsonl beside the project and saves a picture there)
+  Tab          the menu              (time of day, haze, fog, speeds, places: nr_menu.py)
   [  ]         earlier / later       (hold to run the clock)
   -  =         less / more haze
+  Left Shift   run
 
 Does nothing until a player character exists, so it is harmless in the editor and in the build scripts.
 
@@ -15,6 +17,7 @@ import os, json, math, time, glob, shutil, sys, traceback
 import unreal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import nr_menu
 import nr_time
 
 PROJ = os.path.normpath(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
@@ -22,8 +25,8 @@ MARKS = os.path.normpath(os.path.join(PROJ, '..', 'marks'))
 SHOTS = os.path.join(PROJ, 'Saved', 'Screenshots')
 TOUR = os.environ.get('NR_TOUR')
 
-FLY_SPEED, FLY_FAST = 1800.0, 9000.0      # cm/s
-S = {'char': None, 'search': 0.0, 'down': {}, 'fly': False, 'errs': 0, 't': 0.0, 'pending': [], 'hour': 12.0, 'haze': 15.0, 'set': None}
+FAST = 5.0                                # Shift, times the speed in the menu
+S = {'char': None, 'search': 0.0, 'down': {}, 'fly': False, 'errs': 0, 't': 0.0, 'pending': [], 'menu': None, 'set': None}
 
 
 def note(*a):
@@ -44,7 +47,7 @@ def key(name):
     return k
 
 
-KEYS = {n: key(n) for n in ('F', 'M', 'SpaceBar', 'C', 'LeftControl', 'LeftShift', 'LeftBracket', 'RightBracket', 'Hyphen', 'Equals')}
+KEYS = {n: key(n) for n in ('F', 'M', 'SpaceBar', 'C', 'LeftControl', 'LeftShift', 'LeftBracket', 'RightBracket', 'Hyphen', 'Equals', 'Tab')}
 
 
 def find_char():
@@ -71,12 +74,21 @@ def set_fly(c, on):
     cm = c.get_editor_property('character_movement')
     if on:
         cm.set_editor_property('braking_deceleration_flying', 6000.0)
-        cm.set_editor_property('max_fly_speed', FLY_SPEED)
         cm.set_movement_mode(unreal.MovementMode.MOVE_FLYING)
     else:
         cm.set_movement_mode(unreal.MovementMode.MOVE_FALLING)
     S['fly'] = on
     say(c, 'Flying ON  (Space up, C down, Shift fast)' if on else 'Flying off')
+
+
+def go(c, menu):
+    """To a place from the list, flying, so nothing falls before the ground is there."""
+    p, menu.goto = menu.goto, None
+    set_fly(c, True)
+    c.set_actor_location(unreal.Vector(p['x'] * 100, p['z'] * 100, p['y'] * 100 + 100), False, True)
+    c.get_controller().set_control_rotation(unreal.Rotator(0, math.degrees(p.get('pitch', 0)), math.degrees(p['yaw'])))
+    if 't' in p:
+        menu.put({'hour': p['t']})
 
 
 def mark(c):
@@ -95,6 +107,7 @@ def mark(c):
         'tile': int(gz // 400) * 8 + int(gx // 400),
         'look': {'pitch': round(r.pitch, 1), 'yaw': round(r.yaw, 1)},
         'flying': S['fly'],
+        'hour': round(S['menu'].v['hour'], 2), 'haze': round(S['menu'].v['haze']),
         'goto': 'BugItGo %.0f %.0f %.0f %.1f %.1f 0' % (p.x, p.y, p.z, r.pitch, r.yaw),
         'picture': 'mark_%03d.png' % n,
     }
@@ -157,7 +170,9 @@ def tour(c, dt):
     p = unreal.Vector(s['x'] * 100, s['z'] * 100, s['y'] * 100)
     if T['at'] is None:
         T['at'], T['frames'], T['step'] = S['t'], [], 0
-        S['hour'], S['haze'] = s.get('hour', 12.0), s.get('haze', 15.0)
+        S['menu'].put(dict(nr_menu.START, hour=s.get('hour', 12.0), haze=s.get('haze', 15.0), river=s.get('river', 0.0), cloud=s.get('cloud', 0.0)))
+        if bool(s.get('menu')) != S['menu'].open:
+            S['menu'].toggle()
         T['cam'].set_actor_location_and_rotation(p, unreal.Rotator(0, math.degrees(s.get('pitch', 0)), math.degrees(s['yaw'])), False, True)
         T['cc'].set_editor_property('field_of_view', s.get('fov', 90.0))
         pc.set_view_target_with_blend(T['cam'], 0.0)
@@ -170,6 +185,9 @@ def tour(c, dt):
         T['frames'].append(dt)
     if age > LOOK - 1 and T['step'] == 0:
         T['step'] = 1
+        if s.get('menu'):                   # the game's own screenshot with the menu in it
+            unreal.SystemLibrary.execute_console_command(c, 'Shot showui filename="%s"' % os.path.join(folder, s['name'] + '.png').replace(os.sep, '/'))
+            return
         unreal.SystemLibrary.execute_console_command(c, 'HighResShot 1600x900 filename="%s"' % os.path.join(folder, s['name'] + '.png').replace(os.sep, '/'))
     if age > LOOK and T['step'] == 1:
         T['step'] = 2
@@ -202,22 +220,33 @@ def tick(dt):
             c = find_char()
             if c is None:
                 return
-            S['char'], S['fly'], S['t0'] = c, False, S['t']
+            S['char'], S['fly'], S['set'] = c, False, None
+            S['menu'] = nr_menu.Menu(c, note)
             note('player found', c.get_name())
-            say(c, 'F: fly     M: mark this spot     [ ]: time     - =: haze', 8.0)
+            say(c, 'Tab: menu     F: fly     M: mark this spot', 8.0)
         pc = c.get_controller()
         down = {n: bool(pc.is_input_key_down(k)) for n, k in KEYS.items()}
         hit = lambda n: down[n] and not S['down'].get(n)
         run = down['RightBracket'] - down['LeftBracket']
         mist = down['Equals'] - down['Hyphen']
+        menu = S['menu']
+        v = menu.v
         if run or mist:
-            S['hour'] = (S['hour'] + run * 1.5 * dt) % 24
-            S['haze'] = min(100.0, max(0.0, S['haze'] + mist * 40 * dt))
-            say(c, '%02d:%02d   haze %d %%' % (int(S['hour']), int(S['hour'] % 1 * 60), S['haze']), 0.0)
-        now = (round(S['hour'] * 30), round(S['haze']))
+            menu.put({'hour': (v['hour'] + run * 1.5 * dt) % 24, 'haze': min(100.0, max(0.0, v['haze'] + mist * 40 * dt))})
+            say(c, '%02d:%02d   haze %d %%' % (int(v['hour']), int(v['hour'] % 1 * 60), v['haze']), 0.0)
+        if hit('Tab'):
+            menu.toggle()
+        menu.tick(dt)
+        if menu.goto:
+            go(c, menu)
+        now = (round(v['hour'] * 30), round(v['haze']), round(v['river']), round(v['cloud']))
         if S['set'] != now:                 # every two minutes of the clock is smooth enough
             S['set'] = now
-            nr_time.apply(c.get_world(), S['hour'], S['haze'])
+            nr_time.apply(c.get_world(), v['hour'], v['haze'], v['river'], v['cloud'])
+        move = c.get_editor_property('character_movement')
+        speed = v['walk'] * 100 * (2.0 if down['LeftShift'] else 1.0)
+        if abs(move.get_editor_property('max_walk_speed') - speed) > 1:
+            move.set_editor_property('max_walk_speed', speed)
         if TOUR:
             tour(c, dt)
         if hit('F'):
@@ -228,7 +257,7 @@ def tick(dt):
             cm = c.get_editor_property('character_movement')
             if cm.get_editor_property('movement_mode') != unreal.MovementMode.MOVE_FLYING:
                 cm.set_movement_mode(unreal.MovementMode.MOVE_FLYING)
-            cm.set_editor_property('max_fly_speed', FLY_FAST if down['LeftShift'] else FLY_SPEED)
+            cm.set_editor_property('max_fly_speed', v['fly'] * 100 * (FAST if down['LeftShift'] else 1.0))
             up = (1.0 if down['SpaceBar'] else 0.0) - (1.0 if (down['C'] or down['LeftControl']) else 0.0)
             if up:
                 c.add_movement_input(unreal.Vector(0.0, 0.0, 1.0), up, False)
