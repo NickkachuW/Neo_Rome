@@ -911,6 +911,10 @@ borders may be in the wrong district (district-ids.png): fix them with the tool.
   painted wall gone; GPU 2.4-4.2 ms. Open: the wall lamp by the loggia burns the first arch white (300 cd too strong);
   kit upper rooms still don't read as lit (taberna front and roofs views look like run 7), so brightness is not the
   cause: check the room material in Unreal; atlas fill not logged.
+- Run 9 (DistrictB9, 21 Dec, sheet unreal/house-kit/6-district-b9.jpg): LIT 0.5, wall lamps 120 cd / 14 m. Rooms do
+  glow (run 8 diagnosis was wrong: only 1 in 4 lit). Loggia arch mostly fixed (small hot spot left); gate darker
+  (mean 61 -> 38); distant roofs view unchanged (mean 32.9 -> 32.8); front_therm pillar burnt by a street lamp.
+  GPU 3.2-4.8 ms. Next: brighter room glow itself, gate lamps back up.
 and hidden life are built too (on main), next Clivus Desertus's rooftop shacks and bridges, the megastructure's sealed level 4. Some blocks near
 borders may be in the wrong district (district-ids.png): fix them with the tool. Street check (21 Dec): neglect rubble, moss,
 low bushes and the scavengers' cart kept out of the carriageway (104 new "inroad" faults down to 4: one fallen slab
