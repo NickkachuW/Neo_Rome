@@ -25,8 +25,9 @@ MARKS = os.path.normpath(os.path.join(PROJ, '..', 'marks'))
 SHOTS = os.path.join(PROJ, 'Saved', 'Screenshots')
 TOUR = os.environ.get('NR_TOUR')
 
+LOWEST = -3000.0                          # cm: lower than any metro floor
 FAST = 5.0                                # Shift, times the speed in the menu
-S = {'char': None, 'search': 0.0, 'down': {}, 'fly': False, 'errs': 0, 't': 0.0, 'pending': [], 'menu': None, 'set': None}
+S = {'char': None, 'search': 0.0, 'down': {}, 'fly': False, 'errs': {}, 'stood': [], 'stood_at': 0.0, 'first': None, 't': 0.0, 'pending': [], 'menu': None, 'set': None}
 
 
 def note(*a):
@@ -203,72 +204,113 @@ def tour(c, dt):
         T['at'] = None
 
 
-def tick(dt):
+def part(name, fn, *a):
+    """One part of a frame: if it fails the others still work, and helper.log says why (three times at most)."""
     try:
-        S['t'] += dt
-        c = S['char']
-        if c is not None:
-            try:
-                if c.get_controller() is None:
-                    c = None
-            except Exception:
-                c = None
-        if c is None:
-            S['char'] = None
-            if S['t'] - S['search'] < 1.0:
-                return
-            S['search'] = S['t']
-            c = find_char()
-            if c is None:
-                return
-            S['char'], S['fly'], S['set'] = c, False, None
-            S['menu'] = nr_menu.Menu(c, note)
-            note('player found', c.get_name())
-            say(c, 'Tab: menu     F: fly     M: mark this spot', 8.0)
-        pc = c.get_controller()
-        down = {n: bool(pc.is_input_key_down(k)) for n, k in KEYS.items()}
-        hit = lambda n: down[n] and not S['down'].get(n)
-        run = down['RightBracket'] - down['LeftBracket']
-        mist = down['Equals'] - down['Hyphen']
-        menu = S['menu']
-        v = menu.v
-        if run or mist:
-            menu.put({'hour': (v['hour'] + run * 1.5 * dt) % 24, 'haze': min(100.0, max(0.0, v['haze'] + mist * 40 * dt))})
-            say(c, '%02d:%02d   haze %d %%' % (int(v['hour']), int(v['hour'] % 1 * 60), v['haze']), 0.0)
-        if hit('Tab'):
-            menu.toggle()
-        menu.tick(dt)
-        if menu.goto:
-            go(c, menu)
-        now = (round(v['hour'] * 30), round(v['haze']), round(v['river']), round(v['cloud']))
-        if S['set'] != now:                 # every two minutes of the clock is smooth enough
-            S['set'] = now
-            nr_time.apply(c.get_world(), v['hour'], v['haze'], v['river'], v['cloud'])
-        move = c.get_editor_property('character_movement')
-        speed = v['walk'] * 100 * (2.0 if down['LeftShift'] else 1.0)
-        if abs(move.get_editor_property('max_walk_speed') - speed) > 1:
-            move.set_editor_property('max_walk_speed', speed)
-        if TOUR:
-            tour(c, dt)
-        if hit('F'):
-            set_fly(c, not S['fly'])
-        if hit('M'):
-            mark(c)
-        if S['fly']:
-            cm = c.get_editor_property('character_movement')
-            if cm.get_editor_property('movement_mode') != unreal.MovementMode.MOVE_FLYING:
-                cm.set_movement_mode(unreal.MovementMode.MOVE_FLYING)
-            cm.set_editor_property('max_fly_speed', v['fly'] * 100 * (FAST if down['LeftShift'] else 1.0))
-            up = (1.0 if down['SpaceBar'] else 0.0) - (1.0 if (down['C'] or down['LeftControl']) else 0.0)
-            if up:
-                c.add_movement_input(unreal.Vector(0.0, 0.0, 1.0), up, False)
-        S['down'] = down
-        if S['pending']:
-            collect_pictures()
+        return fn(*a)
     except Exception:
-        S['errs'] += 1
-        if S['errs'] <= 5:
-            note('error', traceback.format_exc())
+        n = S['errs'][name] = S['errs'].get(name, 0) + 1
+        if n <= 3:
+            note('error in', name, traceback.format_exc())
 
 
+def flying(c, down, hit):
+    if hit('F'):
+        set_fly(c, not S['fly'])
+        note('fly', S['fly'], c.get_actor_location())
+    if S['fly']:
+        cm = c.get_editor_property('character_movement')
+        if cm.get_editor_property('movement_mode') != unreal.MovementMode.MOVE_FLYING:
+            cm.set_movement_mode(unreal.MovementMode.MOVE_FLYING)
+        speed = S['menu'].v['fly'] if S['menu'] else 18.0
+        cm.set_editor_property('max_fly_speed', speed * 100 * (FAST if down['LeftShift'] else 1.0))
+        up = (1.0 if down['SpaceBar'] else 0.0) - (1.0 if (down['C'] or down['LeftControl']) else 0.0)
+        if up:
+            c.add_movement_input(unreal.Vector(0.0, 0.0, 1.0), up, False)
+
+
+def rescue(c):
+    """Fallen through a hole in the city: back to the last place you stood, and a line in the log to find the hole."""
+    p, mode = c.get_actor_location(), c.get_editor_property('character_movement').get_editor_property('movement_mode')
+    if mode == unreal.MovementMode.MOVE_WALKING:
+        if S['t'] - S['stood_at'] > 1.0:
+            S['stood_at'] = S['t']
+            S['stood'] = S['stood'][-4:] + [p]
+    elif mode == unreal.MovementMode.MOVE_FALLING and p.z < LOWEST and not TOUR:
+        back = S['stood'][0] if S['stood'] else S['first']
+        note('fell out of the city at', round(p.x / 100, 1), round(p.y / 100, 1), 'put back at', back)
+        set_fly(c, True)                    # flying: the floor there may be the one that failed
+        c.set_actor_location(back + unreal.Vector(0, 0, 300), False, True)
+        say(c, 'You fell through the city: put back, flying. F to walk again.', 6.0)
+
+
+def weather(c, down, hit, dt):
+    menu = S['menu']
+    if menu is None:
+        return
+    v = menu.v
+    run = down['RightBracket'] - down['LeftBracket']
+    mist = down['Equals'] - down['Hyphen']
+    if run or mist:
+        menu.put({'hour': (v['hour'] + run * 1.5 * dt) % 24, 'haze': min(100.0, max(0.0, v['haze'] + mist * 40 * dt))})
+        say(c, '%02d:%02d   haze %d %%' % (int(v['hour']), int(v['hour'] % 1 * 60), v['haze']), 0.0)
+    if hit('Tab'):
+        menu.toggle()
+    menu.tick(dt)
+    if menu.goto:
+        go(c, menu)
+    now = (round(v['hour'] * 30), round(v['haze']), round(v['river']), round(v['cloud']))
+    if S['set'] != now:                     # every two minutes of the clock is smooth enough
+        S['set'] = now
+        nr_time.apply(c.get_world(), v['hour'], v['haze'], v['river'], v['cloud'])
+    move = c.get_editor_property('character_movement')
+    speed = v['walk'] * 100 * (2.0 if down['LeftShift'] else 1.0)
+    if abs(move.get_editor_property('max_walk_speed') - speed) > 1:
+        move.set_editor_property('max_walk_speed', speed)
+
+
+def player():
+    c = S['char']
+    try:
+        if c is not None and c.get_controller() is not None:
+            return c
+    except Exception:
+        pass
+    S['char'] = None
+    if S['t'] - S['search'] < 1.0:
+        return None
+    S['search'] = S['t']
+    c = find_char()
+    if c is not None:
+        S.update(char=c, fly=False, set=None, menu=None, stood=[], first=c.get_actor_location(), down={})
+        note('player found', c.get_name(), S['first'])
+        say(c, 'Tab: menu     F: fly     M: mark this spot', 8.0)
+        S['menu'] = part('menu', nr_menu.Menu, c, note)
+    return c
+
+
+def tick(dt):
+    S['t'] += dt
+    c = part('player', player)
+    if c is None:
+        return
+    pc = c.get_controller()
+    down = part('keys', lambda: {n: bool(pc.is_input_key_down(k)) for n, k in KEYS.items()})
+    if down is None:
+        return
+    before = S['down']
+    S['down'] = down
+    hit = lambda n: down[n] and not before.get(n)
+    part('flying', flying, c, down, hit)
+    part('rescue', rescue, c)
+    part('weather', weather, c, down, hit, dt)
+    if TOUR:
+        part('tour', tour, c, dt)
+    if hit('M'):
+        part('mark', mark, c)
+    if S['pending']:
+        part('pictures', collect_pictures)
+
+
+note('helper loaded')
 unreal.register_slate_post_tick_callback(tick)
