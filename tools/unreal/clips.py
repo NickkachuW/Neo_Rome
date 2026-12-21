@@ -20,7 +20,8 @@ CLIPS = os.path.join(HERE, 'clips')
 MADE = {}
 FRAMES, STEP = 48, 1.0 / 12  # 4 s of clip at 12 frames a second (hologram time, not the editor clock)
 # hologram figures in the district (export metres from the centre, y up: the figure's foot and its height)
-HOLOS = (('holo_tall', (-49.5, 20.6, -145.4), 9.1), ('holo_street', (-88.6, 4.0, 122.2), 5.6))
+# (the tall figure at (-49.5, 20.6, -145.4) stands inside a bronze tower in the export: no camera sees it)
+HOLOS = (('holo_street', (-88.6, 4.0, 122.2), 5.6),)
 # cameras set by hand where the clear-view search fails (export metres, y up): the tall figure from further out and
 # higher, from the side the search found clear, so its plinth and the street below are in view too
 FIXED = {'holo_tall': (-23.0, 30.0, -130.0)}

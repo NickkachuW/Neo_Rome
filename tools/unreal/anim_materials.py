@@ -11,6 +11,9 @@ import unreal
 
 MEL = unreal.MaterialEditingLibrary
 HOLO_PARTS = ('holoS_', 'holoPool')  # figures (front and back passes) and the beam pool; lens and ring stay as they are
+# holoDepth: the game's depth pass (a solid copy of the figure that only writes depth there); the export drew it as a
+# white shell at strength 8 over the hologram, so it is hidden here
+HIDE = ('holoDepth',)
 
 
 def _log(*a):
@@ -81,12 +84,12 @@ def make_holo_master(folder):
     wp = _expr(mat, unreal.MaterialExpressionWorldPosition, -1600, 200)
     z = _expr(mat, unreal.MaterialExpressionComponentMask, -1400, 200, r=False, g=False, b=True, a=False)
     _link(wp, z, '')
-    # scan lines: 14 a metre (z is in cm), rolling up 0.5 lines a second, between 0.65 and 1
+    # scan lines: 14 a metre (z is in cm), rolling up 3 lines a second (minus: the phase moves up), between 0.65 and 1
     lines = _add(mat, _mul(mat, z, _scalar(mat, 'ScanDensity', 0.14, -1400, 400), -1200, 300),
-                 _mul(mat, t, _scalar(mat, 'ScanSpeed', 0.5, -1400, 500), -1200, 500), -1000, 400)
+                 _mul(mat, t, _scalar(mat, 'ScanSpeed', -3.0, -1400, 500), -1200, 500), -1000, 400)
     scan = _wave(mat, lines, 0.175, 0.825, -800, 400)
-    # a bright band climbing the figure: one every 6 m, a slow 0.12 a second, narrow (power 12), up to 1.8 times
-    band_pos = _add(mat, _mul(mat, z, 1.0 / 600.0, -1200, 700), _mul(mat, t, -0.12, -1200, 800), -1000, 750)
+    # a bright band climbing the figure: one every 6 m, a full climb every 4 s, narrow (power 12), up to 1.8 times
+    band_pos = _add(mat, _mul(mat, z, 1.0 / 600.0, -1200, 700), _mul(mat, t, -0.25, -1200, 800), -1000, 750)
     fr = _expr(mat, unreal.MaterialExpressionFrac, -800, 750)
     _link(band_pos, fr, '')
     pw = _expr(mat, unreal.MaterialExpressionPower, -650, 750, const_exponent=12.0)
@@ -104,8 +107,8 @@ def make_holo_master(folder):
     strength = _scalar(mat, 'EmissiveStrength', 8.0, -800, -550)
     dim = _scalar(mat, 'PassDim', 1.0, -800, -650)
     # Gain: the export's strengths (8 at night, 4 by day) burnt the figure to a white lamp in the first clip, because
-    # the see-through layers add up; 0.1 makes that 0.8 at night
-    gain = _scalar(mat, 'Gain', 0.1, -800, -750)
+    # the see-through layers add up; 0.065 makes that about 0.5 at night (0.1 still read pale where layers overlap)
+    gain = _scalar(mat, 'Gain', 0.065, -800, -750)
     e = _mul(mat, col, strength, -400, -450)
     e = _mul(mat, e, gain, -400, -550)
     e = _mul(mat, e, dim, -250, -450)
@@ -165,6 +168,14 @@ def apply_holos(g, master, folder):
                 if ns.get_editor_property('enabled'):
                     ns.set_editor_property('enabled', False)
                     sm.set_editor_property('nanite_settings', ns)
+    hidden = 0
+    for a in eas.get_all_level_actors():
+        for comp in a.get_components_by_class(unreal.StaticMeshComponent):
+            if any(m and _flat(m.get_name()).startswith(HIDE) for m in comp.get_materials()):
+                comp.set_visibility(False)
+                comp.set_editor_property('hidden_in_game', True)
+                hidden += 1
+    _log('holograms: depth shells hidden', hidden)
     _log('holograms: instances made', len(made), sorted(made), '; material slots swapped:', swapped)
     return made
 
