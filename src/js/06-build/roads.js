@@ -918,6 +918,7 @@ function buildPaths(city, profiles) {
       rail: new Strip(),
       conc: new Strip(),
       railing: new Strip(),
+      balusS: new Strip(), // the travertine balustrade of raised road decks
       square: new Strip(),
       plateS: new Strip(), // junction plates in street, avenue and alley paving (crossingSquares)
       plateA: new Strip(),
@@ -1316,6 +1317,35 @@ function buildPaths(city, profiles) {
         o5[3] = u;
         o5[4] = v;
       };
+      /* a travertine balustrade (20 Dec 2026, in place of the smoked-glass panel), and its coping: a level strip
+         0.36 m wide on top, mapped to the texture's top rail; none over a steel span, which has its cast-iron one */
+      const balPend = [],
+        steel = new Uint8Array(m);
+      const drawBal = () => {
+        for (const [r0, r1, sgn] of balPend)
+          for (let a0 = r0; a0 < r1;) {
+            if (steel[a0]) {
+              a0++;
+              continue;
+            }
+            let a1 = a0 + 1;
+            while (a1 < r1 && !steel[a1]) a1++;
+            G.balusS.grid(a1 - a0 + 1, 2, (r, c, o5) =>
+              edge(ra + a0 + r, sgn * dw, pr.d[ra + a0 + r] + (c ? ph : 0.05), o5, sm.s[ra + a0 + r] / 2, c ? 1 : 0)
+            );
+            G.balusS.grid(a1 - a0 + 1, 2, (r, c, o5) =>
+              edge(
+                ra + a0 + r,
+                sgn * (dw + (c ? 0.18 : -0.18)),
+                pr.d[ra + a0 + r] + ph + 0.04,
+                o5,
+                sm.s[ra + a0 + r] / 2,
+                0.95
+              )
+            );
+            a0 = a1;
+          }
+      };
       for (const sgn of [-1, 1]) {
         G.conc.grid(m, 2, (r, c, o5) => edge(ra + r, sgn * dw, pr.d[ra + r] + (c ? -TH : 0.1), o5, 0, 0));
         // the parapet or railing, in pieces: none where a road joins the deck at its own height (levelJunctions)
@@ -1328,10 +1358,13 @@ function buildPaths(city, profiles) {
           }
           let r1 = r0;
           while (r1 + 1 < m && shut(r1 + 1)) r1++;
-          if (r1 > r0)
-            (isRail ? G.conc : G.railing).grid(r1 - r0 + 1, 2, (r, c, o5) =>
-              edge(ra + r0 + r, sgn * dw, pr.d[ra + r0 + r] + (c ? ph : 0.05), o5, 0, 0)
-            );
+          if (r1 > r0) {
+            if (isRail)
+              G.conc.grid(r1 - r0 + 1, 2, (r, c, o5) =>
+                edge(ra + r0 + r, sgn * dw, pr.d[ra + r0 + r] + (c ? ph : 0.05), o5, 0, 0)
+              );
+            else balPend.push([r0, r1, sgn]); // drawn once the steel spans are known (drawBal)
+          }
           r0 = r1 + 1;
         }
       }
@@ -1679,6 +1712,7 @@ function buildPaths(city, profiles) {
               if (blk[k - ra] === 3) mY = mY === undefined ? railY[k - ra] : Math.min(mY, railY[k - ra]);
             if (!greatArch(a, b, mY) && Math.min(pr.d[a], pr.d[b]) - TH - (Math.max(g, -6) - 1) > 3.5) {
               bridgeSpan(sm, pr, a, b, dw, TH, isRail);
+              for (let k = a; k < b; k++) steel[k - ra] = 1; // segment k..k+1 is steel
               const w = Math.hypot(sm.x[b] - sm.x[a], sm.y[b] - sm.y[a]) || 1;
               if (g < SHORE)
                 W3.waterBays.push({
@@ -1710,8 +1744,10 @@ function buildPaths(city, profiles) {
             a = b;
           }
         }
+        drawBal();
         continue;
       }
+      drawBal();
       let next = sm.s[ra] + 6;
       for (let i = ra; i <= rb; i++) {
         if (sm.s[i] < next) continue;
@@ -1787,6 +1823,7 @@ function buildPaths(city, profiles) {
   add(G.rail, M3.rail);
   add(G.conc, M3.conc, true);
   add(G.railing, M3.railing);
+  add(G.balusS, M3.balusStone, true);
   if (arcA.pos.length) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(arcA.pos, 3));

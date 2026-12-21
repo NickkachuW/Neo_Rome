@@ -60,17 +60,31 @@
   straight street through it to the core plaza; homes in about a third of the viaducts' lower arches where a street or
   quay runs beside them, rooms hung over the water on a gallery, waterwheels, a hoist to a skiff (89-arch-homes.js);
   vaults with a bar, cook shop, repair shop or shrine cut into retaining walls 3.4 to 9 m tall beside level roads, with
-  ladders, crate hoists and stovepipes (`wallRooms`, called from 91). Open: no inscription band in the gate arch yet;
-  the waterwheels stand still; the megastructure's night streets are still dark (B1); arches over land hidden inside
+  ladders, crate hoists and stovepipes (`wallRooms`, called from 91). Done 20 Dec: the gate band (IMP · CAES · AVG on
+  bronze posts) and light in the megastructure's streets (see "Finishing the megastructure and sea edge"). Open:
+  the waterwheels stand still; arches over land hidden inside
   blocks stay empty on purpose; the A1 zigzag wall in the report is under 3.4 m and got no rooms.
+- **Finishing the megastructure and sea edge** (20 Dec 2026, plan Phase 3 items 2.1 and 2.2; Nicolas chose all four
+  sketch sheets in the project's sea-megastructure-finish folder). Built: lamp posts every 12 m on alternate walks of
+  every megastructure street and a bronze ring lantern on chains from the girders over every street between crossings
+  under a deck, each with its pool and cone (instanced at the end of the levels, `W3.megaLampLog`); the gate band
+  (`megaGateInscr`, state-mats.js); the summit walkway and rail; the harbour's quay raised just over the ground under it
+  (the lawn showed through) and fitted with the water-edge kit: cranes, fire bowls, two barges, fish stalls before the
+  warehouses, dock tramway rails; the river and sea quay walls in coursed ashlar with damp at the foot (`quayAshlar`),
+  bronze mooring rings, lion-head scuppers and marble tablets (`quayTablet`) every 9 m by hash2; a travertine
+  balustrade with a coping on raised road decks (`balusStone`, G.balusS in roads.js) instead of the smoked glass, none
+  over steel spans (which keep their cast-iron one; the old glass behind it is gone too); the quay paving runs 6 m
+  further under the houses where the ground stays level. Open: no extra lamps on the balustrade piers (the city's lamp
+  posts already stand on the decks); the shop arcades were not lit further (the pools do the work); one grass patch
+  by a bridge end on the south bank (near 1350 1918); per-vertex light on the big decks waits for Unreal.
 - **Working sea and river edge** (18 Dec 2026, street walk item 4d, drawings approved by Nicolas: `docs/sea-river-edge/`).
   Built: the Embankment's lower walk now 0.6 m over the water; brick vaults with tenants in groups, cranes with cargo,
   fish stalls, moored barges and skiffs, bollards, amber fire bowls instead of the cyan cubes, on every river quay; the
   seafront lawn replaced by the same quay (`seaQ` in showcase-city-3.js raises the land behind it) with boat sheds, fry
   stalls and net lofts, 7 pocket beaches with slipways and 8 Roman moles; the old seafront foot paths are gone.
-  Open: the harbour landmark's own quay is still lawn and blank paving (A1); the smoked-glass railing on raised roads and
-  bridges (C2) is unchanged; the quays look empty of people (no crowd code reads kind `quay`, not confirmed); `p.sea`/`p.beach` are not
-  saved by city-io; the long grey ashlar band of the upper quay wall is plain; sheds can sit under trees of the park strip.
+  Done 20 Dec: the harbour's own quay (A1), the balustrade on raised roads (C2), the ashlar quay wall (see "Finishing
+  the megastructure and sea edge"). Open: the quays look empty of people (no crowd code reads kind `quay`, not confirmed); `p.sea`/`p.beach` are not
+  saved by city-io; sheds can sit under trees of the park strip.
 - **After the street walk of 17 Dec 2026** (branch `walk-fixes`). Done: shared street rules, street checks, draft walker,
   GPU camera page; alley piers gone, colonnades and arcades reach the pavement, night paving and softer lamp light,
   grand stair treads, street signs the right way round, sloped walking surface, a body 0.34 m wide. Open, from
@@ -601,8 +615,8 @@
   - the lights are per-vertex (Lambert): big deck quads light unevenly; some arcade piers' inner faces light less on
     one side; the island just outside the ring catches a little of the light;
   - the light passes through the decks (no shadows), so every level gets light from the lights above and below;
-  - nothing to stand on at the summit (no collision above the top floor except the legs' plinths); the coil's
-    inner hole has a flat cap at its bottom.
+  - done 20 Dec: a walkway round the drum on the platform with a bronze rail (solids for platform, step, glass wall
+    and rail); the coil's flat cap is gone (loft's `open`). Still no way up to the summit except flying.
 - **Imperial megastructure: follow-ups** (built 6 Dec 2026 in `07-buildings/61-megastructure.js`, growth rules
   `megaGrowth(n)` in `00-core/constants.js`, the new built-in "megastructure city" in `02-cities/mega-city.js`).
   - **Lifts between levels** (user's choice over ramps): lifts in the steel columns or the ring wall. Not built yet,

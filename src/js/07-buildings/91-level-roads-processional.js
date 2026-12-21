@@ -1118,7 +1118,13 @@
             vlt = vaultSeg.has(i);
           // the paving runs 2 m on under the house fronts, so no strip of bare ground is left between (the 2 m zone cells
           // of the block behind end up to a cell short of the corridor's edge)
-          flat('travRoof', Q([Pp(i, -w * (QUAY_CAP + 2)), Pp(j, -w * (QUAY_CAP + 2)), Pp(j, 0), Pp(i, 0)]), yT);
+          /* and 6 m on where the ground behind stays level with it: where a house front stands back from the cap or
+             a portico's floor is open, grass showed between (20 Dec 2026); not over lower ground, where it would float */
+          const dIn =
+            hAt(...Pp(i, -w * (QUAY_CAP + 6))) > yT - 0.6 && hAt(...Pp(j, -w * (QUAY_CAP + 6))) > yT - 0.6
+              ? QUAY_CAP + 6
+              : QUAY_CAP + 2;
+          flat('travRoof', Q([Pp(i, -w * dIn), Pp(j, -w * dIn), Pp(j, 0), Pp(i, 0)]), yT);
           if (!vlt) solid(Q([Pp(i, -w * QUAY_CAP), Pp(j, -w * QUAY_CAP), Pp(j, 0), Pp(i, 0)]), yT - 3, yT);
           if (!inStair(sm.s[i])) {
             wall('marble', Pp(i, w * 0.05), Pp(j, w * 0.05), yT, yT + 1.0, yT);
@@ -1130,7 +1136,7 @@
               [Pp(i, w * 0.3), Pp(j, w * 0.3)],
               [Pp(j, w * 0.3), Pp(i, w * 0.3)]
             ])
-              wall('ashlar', a, b, yW, yT, yW);
+              wall('quayAshlar', a, b, yW, yT, yW);
           flat('travRoof', Q([Pp(i, w * 0.3), Pp(j, w * 0.3), Pp(j, w * 6), Pp(i, w * 6)]), yW);
           solid(Q([Pp(i, w * 0.3), Pp(j, w * 0.3), Pp(j, w * 6), Pp(i, w * 6)]), WATER - 3, yW);
           for (const [a, b] of [
@@ -1155,6 +1161,53 @@
         for (const sc of cranes) {
           const i = near(sc);
           weCrane(G(i, sc - sm.s[i]), yTs[i], yW, hq(sc, 6));
+        }
+        /* the quay wall's face between the vaults (20 Dec 2026, Nicolas chose the sketch): every 9 m by hash2, a bronze
+           mooring ring, a bronze lion-head scupper with a green streak under it, or now and then a marble tablet */
+        for (let s2 = 7; s2 < sm.len - 7; s2 += 9) {
+          const i = near(s2);
+          if (vaultSeg.has(i) || vaultSeg.has(i - 1) || inStair(s2) || cranes.some(c => Math.abs(c - s2) < 3)) continue;
+          if (stairs.some(x => s2 > x - 4 && s2 < x + 28)) continue;
+          const h = hq(s2, 21),
+            yT = yTs[i],
+            Gf = G(i, s2 - sm.s[i]),
+            yM = yW + (yT - yW) * 0.55;
+          if (yT - yW < 1.6) continue;
+          if (h < 0.4) {
+            box('bronzeP', Gf, -0.14, 0.14, 0.3, 0.38, yM + 0.3, yM + 0.5, 'bronzeR');
+            box('bronzeP', Gf, -0.26, 0.26, 0.36, 0.44, yM - 0.26, yM - 0.18, 'bronzeR');
+            box('bronzeP', Gf, -0.26, -0.18, 0.36, 0.44, yM - 0.26, yM + 0.3, 'bronzeR');
+            box('bronzeP', Gf, 0.18, 0.26, 0.36, 0.44, yM - 0.26, yM + 0.3, 'bronzeR');
+          } else if (h < 0.62) {
+            const y0 = yT - 0.55;
+            box('bronzeP', Gf, -0.26, 0.26, 0.3, 0.62, y0, y0 + 0.36, 'bronzeR');
+            box('trim', Gf, -0.07, 0.07, 0.6, 0.64, y0 + 0.06, y0 + 0.18, null);
+            quad(
+              'W:moss',
+              G3(Gf, -0.18, 0.31, yW + 0.3),
+              G3(Gf, 0.18, 0.31, yW + 0.3),
+              G3(Gf, 0.18, 0.31, y0),
+              G3(Gf, -0.18, 0.31, y0),
+              Z2,
+              Z2,
+              Z2,
+              Z2
+            );
+          } else if (h < 0.7) {
+            const ua = w > 0 ? -0.9 : 0.9;
+            box('marble', Gf, -0.95, 0.95, 0.3, 0.36, yM - 0.5, yM + 0.5, 'travRoof');
+            quad(
+              'W:quayTablet',
+              G3(Gf, ua, 0.37, yM - 0.45),
+              G3(Gf, -ua, 0.37, yM - 0.45),
+              G3(Gf, -ua, 0.37, yM + 0.45),
+              G3(Gf, ua, 0.37, yM + 0.45),
+              [0, 0],
+              [1, 0],
+              [1, 1],
+              [0, 1]
+            );
+          }
         }
         // fish stalls on the land-side band, between the vaults and cranes
         for (let s2 = 14; s2 < sm.len - 14; s2 += 22) {

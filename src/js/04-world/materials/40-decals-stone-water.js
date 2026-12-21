@@ -197,6 +197,71 @@
   ].forEach(([k, c]) => {
     m.wall[k] = m.roof[k] = new L({ color: lin(c), side: THREE.DoubleSide });
   });
+  /* the quay wall's face (20 Dec 2026, Nicolas chose the sketch): coursed ashlar of uneven shades with drafted joints,
+     rising damp and moss at the foot, rain streaks; one tile = 8 m by 4 m, from the lower walk up */
+  m.wall.quayAshlar = new L({
+    map: canvasTex(
+      512,
+      256,
+      (g, W, H) => {
+        const rows = 8,
+          rh = H / rows;
+        for (let r = 0; r < rows; r++) {
+          let x = -((r * 37) % 50);
+          for (let k = 0; x < W; k++) {
+            const bw = 44 + ((hash2(r * 7 + 1, k * 3) * 40) | 0),
+              sh = 0.86 + 0.2 * hash2(k * 5 + 2, r * 11),
+              c = [168, 156, 132].map(v => Math.round(v * sh));
+            g.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
+            g.fillRect(x, r * rh, bw, rh);
+            // the drafted margin: a lighter band inside the joint, the joint itself dark
+            g.fillStyle = 'rgba(255,245,225,.12)';
+            g.fillRect(x + 2, r * rh + 2, bw - 4, 3);
+            g.fillStyle = 'rgba(60,50,38,.65)';
+            g.fillRect(x, r * rh, 2, rh);
+            g.fillRect(x, r * rh, bw, 2);
+            x += bw;
+          }
+        }
+        speckle(g, W, H, 3000, 0.08);
+        // rain streaks from the coping
+        for (let k = 0; k < 26; k++) {
+          const x = hash2(k, 41) * W,
+            l = H * (0.2 + 0.4 * hash2(k, 43));
+          const gr = g.createLinearGradient(0, 0, 0, l);
+          gr.addColorStop(0, 'rgba(50,45,35,.3)');
+          gr.addColorStop(1, 'rgba(50,45,35,0)');
+          g.fillStyle = gr;
+          g.fillRect(x, 0, 3 + hash2(k, 47) * 5, l);
+        }
+        // rising damp and moss along the foot (the bottom of the canvas is the foot of the wall)
+        const gd = g.createLinearGradient(0, H * 0.7, 0, H);
+        gd.addColorStop(0, 'rgba(60,80,40,0)');
+        gd.addColorStop(0.6, 'rgba(60,80,40,.35)');
+        gd.addColorStop(1, 'rgba(45,62,32,.7)');
+        g.fillStyle = gd;
+        g.fillRect(0, H * 0.7, W, H * 0.3);
+      },
+      1 / 8,
+      1 / 4
+    )
+  });
+  // the marble tablets set in it between the vaults: CVRA RIPARVM, and flood marks with their years
+  m.wall.quayTablet = new L({
+    side: THREE.DoubleSide,
+    map: canvasTex(256, 128, g => {
+      g.fillStyle = '#e2dccb';
+      g.fillRect(0, 0, 256, 128);
+      speckle(g, 256, 128, 500, 0.08);
+      g.strokeStyle = '#9a8c70';
+      g.lineWidth = 6;
+      g.strokeRect(6, 6, 244, 116);
+      fitText(g, 'CVRA RIPARVM', 128, 46, 220, 30, '#7a2a20');
+      g.fillStyle = '#3a3026';
+      g.fillRect(30, 84, 196, 2);
+      fitText(g, 'AQVA · HVC · VSQVE · MDCCCLXX', 128, 102, 220, 15, '#3a3026');
+    })
+  });
   // a lit back wall (vaults, fry stalls, net lofts): dark by day, a warm lamp-lit room at night
   m.wall.weLit = m.roof.weLit = new L({
     color: lin(0x5a3a26),
