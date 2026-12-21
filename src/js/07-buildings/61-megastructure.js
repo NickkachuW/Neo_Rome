@@ -208,6 +208,8 @@
       return [a[0] + dx * t, a[1] + dy * t];
     };
     const plans = [];
+    const megaLampSpots = [],
+      megaLanterns = [];
     for (let k = 0; k < n; k++) {
       const L = G.lv[k],
         ri = L.r - T,
@@ -471,6 +473,33 @@
             fill(BRK[L.cols[j]], A.concat(B), outer);
           }
         }
+        /* the gate (the arch on the bridge avenue's axis, i = NBAY - 1 so thc = AX): a bronze band with gilt letters
+           across the street in front of the opening, on two bronze posts (18 Dec 2026 sketch, B1 item 4) */
+        if (k === 0 && i === NBAY - 1) {
+          const Rg = rOut(Y0) + 2,
+            gp = P(thc, Rg, 0),
+            gf = frame(gp[0], gp[2], thc + Math.PI / 2), // u along the face, v out from the centre (-v) or in (+v)
+            yG = g;
+          for (const u of [-8.6, 8.6])
+            solid(box('bronzeP', gf, u - 0.35, u + 0.35, -0.35, 0.35, yG, yG + 13.2, 'bronzeR'), yG, yG + 13.2);
+          box('bronzeP', gf, -9.2, 9.2, -0.3, 0.3, yG + 10.4, yG + 13.2, 'bronzeR');
+          box('goldR', gf, -9.4, 9.4, -0.4, 0.4, yG + 13.2, yG + 13.5, 'goldR');
+          for (const sd of [-1, 1]) {
+            const A = gf(-8.2 * sd, 0.32 * sd),
+              B = gf(8.2 * sd, 0.32 * sd);
+            quad(
+              'W:megaGateInscr',
+              [A[0], yG + 10.7, A[1]],
+              [B[0], yG + 10.7, B[1]],
+              [B[0], yG + 12.9, B[1]],
+              [A[0], yG + 12.9, A[1]],
+              [0, 0],
+              [1, 0],
+              [1, 1],
+              [0, 1]
+            );
+          }
+        }
         // the inner face, and the reveal of the opening through the wall (deep tunnels through the skirt)
         fill(baseKey, wallPoly(fin), inner);
         const c = archPts(fin[0], fin[1], 0);
@@ -635,6 +664,31 @@
       plan.streets.forEach(([p, q, per], si) =>
         street(p, q, yR + (si % 3) * 0.004, !per && rOf(p) < plan.rS - 1, !per && rOf(q) < plan.rS - 1)
       );
+      /* light in the streets at night (20 Dec 2026, Nicolas chose the sketch): the city's lamp post every 12 m on
+         alternate walks, and under a deck a bronze ring lantern hung on chains from the girders, 9 m over the street,
+         one per street between crossings; both throw a pool of light on the paving (instanced after the levels) */
+      plan.streets.forEach(([p, q, per], si) => {
+        const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        if (L < 14) return;
+        const ux = (q[0] - p[0]) / L,
+          uy = (q[1] - p[1]) / L,
+          e0 = !per && rOf(p) < plan.rS - 1,
+          e1 = !per && rOf(q) < plan.rS - 1;
+        let side = si % 2 ? 1 : -1;
+        for (let s = e0 ? 9 : 4; s < L - (e1 ? 9 : 4); s += 12) {
+          const o = side * (per ? -5.2 : 5.2),
+            x = p[0] + ux * s - uy * o,
+            z = p[1] + uy * s + ux * o;
+          // none on the gate's street at level 0 where it runs through the skirt's tunnel, nor in M3's way
+          if (k !== 0 || !metroOff(x, z)) megaLampSpots.push([x, yR + 0.12, z, uy * Math.sign(o), -ux * Math.sign(o)]);
+          side = -side;
+        }
+        if (!top && !per && L > 24) {
+          const x = p[0] + ux * (L / 2),
+            z = p[1] + uy * (L / 2);
+          megaLanterns.push([x, yR, z, ceilY - 2.8, Math.atan2(uy, ux)]);
+        }
+      });
       for (const nd of plan.nodes) {
         const oc = [];
         for (let m = 0; m < 8; m++)
@@ -763,6 +817,61 @@
       }
     }
 
+    /* ----- the street lamps and hanging lanterns of every level, instanced like the city's lamps ----- */
+    if (megaLampSpots.length) {
+      const mx = new THREE.Matrix4(),
+        qI = new THREE.Quaternion(),
+        flat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)),
+        one = new THREE.Vector3(1, 1, 1),
+        nL = megaLampSpots.length,
+        poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.1, 6.5, 5), W3.mats.lamp, nL),
+        heads = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.14, 0.5), W3.mats.lampHead, nL),
+        pools = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 20), W3.mats.lampPool, nL + megaLanterns.length),
+        cones = [];
+      megaLampSpots.forEach(([x, y, z, hx, hz], i) => {
+        mx.compose(new THREE.Vector3(x, y + 3.25, z), qI, one);
+        poles.setMatrixAt(i, mx);
+        mx.compose(new THREE.Vector3(x + hx * 0.5, y + 6.5, z + hz * 0.5), qI, one);
+        heads.setMatrixAt(i, mx);
+        mx.compose(new THREE.Vector3(x + hx * 1.2, y + 0.3, z + hz * 1.2), flat, new THREE.Vector3(8.5, 8.5, 1));
+        pools.setMatrixAt(i, mx);
+        cones.push([x + hx * 0.5, y + 6.4, z + hz * 0.5, x + hx * 1.2, y + 0.1, z + hz * 1.2, 4.2]);
+      });
+      megaLanterns.forEach(([x, y, z, yTop, ang], j) => {
+        const yl = y + 9,
+          rr = 1.1;
+        // two chains up to the girder, a bronze ring, the glowing lamp inside it
+        for (const sg of [-1, 1]) {
+          const cx2 = x + Math.cos(ang) * sg * 0.8,
+            cz2 = z + Math.sin(ang) * sg * 0.8;
+          beam(
+            [cx2, yl + 0.6, cz2],
+            [x + Math.cos(ang) * sg * 2.5, yTop, z + Math.sin(ang) * sg * 2.5],
+            0.08,
+            'loggiaDark'
+          );
+        }
+        for (let m = 0; m < 8; m++) {
+          const t0 = (m / 8) * 2 * Math.PI,
+            t1 = ((m + 1) / 8) * 2 * Math.PI;
+          beam(
+            [x + Math.cos(t0) * rr, yl, z + Math.sin(t0) * rr],
+            [x + Math.cos(t1) * rr, yl, z + Math.sin(t1) * rr],
+            0.16,
+            'bronzeP'
+          );
+        }
+        box('megaLamp', frame(x, z, ang), -0.55, 0.55, -0.55, 0.55, yl - 0.5, yl + 0.6, 'megaLamp');
+        mx.compose(new THREE.Vector3(x, y + 0.25, z), flat, new THREE.Vector3(7, 7, 1));
+        pools.setMatrixAt(nL + j, mx);
+        cones.push([x, yl - 0.5, z, x, y + 0.1, z, 5.5]);
+      });
+      pools.renderOrder = 4;
+      city.add(poles, heads, pools);
+      lightCones(city, cones);
+      W3.megaLampLog = [nL, megaLanterns.length];
+    }
+
     /* ----- the core: the neon hangs from the summit's bronze collar down to a bronze socket on the ground -----
        It is the megastructure's lantern: 16 m across, and at night it lights every level from the inside out to the
        arcades (the wash on the inner face of each level), so the arches glow and the piers stay dark. */
@@ -876,6 +985,51 @@
     // the platform: a steel ring plate, a lit travertine band round its edge
     loft([C(RD + 5, Yp - 5, 48), C(RD + 5, Yp, 48)], 'megaSteel', 'megaSteel', Yp - 5, true);
     loft([C(RD + 5.3, Yp - 1.4, 48), C(RD + 5.3, Yp, 48)], 'megaBand', 'megaSteel', Yp - 1.4, true);
+    /* something to stand on at the summit: the platform, the drum's marble step and its glass wall are solid, and a
+       bronze rail with a parapet 1.3 m high runs round the platform's edge (a solid under 1.2 m would only be a step) */
+    solid(
+      C(RD + 5, 0, 48).map(q => [q[0], q[2]]),
+      Yp - 5,
+      Yp
+    );
+    solid(
+      C(RD + 1.2, 0, 48).map(q => [q[0], q[2]]),
+      Yp,
+      Yp + 1.2
+    );
+    solid(
+      C(RD - 4, 0, 48).map(q => [q[0], q[2]]),
+      Yp + 1.2,
+      Yd
+    );
+    {
+      const NR = 48,
+        rr = RD + 4.6;
+      for (let q = 0; q < NR; q++) {
+        const t0 = a0 + (q / NR) * 2 * Math.PI,
+          t1 = a0 + ((q + 1) / NR) * 2 * Math.PI,
+          A = P(t0, rr, Yp),
+          B = P(t1, rr, Yp);
+        beam(P(t0, rr, Yp + 1.3), P(t1, rr, Yp + 1.3), 0.14, 'bronzeP');
+        beam(P(t0, rr, Yp + 0.65), P(t1, rr, Yp + 0.65), 0.06, 'bronzeP');
+        beam(A, P(t0, rr, Yp + 1.3), 0.1, 'bronzeP');
+        const ux = B[0] - A[0],
+          uz = B[2] - A[2],
+          L = Math.hypot(ux, uz),
+          nx = (-uz / L) * 0.15,
+          nz = (ux / L) * 0.15;
+        solid(
+          [
+            [A[0] - nx, A[2] - nz],
+            [B[0] - nx, B[2] - nz],
+            [B[0] + nx, B[2] + nz],
+            [A[0] + nx, A[2] + nz]
+          ],
+          Yp,
+          Yp + 1.3
+        );
+      }
+    }
     // the bowl: an open lattice of gilded ribs and rings, the red marble equipment inside it
     const bR = t => RD * Math.cos((t * Math.PI) / 2) + 6 * t,
       bY = t => Yp - 5 - BOWL * Math.sin((t * Math.PI) / 2);
@@ -930,7 +1084,7 @@
         const ph = (b * Math.PI) / 180;
         secs.push(C(RT + RTT * Math.cos(ph), Yt + RTT * Math.sin(ph), 96));
       }
-      loft(secs, 'copperCoil', 'megaSteel', Yt - RTT, true);
+      loft(secs, 'copperCoil', 'megaSteel', Yt - RTT, true, true); // open: no flat cap across the hole
       for (let q = 0; q < 16; q++) {
         const th = a0 + (q / 16) * 2 * Math.PI;
         beam(P(th, RT - 8, Yd), P(th, RT - 8, Yt - RTT + 2), 1.4, 'bronzeP');

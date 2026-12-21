@@ -109,3 +109,9 @@ neglect-arx-street  | show | 1700 1000 66 3.1 0.1 21
 neglect-horti       | show | 2550 1350 110 0.35 -0.15 20.75
 neglect-ima         | show | 350 1950 110 0.45 -0.12 20.75
 hillside-shops-dug     | show | 1466 634 93 -0.75 0.05 12
+# finishing the megastructure and sea edge (20 Dec 2026): night street lamps and lanterns, the summit walkway, the harbour dock, the quay wall's tablets, the deck balustrade
+mega-street-lamps   | show | 400 1210 165 2.6 0.0 22
+mega-summit-walk    | show | 336 1150 623 1.9 -0.1 12
+harbour-dock        | show | 455 690 5 1.57 -0.1 12
+quay-wall-tablet    | show | 3081.5 1180.4 2.3 -1.49 0.0 12
+deck-balustrade     | show | 486 1600 14.0 1.2 -0.25 11
