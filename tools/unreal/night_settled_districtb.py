@@ -5,10 +5,10 @@ import time
 import unreal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-KIT = '/Game/NeoRome/District15'
+KIT = '/Game/NeoRome/District16'
 rs = os.path.join(HERE, 'retake_shots.py')
 src = open(rs).read()
-src = src.replace("LEVEL = '/Game/NeoRome/MarketTest4'", "LEVEL = '/Game/NeoRome/DistrictB15'")
+src = src.replace("LEVEL = '/Game/NeoRome/MarketTest4'", "LEVEL = '/Game/NeoRome/DistrictB16'")
 hook = "exec(_src[: _src.index('def main():')], _g)"
 src = src.replace(hook, hook + "\n_g['DEST'] = %r\nimport json as _j\n_g['MATS'].update(_j.load(open(os.path.join(HERE, 'kit.json')))['sidecar'])" % KIT, 1)
 src = src.replace("SHOTS = os.path.join(HERE, 'shots', 'pass4')", "SHOTS = os.path.join(HERE, 'shots')")
