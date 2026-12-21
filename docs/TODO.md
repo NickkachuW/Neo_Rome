@@ -922,6 +922,12 @@ borders may be in the wrong district (district-ids.png): fix them with the tool.
   fronts+backs 15 -> 22 against the game's own houses 87-109: the gap is the walls (near-black under the 1 lux moon,
   while the game's facades read bright at night), not the windows. Stopped there: a look decision, not a tweak.
   Shot helper should close Unreal itself without saving (the save question popped up on his PC).
+- Runs 13-14 (his choice "light walls like the game", sketch unreal/house-kit/8-night-light-sketch.jpg): five
+  shadowless blue NightFill directional lights at night (import_market NIGHT_FILL, the game's W3.hemi). 2 lux washed
+  the night out; 0.5 lux (run 14) kept: kit houses 22 -> 51, game houses 105-121, gate 82, GPU < 5 ms. Open: night
+  sky pure black (try very dark blue), front_therm pillar 0.76 % burnt, lane night GPU reading invalid.
+- Moving lights in Unreal (his OK 21 Dec): anim_materials.py (M_NR_Holo: additive, fresnel, scan lines, rising band,
+  flicker) + clips.py (frame runs by the holograms). Next: moving signs (ticker/atlas/neon), mosaics.
 and hidden life are built too (on main), next Clivus Desertus's rooftop shacks and bridges, the megastructure's sealed level 4. Some blocks near
 borders may be in the wrong district (district-ids.png): fix them with the tool. Street check (21 Dec): neglect rubble, moss,
 low bushes and the scavengers' cart kept out of the carriageway (104 new "inroad" faults down to 4: one fallen slab
