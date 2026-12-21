@@ -148,19 +148,13 @@ function neglectGroundMats(m) {
       }
       g.globalAlpha = 1;
     };
-    // later brick, rougher and darker than the old, laid in the openings
+    // the ground of later brick, darker than the old, laid in the openings (the bricks themselves: roman-brick.js)
     const brick = g => {
-      const bh = Math.max(3, 0.075 * py),
-        bl = Math.max(8, 0.23 * px);
-      g.fillStyle = '#5a4a3c';
+      g.fillStyle = 'rgb(140,72,50)';
       g.fillRect(0, 0, W, H);
-      for (let r = 0, y = 0; y < H; r++, y += bh) {
-        const off = r % 2 ? bl / 2 : 0;
-        for (let x = -off; x < W; x += bl) {
-          const k = R(x + r * 13, r);
-          g.fillStyle = `rgb(${118 + k * 40},${70 + k * 24},${52 + k * 16})`;
-          g.fillRect(x + 1, y + 1, bl - 2, bh - 1.5);
-        }
+      for (let k = 0; k < 40; k++) {
+        g.fillStyle = k % 2 ? 'rgba(60,24,14,0.10)' : 'rgba(205,120,84,0.10)';
+        g.fillRect((R(k, 400) - 0.1) * W, (R(k, 401) - 0.1) * H, 0.2 * W, 0.12 * H);
       }
     };
     // the high-water line about 2.6 m up, a tide stain under it, algae at the foot

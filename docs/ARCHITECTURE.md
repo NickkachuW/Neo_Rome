@@ -79,6 +79,11 @@ A first map of the code. Each section names the files to open for a kind of chan
 - **Which way a face points:** `wall(key, p, q, ...)` faces the left of the direction p to q in the frame's (u, v);
   a level polygon given in the order of `box()`'s corners faces down. Most materials are two-sided, so it only shows
   with one-sided ones and with pictures and lettering, which come out mirrored on a wall drawn the wrong way round.
+- **Brick:** walls are painted without bricks; `04-world/roman-brick.js` lays them on by shader at their real Roman size
+  (18-28 by 3.5 cm, 2 cm joints, a course of two-foot bricks every 1.2 m), in the metres of the wall UVs. A new brick
+  wall: paint its colour and dirt only, then add its key to `romanBrickMats` (cut 2.1 when the picture also holds
+  windows or stone: only the brick-red parts get bricks). Exports cannot use the shader: `romanBrickBake(material)`
+  gives the picture with the bricks drawn in.
 - **Night light:** a material with `userData.lit = k` gets emissive intensity k at night. Neon-only materials
   (`MeshBasicMaterial`) are always bright.
 - **No randomness:** variety comes from `hash2(a, b)` of positions, so every build is identical. Keep it that way:

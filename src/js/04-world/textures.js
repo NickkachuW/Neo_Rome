@@ -452,17 +452,6 @@ function weather(g, S, P, N, o, seed) {
     g.fillRect(x - r, y - r, 2 * r, 2 * r);
     g.restore();
   }
-  if (o.brick)
-    // brick courses: a darker mortar line every 4 pixels, single bricks a shade off
-    for (let y = 0; y < S; y += 4) {
-      g.fillStyle = 'rgba(70,40,25,0.10)';
-      g.fillRect(0, y, S, 1);
-      for (let x = ((y / 4) % 2) * 5; x < S; x += 10)
-        if (R(x, y) < 0.3) {
-          g.fillStyle = R(y, x) < 0.5 ? 'rgba(60,25,10,0.12)' : 'rgba(255,200,150,0.10)';
-          g.fillRect(x, y + 1, 9, 3);
-        }
-    }
   // patches of later repair: a rectangle of fresher, paler wall
   for (let k = 0; k < Math.round(6 * o.age); k++) {
     const x = R(k, 11) * S,
@@ -471,10 +460,6 @@ function weather(g, S, P, N, o, seed) {
       h = 14 + R(k, 14) * 40;
     g.fillStyle = 'rgba(255,235,205,0.16)';
     g.fillRect(x, y, w, h);
-    if (o.brick) {
-      g.fillStyle = 'rgba(70,40,25,0.10)';
-      for (let yy = y; yy < y + h; yy += 3) g.fillRect(x, yy, w, 1);
-    }
   }
 }
 function weatherOver(g, S, P, N, o, seed) {

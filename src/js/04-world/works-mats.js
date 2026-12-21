@@ -14,19 +14,19 @@ const worksMats = (() => {
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   };
-  // brick in courses over the whole canvas: px per metre k, warm red-brown, soot toward the top when soot > 0
+  // the ground of a brick wall (the bricks: roman-brick.js) over the whole canvas: px per metre k, warm red-brown, soot toward the top when soot > 0
   const bricks = (g, w, h, k, seed, soot) => {
     const r = rng(seed),
       ch = 0.085 * k,
       bw = 0.24 * k;
-    g.fillStyle = '#3e2a22';
+    g.fillStyle = 'rgb(140,68,49)';
     g.fillRect(0, 0, w, h);
     let row = 0;
     for (let y = h - ch; y > -ch; y -= ch, row++)
       for (let x = -(row % 2) * bw * 0.5; x < w; x += bw) {
         const t = r();
-        g.fillStyle = `rgb(${128 + t * 40},${62 + t * 22},${44 + t * 16})`;
-        g.fillRect(x + 1, y + 1, bw - 1.6, ch - 1.6);
+        g.fillStyle = `rgb(${136 + t * 10},${66 + t * 5},${47 + t * 4})`;
+        g.fillRect(x, y, bw, ch);
       }
     for (let i = 0; i < 40; i++) {
       g.fillStyle = `rgba(30,18,12,${(0.06 * r()).toFixed(3)})`;

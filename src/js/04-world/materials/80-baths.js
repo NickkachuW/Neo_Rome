@@ -26,23 +26,13 @@
       }
       g.restore();
     };
-    // brick-faced concrete: thin Roman bricks in courses, a travertine bonding course every 1.2 m
+    // the ground of brick-faced concrete, a little uneven; the bricks are laid on by the shader (roman-brick.js)
     const bricks = (g, x0, y0, w, h, mPerPx, seed) => {
-      const ch = 0.075 / mPerPx; // one course
-      g.fillStyle = '#6b5a4c';
+      g.fillStyle = 'rgb(168,90,63)';
       g.fillRect(x0, y0, w, h);
-      let row = 0;
-      for (let y = y0 + h - ch; y > y0 - ch; y -= ch, row++) {
-        const bond = row % 16 === 15;
-        for (let x = x0 - (row % 2) * 22; x < x0 + w;) {
-          const bw = bond ? 70 + 30 * hash2(row, x) : 34 + 18 * hash2(row + seed, x),
-            t = hash2(x + seed, row * 3);
-          g.fillStyle = bond
-            ? `rgb(${206 + t * 22},${196 + t * 20},${170 + t * 18})`
-            : `rgb(${150 + t * 46},${78 + t * 30},${54 + t * 22})`;
-          g.fillRect(Math.max(x0, x + 1), Math.max(y0, y + 1), Math.min(bw - 1.5, x0 + w - x - 1), ch - 1.5);
-          x += bw;
-        }
+      for (let k = 0; k < 60; k++) {
+        g.fillStyle = k % 2 ? 'rgba(90,40,22,.07)' : 'rgba(235,170,125,.07)';
+        g.fillRect(x0 + hash2(k, seed + 20) * w, y0 + hash2(k, seed + 21) * h, w * 0.12, h * 0.1);
       }
       g.fillStyle = 'rgba(40,22,14,.10)';
       for (let k = 0; k < 14; k++)

@@ -5,6 +5,11 @@
   Known: one portico column starts 0.9 m up near 2069, 697.
 
 ## Next up
+- **Roman brick at its real size** (21 Dec 2026, Nicolas approved project files roman-brick/1-before-after.jpg; branch
+  claude/project-thread-winbvq): `04-world/roman-brick.js`, see ARCHITECTURE.md. Unreal: kit swatches and exported
+  meshes get the bricks drawn into their pictures (window walls at 2048 px). Open: opus reticulatum's net (B6) is still
+  far too large for real 6-9 cm stones; arches have no radial bricks (voussoirs) of their own; the fresco wall's bare
+  patches (S5) show no bricks.
 - **Phase 1, fix what's broken** (20 Dec 2026, branch claude/project-thread-19dxi6, not merged). Street check from 15
   blocked / 6 jolts / 56 in-road / 2 floating to 10 / 5 / 14 / 1, none new. Done: neon spill pools, shrines, door
   niches and hanging-station stand-in houses kept out of streets; park kerb steps where a dead-end park stands high;

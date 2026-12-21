@@ -215,7 +215,16 @@ function nrExportScene(cx, cz, r, views, quad, opts) {
     if (m.alphaTest) e.alphaTest = m.alphaTest;
     // texture repeats go into the UVs, so the textures can be written with plain wrapping
     const t = m.map || m.emissiveMap;
-    e.userData.rep = t ? [t.repeat.x, t.repeat.y, t.offset.x, t.offset.y] : [1, 1, 0, 0];
+    // the game lays its bricks on by shader; here they are drawn into the picture
+    const rb = ud.romanBrick && !basic ? romanBrickBake(m) : null;
+    if (rb) {
+      const c = new THREE.CanvasTexture(rb.image);
+      c.encoding = THREE.sRGBEncoding;
+      e.map = c;
+      if (!t) e.color.set(0xffffff);
+    }
+    e.userData.rep =
+      rb && !t ? [1 / rb.w, 1 / rb.h, 0, 0] : t ? [t.repeat.x, t.repeat.y, t.offset.x, t.offset.y] : [1, 1, 0, 0];
     for (const key of ['map', 'emissiveMap']) {
       const tx = e[key];
       if (!tx) continue;
@@ -450,7 +459,7 @@ function nrExportScene(cx, cz, r, views, quad, opts) {
           materials: out.children.filter(m => m.isMesh).map(m => m.name)
         });
       },
-      { binary: true, maxTextureSize: 1024 }
+      { binary: true, maxTextureSize: 2048 }
     );
   });
 }
@@ -1130,18 +1139,8 @@ function nrExportKit() {
     x.fillStyle = fam === 'ochre' || fam === 'logg' ? 'rgb(' + c.join(',') + ')' : 'rgb(196,186,168)';
     x.fillRect(0, 0, S, S);
     if (fam === 'brick' || fam === 'terra') {
-      // bricks 0.3 x 0.075 m (terra: thin Roman bricks 0.4 x 0.05 m), running bond
-      const bw = fam === 'brick' ? 0.3 : 0.4,
-        bh = fam === 'brick' ? 0.075 : 0.05,
-        rows = Math.round(3.3 / bh),
-        cols = Math.round(4 / bw);
-      for (let j = 0; j < rows; j++)
-        for (let k = 0; k < cols; k++) {
-          x.fillStyle = col(k, j);
-          const x0 = ((k + (j % 2) * 0.5) * S) / cols;
-          x.fillRect(x0, (j * S) / rows, S / cols - 4, S / rows - 4);
-          if (x0 + S / cols > S) x.fillRect(x0 - S, (j * S) / rows, S / cols - 4, S / rows - 4);
-        }
+      // Roman brick at its real size, the game's own (src/js/04-world/roman-brick.js)
+      x.drawImage(romanBrickPicture(null, c, 4, 3.3, S, S), 0, 0);
     } else if (fam === 'reti') {
       // opus reticulatum: a net of small square stones set on the diagonal, 0.16 m across
       const n = 24;

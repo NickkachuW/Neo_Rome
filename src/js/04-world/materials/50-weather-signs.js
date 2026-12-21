@@ -370,13 +370,6 @@
         g.fillStyle = '#a65c40';
         g.fillRect(0, 0, 128, 128);
         speckle(g, 128, 128, 500, 0.12);
-        g.fillStyle = 'rgba(232,214,186,.55)';
-        for (let y = 0, r = 0; y < 128; y += 8, r++) {
-          g.fillRect(0, y, 128, 1.5);
-          for (let x = (r % 2) * 12; x < 128; x += 24) g.fillRect(x, y, 1.5, 8);
-        }
-        g.fillStyle = 'rgba(226,214,186,.9)';
-        g.fillRect(0, 0, 128, 3);
       },
       1 / 3,
       1 / 3
