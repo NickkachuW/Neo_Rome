@@ -48,7 +48,8 @@ def key(name):
     return k
 
 
-KEYS = {n: key(n) for n in ('F', 'M', 'SpaceBar', 'C', 'LeftControl', 'LeftShift', 'LeftBracket', 'RightBracket', 'Hyphen', 'Equals', 'Tab')}
+KEYS = {n: key(n) for n in ('F', 'M', 'SpaceBar', 'C', 'LeftControl', 'LeftShift', 'LeftBracket', 'RightBracket', 'Hyphen', 'Equals', 'Tab',
+                           'Up', 'Down', 'Left', 'Right', 'Enter')}
 
 
 def find_char():
@@ -270,7 +271,7 @@ def weather(c, down, hit, dt):
         say(c, '%02d:%02d   haze %d %%' % (int(v['hour']), int(v['hour'] % 1 * 60), v['haze']), 0.0)
     if hit('Tab'):
         menu.toggle()
-    menu.tick(dt)
+    menu.tick(dt, down)
     if menu.goto:
         go(c, menu)
     now = (round(v['hour'] * 30), round(v['haze']), round(v['river']), round(v['cloud']))
