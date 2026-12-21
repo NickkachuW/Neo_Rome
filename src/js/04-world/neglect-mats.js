@@ -459,28 +459,30 @@ function neglectDetailMats(m) {
     )
   });
   m.wall.ngEye = new L({
+    // thick strokes: thin ones fall under the alpha cut once the texture is minified and the mark vanishes
+    side: THREE.DoubleSide,
     alphaTest: 0.5,
     map: canvasTex(
-      64,
-      64,
+      128,
+      128,
       g => {
-        g.clearRect(0, 0, 64, 64);
-        g.strokeStyle = '#e0602a';
-        g.lineWidth = 4;
+        g.clearRect(0, 0, 128, 128);
+        g.strokeStyle = g.fillStyle = '#e0602a';
+        g.lineWidth = 14;
+        g.lineCap = 'round';
         g.beginPath();
-        g.ellipse(32, 32, 24, 12, 0, 0, Math.PI * 2);
+        g.ellipse(64, 64, 46, 24, 0, 0, Math.PI * 2);
         g.stroke();
         g.beginPath();
-        g.arc(32, 32, 6, 0, Math.PI * 2);
-        g.fillStyle = '#e0602a';
+        g.arc(64, 64, 13, 0, Math.PI * 2);
         g.fill();
         g.beginPath();
-        g.moveTo(8, 54);
-        g.lineTo(56, 10);
+        g.moveTo(16, 112);
+        g.lineTo(112, 16);
         g.stroke();
       },
-      1 / 0.8,
-      1 / 0.8
+      1 / 1.4,
+      1 / 1.4
     )
   });
 }

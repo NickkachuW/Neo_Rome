@@ -980,30 +980,32 @@
           u = u0 + len * (0.25 + 0.5 * hl(1, 1)),
           yT = fy(fT) + 1.2;
         box('ngPipe', pt, u - 0.05, u + 0.05, v0 - 1.0, v0, yT + 0.6, yT + 0.7, null); // a beam out of the window
-        box('ngRope', pt, u - 0.015, u + 0.015, v0 - 0.97, v0 - 0.94, yS, yT + 0.6, null);
+        box('ngRope', pt, u - 0.035, u + 0.035, v0 - 0.99, v0 - 0.92, yS, yT + 0.6, null);
+        if (W3.ngLog) W3.ngLog.push([...pt(u - 3.1, v0), ...pt(u + 3.1, v0), yS, 'pRope']);
         const yc = yS + (yT - yS) * (0.3 + 0.4 * hl(2, 1));
-        box('scafPlank', pt, u - 0.35, u + 0.35, v0 - 1.3, v0 - 0.6, yc - 0.5, yc, 'scafPlank');
+        box('scafPlank', pt, u - 0.55, u + 0.55, v0 - 1.5, v0 - 0.45, yc - 0.8, yc, 'scafPlank'); // the crate on the rope
         if (!builtOut) {
-          box('scafPlank', pt, u + 0.6, u + 2.2, v0 - 2.2, v0 - 1.2, yS + 0.45, yS + 0.9, 'scafPlank'); // the cart
+          box('scafPlank', pt, u + 0.6, u + 2.8, v0 - 2.6, v0 - 1.2, yS + 0.55, yS + 1.0, 'scafPlank'); // the cart
+          box('ngCore', pt, u + 0.9, u + 2.3, v0 - 2.3, v0 - 1.5, yS + 1.0, yS + 1.6, null); // its load of scrap
           for (const [a, b] of [
-            [u + 0.8, v0 - 2.25],
-            [u + 0.8, v0 - 1.2],
-            [u + 2.0, v0 - 2.25],
-            [u + 2.0, v0 - 1.2]
+            [u + 0.9, v0 - 2.65],
+            [u + 0.9, v0 - 1.15],
+            [u + 2.5, v0 - 2.65],
+            [u + 2.5, v0 - 1.15]
           ])
-            box('ngPipe', pt, a - 0.25, a + 0.25, b - 0.04, b + 0.04, yS, yS + 0.5, null);
+            box('ngPipe', pt, a - 0.3, a + 0.3, b - 0.05, b + 0.05, yS, yS + 0.6, null);
         }
         const fw = dead[Math.floor(hl(3, 1) * dead.length)];
         if (fw)
           box(
             'ngGlow',
             pt,
-            u0 + len * hl(4, 1) - 0.08,
-            u0 + len * hl(4, 1) + 0.08,
-            v0 - 0.2,
+            u0 + len * hl(4, 1) - 0.15,
+            u0 + len * hl(4, 1) + 0.15,
+            v0 - 0.3,
             v0 - 0.05,
-            fy(fw) + 1.1,
-            fy(fw) + 1.35,
+            fy(fw) + 1.0,
+            fy(fw) + 1.45,
             null
           );
       }
@@ -1028,21 +1030,24 @@
         // the side door at the foot of the front, lit, the crossed-out eye beside it
         const u = u0 + 0.5;
         box('scafPlank', pt, u, u + 1.0, v0 - 0.46, v0 - 0.36, yS, yS + 2.1, null); // a plank door, out past the arch frames
-        box('ngGlow', pt, u + 0.4, u + 0.6, v0 - 0.7, v0 - 0.46, yS + 2.25, yS + 2.45, null);
-        wall('ngEye', pt(u + 1.15, v0 - 0.48), pt(u + 1.95, v0 - 0.48), yS + 1.1, yS + 1.9, yS + 1.1);
+        box('ngGlow', pt, u + 0.35, u + 0.65, v0 - 0.8, v0 - 0.46, yS + 2.2, yS + 2.5, null);
+        wall('ngEye', pt(u + 1.15, v0 - 0.48), pt(u + 2.55, v0 - 0.48), yS + 0.9, yS + 2.3, yS + 0.9);
+        if (W3.ngLog) W3.ngLog.push([...pt(u - 2, v0), ...pt(u + 4.2, v0), yS, 'pDoor']);
         if (flatF && D > 5) {
           // a lookout's shelter on the roof's front edge: four poles, a blue tarp, a lamp
           const a = u0 + len * (0.2 + 0.5 * hl(8, 1)),
             t = top;
           for (const [pu, pv] of [
             [a, v0 + 0.5],
-            [a + 1.8, v0 + 0.5],
-            [a, v0 + 2.3],
-            [a + 1.8, v0 + 2.3]
+            [a + 2.6, v0 + 0.5],
+            [a, v0 + 3.1],
+            [a + 2.6, v0 + 3.1]
           ])
-            box('ngPipe', pt, pu - 0.04, pu + 0.04, pv - 0.04, pv + 0.04, t, t + (pv < v0 + 1 ? 2.0 : 1.6), null);
-          box('ngTarpB', pt, a - 0.1, a + 1.9, v0 + 0.4, v0 + 2.4, t + 1.9, t + 1.95, 'ngTarpB');
-          box('ngGlow', pt, a + 0.8, a + 1.0, v0 + 1.2, v0 + 1.4, t + 1.5, t + 1.7, null);
+            box('ngPipe', pt, pu - 0.06, pu + 0.06, pv - 0.06, pv + 0.06, t, t + (pv < v0 + 1 ? 2.4 : 2.0), null);
+          box('ngTarpB', pt, a - 0.15, a + 2.75, v0 + 0.35, v0 + 3.25, t + 2.3, t + 2.36, 'ngTarpB');
+          wall('ngTarpB', pt(a + 2.6, v0 + 3.12), pt(a, v0 + 3.12), t + 0.3, t + 2.0, t + 0.3); // a tarp at its back
+          box('ngGlow', pt, a + 1.15, a + 1.45, v0 + 1.65, v0 + 1.95, t + 1.7, t + 2.0, null);
+          if (W3.ngLog) W3.ngLog.push([...pt(a - 1.8, v0), ...pt(a + 4.4, v0), t, 'pLook']);
         }
       }
     }
