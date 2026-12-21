@@ -134,7 +134,7 @@ def routine():
 
 def fill_lamps(data, gap=16.0):
     """Run 8: a wall lamp over the middle of every house front with no street lamp within `gap` metres (the street by
-    lot 4 was black at night). Same light as the export's LIGHT_lamp (300 cd, 20 m), no shadows, no fixture mesh."""
+    lot 4 was black at night). Softer than the export's LIGHT_lamp (120 cd, 14 m; 300 cd burnt the loggia arch white in run 8), no shadows, no fixture mesh."""
     if any('LIGHT_wall' in a.get_actor_label() for a in eas.get_all_level_actors()):
         log('wall lamps already placed')
         return
@@ -152,7 +152,7 @@ def fill_lamps(data, gap=16.0):
         act.set_folder_path('WallLamps')
         c = act.get_component_by_class(unreal.PointLightComponent)
         for prop, val in (('mobility', unreal.ComponentMobility.MOVABLE), ('intensity_units', unreal.LightUnits.CANDELAS),
-                          ('intensity', 300.0), ('attenuation_radius', 2000.0), ('source_radius', 30.0),
+                          ('intensity', 120.0), ('attenuation_radius', 1400.0), ('source_radius', 30.0),
                           ('cast_shadows', False), ('light_color', unreal.Color(r=255, g=214, b=160, a=255))):
             c.set_editor_property(prop, val)
         pts.append((x, z))

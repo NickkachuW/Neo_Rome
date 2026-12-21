@@ -23,8 +23,8 @@ import street_rules  # noqa: E402
 # with market_*.glb beside it (export_unreal.py --street R --no-lots): a whole district, the houses from data and the
 # rest (halls, gate, streets, trees, lamps, cameras) as meshes; without them: the houses alone (the first test B)
 GLBS = sorted(f for f in os.listdir(HERE) if f.startswith('market') and (f.endswith('.glb') or '.glb.part' in f))
-LEVEL = '/Game/NeoRome/DistrictB8' if GLBS else '/Game/NeoRome/StreetB'
-ROOT = '/Game/NeoRome/District8' if GLBS else '/Game/NeoRome/KitB'
+LEVEL = '/Game/NeoRome/DistrictB9' if GLBS else '/Game/NeoRome/StreetB'
+ROOT = '/Game/NeoRome/District9' if GLBS else '/Game/NeoRome/KitB'
 KIT = ROOT + '/Kit' if GLBS else ROOT
 MESHES = ROOT + '/Meshes'
 WALLS_FROM = ['/Game/NeoRome/Market4', '/Game/NeoRome/Market3']

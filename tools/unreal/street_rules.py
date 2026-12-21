@@ -6,7 +6,7 @@ The kit (export-page.js nrExportKit) follows the sketch approved 21 Dec (project
 import math
 
 BAY = 4.0  # target bay width, metres
-LIT = 0.3  # share of upper windows lit at night
+LIT = 0.5  # share of upper windows lit at night (0.3 until run 8: kit houses read darker than the game's own)
 
 
 def _h(*v):
