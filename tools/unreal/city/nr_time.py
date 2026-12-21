@@ -64,7 +64,8 @@ def apply(world, hour, haze=15.0, river=0.0, cloud=0.0):
     for a in tagged(world, 'NR_Sun'):
         a.set_actor_rotation(sun_rotation(hour, night), False)
         comp(a, D).set_intensity(lerp(SUN, 0.05, night))
-        comp(a, D).set_light_color(unreal.LinearColor(*sun_col, 1))
+        # Unreal's air reddens a low sun by itself: only part of the web game's own evening colour goes on top
+        comp(a, D).set_light_color(unreal.LinearColor(*[lerp(1.0, v, 0.35) for v in sun_col], 1))
     for a in tagged(world, 'NR_Moon'):
         comp(a, D).set_intensity(MOON * night)
     for a in tagged(world, 'NR_Fill'):

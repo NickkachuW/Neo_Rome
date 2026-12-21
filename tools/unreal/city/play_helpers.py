@@ -150,8 +150,8 @@ def tour(c, dt):
         unreal.SystemLibrary.execute_console_command(c, 't.MaxFPS 0')
         unreal.SystemLibrary.execute_console_command(c, 'r.VSync 0')
         unreal.SystemLibrary.execute_console_command(c, 'DisableAllScreenMessages')
-        T['cam'] = unreal.GameplayStatics.begin_deferred_actor_spawn_from_class(w, unreal.CameraActor, unreal.Transform(), unreal.SpawnActorCollisionHandlingMethod.ALWAYS_SPAWN)
-        unreal.GameplayStatics.finish_spawning_actor(T['cam'], unreal.Transform())
+        # 5.9's Python cannot spawn into a running game: the level step placed this camera
+        T['cam'] = unreal.GameplayStatics.get_all_actors_with_tag(w, 'NR_TourCam')[0]
         cc = T['cam'].get_component_by_class(unreal.CameraComponent)
         cc.set_editor_property('constrain_aspect_ratio', False)
         T['cc'] = cc
@@ -182,6 +182,16 @@ def tour(c, dt):
         c.set_actor_location(unreal.Vector(p.x, p.y, p.z), False, True)
         c.set_actor_hidden_in_game(True)
         return
+    if T.get('fly'):
+        c.set_actor_hidden_in_game(False)
+        flying(c, dict(dict.fromkeys(KEYS, False), SpaceBar=True), lambda n: False)
+        if S['t'] - T['fly']['t'] < 2.0:
+            return
+        T['out'][-1]['flown_up'] = round((c.get_actor_location().z - T['fly']['from']) / 100, 2)
+        T['fly'] = None
+        T['i'] += 1
+        T['at'] = None
+        return
     age = S['t'] - T['at']
     if 5.0 < age < LOOK - 1:
         T['frames'].append(dt)
@@ -199,7 +209,11 @@ def tour(c, dt):
         q, fr = c.get_actor_location(), sorted(T['frames'])
         T['out'].append({'name': s['name'], 'fps': round(len(fr) / max(1e-6, sum(fr))), 'slow_ms': round(1000 * fr[int(len(fr) * 0.99)], 1) if fr else None,
                          'floor': round(q.z / 100 - 0.9, 2), 'moved': round(math.hypot(q.x - p.x, q.y - p.y) / 100, 2),
-                         'walking': c.get_editor_property('character_movement').get_editor_property('movement_mode') == unreal.MovementMode.MOVE_WALKING})
+                         'mode': c.get_editor_property('character_movement').get_editor_property('movement_mode').name})
+        if s.get('fly'):                    # then F and Space, through the same code as the keys, for two seconds
+            T['fly'] = {'t': S['t'], 'from': q.z}
+            flying(c, dict(dict.fromkeys(KEYS, False), F=True), lambda n: n == 'F')
+            return
         T['i'] += 1
         T['at'] = None
 

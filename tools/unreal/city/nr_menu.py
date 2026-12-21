@@ -2,7 +2,7 @@
 
 Sliders for time of day, clock speed, haze, river fog, low cloud, walking and flying speed; buttons for ready-made
 moments and for the places in places.json. Python cannot make a widget tree from nothing, so an empty copy of any
-widget blueprint with a canvas in it (the third-person template brings some for touch screens) is emptied and refilled.
+widget blueprint with an overlay at its root (the third-person template brings some for touch screens) is refilled.
 Values are read back every frame; nothing here depends on delegates. The settings stay in menu.json beside the project."""
 import json
 import os
@@ -33,8 +33,8 @@ MOMENTS = [
 INK, PAPER = unreal.LinearColor(0.95, 0.88, 0.72, 1), unreal.LinearColor(0.02, 0.018, 0.015, 0.86)
 
 
-def canvas_class():
-    """The class of some widget blueprint that has a canvas panel."""
+def widget_classes():
+    """The classes of the project's widget blueprints."""
     ar = unreal.AssetRegistryHelpers.get_asset_registry()
     for a in ar.get_assets_by_path('/Game', recursive=True):
         if str(a.asset_class_path.asset_name) == 'WidgetBlueprint':
@@ -77,26 +77,31 @@ class Menu:
         return b
 
     def make(self):
-        canvas = None
-        for cls in canvas_class():
-            w = unreal.WidgetBlueprintLibrary.create(self.char.get_world(), cls, self.char.get_controller())
-            for c in unreal.ObjectIterator(unreal.CanvasPanel):
-                if w and c.get_path_name().startswith(w.get_path_name()):
-                    canvas = c
+        root = None
+        for cls in widget_classes():
+            # 5.9's Python has no widget create(): a bare object, which builds its widget tree when it goes on screen
+            w = unreal.new_object(cls, unreal.GameplayStatics.get_game_instance(self.char))
+            w.set_owning_player(self.char.get_controller())
+            w.add_to_viewport(50)
+            for c in unreal.ObjectIterator(unreal.Overlay):
+                if c.get_typed_outer(unreal.UserWidget) == w and c.get_parent() is None:
+                    root = c
                     break
-            if canvas:
+            if root:
                 break
-        if not canvas:
-            self.note('menu: no widget blueprint with a canvas found')
+            w.remove_from_parent()
+        if not root:
+            self.note('menu: no widget blueprint with an overlay at its root found')
             return None
-        self.tree = canvas.get_outer()
-        canvas.clear_children()
+        self.tree = root.get_outer()
+        root.clear_children()
         frame = self.new(unreal.Border)
         frame.set_brush_color(PAPER)
         frame.set_padding(unreal.Margin(24, 18, 24, 18))
-        slot = canvas.add_child_to_canvas(frame)
-        slot.set_position(unreal.Vector2D(40, 40))
-        slot.set_auto_size(True)
+        slot = root.add_child_to_overlay(frame)
+        slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_LEFT)
+        slot.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_TOP)
+        slot.set_padding(unreal.Margin(40, 40, 0, 0))
         cols = self.new(unreal.HorizontalBox)
         frame.add_child(cols)
         left, right = self.new(unreal.VerticalBox), self.new(unreal.VerticalBox)
@@ -132,7 +137,6 @@ class Menu:
         for p in places:
             scroll.add_child(self.button(p['n'], lambda p=p: setattr(self, 'goto', p)))
         self.note('menu made, places', len(places))
-        w.add_to_viewport(50)
         w.set_visibility(unreal.SlateVisibility.COLLAPSED)
         return w
 
@@ -150,7 +154,7 @@ class Menu:
         pc = self.char.get_controller()
         self.root.set_visibility(unreal.SlateVisibility.VISIBLE if self.open else unreal.SlateVisibility.COLLAPSED)
         pc.set_editor_property('show_mouse_cursor', self.open)
-        L = unreal.WidgetBlueprintLibrary
+        L = unreal.WidgetLibrary
         if self.open:
             L.set_input_mode_game_and_ui_ex(pc, self.root, unreal.MouseLockMode.DO_NOT_LOCK, False)
         else:

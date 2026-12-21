@@ -426,21 +426,81 @@
     return [ground, sea];
   }
 
+  /* ---------- the night sky as a picture all round (u: turning from east to south, v: from straight up to straight down) ----------
+     the sky's own colours at 22:00, its 1800 stars (world-sky-haze.js) and the moon, on a plain grid of angles */
+  function nightSky() {
+    const c = document.createElement('canvas'),
+      w = (c.width = 4096),
+      h = (c.height = 2048),
+      g = c.getContext('2d'),
+      U = W3.sky.material.uniforms,
+      top = U.top.value,
+      hor = U.hor.value,
+      css = q => 'rgb(' + [q.r, q.g, q.b].map(v => Math.round(255 * clamp(v, 0, 1))).join() + ')',
+      n = 64,
+      fill = g.createLinearGradient(0, 0, 0, h / 2);
+    for (let i = 0; i <= n; i++) {
+      const k = Math.sqrt(Math.cos(((i / n) * Math.PI) / 2));
+      fill.addColorStop(i / n, css(new THREE.Color().copy(hor).lerp(top, k)));
+    }
+    g.fillStyle = fill;
+    g.fillRect(0, 0, w, h / 2 + 1);
+    g.fillStyle = css(hor);
+    g.fillRect(0, h / 2, w, h / 2);
+    for (let i = 0; i < 1800; i++) {
+      const e = Math.asin(0.06 + 0.94 * hash2(i, 2)),
+        r = 0.7 + 1.1 * hash2(i, 3) ** 3;
+      g.fillStyle = 'rgba(223,232,255,' + (0.35 + 0.65 * hash2(i, 4)).toFixed(2) + ')';
+      g.beginPath();
+      g.ellipse(hash2(i, 1) * w, (0.5 - e / Math.PI) * h, Math.min(20, r / Math.cos(e)), r, 0, 0, 7);
+      g.fill();
+    }
+    const m = W3.sunDir,
+      x = ((Math.atan2(m.z, m.x) / (2 * Math.PI) + 1) % 1) * w,
+      e = Math.asin(m.y),
+      y = (0.5 - e / Math.PI) * h;
+    g.save();
+    g.translate(x, y);
+    g.scale(1 / Math.cos(e), 1);
+    const halo = g.createRadialGradient(0, 0, 6, 0, 0, 90);
+    halo.addColorStop(0, 'rgba(190,205,240,0.45)');
+    halo.addColorStop(1, 'rgba(190,205,240,0)');
+    g.fillStyle = halo;
+    g.fillRect(-90, -90, 180, 180);
+    g.fillStyle = 'rgb(240,242,250)';
+    g.beginPath();
+    g.arc(0, 0, 7, 0, 7);
+    g.fill();
+    g.restore();
+    pending.push(new Promise((res, rej) => c.toBlob(b => post('sky_night.png', b).then(res, rej), 'image/png')));
+  }
+
   /* ---------- the walk: where the game's own floor lies along every street ----------
      A point each 3 m on the middle and on both pavements, asked while its tile stands (the tile's solids are the floor
      of steps and halls). walk_check.py lets Unreal drop on the same points and compares. */
   const WALK = 3;
+  let walk = null; // the points; each gathers its floor from every tile that reaches it
   function walkPoints() {
-    const pts = [];
+    // streets belong to no district themselves: a point takes the nearest one within 40 m
+    const districtNear = (x, z) => {
+      for (let r = 0; r <= 40; r += 8)
+        for (let k = 0; k < (r ? 12 : 1); k++) {
+          const d = districtAt(x + r * Math.cos((k * Math.PI) / 6), z + r * Math.sin((k * Math.PI) / 6));
+          if (d) return d;
+        }
+      return 0;
+    };
+    walk = [];
     S.paths.forEach((p, id) => {
       if (p.kind === 'rail') return;
       // the profile the streets were built with (avenues are graded after pathProfile)
       const o = W3.profiles.find(o => o.p === p),
         pr = (o && o.pr) || pathProfile(p),
         sm = pr.sm,
-        y = pr.d,
         K = KINDS[p.kind],
-        side = K.road / 2 + K.walk / 2;
+        side = K.road / 2 + K.walk / 2,
+        // an embankment's line is the edge of its wall: only the paving above and the walk below are floors
+        across = p.kind === 'quay' ? [-4, 4] : K.walk >= 1 ? [0, -side, side] : [0];
       let next = 0;
       for (let i = 0; i < sm.n; i++) {
         if (sm.s[i] < next) continue;
@@ -450,43 +510,26 @@
           l = Math.hypot(sm.x[b] - sm.x[a], sm.y[b] - sm.y[a]) || 1,
           nx = -(sm.y[b] - sm.y[a]) / l,
           nz = (sm.x[b] - sm.x[a]) / l,
-          D = districtAt(sm.x[i], sm.y[i]);
-        for (const q of K.walk >= 1 ? [0, -side, side] : [0])
-          pts.push({
-            p: id,
-            q: Math.sign(q),
-            x: sm.x[i] + nx * q,
-            z: sm.y[i] + nz * q,
-            feet: y[i] + 0.4,
-            d: (D && D.id) || 0
-          });
+          d = districtNear(sm.x[i], sm.y[i]);
+        for (const q of across) {
+          const at = { p: id, d, x: sm.x[i] + nx * q, z: sm.y[i] + nz * q, y: null, wall: 0 };
+          walk.push(Object.assign({ q: Math.sign(q), feet: pr.d[i] + (p.kind === 'quay' ? 4 : 0.4) }, at));
+          // the old street down in the cut
+          if (!q && EXC[p.kind]) walk.push(Object.assign({ q: 9, feet: hAt(at.x, at.z) - EXC[p.kind].d + 0.6 }, at));
+        }
       }
     });
-    return pts;
   }
-  const walked = [];
-  function walkTile(pts, t) {
-    for (const o of pts) {
+  function walkTile(t) {
+    for (const o of walk) {
       if (o.x < t.x0 || o.x >= t.x1 || o.z < t.z0 || o.z >= t.z1) continue;
       const y = surfaceAt(o.x, o.z, o.feet);
-      walked.push([o.p, o.q, o.d, +o.x.toFixed(2), +o.z.toFixed(2), +y.toFixed(2), bodyHit(o.x, o.z, y)[0] ? 1 : 0]);
-      const k = S.paths[o.p].kind;
-      if (o.q === 0 && EXC[k]) {
-        // the old street down in the cut
-        const low = surfaceAt(o.x, o.z, hAt(o.x, o.z) - EXC[k].d + 0.6);
-        if (low < y - 1)
-          walked.push([
-            o.p,
-            9,
-            o.d,
-            +o.x.toFixed(2),
-            +o.z.toFixed(2),
-            +low.toFixed(2),
-            bodyHit(o.x, o.z, low)[0] ? 1 : 0
-          ]);
-      }
+      if (o.y === null || y > o.y) o.y = y;
+      if (bodyHit(o.x, o.z, y)[0]) o.wall = 1;
     }
   }
+  const walkList = () =>
+    walk.filter(o => o.y !== null).map(o => [o.p, o.q, o.d, +o.x.toFixed(2), +o.z.toFixed(2), +o.y.toFixed(2), o.wall]);
 
   /* ---------- one chunk: the meshes under some roots ---------- */
   async function exportChunk(name, roots, skip) {
@@ -606,7 +649,7 @@
       const want = opts.dig === false && opts.tiles ? tiles.filter(t => opts.tiles.includes(t.id)) : tiles;
       // free what the first build made, then build, write and drop each tile in turn
       for (const t of tiles) if (t.group) tileDrop(t);
-      const pts = walkPoints();
+      walkPoints();
       let i = 0;
       for (const t of want) {
         i++;
@@ -614,7 +657,7 @@
         tileBuild(t);
         if (!opts.tiles || opts.tiles.includes(t.id))
           summary.chunks['tile_' + t.id] = await exportChunk('tile_' + t.id, [t.group]);
-        if (!opts.tiles || opts.tiles.includes(t.id)) walkTile(pts, t);
+        if (!opts.tiles || opts.tiles.includes(t.id)) walkTile(t);
         tileDrop(t);
         await new Promise(r => setTimeout(r, 0));
       }
@@ -627,6 +670,7 @@
       setSun(12);
       const day = all.map(look);
       setSun(22);
+      nightSky();
       all.forEach((m, i) => dayNight.set(m, [day[i], look(m)]));
       const fogCol = () => col(W3.scene.fog.color);
       for (let t = 0; t <= 24; t += 0.25) {
@@ -644,7 +688,7 @@
       await postJSON('walk.json', {
         paths: S.paths.map(p => ({ kind: p.kind, level: p.level || 'ground' })),
         districts: S.districts.map(d => ({ id: d.id, name: d.name })),
-        points: walked // path, side (-1 0 1, 9 = down in the cut), district, x, z, floor height, 1 = in a wall in the game
+        points: walkList() // path, side (-1 0 1, 9 = down in the cut), district, x, z, floor height, 1 = in a wall in the game
       });
       await postJSON('hours.json', hours);
       await postJSON('lights.json', [...lights.values()]);

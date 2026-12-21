@@ -249,8 +249,43 @@ def roughness_for(name):
     return 0.85
 
 
+def night_sky():
+    """The night sky picture, laid on by the direction you look in and added over Unreal's own (black) night sky."""
+    path = G + '/Materials/M_NR_NightSky'
+    if EAL.does_asset_exist(path):
+        EAL.delete_asset(path)
+    tx = EAL.load_asset(G + '/Textures/sky_night')
+    tx.set_editor_property('mip_gen_settings', unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+    EAL.save_loaded_asset(tx)
+    m = tools.create_asset('M_NR_NightSky', G + '/Materials', unreal.Material, unreal.MaterialFactoryNew())
+    for k, v in dict(blend_mode=unreal.BlendMode.BLEND_ADDITIVE, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, two_sided=True).items():
+        m.set_editor_property(k, v)
+    try:
+        m.set_editor_property('use_translucency_vertex_fog', False)
+    except Exception as e:
+        log('not set:', e)
+    X = lambda cls, x, y: MEL.create_material_expression(m, cls, x, y)
+    uv = X(unreal.MaterialExpressionCustom, -700, 0)
+    uv.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT2)
+    uv.set_editor_property('code', 'float3 d = -Parameters.CameraVector; return float2(frac(atan2(d.y, d.x) / 6.2831853 + 1.0), acos(clamp(d.z, -1.0, 1.0)) / 3.14159265);')
+    uv.set_editor_property('inputs', [])
+    t = X(unreal.MaterialExpressionTextureSample, -450, 0)
+    t.set_editor_property('texture', tx)
+    MEL.connect_material_expressions(uv, '', t, 'UVs')
+    night = X(unreal.MaterialExpressionCollectionParameter, -450, 250)
+    night.set_editor_property('collection', time_collection())
+    night.set_editor_property('parameter_name', 'Night')
+    mu = X(unreal.MaterialExpressionMultiply, -200, 0)
+    MEL.connect_material_expressions(t, 'RGB', mu, 'A')
+    MEL.connect_material_expressions(night, '', mu, 'B')
+    MEL.connect_material_property(mu, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    MEL.recompile_material(m)
+    EAL.save_loaded_asset(m)
+
+
 def stage_materials():
     master = build_master()
+    night_sky()
     mats = load(os.path.join(OUT, 'materials.json'))['materials']
     fac = unreal.MaterialInstanceConstantFactoryNew()
     made = 0
@@ -367,7 +402,12 @@ def material_by_id(i, mats):
 
 def import_fbx(files, dest, nanite):
     """files: list of absolute FBX paths. Returns nothing; assets land in dest under the file's name."""
-    todo = [f for f in files if not EAL.does_asset_exist('%s/%s' % (dest, os.path.splitext(os.path.basename(f))[0]))]
+    content = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_content_dir())
+
+    def old(f):  # not there yet, or made from an earlier file
+        a = os.path.join(content, dest[len('/Game/'):], os.path.splitext(os.path.basename(f))[0] + '.uasset')
+        return not os.path.exists(a) or os.path.getmtime(a) < os.path.getmtime(f)
+    todo = [f for f in files if old(f)]
     if not todo:
         return
     ui = unreal.FbxImportUI()
@@ -483,15 +523,21 @@ def stage_collision():
         if not sm:
             continue
         ns = sm.get_editor_property('nanite_settings')
-        if ns.get_editor_property('fallback_percent_triangles') == 1.0 and ns.get_editor_property('fallback_relative_error') == 0.0:
+        full = ns.get_editor_property('fallback_percent_triangles') == 1.0 and ns.get_editor_property('fallback_relative_error') == 0.0
+        bs = sm.get_editor_property('body_setup')
+        both = not bs or bs.get_editor_property('double_sided_geometry')
+        if full and both:
             continue
-        try:
-            ns.set_editor_property('fallback_target', unreal.NaniteFallbackTarget.PERCENT_TRIANGLES)
-        except Exception:
-            pass
-        ns.set_editor_property('fallback_percent_triangles', 1.0)
-        ns.set_editor_property('fallback_relative_error', 0.0)
-        sm.set_editor_property('nanite_settings', ns)
+        if not both:
+            bs.set_editor_property('double_sided_geometry', True)
+        if not full:
+            try:
+                ns.set_editor_property('fallback_target', unreal.NaniteFallbackTarget.PERCENT_TRIANGLES)
+            except Exception:
+                pass
+            ns.set_editor_property('fallback_percent_triangles', 1.0)
+            ns.set_editor_property('fallback_relative_error', 0.0)
+            sm.set_editor_property('nanite_settings', ns)
         EAL.save_loaded_asset(sm, only_if_is_dirty=False)
         n += 1
         if n % 20 == 0:
@@ -617,7 +663,7 @@ def props(o, **kw):
 def stage_sky():
     """Sun, moon, night fill, sky, fog, exposure, lamps and the start point; nr_time.py then sets them for noon."""
     M = unreal.ComponentMobility.MOVABLE
-    for label, tag, rot, first in [('Sun', 'NR_Sun', (0, -42, 205), 1), ('Moon', 'NR_Moon', (0, -50, 120), 0)] + [
+    for label, tag, rot, first in [('Sun', 'NR_Sun', (0, -42, 205), 1), ('Moon', 'NR_Moon', (0, -53, 308), 0)] + [
             ('NightFill%d' % i, 'NR_Fill', d, 0) for i, d in enumerate([(0, -20, 0), (0, -20, 90), (0, -20, 180), (0, -20, 270), (0, -89, 0)])]:
         c = spawn(unreal.DirectionalLight, label, tag, (0, 0, 50000), rot).light_component
         c.set_mobility(M)
@@ -628,6 +674,14 @@ def stage_sky():
     sky = spawn(unreal.SkyLight, 'SkyLight', at=(0, 0, 60000)).light_component
     sky.set_mobility(M)
     props(sky, real_time_capture=True)
+    dome = spawn(unreal.StaticMeshActor, 'NightSky', None, (160000, 160000, 0))
+    dome.set_actor_scale3d(unreal.Vector(24000, 24000, 24000))   # 12 km all round
+    c = dome.static_mesh_component
+    c.set_mobility(M)
+    c.set_static_mesh(unreal.load_asset('/Engine/BasicShapes/Sphere'))
+    c.set_material(0, EAL.load_asset(G + '/Materials/M_NR_NightSky'))
+    c.set_cast_shadow(False)
+    c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
     fog = spawn(unreal.ExponentialHeightFog, 'Haze', 'NR_Fog', (0, 0, 2000))
     props(fog.get_component_by_class(unreal.ExponentialHeightFogComponent), enable_volumetric_fog=True)
     spawn(unreal.VolumetricCloud, 'Clouds', 'NR_Clouds')
@@ -638,6 +692,7 @@ def stage_sky():
         s.set_editor_property('override_' + k, True)
         s.set_editor_property(k, v)
     props(post, unbound=True, settings=s)
+    spawn(unreal.CameraActor, 'TourCamera', 'NR_TourCam').get_component_by_class(unreal.CameraComponent).set_mobility(M)
     # lamps: no shadows, and only the ones near the camera are drawn
     n = 0
     for L in load(os.path.join(OUT, 'lights.json')):
@@ -648,7 +703,7 @@ def stage_sky():
         rgb = [int(255 * min(1, v) ** (1 / 2.2)) for v in L['c']]
         c = spawn(unreal.PointLight, 'LIGHT_%s_%d' % (L['kind'], n), 'NR_Lamp', (x * 100, z * 100, y * 100), folder='Lamps').get_component_by_class(unreal.PointLightComponent)
         c.set_mobility(M)
-        props(c, intensity_units=unreal.LightUnits.CANDELAS, intensity=300.0 if lamp else 100.0, attenuation_radius=2000.0 if lamp else 700.0,
+        props(c, intensity_units=unreal.LightUnits.CANDELAS, intensity=120.0 if lamp else 40.0, attenuation_radius=2000.0 if lamp else 700.0,
               source_radius=30.0 if lamp else 10.0, cast_shadows=False, max_draw_distance=30000.0, max_distance_fade_range=6000.0,
               light_color=unreal.Color(r=rgb[0], g=rgb[1], b=rgb[2], a=255))
         n += 1

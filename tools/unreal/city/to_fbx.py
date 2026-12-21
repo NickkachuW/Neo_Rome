@@ -230,6 +230,23 @@ def stub_material(m):
     return b
 
 
+def floors_up(pos, nor, uv, col, mat, materials):
+    """Turn the floors that face down. The game draws and walks both sides of a side 2 material, so some of its floors
+    are wound upside down; Unreal's character cannot land on the back of a triangle. Both sides are drawn there too, so
+    it looks the same."""
+    t = pos.reshape(-1, 3, 3).astype(np.float64)
+    n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    both = np.array([m.get('side') == 2 and not is_fx(m) for m in materials])
+    turn = both[mat] & (n[:, 2] < -0.7 * np.maximum(np.linalg.norm(n, axis=1), 1e-20))
+
+    def turned(a, sign=1):
+        b = a.reshape(-1, 3, a.shape[-1]).copy()
+        b[turn] = sign * b[turn][:, [0, 2, 1]]
+        return b.reshape(a.shape)
+
+    return turned(pos), turned(nor, -1), turned(uv), turned(col), int(turn.sum())
+
+
 def is_fx(m):
     return bool(m.get('transparent')) or m.get('blending') == 2
 
@@ -300,6 +317,8 @@ def cmd_export(args):
         read_chunk(name, soup, materials, instances=False)
         if soup.tris:
             pos, nor, uv, col, mat = soup.arrays()
+            pos, nor, uv, col, turned = floors_up(pos, nor, uv, col, mat, materials)
+            log(name, 'floors turned face up:', turned, 'triangles of', len(mat))
             used = [int(u) for u in np.unique(mat)]
             groups = []
             for fx in (False, True):
