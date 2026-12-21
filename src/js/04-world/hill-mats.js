@@ -53,10 +53,10 @@ function hillMats(m) {
         g.fillStyle = '#4a2c20';
         g.fill();
         g.clip();
-        for (let yy = y - R * 1.3, n = 0; yy < y + R * 1.3; yy += 7, n++)
+        for (let yy = y - R * 1.3, n = 0; yy < y + R * 1.3; yy += 5, n++)
           for (let xx = x - R * 1.4 - (n % 2) * 8; xx < x + R * 1.4; xx += 17) {
             g.fillStyle = `rgb(${130 + r() * 35},${66 + r() * 18},${46 + r() * 12})`;
-            g.fillRect(xx, yy, 15, 5.4);
+            g.fillRect(xx, yy, 15.8, 3.4);
           }
         g.restore();
       }

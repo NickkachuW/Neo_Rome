@@ -1,10 +1,11 @@
 """Renders the house kit's pieces in a row, by day and at night, without the city: test-out/unreal/kit_sheet.png.
   python3 tools/unreal/kit_sheet.py [--write]   (--write: also test-out/unreal/kit.glb and kit.json)"""
-import asyncio, base64, json, os, sys
+import asyncio, base64, json, os, re, sys
 from playwright.async_api import async_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, 'test-out', 'unreal')
+HASH2 = re.search(r'function hash2\(.*?\n}\n', open(os.path.join(ROOT, 'src', 'js', '00-core', 'constants.js')).read(), re.S).group(0)
 TJS = os.path.join(ROOT, 'node_modules', 'three')
 PAGE = """async () => {
   const kit = await nrExportKit();
@@ -54,6 +55,9 @@ async def main():
         await pg.set_content('<body style="margin:0"></body>')
         for f in ['build/three.min.js', 'examples/js/loaders/GLTFLoader.js', 'examples/js/exporters/GLTFExporter.js', 'examples/js/utils/BufferGeometryUtils.js']:
             await pg.add_script_tag(path=os.path.join(TJS, f))
+        # the game's own brickwork (the brick walls are drawn with it) and the hash it uses
+        js = lambda *q: open(os.path.join(ROOT, 'src', 'js', *q)).read()
+        await pg.add_script_tag(content=HASH2 + js('04-world', 'roman-brick.js'))
         await pg.add_script_tag(path=os.path.join(HERE, 'export-page.js'))
         shots, glb, sidecar, pieces = await pg.evaluate(PAGE)
         # --write: also write kit.glb / kit.json as export_unreal.py --street does (the kit needs no city)
