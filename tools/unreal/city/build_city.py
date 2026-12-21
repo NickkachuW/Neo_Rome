@@ -49,7 +49,7 @@ def mat_asset_name(m):
 
 
 def stage_textures():
-    files = sorted(f for f in os.listdir(OUT) if f.startswith('tex_') and f.endswith('.png'))
+    files = sorted(f for f in os.listdir(OUT) if f.startswith(('tex_', 'sky_')) and f.endswith('.png'))
     tasks = []
     for f in files:
         if EAL.does_asset_exist('%s/Textures/%s' % (G, f[:-4])):

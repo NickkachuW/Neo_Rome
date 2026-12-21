@@ -97,6 +97,7 @@ class Menu:
             return None
         self.tree = root.get_outer()
         root.clear_children()
+        root.set_visibility(unreal.SlateVisibility.SELF_HIT_TEST_INVISIBLE)  # the template's panel ignores the mouse, and all in it
         frame = self.new(unreal.Border)
         frame.set_brush_color(PAPER)
         frame.set_padding(unreal.Margin(24, 18, 24, 18))
@@ -169,13 +170,18 @@ class Menu:
             L.set_input_mode_game_only(pc)
             pc.reset_ignore_move_input()
             pc.reset_ignore_look_input()
-        pc.set_editor_property('show_mouse_cursor', self.open)
+        self.cursor(pc, self.open)
         if not self.open:
             try:
                 with open(KEEP, 'w', encoding='utf-8') as f:
                     json.dump(self.v, f)
             except OSError as e:
                 self.note('menu settings not saved', e)
+
+    def cursor(self, pc, on):
+        # plain assignment: set_editor_property counts as an edit in the editor, which sets the cursor's shape to none
+        pc.show_mouse_cursor = on
+        pc.current_mouse_cursor = unreal.MouseCursor.DEFAULT
 
     def keys(self, down, dt):
         """Up and Down choose a line, Left and Right move its slider, Enter presses its button."""
@@ -215,8 +221,8 @@ class Menu:
         v = self.v
         if self.open:
             pc = self.char.get_controller()
-            if not pc.get_editor_property('show_mouse_cursor'):
-                pc.set_editor_property('show_mouse_cursor', True)
+            if not pc.show_mouse_cursor or pc.current_mouse_cursor == unreal.MouseCursor.NONE:
+                self.cursor(pc, True)
             self.keys(down, dt)
             for name, _, lo, hi, _ in SLIDERS:
                 now = lo + self.rows[name][1].get_value() * (hi - lo)
@@ -226,6 +232,8 @@ class Menu:
             if down is None and self.held is not None and self.buttons[self.held][0].is_hovered():
                 self.buttons[self.held][1]()  # let go on the button
             self.held = down
+            if down is None:  # what was clicked last keeps the keyboard: give Tab and the arrows back to the game
+                unreal.WidgetLibrary.set_focus_to_game_viewport()
         if v['clock'] >= 1:
             self.put({'hour': (v['hour'] + v['clock'] / 60 * dt) % 24})
         if self.open:
