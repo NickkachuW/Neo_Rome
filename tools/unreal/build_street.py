@@ -23,8 +23,8 @@ import street_rules  # noqa: E402
 # with market_*.glb beside it (export_unreal.py --street R --no-lots): a whole district, the houses from data and the
 # rest (halls, gate, streets, trees, lamps, cameras) as meshes; without them: the houses alone (the first test B)
 GLBS = sorted(f for f in os.listdir(HERE) if f.startswith('market') and (f.endswith('.glb') or '.glb.part' in f))
-LEVEL = '/Game/NeoRome/DistrictB4' if GLBS else '/Game/NeoRome/StreetB'
-ROOT = '/Game/NeoRome/District4' if GLBS else '/Game/NeoRome/KitB'
+LEVEL = '/Game/NeoRome/DistrictB5' if GLBS else '/Game/NeoRome/StreetB'
+ROOT = '/Game/NeoRome/District5' if GLBS else '/Game/NeoRome/KitB'
 KIT = ROOT + '/Kit' if GLBS else ROOT
 MESHES = ROOT + '/Meshes'
 WALLS_FROM = ['/Game/NeoRome/Market4', '/Game/NeoRome/Market3']
@@ -119,7 +119,8 @@ def wall_materials():
 
 
 def pick_wall(walls, piece, wall):
-    # the bays wear their family's plain wall; KIT_WALL (sides, backs) the game's own facade picture
+    # the bays wear their family's plain wall; KIT_WALL (sides, backs: one stretched piece per wall, no tiling UVs)
+    # keeps the game's own facade picture
     if piece != 'KIT_WALL':
         m = walls.get('fam:' + street_rules.family(wall))
         if m:

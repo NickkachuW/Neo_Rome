@@ -520,7 +520,7 @@ function nrExportKit() {
     ['ROOM_C', 0x1c2230, 0x9cc0ff, 0.4],
     ['ROOM_SIDE', 0x24201c, 0xd09a68, 0.12],
     ['CURTAIN', 0x8a7458, 0xffd8a0, 0.25],
-    ['SHOPGLASS', 0x30281e, 0xffc078, 0.7, 0.15],
+    ['INNER', 0xcfc4b0, 0, 0],
     ['FURN', 0x1a1410, 0, 0],
     ['SHOP', 0x5a4630, 0xffb060, 0.8],
     ['ROLL', 0x7c7c78, 0, 0, 0.5],
@@ -539,7 +539,8 @@ function nrExportKit() {
     sidecar = {};
   for (const [n, c, e, night, rough] of DEFS) {
     M[n] = mat(n, c, e, rough);
-    sidecar['kit.' + n] = { day: 0, night: e ? night : 0, see: false };
+    // shops keep a little light by day, else their insides go black in the shade
+    sidecar['kit.' + n] = { day: n === 'SHOP' ? 0.3 : 0, night: e ? night : 0, see: false };
   }
   const order = Object.keys(M);
   const box = (x0, y0, z0, x1, y1, z1) => {
@@ -713,9 +714,9 @@ function nrExportKit() {
     const pts = archPts(0.16, 0.84, 0.1, 0.62, 0.22);
     add('KIT_U_LOGG', [
       ['WALL', panel(pts)],
-      ['WALL', box(0.14, 0.08, -1.8, 0.86, 0.95, -1.75)],
-      ['WALL', box(0.14, 0.08, -1.8, 0.16, 0.95, D)],
-      ['WALL', box(0.84, 0.08, -1.8, 0.86, 0.95, D)],
+      ['INNER', box(0.14, 0.08, -1.8, 0.86, 0.95, -1.75)],
+      ['INNER', box(0.14, 0.08, -1.8, 0.16, 0.95, D)],
+      ['INNER', box(0.84, 0.08, -1.8, 0.86, 0.95, D)],
       ['TRIM', box(0.14, 0.1, -1.8, 0.86, 0.12, 0)],
       ['TRIM', box(0.16, 0.12, -0.15, 0.84, 0.38, 0.0)],
       ['TRIM', box(0.15, 0.38, -0.17, 0.85, 0.41, 0.03)],
@@ -739,7 +740,7 @@ function nrExportKit() {
       ['FRAME', box(0.14, 0, -0.85, 0.16, 0.6, -0.8)],
       ['FRAME', box(0.84, 0, -0.85, 0.86, 0.6, -0.8)],
       ['FRAME', box(0.49, 0.03, -0.85, 0.51, 0.44, -0.8)],
-      ['SHOPGLASS', box(0.16, 0.03, -0.83, 0.84, 0.44, -0.82)],
+      ['ROOM_SIDE', box(0.13, 0.87, -1.25, 0.87, 0.88, D)], // ceiling: no view into the empty house
       ['ROLL', box(0.14, 0.47, -0.8, 0.86, 0.6, -0.75)],
       ['ROLL', box(0.14, 0.6, -0.8, 0.86, 0.66, -0.4)],
       ['TRIM', box(0.46, 0.84, -0.05, 0.54, 0.9, 0.07)], // keystone
@@ -805,7 +806,7 @@ function nrExportKit() {
       ['IRON', box(0.48, 0.2, -0.28, 0.52, 0.24, -0.25)],
       ['TRIM', box(0.27, 0.5, -0.03, 0.73, 0.54, 0.06)],
       ['TRIM', box(0.16, 0.555, -0.2, 0.84, 0.58, 0.07)],
-      ['SHOP', box(0.18, 0.58, -0.35, 0.82, 0.88, -0.34)],
+      ['ROOM_B', box(0.18, 0.58, -0.35, 0.82, 0.88, -0.34)],
       ['LAMP', box(0.22, 0.44, 0.02, 0.26, 0.5, 0.1)],
       ['LAMP', box(0.74, 0.44, 0.02, 0.78, 0.5, 0.1)]
     ];
@@ -823,9 +824,9 @@ function nrExportKit() {
     const pts = archPts(0.1, 0.9, 0, 0.55, 0.35);
     add('KIT_G_LOGGIA', [
       ['WALL', panel(pts)],
-      ['WALL', box(0.08, 0, -2.6, 0.92, 0.95, -2.55)],
-      ['WALL', box(0.08, 0, -2.6, 0.1, 0.95, D)],
-      ['WALL', box(0.9, 0, -2.6, 0.92, 0.95, D)],
+      ['INNER', box(0.08, 0, -2.6, 0.92, 0.95, -2.55)],
+      ['INNER', box(0.08, 0, -2.6, 0.1, 0.95, D)],
+      ['INNER', box(0.9, 0, -2.6, 0.92, 0.95, D)],
       ['TRIM', box(0.08, 0.92, -2.6, 0.92, 0.95, D)],
       ['SHOP', box(0.32, 0, -2.55, 0.68, 0.55, -2.52)],
       ['FRAME', box(0.3, 0.55, -2.55, 0.7, 0.58, -2.5)],
@@ -1027,7 +1028,7 @@ function nrExportKit() {
     terra: [184, 106, 72]
   };
   const wallTex = (fam, c) => {
-    const S = 512,
+    const S = 1024,
       cv = document.createElement('canvas');
     cv.width = cv.height = S;
     const x = cv.getContext('2d');
@@ -1035,7 +1036,8 @@ function nrExportKit() {
       const v = 1 + (hh(k, j, c[0]) - 0.5) * 0.16;
       return 'rgb(' + c.map(q => Math.max(0, Math.min(255, Math.round(q * v)))).join(',') + ')';
     };
-    x.fillStyle = 'rgb(' + c.join(',') + ')';
+    // the joints: lighter mortar under the bricks and stones (run 4 drew them in the brick colour: no joints showed)
+    x.fillStyle = fam === 'ochre' || fam === 'logg' ? 'rgb(' + c.join(',') + ')' : 'rgb(196,186,168)';
     x.fillRect(0, 0, S, S);
     if (fam === 'brick' || fam === 'terra') {
       // bricks 0.3 x 0.075 m (terra: thin Roman bricks 0.4 x 0.05 m), running bond
@@ -1047,8 +1049,8 @@ function nrExportKit() {
         for (let k = 0; k < cols; k++) {
           x.fillStyle = col(k, j);
           const x0 = ((k + (j % 2) * 0.5) * S) / cols;
-          x.fillRect(x0, (j * S) / rows, S / cols - 1.5, S / rows - 1.5);
-          if (x0 + S / cols > S) x.fillRect(x0 - S, (j * S) / rows, S / cols - 1.5, S / rows - 1.5);
+          x.fillRect(x0, (j * S) / rows, S / cols - 4, S / rows - 4);
+          if (x0 + S / cols > S) x.fillRect(x0 - S, (j * S) / rows, S / cols - 4, S / rows - 4);
         }
     } else if (fam === 'reti') {
       // opus reticulatum: a net of small square stones set on the diagonal, 0.16 m across
@@ -1060,7 +1062,7 @@ function nrExportKit() {
       for (let j = -n; j < n; j++)
         for (let k = -n; k < n; k++) {
           x.fillStyle = col(k + 99, j);
-          x.fillRect(k * d, j * d, d - 2, d - 2);
+          x.fillRect(k * d, j * d, d - 5, d - 5);
         }
       x.restore();
     } else if (fam === 'trav' || fam === 'rust') {
@@ -1071,7 +1073,7 @@ function nrExportKit() {
         for (let k = 0; k <= cols; k++) {
           x.fillStyle = col(k, j);
           const x0 = ((k - (j % 2) * 0.5) * S) / cols,
-            g = fam === 'rust' ? 6 : 2;
+            g = fam === 'rust' ? 12 : 5;
           x.fillRect(x0 + g / 2, (j * S) / rows + g / 2, S / cols - g, S / rows - g);
           // pits and streaks in the stone
           for (let q = 0; q < 14; q++) {
@@ -1083,13 +1085,19 @@ function nrExportKit() {
       // stucco (ochre, loggia houses): soft patches and a few hairline cracks
       for (let q = 0; q < 220; q++) {
         x.fillStyle = 'rgba(' + (hh(q, 1, 2) < 0.5 ? '255,245,225' : '90,70,50') + ',' + (0.03 + hh(q, 3, 4) * 0.05) + ')';
-        const r = 10 + hh(q, 5, 6) * 50;
-        x.beginPath();
-        x.arc(hh(q, 7, 8) * S, hh(q, 9, 10) * S, r, 0, Math.PI * 2);
-        x.fill();
+        const r = 20 + hh(q, 5, 6) * 100,
+          ax = hh(q, 7, 8) * S,
+          ay = hh(q, 9, 10) * S;
+        // drawn at the wrapped copies too, so the tile has no seam where bays meet
+        for (const ox of [-S, 0, S])
+          for (const oy of [-S, 0, S]) {
+            x.beginPath();
+            x.arc(ax + ox, ay + oy, r, 0, Math.PI * 2);
+            x.fill();
+          }
       }
       x.strokeStyle = 'rgba(70,55,40,0.25)';
-      for (let q = 0; q < 6; q++) {
+      for (let q = 0; q < 0; q++) {
         let cx = hh(q, 11, 12) * S,
           cy = hh(q, 13, 14) * S;
         x.beginPath();
@@ -1112,6 +1120,82 @@ function nrExportKit() {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     return t;
   };
+  // what is inside: a room back wall (wallpaper, a dado, a framed picture, a shelf, a lamp's pool of light) and a
+  // shop's back wall (shelves of goods), used as map and emissive map so the dark parts stay dark at night
+  const canvasTex = draw => {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 256;
+    draw(cv.getContext('2d'), 256);
+    return new THREE.CanvasTexture(cv);
+  };
+  const roomTex = (paper, k) =>
+    canvasTex((x, S) => {
+      x.fillStyle = paper;
+      x.fillRect(0, 0, S, S);
+      for (let i = 0; i < S; i += 16) {
+        x.fillStyle = 'rgba(0,0,0,0.06)';
+        x.fillRect(i, 0, 6, S);
+      }
+      x.fillStyle = 'rgba(60,40,25,0.75)';
+      x.fillRect(0, S * 0.72, S, S * 0.28); // dado
+      x.fillStyle = 'rgba(30,20,12,0.9)';
+      x.fillRect(0, S * 0.7, S, 4);
+      const px = k % 2 ? S * 0.18 : S * 0.55;
+      x.fillStyle = '#3a2a18';
+      x.fillRect(px, S * 0.25, S * 0.26, S * 0.2); // picture frame
+      x.fillStyle = ['#557088', '#8a6040', '#4f7050'][k % 3];
+      x.fillRect(px + 5, S * 0.25 + 5, S * 0.26 - 10, S * 0.2 - 10);
+      x.fillStyle = '#2a1c10';
+      x.fillRect(k % 2 ? S * 0.6 : S * 0.1, S * 0.52, S * 0.3, 5); // shelf with books
+      for (let b = 0; b < 9; b++) {
+        x.fillStyle = ['#6a2a20', '#2a4a6a', '#7a6a30', '#3a3a3a'][b % 4];
+        x.fillRect((k % 2 ? S * 0.6 : S * 0.1) + b * 8, S * 0.44, 6, S * 0.08);
+      }
+      // the lamp's light: bright near the top middle, falling off to the corners
+      const g = x.createRadialGradient(S * 0.5, S * 0.15, 4, S * 0.5, S * 0.3, S * 0.75);
+      g.addColorStop(0, 'rgba(255,250,235,0.55)');
+      g.addColorStop(0.4, 'rgba(255,240,210,0.0)');
+      g.addColorStop(1, 'rgba(0,0,0,0.55)');
+      x.fillStyle = g;
+      x.fillRect(0, 0, S, S);
+    });
+  const shopTex = () =>
+    canvasTex((x, S) => {
+      x.fillStyle = '#d8c8a8';
+      x.fillRect(0, 0, S, S);
+      for (let r = 0; r < 5; r++) {
+        const y = S * (0.12 + r * 0.17);
+        x.fillStyle = '#4a3420';
+        x.fillRect(0, y + S * 0.12, S, 5); // shelf board
+        for (let k = 0; k < 18; k++) {
+          const w = 6 + hh(r, k, 1) * 10,
+            h = S * (0.05 + hh(r, k, 2) * 0.07);
+          x.fillStyle = ['#b03a2e', '#2e6ab0', '#e0b030', '#3a8a4a', '#f0e8d8', '#7a3a8a'][Math.floor(hh(r, k, 3) * 6)];
+          x.fillRect(k * (S / 18) + 2, y + S * 0.12 - h, w, h);
+        }
+      }
+      const g = x.createLinearGradient(0, 0, 0, S);
+      g.addColorStop(0, 'rgba(255,245,220,0.25)');
+      g.addColorStop(1, 'rgba(0,0,0,0.35)');
+      x.fillStyle = g;
+      x.fillRect(0, 0, S, S);
+    });
+  [
+    ['ROOM_A', '#c89868', 0],
+    ['ROOM_B', '#d8c8a0', 1],
+    ['ROOM_C', '#90a0b8', 2]
+  ].forEach(([n, paper, k]) => {
+    const t = roomTex(paper, k);
+    M[n].map = t;
+    M[n].emissiveMap = t;
+    M[n].color.set(0x808080);
+  });
+  {
+    const t = shopTex();
+    M.SHOP.map = t;
+    M.SHOP.emissiveMap = t;
+    M.SHOP.color.set(0xa0a0a0);
+  }
   {
     const geos = [],
       mats = [];
