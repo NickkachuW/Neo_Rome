@@ -70,7 +70,14 @@ def make_holo_master(folder):
     mat.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
     mat.set_editor_property('blend_mode', unreal.BlendMode.BLEND_ADDITIVE)
     mat.set_editor_property('two_sided', True)
-    t = _expr(mat, unreal.MaterialExpressionTime, -1600, 0)
+    # time: the engine clock, or ClipTime when ClipMode is 1 (clips.py steps it frame by frame, so a clip never
+    # depends on the editor ticking and plays at the right speed)
+    clock = _expr(mat, unreal.MaterialExpressionTime, -1900, 0)
+    mode = _scalar(mat, 'ClipMode', 0.0, -1900, 100)
+    keep = _expr(mat, unreal.MaterialExpressionOneMinus, -1750, 100)
+    _link(mode, keep, '')
+    t = _add(mat, _mul(mat, clock, keep, -1600, 0), _mul(mat, _scalar(mat, 'ClipTime', 0.0, -1900, -100), mode, -1600, -100),
+             -1450, 0)
     wp = _expr(mat, unreal.MaterialExpressionWorldPosition, -1600, 200)
     z = _expr(mat, unreal.MaterialExpressionComponentMask, -1400, 200, r=False, g=False, b=True, a=False)
     _link(wp, z, '')
@@ -96,7 +103,11 @@ def make_holo_master(folder):
                 default_value=unreal.LinearColor(1, 0.64, 0.23, 1))
     strength = _scalar(mat, 'EmissiveStrength', 8.0, -800, -550)
     dim = _scalar(mat, 'PassDim', 1.0, -800, -650)
+    # Gain: the export's strengths (8 at night, 4 by day) burnt the figure to a white lamp in the first clip, because
+    # the see-through layers add up; 0.1 makes that 0.8 at night
+    gain = _scalar(mat, 'Gain', 0.1, -800, -750)
     e = _mul(mat, col, strength, -400, -450)
+    e = _mul(mat, e, gain, -400, -550)
     e = _mul(mat, e, dim, -250, -450)
     e = _mul(mat, e, form, -100, -350)
     e = _mul(mat, e, scan, 50, -250)
@@ -156,3 +167,11 @@ def apply_holos(g, master, folder):
                     sm.set_editor_property('nanite_settings', ns)
     _log('holograms: instances made', len(made), sorted(made), '; material slots swapped:', swapped)
     return made
+
+
+def set_clip_time(made, t):
+    """Fixed time on every hologram instance (t in seconds), or None to give them back the engine clock."""
+    for mi in made.values():
+        MEL.set_material_instance_scalar_parameter_value(mi, 'ClipMode', 0.0 if t is None else 1.0)
+        MEL.set_material_instance_scalar_parameter_value(mi, 'ClipTime', float(t or 0.0))
+        MEL.update_material_instance(mi)

@@ -17,15 +17,26 @@ exec(_e[_e.index('\ndef vec(p):'): _e.index('\nGROUND = ')])
 exec(open(os.path.join(HERE, 'anim_materials.py'), encoding='utf-8').read())
 
 CLIPS = os.path.join(HERE, 'clips')
-FRAMES, STEP = 36, 0.15  # about 5 s of frames, one every 0.15 s
+MADE = {}
+FRAMES, STEP = 48, 1.0 / 12  # 4 s of clip at 12 frames a second (hologram time, not the editor clock)
 # hologram figures in the district (export metres from the centre, y up: the figure's foot and its height)
 HOLOS = (('holo_tall', (-49.5, 20.6, -145.4), 9.1), ('holo_street', (-88.6, 4.0, 122.2), 5.6))
+# cameras set by hand where the clear-view search fails (export metres, y up): the tall figure from further out and
+# higher, from the side the search found clear, so its plinth and the street below are in view too
+FIXED = {'holo_tall': (-23.0, 30.0, -130.0)}
 
 
 def place(name, foot, h):
     """A camera at about 1.8 times the figure's height away, at mid height, from the first side with a clear view."""
     aim = (foot[0], foot[1] + h * 0.55, foot[2])
     d = max(8.0, h * 1.8)
+    if name in FIXED:
+        cam, hit = FIXED[name], seen(FIXED[name], aim)
+        c = g['eas'].spawn_actor_from_class(unreal.CameraActor, vec(cam), unreal.Rotator(0, 0, 0))
+        c.set_actor_rotation(unreal.MathLibrary.find_look_at_rotation(vec(cam), vec(aim)), False)
+        c.set_actor_label('TEMP_CLIP_' + name)
+        g['log']('clip camera (fixed)', name, 'at', cam, 'first hit', hit)
+        return c
     for k in range(12):
         a = k * math.pi / 6
         cam = (foot[0] + d * math.cos(a), foot[1] + h * 0.5 + 1.0, foot[2] + d * math.sin(a))
@@ -48,16 +59,17 @@ def frames(cam, name):
     yield from wait(8)
     t0 = time.time()
     for i in range(FRAMES):
-        while time.time() - t0 < i * STEP:
-            yield
+        # the holograms' own clock steps 1/STEP frames a second, whatever the editor does; each frame waits for
+        # its file before the clock moves on
+        set_clip_time(MADE, 100.0 + i * STEP)
+        yield from wait(0.3)
         p = os.path.join(out, 'f%03d.png' % i)
         if os.path.exists(p):
             os.remove(p)
         unreal.AutomationLibrary.take_high_res_screenshot(1280, 720, p, cam)
-        yield
-    t = time.time()
-    while not os.path.exists(os.path.join(out, 'f%03d.png' % (FRAMES - 1))) and time.time() - t < 60:
-        yield
+        t = time.time()
+        while not os.path.exists(p) and time.time() - t < 20:
+            yield
     g['log']('clip', name, 'frames', len([f for f in os.listdir(out) if f.endswith('.png')]), 'in', round(time.time() - t0, 1), 's')
 
 
@@ -68,7 +80,7 @@ def routine():
     unreal.SystemLibrary.execute_console_command(g['world'], 'r.ProfileGPU.ShowUI 0')
     folder = h['DEST'] + '/Anim'
     master = make_holo_master(folder)
-    apply_holos(h, master, folder)
+    MADE.update(apply_holos(h, master, folder))
     cams = [(n, place(n, f, ht)) for n, f, ht in HOLOS]
     g['set_time'](g['sun'], True)
     yield from wait(30)
@@ -80,6 +92,7 @@ def routine():
         yield from frames(c, n + '_day')
     for n, c in cams:
         g['eas'].destroy_actor(c)
+    set_clip_time(MADE, None)
     if g['THROTTLE'] is not None:
         g['set_throttle'](g['THROTTLE'])
     log('CLIPS DONE')
