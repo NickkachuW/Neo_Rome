@@ -164,6 +164,11 @@
   /* One Roman lot: an arcaded ground floor and a brick or travertine base, then whatever later ages put on top.
      pt(u, v): u along the street, v into the block. */
   const romeLot = (pt, u0, u1, at, trim0, trim1, open0, open1, D, yF, y0, o, maxT) => {
+    // how far (up to d) neglect clutter may reach out from the front at v before it would stand in the carriageway
+    const ngOut = (u, v, d) => {
+      for (let e = 0.3; e <= d + 1e-6; e += 0.3) if (inRoadStrip(...pt(u, v - e))) return e - 0.3;
+      return d;
+    };
     const FH = o.FH,
       GF = o.GF,
       len = u1 - u0,
@@ -933,9 +938,12 @@
               yS
             );
         if (g0[2] > 2.5)
-          for (let u = u0 + 0.8; u < u1 - 0.8; u += 2.6) if (hash2(u * 0.9, F0[1] * 0.3) < 0.5) bush(u, v0 - 0.6, yS);
-        if (g0[2] > 1.5)
-          flatUV('ngMoss', [pt(u0, v0 - 0.05), pt(u1, v0 - 0.05), pt(u1, v0 - 3.6), pt(u0, v0 - 3.6)], yS + 0.04);
+          for (let u = u0 + 0.8; u < u1 - 0.8; u += 2.6)
+            if (hash2(u * 0.9, F0[1] * 0.3) < 0.5 && ngOut(u, v0, 1.9) >= 1.9) bush(u, v0 - 0.6, yS);
+        // the moss stops short of the carriageway (the street check counts it as standing in the road)
+        const mD = Math.min(ngOut(u0 + 0.3, v0, 3.6), ngOut((u0 + u1) / 2, v0, 3.6), ngOut(u1 - 0.3, v0, 3.6));
+        if (g0[2] > 1.5 && mD > 0.5)
+          flatUV('ngMoss', [pt(u0, v0 - 0.05), pt(u1, v0 - 0.05), pt(u1, v0 - mD), pt(u0, v0 - mD)], yS + 0.04);
       }
       const gT = ngGrowth(nF - 1);
       if (
@@ -958,6 +966,96 @@
               r = k ? h * (0.12 + 0.18 * hash2(k, v)) : 0;
             bush(u + Math.cos(a) * r, v + Math.sin(a) * r, top + h * (0.45 + 0.25 * hash2(v, k)) - (k ? 0.3 : 0));
           }
+        }
+      }
+    }
+    /* hidden life (docs/DISTRICTS.md): in one forgotten house in four (the ones whose windows show a sliver of light at
+       night, HIDDEN_LIFE) someone moved in, and who depends on how long ago the state let go: scavengers after months
+       (a rope and a crate down to a cart, a torch), people hiding after years (stove pipes, laundry; tarps in the
+       shader), rebels after decades (a lit side door with their mark, a lookout's shelter on the roof) */
+    if (!o.inner && len > 5 && NG.d && Math.fround(NG.seed) < HIDDEN_LIFE && !W3.ngOff) {
+      const flatF = o.rome === 'stack' || o.rome === 'twin',
+        v0 = o.rome === 'twin' ? 0.6 : 0,
+        nF = Math.round(((flatF ? top : yBase) - yG) / FH),
+        dead = [];
+      for (let f = 0; f < nF; f++) if (flSt(yG + (f - 1) * FH + 0.5) >= 2) dead.push(f);
+      const ag = ageD === 'months' ? 1 : ageD === 'decades' ? 3 : 2,
+        hl = (k, j) => hash2(F0[0] * 0.17 + k * 1.3, F0[1] * 0.19 + j * 0.7),
+        fy = f => (f ? yG + (f - 1) * FH : yS);
+      if (dead.length && W3.ngLog) W3.ngLog.push([...pt(u0, v0), ...pt(u1, v0), fy(dead[0]), 'life' + ag]);
+      if (dead.length && ag === 1) {
+        const fT = dead[dead.length - 1],
+          u = u0 + len * (0.25 + 0.5 * hl(1, 1)),
+          yT = fy(fT) + 1.2;
+        box('ngPipe', pt, u - 0.05, u + 0.05, v0 - 1.0, v0, yT + 0.6, yT + 0.7, null); // a beam out of the window
+        box('ngRope', pt, u - 0.035, u + 0.035, v0 - 0.99, v0 - 0.92, yS, yT + 0.6, null);
+        if (W3.ngLog) W3.ngLog.push([...pt(u - 3.1, v0), ...pt(u + 3.1, v0), yS, 'pRope']);
+        const yc = yS + (yT - yS) * (0.3 + 0.4 * hl(2, 1));
+        box('scafPlank', pt, u - 0.55, u + 0.55, v0 - 1.5, v0 - 0.45, yc - 0.8, yc, 'scafPlank'); // the crate on the rope
+        if (!builtOut && ngOut(u + 0.6, v0, 2.7) >= 2.7 && ngOut(u + 2.8, v0, 2.7) >= 2.7) {
+          box('scafPlank', pt, u + 0.6, u + 2.8, v0 - 2.6, v0 - 1.2, yS + 0.55, yS + 1.0, 'scafPlank'); // the cart
+          box('ngCore', pt, u + 0.9, u + 2.3, v0 - 2.3, v0 - 1.5, yS + 1.0, yS + 1.6, null); // its load of scrap
+          for (const [a, b] of [
+            [u + 0.9, v0 - 2.65],
+            [u + 0.9, v0 - 1.15],
+            [u + 2.5, v0 - 2.65],
+            [u + 2.5, v0 - 1.15]
+          ])
+            box('ngPipe', pt, a - 0.3, a + 0.3, b - 0.05, b + 0.05, yS, yS + 0.6, null);
+        }
+        const fw = dead[Math.floor(hl(3, 1) * dead.length)];
+        if (fw)
+          box(
+            'ngGlow',
+            pt,
+            u0 + len * hl(4, 1) - 0.15,
+            u0 + len * hl(4, 1) + 0.15,
+            v0 - 0.3,
+            v0 - 0.05,
+            fy(fw) + 1.0,
+            fy(fw) + 1.45,
+            null
+          );
+      }
+      if (dead.length && ag === 2) {
+        for (let k = 0; k < 2; k++) {
+          const f = dead[Math.floor(hl(5, k) * dead.length)];
+          if (!f) continue;
+          const u = u0 + 1 + (len - 2) * hl(6, k),
+            y = fy(f) + 1.6;
+          box('ngPipe', pt, u - 0.08, u + 0.08, v0 - 0.6, v0, y, y + 0.16, null);
+          box('ngPipe', pt, u - 0.08, u + 0.08, v0 - 0.6, v0 - 0.44, y, y + 2.2, 'ngPipe');
+          box('ngPipe', pt, u - 0.16, u + 0.16, v0 - 0.68, v0 - 0.36, y + 2.2, y + 2.3, 'ngPipe');
+        }
+        const f = dead[Math.floor(hl(7, 1) * dead.length)];
+        if (f && len > 6) {
+          const y = fy(f) + 2.3;
+          box('ngRope', pt, u0 + 0.8, u1 - 0.8, v0 - 0.62, v0 - 0.6, y, y + 0.02, null);
+          wall('ngCloth', pt(u0 + 0.8, v0 - 0.61), pt(u1 - 0.8, v0 - 0.61), y - 1.0, y, y - 1.0);
+        }
+      }
+      if (ag === 3) {
+        // the side door at the foot of the front, lit, the crossed-out eye beside it
+        const u = u0 + 0.5;
+        box('scafPlank', pt, u, u + 1.0, v0 - 0.46, v0 - 0.36, yS, yS + 2.1, null); // a plank door, out past the arch frames
+        box('ngGlow', pt, u + 0.35, u + 0.65, v0 - 0.8, v0 - 0.46, yS + 2.2, yS + 2.5, null);
+        wall('ngEye', pt(u + 1.15, v0 - 0.48), pt(u + 2.55, v0 - 0.48), yS + 0.9, yS + 2.3, yS + 0.9);
+        if (W3.ngLog) W3.ngLog.push([...pt(u - 2, v0), ...pt(u + 4.2, v0), yS, 'pDoor']);
+        if (flatF && D > 5) {
+          // a lookout's shelter on the roof's front edge: four poles, a blue tarp, a lamp
+          const a = u0 + len * (0.2 + 0.5 * hl(8, 1)),
+            t = top;
+          for (const [pu, pv] of [
+            [a, v0 + 0.5],
+            [a + 2.6, v0 + 0.5],
+            [a, v0 + 3.1],
+            [a + 2.6, v0 + 3.1]
+          ])
+            box('ngPipe', pt, pu - 0.06, pu + 0.06, pv - 0.06, pv + 0.06, t, t + (pv < v0 + 1 ? 2.4 : 2.0), null);
+          box('ngTarpB', pt, a - 0.15, a + 2.75, v0 + 0.35, v0 + 3.25, t + 2.3, t + 2.36, 'ngTarpB');
+          wall('ngTarpB', pt(a + 2.6, v0 + 3.12), pt(a, v0 + 3.12), t + 0.3, t + 2.0, t + 0.3); // a tarp at its back
+          box('ngGlow', pt, a + 1.15, a + 1.45, v0 + 1.65, v0 + 1.95, t + 1.7, t + 2.0, null);
+          if (W3.ngLog) W3.ngLog.push([...pt(a - 1.8, v0), ...pt(a + 4.4, v0), t, 'pLook']);
         }
       }
     }

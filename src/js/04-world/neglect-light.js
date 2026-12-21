@@ -84,6 +84,11 @@ vec3 ngSurface0(vec3 c) {
   }
   else if (w2 < 0.62) pane = vec3(0.025, 0.025, 0.03);
   else pane = mix(g, vec3(0.16, 0.16, 0.15), 0.6); // dusty
+  // people hiding here (hidden life, years): plastic tarps over many of the broken panes, blue or orange, with folds
+  vec4 dd = ngD[int(vNg.y + 0.5)];
+  if (vNg.z < ${HIDDEN_LIFE} && dd.w > 1.5 && dd.w < 2.75 && ngCurtain < 0.5 && w2 > 0.2 && w2 < 0.75)
+    pane = (fract(w2 * 5.3) < 0.6 ? vec3(0.02, 0.07, 0.2) : vec3(0.32, 0.1, 0.02)) *
+      (0.7 + 0.45 * smoothstep(0.2, 0.8, fract(cell.x * 3.0 + rows * 0.7 + w2)));
   return mix(g, pane, glass);
 }
 float ngVn(vec2 p) {

@@ -164,6 +164,40 @@
       }
     })
   });
+  /* the travertine balustrade on raised road decks (20 Dec 2026, in place of the smoked-glass panel): one tile = 2 m by
+     the rail's height; a plinth, turned balusters, a moulded top rail, a pier at the start of each tile (alpha-tested) */
+  m.balusStone = new L({
+    side: THREE.DoubleSide,
+    alphaTest: 0.5,
+    map: canvasTex(256, 128, (g, w, h) => {
+      const st = '#cbb994';
+      g.fillStyle = st;
+      g.fillRect(0, 0, w, 18); // the top rail (top of the canvas is the top of the rail)
+      g.fillRect(0, h - 22, w, 22); // the plinth
+      g.fillRect(0, 0, 22, h); // the pier
+      g.fillStyle = '#b5a88e';
+      g.fillRect(0, 18, w, 3);
+      g.fillRect(0, h - 22, w, 3);
+      g.fillRect(22, 0, 2, h);
+      for (let x = 22 + 19; x < w - 6; x += 39) {
+        // a baluster: a vase on a square foot, under a square cap
+        g.fillStyle = st;
+        g.fillRect(x - 7, 21, 14, 7);
+        g.fillRect(x - 7, h - 30, 14, 8);
+        g.beginPath();
+        g.moveTo(x - 4, 28);
+        g.quadraticCurveTo(x - 5, 52, x - 11, 70);
+        g.quadraticCurveTo(x - 12, 90, x - 5, h - 30);
+        g.lineTo(x + 5, h - 30);
+        g.quadraticCurveTo(x + 12, 90, x + 11, 70);
+        g.quadraticCurveTo(x + 5, 52, x + 4, 28);
+        g.closePath();
+        g.fill();
+        g.fillStyle = 'rgba(120,105,80,.35)';
+        g.fillRect(x + 4, 40, 3, 50);
+      }
+    })
+  });
   m.shell = new L({
     color: lin(0xdcecf2),
     side: THREE.DoubleSide,

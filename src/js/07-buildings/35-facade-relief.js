@@ -222,6 +222,7 @@
             s = 0.12 + 0.3 * H(j, k + 2),
             q = pt(u, v + w),
             g = hAt(q[0], q[1]);
+          if (inRoadStrip(...pt(u, v + w - s)) || inRoadStrip(...q)) continue; // none in the carriageway
           box(
             H(j, k + 3) < 0.6 ? 'ngCore' : 'ngSlab',
             pt,

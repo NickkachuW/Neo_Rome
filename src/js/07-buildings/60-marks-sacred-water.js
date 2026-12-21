@@ -2,11 +2,14 @@
   const markHarbour = (mk, g, pt, hs, hs2) => {
     /* Harbour: a quay along the shore, two moles reaching into the water with a lighthouse on the west one,
        warehouses with arcades behind the quay, ships moored inside the moles. The front (-v) faces the sea. */
-    const qy = WATER + 1.8,
+    // the quay stands just over the highest ground under it, so no lawn shows through its paving (20 Dec 2026)
+    let gMax = WATER + 1.65;
+    for (let u = -55; u <= 55; u += 5) for (let v = -12; v <= 31; v += 4) gMax = Math.max(gMax, hAt(...pt(u, v)));
+    const qy = gMax + 0.15,
       yd = Math.min(WATER - 3, g - 2);
     solid(box('blockStone', pt, -55, 55, -12, 18, yd, qy, 'travRoof'), yd, qy);
     neonQuad('neonC', pt(55, -12.06), pt(-55, -12.06), qy - 0.35, qy - 0.1);
-    flat('travRoof', [pt(-55, -12), pt(55, -12), pt(55, 18), pt(-55, 18)], qy + 0.01);
+    flat('travRoof', [pt(-55, -12), pt(55, -12), pt(55, 19.2), pt(-55, 19.2)], qy + 0.01);
     for (const sg of [-1, 1]) {
       const u0 = sg < 0 ? -55 : 48,
         u1 = sg < 0 ? -48 : 55;
@@ -56,6 +59,27 @@
     box('marble', pt, -46.5, 46.5, 18.5, 31.5, qy + 11.3, qy + 12, 'tile');
     for (const u of [-30, 0, 30])
       screenDecal([4, 3, 2][((u + 30) / 30) | 0], pt, u - 6, u + 6, 18.9, qy + 6, qy + 10.5, -1);
+    /* the working dock (20 Dec 2026, Nicolas chose the sketch): the river quays' kit (89-water-edge.js) along the
+       harbour's own quay. Its frame Gq has u along the quay and +v out over the sea, v = 0 on the quay's edge (the
+       landmark's v = -12), turned half round so that it keeps its handedness. Cranes with their cargo between the
+       ships' bows, amber fire bowls every 12 m, two barges alongside, fish stalls under sailcloth before the warehouse
+       arcade, and a dock tramway's two rails from mole to mole. */
+    {
+      const Gq = (u, v) => pt(-u, -12 - v),
+        ships = [-28, -6, 20],
+        clear = (u, d) => ships.every(s => Math.abs(u - s) > d);
+      for (const u of [-39, -14, 9, 33]) weCrane((a, b) => Gq(a - u, b), qy, WATER + 0.6, hash2(u * 1.3, mk.x));
+      for (let u = -46; u <= 46; u += 12)
+        if (clear(u, 4.5) && ![-39, -14, 9, 33].some(c => Math.abs(u - c) < 3)) weFireBowl(Gq, -u, -2.2, qy);
+      for (const [u0, len, big] of [
+        [30, 13, true],
+        [-46, 8, false]
+      ])
+        weBarge((a, b) => Gq(-(u0 + len) + a, b), len, big, hash2(u0, mk.y));
+      for (const u of [-36, -22, -10, 4, 16, 30])
+        weStall((a, b) => pt(u + a, 15.2 + b), qy, hash2(u * 0.7, mk.y * 0.3));
+      for (const v of [4.3, 5.7]) box('metal', pt, -50, 50, v - 0.04, v + 0.04, qy, qy + 0.05, null);
+    }
     // ships: a hull, a deck, a mast with a sail and a lantern
     for (const [u, sail] of [
       [-28, 'awnR'],

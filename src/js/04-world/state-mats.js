@@ -96,6 +96,30 @@ function stateMats(M3) {
   };
   const T1 = 'TABVLARIVM · CENSVS · POPVLI · ROMANI';
   M3.wall.stFrieze = lit(frieze(T1), friezeE(T1), 0.45);
+  // the megastructure's gate: gilt letters on a bronze band across the arch on the bridge avenue (18 Dec 2026 sketch)
+  const T3 = 'IMP · CAES · AVG';
+  M3.wall.megaGateInscr = lit(
+    [
+      1024,
+      128,
+      g => {
+        g.fillStyle = '#7a5230';
+        g.fillRect(0, 0, 1024, 128);
+        speckle(g, 1024, 128, 900, 0.1);
+        g.strokeStyle = '#b48a48';
+        g.lineWidth = 8;
+        g.strokeRect(8, 8, 1008, 112);
+        fitText(g, T3, 515, 68, 900, 84, 'rgba(30,15,5,.6)');
+        fitText(g, T3, 512, 65, 900, 84, '#f0c870');
+      }
+    ],
+    g => {
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, 1024, 128);
+      fitText(g, T3, 512, 65, 900, 84, '#ffcf70');
+    },
+    0.5
+  );
   // the emperor's plinth: bronze letters set into porphyry, in a thin bronze frame
   const T2 = 'GENIO · IMPERATORIS · S · P · Q · R';
   M3.wall.stEmpInscr = lit(

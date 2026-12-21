@@ -1,5 +1,5 @@
   /* ----- towers: a cross-section that changes on the way up ----- */
-  const loft = (secs, key, roofKey, yF, ns) => {
+  const loft = (secs, key, roofKey, yF, ns, open) => {
     const M = secs[0].length,
       per = [0];
     for (let j = 0; j < M; j++) {
@@ -35,8 +35,9 @@
       ctr[1] += q[1] / M;
       ctr[2] += q[2] / M;
     }
+    // open: no cap on the last section (a ring closed on itself, such as the megastructure's coil)
     const rk = bk('R:' + roofKey);
-    for (let j = 0; j < M; j++) tri3(rk, ctr, top[j], top[(j + 1) % M], Z2, Z2, Z2);
+    if (!open) for (let j = 0; j < M; j++) tri3(rk, ctr, top[j], top[(j + 1) % M], Z2, Z2, Z2);
     if (!ns)
       solid(
         secs[0].map(q => [q[0], q[2]]),
