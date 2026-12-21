@@ -173,8 +173,9 @@ def tour(c, dt):
         S['menu'].put(dict(nr_menu.START, hour=s.get('hour', 12.0), haze=s.get('haze', 15.0), river=s.get('river', 0.0), cloud=s.get('cloud', 0.0)))
         if bool(s.get('menu')) != S['menu'].open:
             S['menu'].toggle()
-        T['cam'].set_actor_location_and_rotation(p, unreal.Rotator(0, math.degrees(s.get('pitch', 0)), math.degrees(s['yaw'])), False, True)
-        T['cc'].set_editor_property('field_of_view', s.get('fov', 90.0))
+        T['cam'].set_actor_location_and_rotation(p + unreal.Vector(0, 0, 170), unreal.Rotator(0, math.degrees(s.get('pitch', 0)), math.degrees(s['yaw'])), False, True)
+        # the web game: eyes 1.7 m up, 68 degrees high, which is 100.3 wide at 16:9
+        T['cc'].set_editor_property('field_of_view', s.get('fov', 100.3))
         pc.set_view_target_with_blend(T['cam'], 0.0)
         set_fly(c, True)
         c.set_actor_location(unreal.Vector(p.x, p.y, p.z), False, True)

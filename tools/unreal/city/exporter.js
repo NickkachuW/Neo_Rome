@@ -395,6 +395,68 @@
     return [ground, sea];
   }
 
+  /* ---------- the walk: where the game's own floor lies along every street ----------
+     A point each 3 m on the middle and on both pavements, asked while its tile stands (the tile's solids are the floor
+     of steps and halls). walk_check.py lets Unreal drop on the same points and compares. */
+  const WALK = 3;
+  function walkPoints() {
+    const pts = [];
+    S.paths.forEach((p, id) => {
+      if (p.kind === 'rail') return;
+      // the profile the streets were built with (avenues are graded after pathProfile)
+      const o = W3.profiles.find(o => o.p === p),
+        pr = (o && o.pr) || pathProfile(p),
+        sm = pr.sm,
+        y = pr.d,
+        K = KINDS[p.kind],
+        side = K.road / 2 + K.walk / 2;
+      let next = 0;
+      for (let i = 0; i < sm.n; i++) {
+        if (sm.s[i] < next) continue;
+        next = sm.s[i] + WALK;
+        const a = Math.max(0, i - 1),
+          b = Math.min(sm.n - 1, i + 1),
+          l = Math.hypot(sm.x[b] - sm.x[a], sm.y[b] - sm.y[a]) || 1,
+          nx = -(sm.y[b] - sm.y[a]) / l,
+          nz = (sm.x[b] - sm.x[a]) / l,
+          D = districtAt(sm.x[i], sm.y[i]);
+        for (const q of K.walk >= 1 ? [0, -side, side] : [0])
+          pts.push({
+            p: id,
+            q: Math.sign(q),
+            x: sm.x[i] + nx * q,
+            z: sm.y[i] + nz * q,
+            feet: y[i] + 0.4,
+            d: (D && D.id) || 0
+          });
+      }
+    });
+    return pts;
+  }
+  const walked = [];
+  function walkTile(pts, t) {
+    for (const o of pts) {
+      if (o.x < t.x0 || o.x >= t.x1 || o.z < t.z0 || o.z >= t.z1) continue;
+      const y = surfaceAt(o.x, o.z, o.feet);
+      walked.push([o.p, o.q, o.d, +o.x.toFixed(2), +o.z.toFixed(2), +y.toFixed(2), bodyHit(o.x, o.z, y)[0] ? 1 : 0]);
+      const k = S.paths[o.p].kind;
+      if (o.q === 0 && EXC[k]) {
+        // the old street down in the cut
+        const low = surfaceAt(o.x, o.z, hAt(o.x, o.z) - EXC[k].d + 0.6);
+        if (low < y - 1)
+          walked.push([
+            o.p,
+            9,
+            o.d,
+            +o.x.toFixed(2),
+            +o.z.toFixed(2),
+            +low.toFixed(2),
+            bodyHit(o.x, o.z, low)[0] ? 1 : 0
+          ]);
+      }
+    }
+  }
+
   /* ---------- one chunk: the meshes under some roots ---------- */
   async function exportChunk(name, roots, skip) {
     const parts = [];
@@ -513,6 +575,7 @@
       const want = opts.dig === false && opts.tiles ? tiles.filter(t => opts.tiles.includes(t.id)) : tiles;
       // free what the first build made, then build, write and drop each tile in turn
       for (const t of tiles) if (t.group) tileDrop(t);
+      const pts = walkPoints();
       let i = 0;
       for (const t of want) {
         i++;
@@ -520,6 +583,7 @@
         tileBuild(t);
         if (!opts.tiles || opts.tiles.includes(t.id))
           summary.chunks['tile_' + t.id] = await exportChunk('tile_' + t.id, [t.group]);
+        if (!opts.tiles || opts.tiles.includes(t.id)) walkTile(pts, t);
         tileDrop(t);
         await new Promise(r => setTimeout(r, 0));
       }
@@ -546,6 +610,11 @@
         });
       }
       setSun(12);
+      await postJSON('walk.json', {
+        paths: S.paths.map(p => ({ kind: p.kind, level: p.level || 'ground' })),
+        districts: S.districts.map(d => ({ id: d.id, name: d.name })),
+        points: walked // path, side (-1 0 1, 9 = down in the cut), district, x, z, floor height, 1 = in a wall in the game
+      });
       await postJSON('hours.json', hours);
       await postJSON('lights.json', [...lights.values()]);
       say('writing textures and materials');

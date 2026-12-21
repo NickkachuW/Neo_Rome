@@ -2,7 +2,7 @@
 
   python make_city.py --work <folder> --from <project>        everything, the whole city
   python make_city.py --work <folder> --only base,ground,tile_12    a part of it
-  python make_city.py --work <folder> --steps level           one step again (setup, export, fbx, textures, materials, ...)
+  python make_city.py --work <folder> --steps level           one step again (setup, export, fbx, textures, ..., level, walk)
   python make_city.py --work <folder> --tour stops.json       play it without hands at some spots (see play_helpers.py)
 
 <folder> gets out (the export), ue (the FBX files), project (the Unreal project), logs and marks. --from is a project
@@ -21,7 +21,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 UE = os.environ.get('UE') or os.path.expandvars(r'%USERPROFILE%\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe')
 BUILD = ['textures', 'materials', 'lift', 'meshes', 'collision', 'level']
-STEPS = ['setup', 'export', 'fbx'] + BUILD
+STEPS = ['setup', 'export', 'fbx'] + BUILD + ['walk']
 TEMPLATE = ['Characters', 'Input', 'LevelPrototyping', 'ThirdPerson']
 
 
@@ -105,7 +105,7 @@ def main():
             args = ['--in', d['out'], '--out', d['ue']] + (['--chunks', a.only] if a.only else [])
             code, text = run('fbx', ([b, '-b', '-P', os.path.join(HERE, 'to_fbx.py'), '--'] if b else [sys.executable, os.path.join(HERE, 'to_fbx.py')]) + args)
             ok = code == 0 and 'export done' in text
-        elif step in BUILD:
+        elif step in BUILD + ['walk']:
             if step == 'level':  # a map that is the startup map cannot be replaced from inside the editor
                 m = os.path.join(d['project'], 'Content', 'NeoRome', 'Maps', 'NeoRome.umap')
                 if os.path.exists(m):
@@ -117,7 +117,7 @@ def main():
                 shutil.copy(os.path.join(HERE, f), py)
             places(d['out'], os.path.join(py, 'places.json'))
             shutil.copy(os.path.join(d['out'], 'hours.json'), py)
-            script = os.path.join(HERE, 'build_city.py').replace(os.sep, '/')
+            script = os.path.join(HERE, 'walk_check.py' if step == 'walk' else 'build_city.py').replace(os.sep, '/')
             code, text = run(step, [UE, proj, '-ExecutePythonScript=' + script, '-unattended', '-nosplash', '-nopause', '-stdout', '-FullStdOutLogOutput'],
                              dict(env, NR_STAGE=step))
             ok = '[NR] stage %s ok' % step in text and '[NR] FAILED' not in text
