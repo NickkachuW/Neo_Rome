@@ -78,7 +78,7 @@ def houses(data):
             continue
         comp = instanced('%s_%s' % (piece, wall or 'all'), meshes[piece])
         if wall:
-            mat = walls.get(wall) or walls.get(wall.rstrip('O'))
+            mat = b['pick_wall'](walls, piece, wall)
             if mat:
                 comp.set_material(slots[piece], mat)
             else:

@@ -16,7 +16,9 @@ PAGE = """async () => {
   const sc = new THREE.Scene();
   const hemi = new THREE.HemisphereLight(0xdde8ff, 0x8a7a6a, 0.75), sun = new THREE.DirectionalLight(0xfff0dd, 0.9);
   sun.position.set(-30, 50, 60); sc.add(hemi, sun);
-  const wall = new THREE.MeshStandardMaterial({ color: 0xa65a40, roughness: 0.9 });
+  // the kit's own plain wall textures (KIT_SWATCH carries them)
+  const FM = {}; P.KIT_SWATCH.traverse(q => { if (q.isMesh) FM[q.material.name] = q.material; });
+  const wall = FM['kit.W_brick'];
   const put = (name, x, y, s, w) => { const m = P[name].clone(); m.traverse(q => { if (q.isMesh && q.material.name === 'kit.WALL') q.material = w || wall; });
     m.position.set(x, y, 0); m.scale.set(...s); sc.add(m); return m; };
   // a small house: ground bays, four floors of mixed windows, bands, quoins, cornice, tiled roof
@@ -30,7 +32,7 @@ PAGE = """async () => {
     put('KIT_CORNICE', x0, H, [W, 1, 1]); put('KIT_ROOF', x0, H, [W, 1, 10]); put(crown, x0, H, [W, 1, 10]);
   };
   house(-18, ground, rows, wall, 'KIT_TILE_X');
-  const stucco = new THREE.MeshStandardMaterial({ color: 0xe0d4bc, roughness: 0.9 });
+  const stucco = FM['kit.W_trav'];
   house(0, ['KIT_G_LOGGIA', 'KIT_G_LOGGIA', 'KIT_G_LOGGIA', 'KIT_G_LOGGIA'], rows.map((r, k) => r.map((p, i) => (i % 2 ? p.replace('SHUT', 'WIN') : 'KIT_U_LOGG'))), stucco, 'KIT_GLASSCROWN');
   const ground3 = new THREE.Mesh(new THREE.PlaneGeometry(200, 60), new THREE.MeshStandardMaterial({ color: 0x777068 }));
   ground3.rotation.x = -Math.PI / 2; ground3.position.z = 10; sc.add(ground3);

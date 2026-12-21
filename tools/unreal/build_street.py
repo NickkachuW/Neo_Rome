@@ -23,8 +23,8 @@ import street_rules  # noqa: E402
 # with market_*.glb beside it (export_unreal.py --street R --no-lots): a whole district, the houses from data and the
 # rest (halls, gate, streets, trees, lamps, cameras) as meshes; without them: the houses alone (the first test B)
 GLBS = sorted(f for f in os.listdir(HERE) if f.startswith('market') and (f.endswith('.glb') or '.glb.part' in f))
-LEVEL = '/Game/NeoRome/DistrictB3' if GLBS else '/Game/NeoRome/StreetB'
-ROOT = '/Game/NeoRome/District3' if GLBS else '/Game/NeoRome/KitB'
+LEVEL = '/Game/NeoRome/DistrictB4' if GLBS else '/Game/NeoRome/StreetB'
+ROOT = '/Game/NeoRome/District4' if GLBS else '/Game/NeoRome/KitB'
 KIT = ROOT + '/Kit' if GLBS else ROOT
 MESHES = ROOT + '/Meshes'
 WALLS_FROM = ['/Game/NeoRome/Market4', '/Game/NeoRome/Market3']
@@ -107,8 +107,24 @@ def wall_materials():
                 a = ad.get_asset()
                 if isinstance(a, unreal.MaterialInterface):
                     found[name[5:]] = a
-    log('test A wall materials found:', len(found))
+    # the kit's plain wall textures, one per family (kit_W_brick ...), for the bays; KIT_WALL keeps test A's
+    for ad in reg.get_assets_by_path(KIT, recursive=True):
+        name = str(ad.asset_name)
+        if '_W_' in name:
+            a = ad.get_asset()
+            if isinstance(a, unreal.MaterialInterface):
+                found['fam:' + name.split('_W_')[-1]] = a
+    log('wall materials found:', len(found), '; kit families:', sorted(k for k in found if k.startswith('fam:')))
     return found
+
+
+def pick_wall(walls, piece, wall):
+    # the bays wear their family's plain wall; KIT_WALL (sides, backs) the game's own facade picture
+    if piece != 'KIT_WALL':
+        m = walls.get('fam:' + street_rules.family(wall))
+        if m:
+            return m
+    return walls.get(wall) or walls.get(wall.rstrip('O'))
 
 
 def wall_slot(mesh):
@@ -144,7 +160,7 @@ def place(meshes, m, walls, lots):
             act.set_actor_label('%s_%d' % (piece, n))
             comp = act.static_mesh_component
             if slots.get(piece, -1) >= 0 and wall:
-                mat = walls.get(wall) or walls.get(wall.rstrip('O'))
+                mat = pick_wall(walls, piece, wall)
                 if mat:
                     comp.set_material(slots[piece], mat)
                 else:

@@ -514,11 +514,13 @@ function nrExportKit() {
     ['FRAME', 0x3a3028, 0, 0],
     ['SHUTTER', 0x4f6a4a, 0, 0],
     ['IRON', 0x222222, 0, 0, 0.5],
-    ['ROOM_A', 0x2a2018, 0xffb870, 1.0],
-    ['ROOM_B', 0x2a2620, 0xffe2b0, 1.0],
-    ['ROOM_C', 0x1c2230, 0x9cc0ff, 0.9],
-    ['ROOM_SIDE', 0x24201c, 0xd09a68, 0.3],
-    ['CURTAIN', 0x8a7458, 0xffd8a0, 0.5],
+    // night strengths halved after the first Unreal run (21 Dec): the rooms read as flat cream panes
+    ['ROOM_A', 0x2a2018, 0xffb870, 0.45],
+    ['ROOM_B', 0x2a2620, 0xffe2b0, 0.4],
+    ['ROOM_C', 0x1c2230, 0x9cc0ff, 0.4],
+    ['ROOM_SIDE', 0x24201c, 0xd09a68, 0.12],
+    ['CURTAIN', 0x8a7458, 0xffd8a0, 0.25],
+    ['SHOPGLASS', 0x30281e, 0xffc078, 0.7, 0.15],
     ['FURN', 0x1a1410, 0, 0],
     ['SHOP', 0x5a4630, 0xffb060, 1.5],
     ['ROLL', 0x7c7c78, 0, 0, 0.5],
@@ -545,9 +547,26 @@ function nrExportKit() {
     g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
     return g;
   };
-  const piece = (name, parts) => {
+  // the wall faces of the bays get UVs projected from the front: u = x across the bay (one tile = one ~4 m bay),
+  // v = y (one tile = one 3.3 m floor; vs stretches it for the 4.8 m ground floor), so the plain wall textures below
+  // tile evenly; faces turned sideways take z for u
+  const planar = (g, vs) => {
+    g = g.index ? g.toNonIndexed() : g.clone();
+    const P = g.attributes.position,
+      N = g.attributes.normal,
+      uv = new Float32Array(P.count * 2);
+    for (let i = 0; i < P.count; i++) {
+      const side = Math.abs(N.getX(i)) > 0.7;
+      uv[i * 2] = side ? P.getZ(i) / 4 : P.getX(i);
+      uv[i * 2 + 1] = P.getY(i) * vs;
+    }
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    return g;
+  };
+  const piece = (name, parts, vs) => {
     const geos = [],
       mats = [];
+    if (vs) parts = parts.map(p => (p[0] === 'WALL' ? ['WALL', planar(p[1], vs)] : p));
     for (const k of order) {
       const list = parts.filter(p => p[0] === k).map(p => p[1]);
       if (!list.length) continue;
@@ -678,15 +697,17 @@ function nrExportKit() {
     return p;
   };
   const scene = new THREE.Scene();
-  const add = (name, parts) => scene.add(piece(name, parts));
-  add('KIT_U_WIN', windowBay(null, {}));
-  add('KIT_U_SHUT', windowBay(null, { shutters: true }));
-  add('KIT_U_BALC', windowBay(null, { balcony: true, shutters: true }));
+  // vs: 1 for upper-floor bays, 4.8 / 3.3 for ground-floor bays (see planar); none for KIT_WALL, which keeps the
+  // game's own facade pictures from test A
+  const add = (name, parts, vs) => scene.add(piece(name, parts, vs));
+  add('KIT_U_WIN', windowBay(null, {}), 1);
+  add('KIT_U_SHUT', windowBay(null, { shutters: true }), 1);
+  add('KIT_U_BALC', windowBay(null, { balcony: true, shutters: true }), 1);
   ['A', 'B', 'C'].forEach((c, i) => {
-    add('KIT_U_WIN_LIT_' + c, windowBay('ROOM_' + c, { side: i % 2 }));
-    add('KIT_U_SHUT_LIT_' + c, windowBay('ROOM_' + c, { shutters: true, side: (i + 1) % 2 }));
+    add('KIT_U_WIN_LIT_' + c, windowBay('ROOM_' + c, { side: i % 2 }), 1);
+    add('KIT_U_SHUT_LIT_' + c, windowBay('ROOM_' + c, { shutters: true, side: (i + 1) % 2 }), 1);
   });
-  add('KIT_U_BALC_LIT', windowBay('ROOM_A', { balcony: true, shutters: true, side: 1 }));
+  add('KIT_U_BALC_LIT', windowBay('ROOM_A', { balcony: true, shutters: true, side: 1 }), 1);
   // a loggia: a deep round-headed opening with a balustrade, the room's back wall 1.4 m in
   {
     const pts = archPts(0.16, 0.84, 0.1, 0.62, 0.22);
@@ -702,7 +723,7 @@ function nrExportKit() {
       ['TRIM', box(0.46, 0.8, -0.04, 0.54, 0.86, 0.05)],
       ['TRIM', box(0.12, 0.6, -0.03, 0.18, 0.64, 0.05)],
       ['TRIM', box(0.82, 0.6, -0.03, 0.88, 0.64, 0.05)]
-    ]);
+    ], 1);
   }
   // ---- ground-floor bays (scaled to the bay width and the 4.8 m ground floor)
   // arcade shop: round arch, shopfront 0.8 m back with a half-down roller shutter and a hanging lamp
@@ -718,7 +739,7 @@ function nrExportKit() {
       ['FRAME', box(0.14, 0, -0.85, 0.16, 0.6, -0.8)],
       ['FRAME', box(0.84, 0, -0.85, 0.86, 0.6, -0.8)],
       ['FRAME', box(0.49, 0.03, -0.85, 0.51, 0.44, -0.8)],
-      ['GLASS', box(0.16, 0.03, -0.83, 0.84, 0.44, -0.82)],
+      ['SHOPGLASS', box(0.16, 0.03, -0.83, 0.84, 0.44, -0.82)],
       ['ROLL', box(0.14, 0.47, -0.8, 0.86, 0.6, -0.75)],
       ['ROLL', box(0.14, 0.6, -0.8, 0.86, 0.66, -0.4)],
       ['TRIM', box(0.46, 0.84, -0.05, 0.54, 0.9, 0.07)], // keystone
@@ -728,7 +749,7 @@ function nrExportKit() {
       ['LAMP', box(0.48, 0.62, -0.32, 0.52, 0.66, -0.26)]
     ];
     for (let y = 0.48; y < 0.6; y += 0.02) p.push(['ROLL', box(0.14, y, -0.75, 0.86, y + 0.004, -0.74)]);
-    add('KIT_G_ARCADE', p);
+    add('KIT_G_ARCADE', p, 4.8 / 3.3);
   }
   // taberna: a wide square opening, the shop 2 m deep, a roller shutter half up, an awning and a sign board with a
   // neon strip; three awning colours
@@ -753,7 +774,7 @@ function nrExportKit() {
     g.translate(0, 0.705, 0);
     p.push(['AWN_' + c, g]);
     p.push(['AWN_' + c, box(0.06, 0.57, 1.23, 0.94, 0.6, 1.25)]);
-    add('KIT_G_TABERNA_' + c, p);
+    add('KIT_G_TABERNA_' + c, p, 4.8 / 3.3);
   });
   // a door bay with a half-moon window over it (the game's thermal-window ground floors)
   {
@@ -795,7 +816,7 @@ function nrExportKit() {
       gb.translate(0.5, 0.58, 0);
       p.push(['FRAME', gb]);
     }
-    add('KIT_G_THERM', p);
+    add('KIT_G_THERM', p, 4.8 / 3.3);
   }
   // a portico: a tall open arch, the passage 2.5 m deep with a shop door and lamp at the back
   {
@@ -813,7 +834,7 @@ function nrExportKit() {
       ['TRIM', box(0.46, 0.86, -0.05, 0.54, 0.92, 0.07)],
       ['TRIM', box(0.06, 0.53, -0.04, 0.14, 0.57, 0.05)],
       ['TRIM', box(0.86, 0.53, -0.04, 0.94, 0.57, 0.05)]
-    ]);
+    ], 4.8 / 3.3);
   }
   // ---- bands, piers, cornice, walls
   // the cornice keeps its old bounds (x 0..1, y 0..0.7, z -0.1..0.45): build_street.py reads the axis map from them
@@ -987,6 +1008,127 @@ function nrExportKit() {
       ['PLANT', crown.index ? crown.toNonIndexed() : crown],
       ['FRAME', trunk]
     ]);
+  }
+  // plain wall textures, one per wall family, drawn on a canvas (no painted windows: the kit has real ones). One
+  // tile = 4 m across, 3.3 m up. A deterministic hash, never Math.random. They ride on KIT_SWATCH, a piece that is
+  // never placed, so Unreal imports them as kit_W_<family>; build_street.py puts them on the bays' kit.WALL slot
+  const hh = (a, b, c) => {
+    let x = (a * 374761393 + b * 668265263 + c * 2147483647) | 0;
+    x = Math.imul(x ^ (x >>> 13), 1274126177);
+    return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+  };
+  const FAMS = {
+    brick: [166, 90, 64],
+    reti: [205, 184, 148],
+    trav: [224, 212, 188],
+    ochre: [208, 154, 80],
+    logg: [216, 200, 168],
+    rust: [154, 128, 112],
+    terra: [184, 106, 72]
+  };
+  const wallTex = (fam, c) => {
+    const S = 512,
+      cv = document.createElement('canvas');
+    cv.width = cv.height = S;
+    const x = cv.getContext('2d');
+    const col = (k, j) => {
+      const v = 1 + (hh(k, j, c[0]) - 0.5) * 0.16;
+      return 'rgb(' + c.map(q => Math.max(0, Math.min(255, Math.round(q * v)))).join(',') + ')';
+    };
+    x.fillStyle = 'rgb(' + c.join(',') + ')';
+    x.fillRect(0, 0, S, S);
+    if (fam === 'brick' || fam === 'terra') {
+      // bricks 0.3 x 0.075 m (terra: thin Roman bricks 0.4 x 0.05 m), running bond
+      const bw = fam === 'brick' ? 0.3 : 0.4,
+        bh = fam === 'brick' ? 0.075 : 0.05,
+        rows = Math.round(3.3 / bh),
+        cols = Math.round(4 / bw);
+      for (let j = 0; j < rows; j++)
+        for (let k = 0; k < cols; k++) {
+          x.fillStyle = col(k, j);
+          const x0 = ((k + (j % 2) * 0.5) * S) / cols;
+          x.fillRect(x0, (j * S) / rows, S / cols - 1.5, S / rows - 1.5);
+          if (x0 + S / cols > S) x.fillRect(x0 - S, (j * S) / rows, S / cols - 1.5, S / rows - 1.5);
+        }
+    } else if (fam === 'reti') {
+      // opus reticulatum: a net of small square stones set on the diagonal, 0.16 m across
+      const n = 24;
+      x.save();
+      x.translate(S / 2, S / 2);
+      x.rotate(Math.PI / 4);
+      const d = (S * 1.5) / n;
+      for (let j = -n; j < n; j++)
+        for (let k = -n; k < n; k++) {
+          x.fillStyle = col(k + 99, j);
+          x.fillRect(k * d, j * d, d - 2, d - 2);
+        }
+      x.restore();
+    } else if (fam === 'trav' || fam === 'rust') {
+      // ashlar: travertine blocks 1.0 x 0.55 m; rusticated stone with deep joints and rougher blocks
+      const rows = 6,
+        cols = 4;
+      for (let j = 0; j < rows; j++)
+        for (let k = 0; k <= cols; k++) {
+          x.fillStyle = col(k, j);
+          const x0 = ((k - (j % 2) * 0.5) * S) / cols,
+            g = fam === 'rust' ? 6 : 2;
+          x.fillRect(x0 + g / 2, (j * S) / rows + g / 2, S / cols - g, S / rows - g);
+          // pits and streaks in the stone
+          for (let q = 0; q < 14; q++) {
+            x.fillStyle = 'rgba(80,60,40,' + (0.05 + hh(k, j, q) * 0.08) + ')';
+            x.fillRect(x0 + hh(q, k, j) * (S / cols), (j * S) / rows + hh(j, q, k) * (S / rows), 3 + hh(k, q, j) * 10, 1.5);
+          }
+        }
+    } else {
+      // stucco (ochre, loggia houses): soft patches and a few hairline cracks
+      for (let q = 0; q < 220; q++) {
+        x.fillStyle = 'rgba(' + (hh(q, 1, 2) < 0.5 ? '255,245,225' : '90,70,50') + ',' + (0.03 + hh(q, 3, 4) * 0.05) + ')';
+        const r = 10 + hh(q, 5, 6) * 50;
+        x.beginPath();
+        x.arc(hh(q, 7, 8) * S, hh(q, 9, 10) * S, r, 0, Math.PI * 2);
+        x.fill();
+      }
+      x.strokeStyle = 'rgba(70,55,40,0.25)';
+      for (let q = 0; q < 6; q++) {
+        let cx = hh(q, 11, 12) * S,
+          cy = hh(q, 13, 14) * S;
+        x.beginPath();
+        x.moveTo(cx, cy);
+        for (let t = 0; t < 8; t++) {
+          cx += (hh(q, t, 15) - 0.5) * 30;
+          cy += hh(q, t, 16) * 18;
+          x.lineTo(cx, cy);
+        }
+        x.stroke();
+      }
+    }
+    // grime at the foot of the tile (rising damp, soot)
+    const gr = x.createLinearGradient(0, S * 0.8, 0, S);
+    gr.addColorStop(0, 'rgba(40,30,20,0)');
+    gr.addColorStop(1, 'rgba(40,30,20,0.12)');
+    x.fillStyle = gr;
+    x.fillRect(0, 0, S, S);
+    const t = new THREE.CanvasTexture(cv);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  };
+  {
+    const geos = [],
+      mats = [];
+    let i = 0;
+    for (const f in FAMS) {
+      const m = new THREE.MeshStandardMaterial({ color: 0xffffff, map: wallTex(f, FAMS[f]), roughness: 0.9, metalness: 0 });
+      m.name = 'kit.W_' + f;
+      sidecar[m.name] = { day: 0, night: 0, see: false };
+      mats.push(m);
+      geos.push(box(i, 0, -0.1, i + 0.9, 0.9, 0).toNonIndexed());
+      i++;
+    }
+    const g = THREE.BufferGeometryUtils.mergeBufferGeometries(geos, true);
+    g.setIndex([...Array(g.attributes.position.count).keys()]);
+    const sw = new THREE.Mesh(g, mats);
+    sw.name = 'KIT_SWATCH';
+    scene.add(sw);
   }
   return new Promise(res => {
     new THREE.GLTFExporter().parse(
