@@ -185,7 +185,7 @@ def set_moon(lux):
 # run 13: the game's night look. three.js keeps every wall readable at night with a soft blue hemisphere light
 # (W3.hemi, 0.2, colour #40507e); here five shadowless blue fill lights (four sides and one from above) do the same,
 # on walls in shadow too. Lux each; 0 turns them off. They never lead forward shading.
-NIGHT_FILL = 2.0
+NIGHT_FILL = 0.5  # 2.0 in run 13 washed the night out to a pale blue evening
 FILL_DIRS = ((0, -20, 0), (0, -20, 90), (0, -20, 180), (0, -20, 270), (0, -89, 0))  # roll, pitch, yaw
 
 
