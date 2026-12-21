@@ -257,16 +257,21 @@ function nrExportScene(cx, cz, r, views, quad, opts) {
       }
       mx /= 3;
       mz /= 3;
-      let mode = -1;
+      let mode = -1,
+        flat = false;
       if (lotCells.size) {
         e1.subVectors(v[1], v[0]);
         e2.subVectors(v[2], v[0]);
         e1.cross(e2);
         const ny = Math.abs(e1.y) / (e1.length() || 1);
+        flat = ny > 0.85;
         mode = lotMode(mx, (v[0].y + v[1].y + v[2].y) / 3, mz, ny);
         if (mode === 2 || mode === 0) continue;
       }
-      if (mode !== 1 && (Math.abs(mx - cx) > r || Math.abs(mz - cz) > r)) continue;
+      // past the square: only kept houses and, 25 m further, the flat ground around them (run 6: sky beside an edge
+      // house)
+      const out = Math.max(Math.abs(mx - cx), Math.abs(mz - cz));
+      if (mode !== 1 && out > r && !(flat && out < r + 25)) continue;
       // one quarter of the square only (0..3: -x-z, +x-z, -x+z, +x+z), for files small enough to copy
       if (quad !== undefined && quad !== null && (mx >= cx ? 1 : 0) + (mz >= cz ? 2 : 0) !== quad) continue;
       for (let k = 0; k < 3; k++) {

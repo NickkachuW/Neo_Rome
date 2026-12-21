@@ -272,8 +272,10 @@ def no_nanite_for_see_through():
 EMISSIVE_PARAMS = ('EmissiveStrength', 'Emissive Strength', 'emissiveStrength', 'EmissiveFactorStrength')
 
 
-def set_glow_colour(mi, v):
-    """Black emissive colour when the glow is 0, the export's own colour otherwise. True if the material had to change."""
+def set_glow_colour(mi, v, scale=False):
+    """Black emissive colour when the glow is 0, the export's own colour otherwise (times v with scale: run 6 showed
+    the imported materials ignore the strength parameter, so the kit's strengths go into the colour). True if the
+    material had to change."""
     mel = unreal.MaterialEditingLibrary
     n = mi.get_name()
     for pre in ('MI_', 'M_', 'MAT_'):
@@ -282,7 +284,8 @@ def set_glow_colour(mi, v):
     f = FACTORS.get(n.replace('.', '_'))
     if not f or 'EmissiveFactor' not in [str(x) for x in mel.get_vector_parameter_names(mi)]:
         return False
-    want = unreal.LinearColor(*(f if v > 0 else (0, 0, 0)), 1)
+    k = v if scale else 1.0
+    want = unreal.LinearColor(*([c * k for c in f] if v > 0 else (0, 0, 0)), 1)
     mel.set_material_instance_vector_parameter_value(mi, 'EmissiveFactor', want)
     mel.update_material_instance(mi)
     return True
@@ -298,7 +301,11 @@ def set_glow(night):
             missing.add(mi.get_name())
             continue
         v = float(info['night'] if night else info['day'])
-        if info['day'] == 0 and info['night'] > 0:
+        if 'kit_' in mi.get_name() and max(info['day'], info['night']) > 0:
+            # the house kit: strength into the colour, the strength parameter at 1
+            coloured += set_glow_colour(mi, v, True)
+            v = 1.0 if v > 0 else 0.0
+        elif info['day'] == 0 and info['night'] > 0:
             coloured += set_glow_colour(mi, v)
         done = False
         for p in EMISSIVE_PARAMS:
