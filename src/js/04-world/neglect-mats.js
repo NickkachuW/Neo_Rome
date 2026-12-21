@@ -313,4 +313,176 @@ function neglectDetailMats(m) {
       1 / 6
     )
   });
+  // growth (30-rome-lot.js): a bush of leaf cards on ledges and roofs, weeds at the foot of a wall, moss on the pavement
+  const leafy = (g, w, h, n, seed, shape) => {
+    g.clearRect(0, 0, w, h);
+    for (let i = 0; i < n; i++) {
+      const [x, y, s] = shape(i),
+        a = hash2(i, seed + 3) * Math.PI,
+        t = hash2(i, seed + 4);
+      g.save();
+      g.translate(x, y);
+      g.rotate(a);
+      g.fillStyle = `rgb(${(22 + 40 * t) | 0},${(52 + 60 * t) | 0},${(16 + 22 * t) | 0})`;
+      g.beginPath();
+      g.ellipse(0, 0, s, s * 0.55, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = 'rgba(255,255,230,0.12)';
+      g.beginPath();
+      g.ellipse(-s * 0.2, -s * 0.1, s * 0.5, s * 0.25, 0, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+  };
+  m.wall.ngLeaf = new L({
+    side: THREE.DoubleSide,
+    alphaTest: 0.5,
+    map: canvasTex(
+      256,
+      256,
+      g => {
+        g.clearRect(0, 0, 256, 256);
+        g.strokeStyle = '#4a3a26';
+        g.lineWidth = 3;
+        for (let i = 0; i < 9; i++) {
+          g.beginPath();
+          g.moveTo(128, 256);
+          g.quadraticCurveTo(
+            128 + 120 * (hash2(i, 1) - 0.5),
+            150,
+            128 + 220 * (hash2(i, 2) - 0.5),
+            60 + 80 * hash2(i, 3)
+          );
+          g.stroke();
+        }
+        leafy(g, 256, 256, 900, 11, i => {
+          const a = hash2(i, 5) * Math.PI,
+            r = 118 * Math.sqrt(hash2(i, 6));
+          return [128 + Math.cos(a) * r * 1.05, 236 - Math.sin(a) * r * 1.6, 6 + 7 * hash2(i, 7)];
+        });
+      },
+      1 / 1.6,
+      1 / 1.6
+    )
+  });
+  m.wall.ngWeed = new L({
+    side: THREE.DoubleSide,
+    alphaTest: 0.5,
+    map: canvasTex(
+      128,
+      64,
+      g => {
+        g.clearRect(0, 0, 128, 64);
+        for (let i = 0; i < 70; i++) {
+          const x = 128 * hash2(i, 1),
+            h = 14 + 48 * hash2(i, 2) * hash2(i, 9),
+            b = (hash2(i, 3) - 0.5) * 16,
+            t = hash2(i, 4);
+          g.strokeStyle = `rgb(${(50 + 60 * t) | 0},${(80 + 60 * t) | 0},${(25 + 20 * t) | 0})`;
+          g.lineWidth = 1.5 + 1.5 * hash2(i, 5);
+          g.beginPath();
+          g.moveTo(x, 64);
+          g.quadraticCurveTo(x + b * 0.3, 64 - h * 0.6, x + b, 64 - h);
+          g.stroke();
+        }
+      },
+      1 / 1.2,
+      1 / 0.6
+    )
+  });
+  m.roof.ngMoss = new L({
+    alphaTest: 0.3,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    map: canvasTex(
+      256,
+      256,
+      g => {
+        g.clearRect(0, 0, 256, 256);
+        // moss in clumps and in the joints, bare stone between
+        for (let i = 0; i < 700; i++) {
+          const c = (i % 7) | 0,
+            cx = 256 * hash2(c, 11),
+            cy = 256 * hash2(c, 12),
+            r = 50 * Math.sqrt(hash2(i, 6)),
+            a = hash2(i, 7) * 6.283,
+            x = (cx + Math.cos(a) * r + 256) % 256,
+            y = (cy + Math.sin(a) * r * 0.8 + 256) % 256,
+            s = 6 + 14 * hash2(i, 3) ** 2,
+            t = hash2(i, 4);
+          g.fillStyle = `rgba(${(40 + 40 * t) | 0},${(70 + 50 * t) | 0},${(25 + 15 * t) | 0},${0.7 + 0.3 * hash2(i, 5)})`;
+          g.beginPath();
+          g.ellipse(x, y, s, s * 0.7, t * 3, 0, Math.PI * 2);
+          g.fill();
+        }
+        g.strokeStyle = 'rgba(60,95,35,0.5)';
+        g.lineWidth = 2;
+        for (let k = 0; k < 256; k += 32) {
+          g.beginPath();
+          g.moveTo(0, k + 3);
+          g.lineTo(256, k + 3);
+          g.stroke();
+        }
+      },
+      1 / 4,
+      1 / 4
+    )
+  });
+  m.wall.ngBark = m.roof.ngBark = new L({ color: new THREE.Color(0x4a3c2c).convertSRGBToLinear() });
+  // hidden life (30-rome-lot.js, hiddenLife): ropes and crates, laundry, stove pipes, a lit side door, the rebels' mark
+  m.wall.ngRope = new L({ color: C(0x6b5a3e) });
+  m.wall.ngPipe = m.roof.ngPipe = new L({ color: C(0x3b3835) });
+  m.wall.ngTarpB = m.roof.ngTarpB = new L({ color: C(0x2f5f8f), side: THREE.DoubleSide });
+  m.wall.ngGlow = m.roof.ngGlow = new L({ color: C(0xe8c48a), emissive: 0xffa040, emissiveIntensity: 0 });
+  m.wall.ngGlow.userData.lit = 1.6;
+  m.wall.ngCloth = new L({
+    side: THREE.DoubleSide,
+    alphaTest: 0.5,
+    map: canvasTex(
+      256,
+      64,
+      g => {
+        g.clearRect(0, 0, 256, 64);
+        const cols = ['#c8c2b0', '#8a3a2a', '#3f5f8a', '#d8d4c8', '#6a7a3a', '#b8902a', '#5a4a6a'];
+        for (let x = 4, i = 0; x < 250; i++) {
+          const w = 18 + 22 * hash2(i, 1),
+            h = 22 + 34 * hash2(i, 2);
+          g.fillStyle = cols[(hash2(i, 3) * cols.length) | 0];
+          g.fillRect(x, 2, w, h);
+          g.fillStyle = 'rgba(0,0,0,0.15)';
+          g.fillRect(x, 2, w, 3);
+          x += w + 4 + 10 * hash2(i, 4);
+        }
+      },
+      1 / 4,
+      1 / 1
+    )
+  });
+  m.wall.ngEye = new L({
+    // thick strokes: thin ones fall under the alpha cut once the texture is minified and the mark vanishes
+    side: THREE.DoubleSide,
+    alphaTest: 0.5,
+    map: canvasTex(
+      128,
+      128,
+      g => {
+        g.clearRect(0, 0, 128, 128);
+        g.strokeStyle = g.fillStyle = '#e0602a';
+        g.lineWidth = 14;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.ellipse(64, 64, 46, 24, 0, 0, Math.PI * 2);
+        g.stroke();
+        g.beginPath();
+        g.arc(64, 64, 13, 0, Math.PI * 2);
+        g.fill();
+        g.beginPath();
+        g.moveTo(16, 112);
+        g.lineTo(112, 16);
+        g.stroke();
+      },
+      1 / 1.4,
+      1 / 1.4
+    )
+  });
 }

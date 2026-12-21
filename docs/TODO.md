@@ -841,10 +841,47 @@ River fog and Low cloud sliders built (`04-world/fog-banks.js`; sheets in the pr
 - The holograms' own fog takes the banks only at the camera, not along the ray.
 - The fog drifts by the clock; test renders stop it (W3.tileSync).
 
+## Districts and neglect (20 Dec 2026, design decided, nothing built)
+Brief in docs/DISTRICTS.md, data and sketches in docs/districts/. Looks, nature by age and hidden life decided too
+(same brief). Next: build window lights per floor state first, then a district tool in the editor (click road-bounded blocks), districts in
+the city file, and the renderer reading each block's district and floor.
+
+## Graphics upgrade, trial G1 (20 Dec 2026)
+Phase 6 of the plan (Claude Doc "Neo Rome: plan for the remaining open points"). `04-world/pbr-trial.js`, off unless
+localStorage `neo-rome-pbr` = '1' or `?pbr=1`; `python3 tools/test/pbr_spot.py name 1 "<pos>"` renders with it.
+Every Lambert material becomes MeshStandardMaterial (roughness/metalness by its W3.mats name, `PBR_KINDS`), relief
+from its own picture (bumpMap), world-space blotches and rain streaks, window panes found by colour made mirror-like,
+the sky dome filtered into an environment map on every sun change, paving wet at night (puddles marked for the screen
+reflections, which the trial turns on). Sheets: project files graphics-upgrade/. Open: bronze-tinted curtain glass loses
+its tint; gold and bronze read dark without bright surroundings; hemisphere light simply scaled by 0.55; Phong and Basic
+materials unchanged; not looked at on a GPU or for frame rate.
+
+## Unreal district test A (Market), 20 Dec
+
+Four passes on Nicolas's PC (Unreal 5.9, Lumen, RX 9070 XT), level /Game/NeoRome/MarketTest3; tools/unreal/.
+Sheets: project files unreal/test-a/1-day.jpg, 2-night.jpg. GPU 2.7-3.5 ms per frame. Night: fixed EV 0, 1 lux moon;
+day auto exposure EV -3..-1; Lumen surface cache 6144 (was 108% oversubscribed at 4096).
+Open, before Unreal beats three.js at night:
+- real lights at street lamps, lanterns and shopfronts (the fake light pools are skipped by the export), export as
+  glTF KHR_lights_punctual point/spot lights
+- instance colours on glowing materials are lost (dome eyes white instead of coloured; neon colours)
+- sky at night: stars, haze; distant tile massing towers come in as blank boxes
+- export per building instead of 180 m merged meshes (Lumen cards, culling)
+
+## Unreal test B (street rebuilt from data), 20 Dec
+
+Level /Game/NeoRome/StreetB on Nicolas's PC: 54 insula lots near the Market (export --street 100), 8-piece kit, 3,226
+pieces, axes read from the cornice bounds (x->X, up->Z, out->Y), test A wall materials on the kit's WALL slot.
+Placement matches test A (71 % of front points within 2 m). GPU 2.3-2.9 ms + 1.4-1.8 ms async at night.
+Sheet: project files unreal/test-b/1-test-b.jpg. Open:
+- only frontLots lots are recorded (W3.lotRec): market halls, towers, landmarks, streets, trees, lamps are not in the
+  data yet, so views away from the insulae are empty
+- kit glass reflects the sky (white checker by day); ground is a flat plane, lot bases at 3.6-5 m
+- the kit is plain boxes; a real modular art kit (or Fab) can replace pieces by name
 ## Districts and neglect (20 Dec 2026)
 Brief in docs/DISTRICTS.md, data and sketches in docs/districts/. Built (branch claude/project-thread-ayz1qt): districts
 in the city file, the District tool in the editor, window lights by floor state ("Built" in the brief). Next, in the
 brief's order: street-level states and close-up detail by state are built too (open: water in Ima's streets, the
 villa, works and market ground floors, other building types' balconies; broken cornices only on stacked houses), then nature by age
-and hidden life, Clivus Desertus's rooftop shacks and bridges, the megastructure's sealed level 4. Some blocks near
+and hidden life are built too (on main), next Clivus Desertus's rooftop shacks and bridges, the megastructure's sealed level 4. Some blocks near
 borders may be in the wrong district (district-ids.png): fix them with the tool.

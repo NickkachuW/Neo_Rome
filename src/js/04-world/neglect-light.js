@@ -24,6 +24,7 @@ uniform float ngOn;
 uniform float ngFh;
 varying vec3 vNg;
 varying float vNgV;
+varying float vNgU;
 float ngHash(vec3 p) {
   p = fract(p * vec3(0.1031, 0.1030, 0.0973));
   p += dot(p, p.yxz + 33.33);
@@ -49,7 +50,7 @@ float ngState() {
 }
 float ngSt;
 // by day: what the glass of a fraying or forgotten window shows, and grime on a forgotten wall
-vec3 ngSurface(vec3 c) {
+vec3 ngSurface0(vec3 c) {
   ngSt = ngState();
   if (ngSt < 0.5 || ngSt > 3.5) return c;
   vec2 cell = fract(vUv * 8.0);
@@ -83,7 +84,65 @@ vec3 ngSurface(vec3 c) {
   }
   else if (w2 < 0.62) pane = vec3(0.025, 0.025, 0.03);
   else pane = mix(g, vec3(0.16, 0.16, 0.15), 0.6); // dusty
+  // people hiding here (hidden life, years): plastic tarps over many of the broken panes, blue or orange, with folds
+  vec4 dd = ngD[int(vNg.y + 0.5)];
+  if (vNg.z < ${HIDDEN_LIFE} && dd.w > 1.5 && dd.w < 2.75 && ngCurtain < 0.5 && w2 > 0.2 && w2 < 0.75)
+    pane = (fract(w2 * 5.3) < 0.6 ? vec3(0.02, 0.07, 0.2) : vec3(0.32, 0.1, 0.02)) *
+      (0.7 + 0.45 * smoothstep(0.2, 0.8, fract(cell.x * 3.0 + rows * 0.7 + w2)));
   return mix(g, pane, glass);
+}
+float ngVn(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(ngHash(vec3(i, 7.1)), ngHash(vec3(i + vec2(1.0, 0.0), 7.1)), f.x),
+    mix(ngHash(vec3(i + vec2(0.0, 1.0), 7.1)), ngHash(vec3(i + 1.0, 7.1)), f.x), f.y);
+}
+// nature taking the wall back, by how long ago the state let go (the district's age code, ngD.w): moss, then ivy
+// climbing in tongues from where the forgotten floors begin, up to about 2 m after months, 11 m after years, the whole
+// wall after decades; leaves drawn one by one close up, blended to their average farther off
+vec3 ngGrow(vec3 c) {
+  if (ngOn < 0.5) return c;
+  vec4 d = ngD[int(vNg.y + 0.5)];
+  int pat = int(d.x + 0.5);
+  float age = d.w;
+  if (age < 0.5 || pat == 0 || pat == 5 || pat == 6 || pat == 7) return c;
+  if (age > 2.25 && age < 2.75) age = vNg.z < 0.5 ? 2.0 : 3.0;
+  float base = 0.0;
+  if (pat == 1) { if (ngSt < 0.5) return c; }
+  else if (pat == 2) { if (ngSt < 1.5) return c; base = d.y; }
+  else if (pat == 3) { if (ngSt < 1.5 || ngSt > 2.5) return c; base = d.y; }
+  else if (vNg.z >= d.z) return c; // rots everywhere: the neglected buildings, from the ground
+  float L = age < 1.5 ? 2.2 : age < 2.5 ? 11.0 : 45.0;
+  float hh = max((vNg.x - base) * ngFh + vNgV, 0.0);
+  vec2 q = vec2(vNgU, vNgV) + vNg.z * 57.0;
+  float m = ngVn(q * vec2(0.55, 0.2)) * 0.6 + ngVn(q * vec2(1.7, 0.7)) * 0.3 + ngVn(q * 4.0) * 0.1;
+  float reach = m * 1.5 - hh / L;
+  // moss and green damp low on the wall
+  float moss = smoothstep(0.45, 0.75, ngVn(q * 1.3)) * clamp(1.0 - hh / (L * 0.6 + 1.5), 0.0, 1.0) * (age - 0.5) * 0.18;
+  c *= mix(vec3(1.0), vec3(0.62, 0.8, 0.5), moss);
+  if (reach < 0.08) return c;
+  float cov = smoothstep(0.24, 0.44, reach);
+  vec2 lp = q / 0.11, li = floor(lp), lf = fract(lp);
+  float dmin = 9.0, lid = 0.0;
+  for (int y = -1; y <= 1; y++)
+    for (int x = -1; x <= 1; x++) {
+      vec2 o = vec2(float(x), float(y));
+      vec2 dv = o + vec2(ngHash(vec3(li + o, 1.3)), ngHash(vec3(li + o, 2.9))) - lf;
+      dv.y *= 1.25;
+      float dd = length(dv);
+      if (dd < dmin) { dmin = dd; lid = ngHash(vec3(li + o, 5.7)); }
+    }
+  float far = smoothstep(0.35, 1.1, length(fwidth(lp)));
+  float leaf = mix(1.0 - smoothstep(0.36, 0.5, dmin), 0.72, far);
+  float edge = smoothstep(0.08, 0.42, reach);
+  float keep = mix(step(lid, edge), edge * 0.8, far);
+  vec3 col = mix(vec3(0.04, 0.09, 0.022), vec3(0.12, 0.2, 0.05), lid) * mix(0.7 + 0.55 * (1.0 - dmin), 0.95, far);
+  col = mix(col, vec3(0.13, 0.115, 0.03), step(0.93, lid) * 0.6); // a few yellowing leaves
+  vec3 r = mix(c, mix(vec3(0.02, 0.035, 0.012), col, leaf), cov);
+  return mix(r, col, leaf * keep * (1.0 - cov));
+}
+vec3 ngSurface(vec3 c) {
+  return ngGrow(ngSurface0(c));
 }
 vec3 ngLight() {
   float st = ngSt;
@@ -105,8 +164,11 @@ function neglectHook(mt, fh) {
     sh.uniforms.ngFh = { value: fh };
     sh.uniforms.ngCurtain = { value: mt.userData.glassOf ? 1 : 0 };
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 ngA;\nvarying vec3 vNg;\nvarying float vNgV;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvNg = ngA;\nvNgV = uv.y;');
+      .replace(
+        '#include <common>',
+        '#include <common>\nattribute vec3 ngA;\nvarying vec3 vNg;\nvarying float vNgV;\nvarying float vNgU;'
+      )
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvNg = ngA;\nvNgV = uv.y;\nvNgU = uv.x;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <emissivemap_pars_fragment>', '#include <emissivemap_pars_fragment>\n' + NG_GLSL)
       .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = ngSurface(diffuseColor.rgb);')
