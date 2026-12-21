@@ -79,10 +79,41 @@
         }
       : null;
   const col = c => (c ? [c.r, c.g, c.b] : null);
+  /* the game lays its bricks on by shader (roman-brick.js); here they are drawn into the wall's picture */
+  const bricked = new Set(); // brick materials without a picture of their own: the baked one holds their colour
+  function mapOf(m) {
+    const rb = m.userData.romanBrick && typeof romanBrickBake === 'function' ? romanBrickBake(m) : null;
+    if (!rb) return texOf(m.map);
+    const own = texOf(
+      m.map
+        ? {
+            image: rb.image,
+            repeat: m.map.repeat,
+            offset: m.map.offset,
+            rotation: m.map.rotation,
+            wrapS: m.map.wrapS,
+            wrapT: m.map.wrapT,
+            flipY: true
+          }
+        : null
+    );
+    if (own) return own;
+    bricked.add(m);
+    return {
+      file: imageFile(rb.image),
+      repeat: [1 / rb.w, 1 / rb.h],
+      offset: [0, 0],
+      rotation: 0,
+      wrap: [1000, 1000],
+      flipY: true,
+      w: rb.image.width,
+      h: rb.image.height
+    };
+  }
   /* what setSun changes on a material: read once at noon and once at 22:00 (Unreal blends the two by the night share) */
   const dayNight = new Map();
   const look = m => ({
-    color: col(m.color),
+    color: bricked.has(m) ? [1, 1, 1] : col(m.color),
     emissive: col(m.emissive),
     emissiveIntensity: m.emissiveIntensity,
     opacity: m.opacity
@@ -110,7 +141,7 @@
       vertexColors: !!m.vertexColors,
       fog: m.fog,
       shininess: m.shininess,
-      map: texOf(m.map),
+      map: mapOf(m),
       emissiveMap: texOf(m.emissiveMap),
       alphaMap: texOf(m.alphaMap),
       get day() {

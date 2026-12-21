@@ -962,6 +962,3 @@ Plan: https://claude.ai/artifact/QzJXCKNhUVZUcgqnMmq7pd. `python tools/unreal/ci
 project>` on the PC exports the city, cuts the ground open over the sunken parts, writes FBX and builds a playable project.
 - Order: test slice (gorge, Market); whole city; menu; robot walk and picture pairs; district walks; Nicolas's walk.
 - Left out for now: neglect data (ngA: dark floors, growth), movers and crowds, holograms and moving signs (anim_materials.py).
-- When the real-size Roman bricks (branch claude/project-thread-winbvq) are in main: exporter.js matId must take a brick
-  material's picture from romanBrickBake(material) (userData.romanBrick; repeat 1/w, 1/h; white where there was no map), as
-  tools/unreal/export-page.js matFor does there. Without it brick walls arrive as flat red.
