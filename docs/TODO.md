@@ -936,8 +936,13 @@ borders may be in the wrong district (district-ids.png): fix them with the tool.
 - Run 15 (21 Dec, Nicolas: "overlapping buildings, sometimes over the street"): the lots come as full W x D
   rectangles while the game mitres them at corners and odd blocks; 129 pairs overlapped (3,500 m2) and 19 houses
   reached 1.5-6 m into another lot's street. street_rules.bay_depths cuts each bay back where another lot's front is
-  nearer or its street starts (stepped plan, step walls/parapets between bays): overlap 243 m2, 0 over streets.
-  Not checked: kit houses against the kept mesh buildings; small open courtyards left between stepped backs.
+  nearer or its street starts. Nicolas didn't like the stepped plan ("Mitred lots!"): now the game's own mitred
+  backs are exported (lotRec.back -> street-lots.json back [[u, v], [u, v]]) and street_rules builds the slanted
+  plan (slanted side/back walls, roof slab from right-angled KIT_ROOF_TRI pieces, square roofs on the largest
+  rectangle inside). 89 of 191 lots mitred; overlap 134 m2 (seams), 0 over streets. Run 15 not yet in Unreal.
+  Open (his ask 21 Dec): corners split into thin wedges by the mitre line (21 in the district): sketch
+  unreal/overlap/3-corner-houses-sketch.png proposes one corner house per corner. Not checked: kit houses
+  against the kept mesh buildings.
 and hidden life are built too (on main), next Clivus Desertus's rooftop shacks and bridges, the megastructure's sealed level 4. Some blocks near
 borders may be in the wrong district (district-ids.png): fix them with the tool. Street check (21 Dec): neglect rubble, moss,
 low bushes and the scavengers' cart kept out of the carriageway (104 new "inroad" faults down to 4: one fallen slab

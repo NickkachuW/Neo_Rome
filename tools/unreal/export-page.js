@@ -477,7 +477,8 @@ function nrExportLots(cx, cz, r) {
     if (w < 1.5) continue;
     t = [t[0] / w, t[1] / w];
     // t x up (0,1,0) = (-t.z, 0, t.x) must point along n, else walk the front the other way
-    if (-t[1] * n[0] + t[0] * n[1] < 0) {
+    const swap = -t[1] * n[0] + t[0] * n[1] < 0;
+    if (swap) {
       [A, B] = [B, A];
       t = [-t[0], -t[1]];
     }
@@ -496,7 +497,15 @@ function nrExportLots(cx, cz, r) {
       ground: L.ground,
       tier: L.tier,
       top: L.top,
-      stair: L.stair
+      stair: L.stair,
+      // a mitred lot's back corners [u, v] (v into the lot), on the u = 0 side then the u = width side; null when the
+      // lot is a plain rectangle
+      back: L.back
+        ? (swap ? [L.back[1], L.back[0]] : L.back).map(K => [
+            (K[0] - A[0]) * t[0] + (K[1] - A[1]) * t[1],
+            -((K[0] - A[0]) * n[0] + (K[1] - A[1]) * n[1])
+          ])
+        : null
     });
   }
   return out;
@@ -890,6 +899,33 @@ function nrExportKit() {
   ]);
   add('KIT_WALL', [['WALL', box(0, 0, D, 1, 1, 0)]]);
   add('KIT_ROOF', [['ROOF', box(0, 0, -1, 1, 0.3, 0)]]);
+  // a right-angled triangle of roof slab, legs 1 along x and 1 into the lot (-z), 0.3 thick: mitred lots (corners and
+  // odd blocks) have slanted sides and backs, and any four-sided roof is made of four of these (street_rules.py)
+  {
+    const g = new THREE.BufferGeometry(),
+      A = [0, 0, 0],
+      B = [1, 0, 0],
+      C = [0, 0, -1],
+      up = q => [q[0], 0.3, q[2]],
+      tris = [
+        [up(A), up(B), up(C)],
+        [A, C, B],
+        [A, B, up(B)],
+        [A, up(B), up(A)],
+        [B, C, up(C)],
+        [B, up(C), up(B)],
+        [C, A, up(A)],
+        [C, up(A), up(C)]
+      ];
+    const pos = [];
+    for (const t of tris) for (const q of t) pos.push(...q);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.computeVertexNormals();
+    const uv = [];
+    for (let i = 0; i < pos.length; i += 3) uv.push(pos[i], -pos[i + 2]);
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    add('KIT_ROOF_TRI', [['ROOF', g]]);
+  }
   // ---- crowns. Roofs are scaled to the lot (x = width, z = depth); parapets along each edge (x = length); props
   // are not scaled at all
   {

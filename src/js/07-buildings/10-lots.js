@@ -338,7 +338,8 @@
           band: at.band || null,
           top: at.top || null,
           trim: [trim0, trim1],
-          stair: !!stairFront
+          stair: !!stairFront,
+          back: back ? [K0, K1] : null // a mitred lot's back corners (x, z)
         });
       if (o.rome === 'villa') {
         villaLot(pt, u0, u1, at, trim0, trim1, open0, open1, Dl, yF, y0, o);
