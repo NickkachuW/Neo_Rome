@@ -270,13 +270,13 @@ def make_anim_master(folder):
         return _fn(mat, unreal.MaterialExpressionOneMinus, m, -900, y)
     blink = _add(mat, eq(18, 1050), eq(20, 1200), -750, 1100)
     frame = _mul(mat, lit, _fn(mat, unreal.MaterialExpressionOneMinus, blink, -600, 1100), -450, 1000)
-    # glow uv: (u, (v + F - 1 - frame) / F) on the stacked glow map
+    # glow uv: (u, (v + frame) / F) on the stacked glow map (the first clip, with F - 1 - frame, ran the letters
+    # backwards: frame 0 sits at the top of the stack as Unreal reads it)
     vb = _expr(mat, unreal.MaterialExpressionComponentMask, 150, 900, r=False, g=True, b=False, a=False)
     _link(uv_base, vb, '')
     ub = _expr(mat, unreal.MaterialExpressionComponentMask, 150, 800, r=True, g=False, b=False, a=False)
     _link(uv_base, ub, '')
-    vn = _mul(mat, _add(mat, _add(mat, vb, NEON_F - 1.0, 300, 900), _mul(mat, frame, -1.0, 300, 1000), 450, 950),
-              1.0 / NEON_F, 600, 950)
+    vn = _mul(mat, _add(mat, vb, frame, 450, 950), 1.0 / NEON_F, 600, 950)
     uvn = _expr(mat, unreal.MaterialExpressionAppendVector, 750, 900)
     _link(ub, uvn, 'A')
     _link(vn, uvn, 'B')
