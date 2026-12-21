@@ -881,3 +881,13 @@ borders may be in the wrong district (district-ids.png): fix them with the tool.
   in Unreal); loose tiled-roof strips, balcony/plant rows, roof trees and roof corners at the west and north edges
   (details of lots cut at the district edge); lit kit windows read as flat white squares at night; blank distant
   massing blocks.
+
+## Unreal house kit (runs 3-7, 21 Dec)
+- Kit from the approved sketch (project files unreal/house-kit/1-kit-sketch.png): 34 pieces in export-page.js
+  nrExportKit, chosen per lot by street_rules.py; plain wall textures per family; painted room/shop interiors.
+  Runs 3-7 on Nicolas's PC (levels DistrictB3..B7); sheets unreal/house-kit/2..4-*.jpg.
+- Findings: r128 GLTFExporter writes non-indexed multi-material meshes as primitives over all triangles (fixed with
+  an index); the imported materials ignore the emissive strength parameter (kit strengths now go into the colour).
+- Open: lit kit rooms read too dim from a distance at night next to the game's own lit windows; side walls 16 cm
+  (fixed in street_rules, not yet run); Lumen surface cache 1-5 % over at atlas 4096; dark street at night near lot 4
+  (no lamps there); close_taberna camera faces a wall; setback tiers not in the kit; loggia insides dark by day.
