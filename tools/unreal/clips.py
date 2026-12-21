@@ -22,6 +22,9 @@ FRAMES, STEP = 48, 1.0 / 12  # 4 s of clip at 12 frames a second (hologram time,
 # hologram figures in the district (export metres from the centre, y up: the figure's foot and its height)
 # (the tall figure at (-49.5, 20.6, -145.4) stands inside a bronze tower in the export: no camera sees it)
 HOLOS = (('holo_street', (-88.6, 4.0, 122.2), 5.6),)
+# moving signs: the advertising column's spiral band, a light mosaic high on a wall (export metres, the piece's foot and
+# height); the market street view (CAM_street) for the blade signs' neon
+SIGNS = (('column', (-94.5, 5.4, -141.6), 4.2), ('mosaic', (84.2, 28.3, -155.1), 2.5))
 # cameras set by hand where the clear-view search fails (export metres, y up): the tall figure from further out and
 # higher, from the side the search found clear, so its plinth and the street below are in view too
 FIXED = {'holo_tall': (-23.0, 30.0, -130.0)}
@@ -57,7 +60,7 @@ def frames(cam, name):
     out = os.path.join(CLIPS, name)
     os.makedirs(out, exist_ok=True)
     g['ues'].set_level_viewport_camera_info(cam.get_actor_location(), cam.get_actor_rotation())
-    yield from wait(8)
+    yield from wait(30)  # the night lighting settles for a few seconds after a cut (the first clips jumped)
     t0 = time.time()
     for i in range(FRAMES):
         # the holograms' own clock steps 1/STEP frames a second, whatever the editor does; each frame waits for
@@ -82,16 +85,19 @@ def routine():
     folder = h['DEST'] + '/Anim'
     master = make_holo_master(folder)
     MADE.update(apply_holos(h, master, folder))
-    cams = [(n, place(n, f, ht)) for n, f, ht in HOLOS]
+    MADE.update(apply_signs(h, make_anim_master(folder), folder))
+    temp = [(n, place(n, f, ht)) for n, f, ht in HOLOS + SIGNS]
+    street = [c for c in g['cams'] if c.get_actor_label().endswith('CAM_street')]
+    cams = temp + [('street_neon', c) for c in street[:1]]
     g['set_time'](g['sun'], True)
     yield from wait(30)
     for n, c in cams:
         yield from frames(c, n + '_night')
     g['set_time'](g['sun'], False)
     yield from wait(10)
-    for n, c in cams:
+    for n, c in temp[:1]:
         yield from frames(c, n + '_day')
-    for n, c in cams:
+    for n, c in temp:
         g['eas'].destroy_actor(c)
     set_clip_time(MADE, None)
     if g['THROTTLE'] is not None:

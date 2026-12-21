@@ -186,3 +186,179 @@ def set_clip_time(made, t):
         MEL.set_material_instance_scalar_parameter_value(mi, 'ClipMode', 0.0 if t is None else 1.0)
         MEL.set_material_instance_scalar_parameter_value(mi, 'ClipTime', float(t or 0.0))
         MEL.update_material_instance(mi)
+
+
+# ---------- step 2: signs that move (21 Dec) ----------
+# The game moves these by texture offsets or a frame uniform every frame (signs-anim.js, signs-r2/65-moving-neon.js);
+# the export bakes one still frame into the UVs. M_NR_Anim moves the UVs again, in the material:
+#   Flip   the light mosaics: a 2 x 2 atlas of four frames, 4 a second (mos<s>_<v>; v = 1 starts two frames later)
+#   Scroll the advertising column's spiral band (colBand, up 0.1 a second) and the news ticker (mosTick, 1/9 a second)
+#   Neon   blade signs and shop boards (bladesA<v>, fascNA<v>, vsR2A<v>): the glow map holds 6 frames stacked; the
+#          letters come on one by one at 5 frames a second, the word holds, blinks off twice (NEON_SEQ in the game);
+#          v = 1 runs half a cycle later
+# glTF v runs down the picture (three.js v runs up), so the game's offsets change sign in v here.
+ANIM = {}  # material name (flat, without the 'wall_' prefix) -> parameters
+for _s in range(8):
+    for _v in (0, 1):
+        ANIM['mos%d_%d' % (_s, _v)] = {'FlipOn': 1.0, 'FlipPhase': 2.0 * _v}
+ANIM['colBand'] = {'ScrollV': 0.1}
+ANIM['mosTick'] = {'ScrollU': 1.0 / 9.0}
+for _k in ('bladesA', 'fascNA', 'vsR2A'):
+    for _v in (0, 1):
+        ANIM[_k + str(_v)] = {'NeonOn': 1.0, 'NeonPhase': 13.0 * _v}
+NEON_F = 6.0
+
+
+def _tex_param(mat, name, x, y):
+    t = _expr(mat, unreal.MaterialExpressionTextureSampleParameter2D, x, y, parameter_name=name)
+    t.set_editor_property('texture', unreal.load_asset('/Engine/EngineResources/DefaultTexture'))
+    return t
+
+
+def _fn(mat, cls, a, x, y):
+    e = _expr(mat, cls, x, y)
+    _link(a, e, '')
+    return e
+
+
+def _fmod_int(mat, k, n, x, y):
+    """k - n * floor(k / n) for whole k: k mod n."""
+    fl = _fn(mat, unreal.MaterialExpressionFloor, _mul(mat, k, 1.0 / n, x, y), x + 150, y)
+    return _add(mat, k, _mul(mat, fl, -float(n), x + 300, y), x + 450, y)
+
+
+def make_anim_master(folder):
+    path = folder + '/M_NR_Anim'
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        unreal.EditorAssetLibrary.delete_asset(path)
+    mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset('M_NR_Anim', folder, unreal.Material,
+                                                                   unreal.MaterialFactoryNew())
+    mat.set_editor_property('two_sided', True)
+    clock = _expr(mat, unreal.MaterialExpressionTime, -3000, 0)
+    mode = _scalar(mat, 'ClipMode', 0.0, -3000, 100)
+    keep = _fn(mat, unreal.MaterialExpressionOneMinus, mode, -2850, 100)
+    t = _add(mat, _mul(mat, clock, keep, -2700, 0), _mul(mat, _scalar(mat, 'ClipTime', 0.0, -3000, -100), mode, -2700, -100),
+             -2550, 0)
+    uv = _expr(mat, unreal.MaterialExpressionTextureCoordinate, -3000, 300)
+    # flip: frame f = floor(4 t + phase) mod 4; du = (f mod 2 - 1) / 2, dv = floor(f / 2) / 2
+    k = _fn(mat, unreal.MaterialExpressionFloor,
+            _add(mat, _mul(mat, t, 4.0, -2400, 300), _scalar(mat, 'FlipPhase', 0.0, -2550, 400), -2250, 300), -2100, 300)
+    f = _fmod_int(mat, k, 4, -1950, 300)
+    du = _mul(mat, _add(mat, _fmod_int(mat, f, 2, -1350, 250), -1.0, -750, 250), 0.5, -600, 250)
+    dv = _mul(mat, _fn(mat, unreal.MaterialExpressionFloor, _mul(mat, f, 0.5, -1350, 400), -1200, 400), 0.5, -1050, 400)
+    flip_on = _scalar(mat, 'FlipOn', 0.0, -750, 500)
+    du = _mul(mat, du, flip_on, -450, 250)
+    dv = _mul(mat, dv, flip_on, -450, 400)
+    # scroll
+    du = _add(mat, du, _mul(mat, t, _scalar(mat, 'ScrollU', 0.0, -600, 600), -450, 600), -300, 250)
+    dv = _add(mat, dv, _mul(mat, t, _scalar(mat, 'ScrollV', 0.0, -600, 700), -450, 700), -300, 400)
+    d = _expr(mat, unreal.MaterialExpressionAppendVector, -150, 300)
+    _link(du, d, 'A')
+    _link(dv, d, 'B')
+    uv_base = _add(mat, uv, d, 0, 300)
+    # neon: frame index i = floor(5 t + phase) mod 26; frame = min(i, 5), off at i = 18 and i = 20
+    i = _fmod_int(mat, _fn(mat, unreal.MaterialExpressionFloor,
+                           _add(mat, _mul(mat, t, 5.0, -2400, 900), _scalar(mat, 'NeonPhase', 0.0, -2550, 1000), -2250, 900),
+                           -2100, 900), 26, -1950, 900)
+    lit = _expr(mat, unreal.MaterialExpressionMin, -1350, 900, const_b=5.0)
+    _link(i, lit, 'A')
+
+    def eq(n, y):
+        a = _fn(mat, unreal.MaterialExpressionAbs, _add(mat, i, -float(n), -1350, y), -1200, y)
+        m = _expr(mat, unreal.MaterialExpressionMin, -1050, y, const_b=1.0)
+        _link(a, m, 'A')
+        return _fn(mat, unreal.MaterialExpressionOneMinus, m, -900, y)
+    blink = _add(mat, eq(18, 1050), eq(20, 1200), -750, 1100)
+    frame = _mul(mat, lit, _fn(mat, unreal.MaterialExpressionOneMinus, blink, -600, 1100), -450, 1000)
+    # glow uv: (u, (v + F - 1 - frame) / F) on the stacked glow map
+    vb = _expr(mat, unreal.MaterialExpressionComponentMask, 150, 900, r=False, g=True, b=False, a=False)
+    _link(uv_base, vb, '')
+    ub = _expr(mat, unreal.MaterialExpressionComponentMask, 150, 800, r=True, g=False, b=False, a=False)
+    _link(uv_base, ub, '')
+    vn = _mul(mat, _add(mat, _add(mat, vb, NEON_F - 1.0, 300, 900), _mul(mat, frame, -1.0, 300, 1000), 450, 950),
+              1.0 / NEON_F, 600, 950)
+    uvn = _expr(mat, unreal.MaterialExpressionAppendVector, 750, 900)
+    _link(ub, uvn, 'A')
+    _link(vn, uvn, 'B')
+    uv_em = _expr(mat, unreal.MaterialExpressionLinearInterpolate, 900, 600)
+    _link(uv_base, uv_em, 'A')
+    _link(uvn, uv_em, 'B')
+    _link(_scalar(mat, 'NeonOn', 0.0, 750, 700), uv_em, 'Alpha')
+    base = _tex_param(mat, 'Tex', 1100, 200)
+    _link(uv_base, base, 'UVs')
+    em = _tex_param(mat, 'EmTex', 1100, 600)
+    _link(uv_em, em, 'UVs')
+    col = _expr(mat, unreal.MaterialExpressionVectorParameter, 1100, 900, parameter_name='Color',
+                default_value=unreal.LinearColor(1, 1, 1, 1))
+    e = _mul(mat, em, col, 1350, 600)
+    e = _mul(mat, e, _scalar(mat, 'EmissiveStrength', 1.0, 1100, 1000), 1500, 600)
+    e = _mul(mat, e, _scalar(mat, 'Gain', 0.5, 1100, 1100), 1650, 600)
+    MEL.connect_material_property(base, 'RGB', unreal.MaterialProperty.MP_BASE_COLOR)
+    MEL.connect_material_property(e, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    rough = _expr(mat, unreal.MaterialExpressionConstant, 1350, 300, r=0.9)
+    MEL.connect_material_property(rough, '', unreal.MaterialProperty.MP_ROUGHNESS)
+    MEL.recompile_material(mat)
+    unreal.EditorAssetLibrary.save_loaded_asset(mat)
+    _log('sign master made:', path, 'expressions:', MEL.get_num_material_expressions(mat))
+    return mat
+
+
+def _textures(mi):
+    """(base colour texture, glow texture) of an imported glTF material instance."""
+    base = glow = None
+    for p in MEL.get_texture_parameter_names(mi):
+        n = str(p).lower()
+        v = MEL.get_material_instance_texture_parameter_value(mi, p)
+        if not v:
+            continue
+        if 'emissive' in n and glow is None:
+            glow = v
+        elif ('basecolor' in n or 'base_color' in n or 'diffuse' in n) and base is None:
+            base = v
+    return base, glow
+
+
+def apply_signs(g, master, folder):
+    """Every mesh component wearing an exported moving-sign material gets a matching instance of M_NR_Anim."""
+    eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    made, swapped, missing = {}, 0, []
+    for a in eas.get_all_level_actors():
+        for comp in a.get_components_by_class(unreal.StaticMeshComponent):
+            for idx, m in enumerate(comp.get_materials()):
+                if not m:
+                    continue
+                n = _flat(m.get_name())
+                key = n[5:] if n.startswith('wall_') else n
+                if key not in ANIM or m == made.get(n):
+                    continue
+                if n not in made:
+                    base, glow = _textures(m)
+                    if not base or not glow:
+                        missing.append(n)
+                        made[n] = m
+                        continue
+                    path = folder + '/MI_' + n
+                    if unreal.EditorAssetLibrary.does_asset_exist(path):
+                        unreal.EditorAssetLibrary.delete_asset(path)
+                    mi = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+                        'MI_' + n, folder, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+                    mi.set_editor_property('parent', master)
+                    MEL.set_material_instance_texture_parameter_value(mi, 'Tex', base)
+                    MEL.set_material_instance_texture_parameter_value(mi, 'EmTex', glow)
+                    f = g['FACTORS'].get(n) or [1, 1, 1]
+                    MEL.set_material_instance_vector_parameter_value(mi, 'Color', unreal.LinearColor(f[0], f[1], f[2], 1))
+                    for p, v in ANIM[key].items():
+                        MEL.set_material_instance_scalar_parameter_value(mi, p, float(v))
+                    # the imported materials showed the glow at strength 1 (Unreal ignored their strength); keep the
+                    # night look the same and let the day be the game's day / night share
+                    info = g['mat_info'](n) or {}
+                    MEL.set_material_instance_scalar_parameter_value(mi, 'Gain', 1.0 / max(1.0, float(info.get('night', 1))))
+                    MEL.update_material_instance(mi)
+                    unreal.EditorAssetLibrary.save_loaded_asset(mi)
+                    made[n] = mi
+                if isinstance(made[n].get_editor_property('parent'), unreal.Material) and made[n].get_editor_property('parent') == master:
+                    comp.set_material(idx, made[n])
+                    swapped += 1
+    signs = {k: v for k, v in made.items() if k not in missing}
+    _log('signs: instances made', len(signs), sorted(signs), '; slots swapped:', swapped, '; no textures found:', missing)
+    return signs
