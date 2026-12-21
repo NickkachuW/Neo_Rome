@@ -65,13 +65,18 @@ def ground_bay(ground, fam, i, p):
     return 'KIT_G_ARCADE'
 
 
-def crown(L, li, o, t, n, W, D, H, fam, out):
-    """The roof: a slab, then a tiled roof, a glass crown, a lattice, a roof garden or a plain parapet with plant."""
+def crown(L, li, o, t, n, W, D, H, fam, out, db=None):
+    """The roof: a slab, then a tiled roof, a glass crown, a lattice, a roof garden or a plain parapet with plant.
+    db: each bay's depth (a stepped plan); the slab and the back parapets follow it, the rest keeps to the shallowest."""
     up = [0, 1, 0]
     wall = L['wall']
     top = L.get('top') or ''
     r0 = add(o, up, H)
-    out.append(('KIT_ROOF', r0, t, [W, 1, D], wall, li))
+    db = db or [D]
+    bw = W / len(db)
+    for j, d in enumerate(db):
+        out.append(('KIT_ROOF', add(r0, t, j * bw), t, [bw, 1, d], wall, li))
+    D = min(db)
     if top.startswith('glass'):
         kind = 'glass'
     elif top.startswith('lat'):
@@ -94,9 +99,14 @@ def crown(L, li, o, t, n, W, D, H, fam, out):
     mn, mt = [-n[0], -n[1], -n[2]], [-t[0], -t[1], -t[2]]
     edge = 'KIT_BALUSTRADE' if kind == 'garden' else 'KIT_PARAPET'
     out.append((edge, y, t, [W, 1, 1], wall, li))
-    out.append((edge, add(y, t, W), mn, [D, 1, 1], wall, li))
-    out.append((edge, add(add(y, t, W), n, -D), mt, [W, 1, 1], wall, li))
-    out.append((edge, add(y, n, -D), n, [D, 1, 1], wall, li))
+    out.append((edge, add(y, t, W), mn, [db[-1], 1, 1], wall, li))
+    out.append((edge, add(y, n, -db[0]), n, [db[0], 1, 1], wall, li))
+    for j, d in enumerate(db):
+        out.append((edge, add(add(y, t, (j + 1) * bw), n, -d), mt, [bw, 1, 1], wall, li))
+        if j + 1 < len(db) and db[j + 1] != d:
+            a, b = d, db[j + 1]
+            ax = n if a < b else mn
+            out.append((edge, add(add(y, t, (j + 1) * bw), n, -max(a, b) if a < b else -b), ax, [abs(b - a), 1, 1], wall, li))
     at = lambda u, v: add(add(y, t, u), n, -v)
     if kind == 'garden':
         if W > 3:
@@ -115,6 +125,45 @@ def crown(L, li, o, t, n, W, D, H, fam, out):
             out.append(('KIT_AC', at(u, v), t, [1, 1, 1], wall, li))
         if W * D > 50:
             out.append(('KIT_TANK', at(W * 0.3, D * 0.6), t, [1, 1, 1], wall, li))
+
+
+def _dot(a, b):
+    return a[0] * b[0] + a[2] * b[2]
+
+
+def bay_depths(lots, li, nb, bw, D):
+    """How deep each bay of lot li may reach (21 Dec, Nicolas: "overlapping buildings, sometimes over the street").
+    The lots come as rectangles, but at corners and on odd-shaped blocks the game mitres them: two lots meet where
+    their fronts are equally far. Here a bay stops at the first point, walking back from its front, that lies in front
+    of another lot (its street) or nearer to another lot's front than to its own. Steps of 0.25 m."""
+    L = lots[li]
+    o, t, n = L['o'], L['t'], L['n']
+    out = []
+    for i in range(nb):
+        u = (i + 0.5) * bw
+        d = 0.5
+        while d < D:
+            nd = d + 0.25
+            p = [o[0] + t[0] * u - n[0] * nd, 0, o[2] + t[2] * u - n[2] * nd]
+            stop = False
+            for j, M in enumerate(lots):
+                if j == li:
+                    continue
+                q = [p[0] - M['o'][0], 0, p[2] - M['o'][2]]
+                uj, vj = _dot(q, M['t']), -_dot(q, M['n'])
+                if not (-0.5 <= uj <= M['width'] + 0.5):
+                    continue
+                if -8.0 < vj < 0.0:  # in that lot's street
+                    stop = True
+                elif 0.0 <= vj <= max(4.0, M['depth']) and (vj < nd or (vj == nd and j < li)):
+                    stop = True  # that lot's front is nearer: the mitre line
+                if stop:
+                    break
+            if stop:
+                break
+            d = nd
+        out.append(min(D, max(2.0, round(d * 2) / 2)))
+    return out
 
 
 def placements(lots):
@@ -147,21 +196,29 @@ def placements(lots):
         # sides and back: plain walls (hidden between neighbours, seen at corners and from above)
         mn = [-n[0], -n[1], -n[2]]
         mt = [-t[0], -t[1], -t[2]]
+        # each bay as deep as it may go without entering a neighbour or a street (bay_depths): a stepped plan
+        db = bay_depths(lots, li, nb, bw, D)
+        at = lambda u, v: add(add(o, t, u), n, -v)
         # sides 16 cm thick (scale 0.4 of the 40 cm wall): at 40 cm they reached into the end shops of the tabernae
-        out.append(('KIT_WALL', add(o, n, -D), n, [D, H, 0.4], wall, li))  # left side, faces -t
-        out.append(('KIT_WALL', add(o, t, W), mn, [D, H, 0.4], wall, li))  # right side, faces +t
+        out.append(('KIT_WALL', at(0, db[0]), n, [db[0], H, 0.4], wall, li))  # left side, faces -t
+        out.append(('KIT_WALL', at(W, 0), mn, [db[-1], H, 0.4], wall, li))  # right side, faces +t
+        for j in range(nb - 1):  # where the depth steps between two bays
+            a, b = db[j], db[j + 1]
+            if a < b:
+                out.append(('KIT_WALL', at((j + 1) * bw, b), n, [b - a, H, 0.4], wall, li))
+            elif a > b:
+                out.append(('KIT_WALL', at((j + 1) * bw, b), mn, [a - b, H, 0.4], wall, li))
         # back, faces -n: a plain ground floor, window bays above (run 11: the plain back walls showed only the dark
-        # painted windows of the game's facade pictures, so from above at night the kit houses read dark)
-        b0 = add(add(o, t, W), n, -D)
-        # the ground floor wears the family's plain wall ('fam:' + family, see pick_wall): the game's facade picture
-        # squeezed into one floor showed rows of tiny windows (run 11)
-        out.append(('KIT_WALL', b0, mt, [W, GF, 1], 'fam:' + fam, li))
-        for i in range(nb):
-            p = add(b0, mt, i * bw)
+        # painted windows of the game's facade pictures, so from above at night the kit houses read dark); the ground
+        # floor wears the family's plain wall ('fam:' + family, see pick_wall): the game's facade picture squeezed
+        # into one floor showed rows of tiny windows (run 11)
+        for j in range(nb):
+            p = at((j + 1) * bw, db[j])
+            out.append(('KIT_WALL', p, mt, [bw, GF, 1], 'fam:' + fam, li))
             for k in range(1, F):
                 q = add(p, up, GF + (k - 1) * FH)
-                out.append((upper_bay(fam, i, k, nb, p), q, mt, [bw, FH, 1], wall, li))
+                out.append((upper_bay(fam, nb - 1 - j, k, nb, p), q, mt, [bw, FH, 1], wall, li))
                 out.append(('KIT_BAND', q, mt, [bw, 1, 1], wall, li))
-        crown(L, li, o, t, n, W, D, H, fam, out)
+        crown(L, li, o, t, n, W, D, H, fam, out, db)
     return out
 
