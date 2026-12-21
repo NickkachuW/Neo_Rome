@@ -522,7 +522,7 @@ function nrExportKit() {
     ['CURTAIN', 0x8a7458, 0xffd8a0, 0.25],
     ['SHOPGLASS', 0x30281e, 0xffc078, 0.7, 0.15],
     ['FURN', 0x1a1410, 0, 0],
-    ['SHOP', 0x5a4630, 0xffb060, 1.5],
+    ['SHOP', 0x5a4630, 0xffb060, 0.8],
     ['ROLL', 0x7c7c78, 0, 0, 0.5],
     ['AWN_A', 0xa83a32, 0, 0],
     ['AWN_B', 0x2f7a78, 0, 0],

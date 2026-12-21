@@ -54,8 +54,20 @@ def overhead():
         out.append(c)
     # straight down on the two places where the first run had a hole: right of the Mercatus gate, and by the station
     k = r * 1.9 / 960
-    for name, x, y, h in (('hole_gate', -2100, -6000, 6000), ('hole_station', cx - 350 * k, cy - 160 * k, 9000)):
+    for name, x, y, h in (('hole_gate', -2100, -6000, 6000), ('hole_station', cx - 350 * k, cy - 160 * k, 9000),
+                          ('hole_tracks', -3500, 7500, 8000)):
         c = g['eas'].spawn_actor_from_class(unreal.CameraActor, unreal.Vector(x, y, h), unreal.Rotator(0, -90, 90))
+        c.set_actor_label('TEMP_CAM_' + name)
+        out.append(c)
+    # street level, in front of kit houses with open space before them: tabernae (terracotta), loggias, arcade (ochre)
+    for name, i, dist, side in (('close_taberna', 65, 13, 3), ('close_loggia', 60, 11, 3), ('close_arcade', 144, 13, 3)):
+        L = json.load(open(os.path.join(HERE, 'street-lots.json')))['lots'][i]
+        o, t, n, w = L['o'], L['t'], L['n'], L['width'] / 2
+        at = lambda out_m, along, up: unreal.Vector(*[100 * v for v in (
+            o[0] + t[0] * along + n[0] * out_m, o[2] + t[2] * along + n[2] * out_m, o[1] + up)])
+        p = at(dist, w - side, 2.2)
+        c = g['eas'].spawn_actor_from_class(unreal.CameraActor, p, unreal.Rotator(0, 0, 0))
+        c.set_actor_rotation(unreal.MathLibrary.find_look_at_rotation(p, at(0, w, 5.0)), False)
         c.set_actor_label('TEMP_CAM_' + name)
         out.append(c)
     return out
@@ -75,13 +87,13 @@ def routine():
         for c in cams:
             label = c.get_actor_label().split('CAM_')[-1]
             temp = c.get_actor_label().startswith('TEMP')
-            if temp and night:
+            if temp and night and not label.startswith('close'):
                 continue
             name = label + ('_night' if night else '_day')
             g['ues'].set_level_viewport_camera_info(c.get_actor_location(), c.get_actor_rotation())
             yield from wait(6)
             yield from shot(c, os.path.join(OUT, name + '.png'))
-            if temp:
+            if temp and not label.startswith('close'):
                 continue
             yield from wait(35 if night else 8)
             n, t = 0, time.time()

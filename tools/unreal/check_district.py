@@ -45,7 +45,7 @@ def check():
     lamps = [a.get_component_by_class(unreal.PointLightComponent) for a in acts]
     log('lamps', sum(1 for c in lamps if c), 'burning by day:', sum(1 for c in lamps if c and c.get_editor_property('visible')))
     mel = unreal.MaterialEditingLibrary
-    for k in ('GLASS_LIT', 'SHOP'):
+    for k in ('ROOM_A', 'ROOM_B', 'ROOM_C', 'SHOP', 'NEON', 'LAMP'):
         mi = unreal.load_asset('/Game/NeoRome/District4/Kit/kit/Materials/kit_' + k)
         e = mel.get_material_instance_vector_parameter_value(mi, 'EmissiveFactor')
         log('kit', k, 'strength', mel.get_material_instance_scalar_parameter_value(mi, 'EmissiveStrength'), 'colour', e.r, e.g, e.b)
