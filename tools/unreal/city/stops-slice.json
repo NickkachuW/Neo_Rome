@@ -1,0 +1,13 @@
+[
+{"name":"01-market-street","x":603,"z":1917,"y":8,"yaw":0.6,"pitch":0,"hour":12},
+{"name":"02-market-street-night","x":603,"z":1917,"y":8,"yaw":0.6,"pitch":0,"hour":21.5},
+{"name":"03-market-roofs","x":602,"z":1874,"y":45,"yaw":0.8,"pitch":-0.45,"hour":12},
+{"name":"04-market-roofs-night","x":602,"z":1874,"y":45,"yaw":0.8,"pitch":-0.45,"hour":21.5},
+{"name":"05-market-gate","x":617,"z":1770,"y":7,"yaw":1.5708,"pitch":0.1,"hour":11},
+{"name":"06-ripa-foot","x":1534.4,"z":2026.6,"y":7,"yaw":-1.35,"pitch":-0.02,"hour":15},
+{"name":"07-ripa-top","x":1583,"z":1836,"y":58,"yaw":1.83,"pitch":-0.28,"hour":15},
+{"name":"08-ripa-quay","x":1545,"z":1985,"y":22,"yaw":1.82,"pitch":-0.15,"hour":15},
+{"name":"09-ripa-stair","x":1561.1,"z":1857.4,"y":56.7,"yaw":1.82,"pitch":0.3,"hour":15},
+{"name":"10-gorge-dusk","x":1786,"z":2077,"y":55.2,"yaw":0,"pitch":-0.08,"hour":18.5},
+{"name":"11-gorge-night","x":1786,"z":2077,"y":55.2,"yaw":3.14,"pitch":-0.08,"hour":22}
+]

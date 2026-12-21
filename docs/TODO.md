@@ -951,3 +951,9 @@ borders may be in the wrong district (district-ids.png): fix them with the tool.
 low bushes and the scavengers' cart kept out of the carriageway (104 new "inroad" faults down to 4: one fallen slab
 971.7 826.9, one core block 652.5 2785.0, one scaffold tube 2793.4 382.2, one slab 2639.1 451.5); streets baseline not
 yet accepted.
+
+## Whole city in Unreal (tools/unreal/city/), started 21 Dec
+Plan: https://claude.ai/artifact/QzJXCKNhUVZUcgqnMmq7pd. `python tools/unreal/city/make_city.py --work <folder> --from <third-person
+project>` on the PC exports the city, cuts the ground open over the sunken parts, writes FBX and builds a playable project.
+- Order: test slice (gorge, Market); whole city; menu; robot walk and picture pairs; district walks; Nicolas's walk.
+- Left out for now: neglect data (ngA: dark floors, growth), movers and crowds, holograms and moving signs (anim_materials.py).

@@ -1,0 +1,244 @@
+"""Neo Rome play helpers, run by Unreal's Python at startup (development runs only: play.bat, or Play in the editor).
+
+  F            fly on / off          (flying: Space up, C or Left Ctrl down, Left Shift fast)
+  M            mark this spot        (adds a line to marks/marks.jsonl beside the project and saves a picture there)
+  [  ]         earlier / later       (hold to run the clock)
+  -  =         less / more haze
+
+Does nothing until a player character exists, so it is harmless in the editor and in the build scripts.
+
+NR_TOUR=<file.json> plays without hands: for each stop {"name", "x", "z", "y", "yaw", "pitch", "hour"} (the web game's
+Copy position values) it puts a camera there, saves <name>.png and the frame rate beside the file, then lets the player
+drop there and notes the height of the floor it lands on; tour_result.json holds it all, and the game closes at the end.
+"""
+import os, json, math, time, glob, shutil, sys, traceback
+import unreal
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import nr_time
+
+PROJ = os.path.normpath(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
+MARKS = os.path.normpath(os.path.join(PROJ, '..', 'marks'))
+SHOTS = os.path.join(PROJ, 'Saved', 'Screenshots')
+TOUR = os.environ.get('NR_TOUR')
+
+FLY_SPEED, FLY_FAST = 1800.0, 9000.0      # cm/s
+S = {'char': None, 'search': 0.0, 'down': {}, 'fly': False, 'errs': 0, 't': 0.0, 'pending': [], 'hour': 12.0, 'haze': 15.0, 'set': None}
+
+
+def note(*a):
+    try:
+        os.makedirs(MARKS, exist_ok=True)
+        with open(os.path.join(MARKS, 'helper.log'), 'a') as f:
+            f.write(time.strftime('%H:%M:%S ') + ' '.join(str(x) for x in a) + '\n')
+    except Exception:
+        pass
+
+
+def key(name):
+    k = unreal.Key()
+    try:
+        k.set_editor_property('key_name', name)
+    except Exception:
+        k.import_text(name)
+    return k
+
+
+KEYS = {n: key(n) for n in ('F', 'M', 'SpaceBar', 'C', 'LeftControl', 'LeftShift', 'LeftBracket', 'RightBracket', 'Hyphen', 'Equals')}
+
+
+def find_char():
+    for c in unreal.ObjectIterator(unreal.Character):
+        try:
+            if c.get_name().startswith('Default__') or c.get_world() is None:
+                continue
+            pc = c.get_controller()
+            if pc and isinstance(pc, unreal.PlayerController):
+                return c
+        except Exception:
+            continue
+    return None
+
+
+def say(c, text, secs=3.0):
+    try:
+        unreal.SystemLibrary.print_string(c, text, True, False, unreal.LinearColor(1.0, 0.85, 0.3, 1.0), secs)
+    except Exception:
+        pass
+
+
+def set_fly(c, on):
+    cm = c.get_editor_property('character_movement')
+    if on:
+        cm.set_editor_property('braking_deceleration_flying', 6000.0)
+        cm.set_editor_property('max_fly_speed', FLY_SPEED)
+        cm.set_movement_mode(unreal.MovementMode.MOVE_FLYING)
+    else:
+        cm.set_movement_mode(unreal.MovementMode.MOVE_FALLING)
+    S['fly'] = on
+    say(c, 'Flying ON  (Space up, C down, Shift fast)' if on else 'Flying off')
+
+
+def mark(c):
+    os.makedirs(MARKS, exist_ok=True)
+    path = os.path.join(MARKS, 'marks.jsonl')
+    n = 1
+    if os.path.exists(path):
+        with open(path) as f:
+            n = sum(1 for line in f if line.strip()) + 1
+    p = c.get_actor_location()
+    r = c.get_controller().get_control_rotation()
+    gx, gz, gy = p.x / 100.0, p.y / 100.0, p.z / 100.0     # the browser game's x, z (south) and height, metres
+    rec = {
+        'n': n, 'time': time.strftime('%Y-%m-%d %H:%M:%S'),
+        'game': {'x': round(gx, 2), 'z': round(gz, 2), 'y': round(gy - 0.9, 2)},
+        'tile': int(gz // 400) * 8 + int(gx // 400),
+        'look': {'pitch': round(r.pitch, 1), 'yaw': round(r.yaw, 1)},
+        'flying': S['fly'],
+        'goto': 'BugItGo %.0f %.0f %.0f %.1f %.1f 0' % (p.x, p.y, p.z, r.pitch, r.yaw),
+        'picture': 'mark_%03d.png' % n,
+    }
+    with open(path, 'a') as f:
+        f.write(json.dumps(rec) + '\n')
+    before = set(glob.glob(os.path.join(SHOTS, '**', '*.png'), recursive=True))
+    unreal.SystemLibrary.execute_console_command(c, 'Screenshot')
+    S['pending'].append((S['t'], before, os.path.join(MARKS, rec['picture'])))
+    say(c, 'Marked spot #%d' % n)
+    note('mark', n, rec['goto'])
+
+
+def collect_pictures():
+    keep = []
+    for t0, before, dest in S['pending']:
+        new = [f for f in glob.glob(os.path.join(SHOTS, '**', '*.png'), recursive=True) if f not in before]
+        if new and S['t'] - t0 > 1.0:
+            try:
+                shutil.move(max(new, key=os.path.getmtime), dest)
+            except Exception as e:
+                note('picture not moved', e)
+        elif S['t'] - t0 < 15.0:
+            keep.append((t0, before, dest))
+        else:
+            note('no picture appeared for', dest)
+    S['pending'] = keep
+
+
+T = {'i': 0, 'at': None, 'cam': None, 'frames': [], 'out': [], 'stops': None}
+LOOK, DROP = 9.0, 13.0                      # seconds at a stop: picture taken, then dropped and measured
+
+
+def tour(c, dt):
+    w, pc = c.get_world(), c.get_controller()
+    folder = os.path.dirname(TOUR)
+    if T['stops'] is None:
+        with open(TOUR, encoding='utf-8') as f:
+            T['stops'] = json.load(f)
+        unreal.SystemLibrary.execute_console_command(c, 't.MaxFPS 0')
+        unreal.SystemLibrary.execute_console_command(c, 'r.VSync 0')
+        unreal.SystemLibrary.execute_console_command(c, 'DisableAllScreenMessages')
+        T['cam'] = unreal.GameplayStatics.begin_deferred_actor_spawn_from_class(w, unreal.CameraActor, unreal.Transform(), unreal.SpawnActorCollisionHandlingMethod.ALWAYS_SPAWN)
+        unreal.GameplayStatics.finish_spawning_actor(T['cam'], unreal.Transform())
+        cc = T['cam'].get_component_by_class(unreal.CameraComponent)
+        cc.set_editor_property('constrain_aspect_ratio', False)
+        T['cc'] = cc
+        T['t0'] = S['t']
+    if S['t'] - T['t0'] < 20:               # shaders and textures first
+        return
+    if T['i'] >= len(T['stops']):
+        with open(os.path.join(folder, 'tour_result.json'), 'w', encoding='utf-8') as f:
+            json.dump(T['out'], f, indent=1)
+        note('tour done')
+        unreal.SystemLibrary.quit_game(c, pc, unreal.QuitPreference.QUIT, False)
+        T['i'] = -10 ** 9
+        return
+    if T['i'] < 0:
+        return
+    s = T['stops'][T['i']]
+    p = unreal.Vector(s['x'] * 100, s['z'] * 100, s['y'] * 100)
+    if T['at'] is None:
+        T['at'], T['frames'], T['step'] = S['t'], [], 0
+        S['hour'], S['haze'] = s.get('hour', 12.0), s.get('haze', 15.0)
+        T['cam'].set_actor_location_and_rotation(p, unreal.Rotator(0, math.degrees(s.get('pitch', 0)), math.degrees(s['yaw'])), False, True)
+        T['cc'].set_editor_property('field_of_view', s.get('fov', 90.0))
+        pc.set_view_target_with_blend(T['cam'], 0.0)
+        set_fly(c, True)
+        c.set_actor_location(unreal.Vector(p.x, p.y, p.z), False, True)
+        c.set_actor_hidden_in_game(True)
+        return
+    age = S['t'] - T['at']
+    if 5.0 < age < LOOK - 1:
+        T['frames'].append(dt)
+    if age > LOOK - 1 and T['step'] == 0:
+        T['step'] = 1
+        unreal.SystemLibrary.execute_console_command(c, 'HighResShot 1600x900 filename="%s"' % os.path.join(folder, s['name'] + '.png').replace(os.sep, '/'))
+    if age > LOOK and T['step'] == 1:
+        T['step'] = 2
+        c.get_editor_property('character_movement').set_movement_mode(unreal.MovementMode.MOVE_FALLING)
+        S['fly'] = False
+    if age > DROP:
+        q, fr = c.get_actor_location(), sorted(T['frames'])
+        T['out'].append({'name': s['name'], 'fps': round(len(fr) / max(1e-6, sum(fr))), 'slow_ms': round(1000 * fr[int(len(fr) * 0.99)], 1) if fr else None,
+                         'floor': round(q.z / 100 - 0.9, 2), 'moved': round(math.hypot(q.x - p.x, q.y - p.y) / 100, 2),
+                         'walking': c.get_editor_property('character_movement').get_editor_property('movement_mode') == unreal.MovementMode.MOVE_WALKING})
+        T['i'] += 1
+        T['at'] = None
+
+
+def tick(dt):
+    try:
+        S['t'] += dt
+        c = S['char']
+        if c is not None:
+            try:
+                if c.get_controller() is None:
+                    c = None
+            except Exception:
+                c = None
+        if c is None:
+            S['char'] = None
+            if S['t'] - S['search'] < 1.0:
+                return
+            S['search'] = S['t']
+            c = find_char()
+            if c is None:
+                return
+            S['char'], S['fly'], S['t0'] = c, False, S['t']
+            note('player found', c.get_name())
+            say(c, 'F: fly     M: mark this spot     [ ]: time     - =: haze', 8.0)
+        pc = c.get_controller()
+        down = {n: bool(pc.is_input_key_down(k)) for n, k in KEYS.items()}
+        hit = lambda n: down[n] and not S['down'].get(n)
+        run = down['RightBracket'] - down['LeftBracket']
+        mist = down['Equals'] - down['Hyphen']
+        if run or mist:
+            S['hour'] = (S['hour'] + run * 1.5 * dt) % 24
+            S['haze'] = min(100.0, max(0.0, S['haze'] + mist * 40 * dt))
+            say(c, '%02d:%02d   haze %d %%' % (int(S['hour']), int(S['hour'] % 1 * 60), S['haze']), 0.0)
+        now = (round(S['hour'] * 30), round(S['haze']))
+        if S['set'] != now:                 # every two minutes of the clock is smooth enough
+            S['set'] = now
+            nr_time.apply(c.get_world(), S['hour'], S['haze'])
+        if TOUR:
+            tour(c, dt)
+        if hit('F'):
+            set_fly(c, not S['fly'])
+        if hit('M'):
+            mark(c)
+        if S['fly']:
+            cm = c.get_editor_property('character_movement')
+            if cm.get_editor_property('movement_mode') != unreal.MovementMode.MOVE_FLYING:
+                cm.set_movement_mode(unreal.MovementMode.MOVE_FLYING)
+            cm.set_editor_property('max_fly_speed', FLY_FAST if down['LeftShift'] else FLY_SPEED)
+            up = (1.0 if down['SpaceBar'] else 0.0) - (1.0 if (down['C'] or down['LeftControl']) else 0.0)
+            if up:
+                c.add_movement_input(unreal.Vector(0.0, 0.0, 1.0), up, False)
+        S['down'] = down
+        if S['pending']:
+            collect_pictures()
+    except Exception:
+        S['errs'] += 1
+        if S['errs'] <= 5:
+            note('error', traceback.format_exc())
+
+
+unreal.register_slate_post_tick_callback(tick)
