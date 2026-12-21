@@ -25,6 +25,17 @@ def emissive_strength(glb, sidecar):
     js = json.dumps(j, separators=(',', ':')).encode(); js += b' ' * ((4 - len(js) % 4) % 4)
     body = struct.pack('<II', len(js), 0x4E4F534A) + js + rest
     return struct.pack('<III', 0x46546C67, 2, 12 + len(body)) + body
+def name_meshes(glb):
+    """Give each glTF mesh its node's name (three.js r128 names only the nodes), so Unreal's importer calls the static
+    meshes after the kit pieces."""
+    n = struct.unpack('<I', glb[12:16])[0]
+    j = json.loads(glb[20:20 + n]); rest = glb[20 + n:]
+    for nd in j.get('nodes', []):
+        if 'mesh' in nd and nd.get('name'):
+            j['meshes'][nd['mesh']]['name'] = nd['name']
+    js = json.dumps(j, separators=(',', ':')).encode(); js += b' ' * ((4 - len(js) % 4) % 4)
+    body = struct.pack('<II', len(js), 0x4E4F534A) + js + rest
+    return struct.pack('<III', 0x46546C67, 2, 12 + len(body)) + body
 THREE = os.path.join(HERE, '..', '..', 'node_modules', 'three', 'examples', 'js', 'exporters', 'GLTFExporter.js')
 
 async def main():
@@ -51,7 +62,7 @@ async def main():
             views = [[v.split()[0]] + [float(t) for t in v.split()[1:6]] for v in a.view]
             open(os.path.join(dst, 'street-lots.json'), 'w').write(json.dumps({'centre': a.at, 'radius': a.street, 'views': views, 'lots': lots}))
             kit = await pg.evaluate('() => nrExportKit()')
-            glb = emissive_strength(base64.b64decode(kit['glb']), kit['sidecar'])
+            glb = name_meshes(emissive_strength(base64.b64decode(kit['glb']), kit['sidecar']))
             open(os.path.join(dst, 'kit.glb'), 'wb').write(glb)
             open(os.path.join(dst, 'kit.json'), 'w').write(json.dumps({'sidecar': kit['sidecar'], 'pieces': kit['pieces']}, indent=1))
             print('street-lots.json', len(lots), 'lots; kit.glb', len(glb) // 1024, 'KB,', kit['pieces'])
@@ -72,4 +83,5 @@ async def main():
         await b.close()
     print('errors:', '\n'.join(errs[:10]) if errs else 'none'); print(f'{time.time() - T:.0f} s')
 
-asyncio.run(main())
+if __name__ == '__main__':
+    asyncio.run(main())

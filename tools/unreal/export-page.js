@@ -89,10 +89,14 @@ function nrExportScene(cx, cz, r, views, quad, opts) {
   // lots test B rebuilds from data, nrExportLots), so the meshes carry only the rest: halls, landmarks, streets, trees
   const lotCells = new Map(),
     LC = 8;
+  // Every recorded lot gets a mode: 'cut' (rebuilt from data: its house goes), 'keep' (front inside the export square
+  // but not rebuilt: the whole house stays, also the parts reaching past the square's edge) or 'drop' (front outside
+  // the square: the whole house goes, so no loose roof strips or balconies are left hanging at the district's edge)
   if (opts && opts.noLots)
     for (const L of W3.lotRec || []) {
-      const [A, B] = L.front;
-      if (Math.hypot((A[0] + B[0]) / 2 - cx, (A[1] + B[1]) / 2 - cz) > opts.noLots) continue;
+      const [A, B] = L.front,
+        fx = (A[0] + B[0]) / 2,
+        fz = (A[1] + B[1]) / 2;
       // the lot's own ground and paving stay (the kit has no floor): only what stands above the street floor goes,
       // over the footprint widened 1.6 m out at the front and 1 m at the sides and back, so balconies, signs and
       // roof parts that hang over the lot line go with their house
@@ -101,8 +105,15 @@ function nrExportScene(cx, cz, r, views, quad, opts) {
         tu = [t[0] / tl, t[1] / tl],
         n = L.nIn,
         at = (u, v) => [A[0] + tu[0] * u + n[0] * v, A[1] + tu[1] * u + n[1] * v],
-        poly = [at(-1, -1.6), at(tl + 1, -1.6), at(tl + 1, L.depth + 1), at(-1, L.depth + 1)],
-        e = { poly, y: L.y + 0.25 };
+        poly = [at(-1, -1.6), at(tl + 1, -1.6), at(tl + 1, L.depth + 1), at(-1, L.depth + 1)];
+      // nrExportLots leaves out fronts under 1.5 m: those houses stay as meshes
+      const mode =
+        Math.hypot(fx - cx, fz - cz) <= opts.noLots && tl >= 1.5
+          ? 2
+          : Math.abs(fx - cx) <= r && Math.abs(fz - cz) <= r
+            ? 1
+            : 0;
+      const e = { poly, y: L.y + 0.25, mode };
       const xs = poly.map(q => q[0]),
         zs = poly.map(q => q[1]);
       for (let gx = Math.floor(Math.min(...xs) / LC); gx <= Math.floor(Math.max(...xs) / LC); gx++)
@@ -112,10 +123,19 @@ function nrExportScene(cx, cz, r, views, quad, opts) {
           lotCells.get(k).push(e);
         }
     }
-  const onLot = (x, y, z) => {
+  // the mode of the lot a triangle stands on (2 cut, 1 keep, 0 drop; -1 on no lot). Ground faces (pointing up, less
+  // than 1.5 m over the street floor) are on no lot: on slopes the ground rises past a lower neighbour's floor and
+  // was cut, leaving holes
+  const lotMode = (x, y, z, ny) => {
     const list = lotCells.get(Math.floor(x / LC) + ',' + Math.floor(z / LC));
-    return !!list && list.some(e => y > e.y && pointInPoly(x, z, e.poly));
+    let best = -1;
+    if (list)
+      for (const e of list)
+        if (e.mode > best && y > e.y && !(ny > 0.85 && y < e.y + 1.5) && pointInPoly(x, z, e.poly)) best = e.mode;
+    return best;
   };
+  const e1 = new THREE.Vector3(),
+    e2 = new THREE.Vector3();
   const names = nrMatNames(),
     out = new THREE.Scene(),
     groups = new Map(), // export material -> { pos, nor, uv }
@@ -232,8 +252,16 @@ function nrExportScene(cx, cz, r, views, quad, opts) {
       }
       mx /= 3;
       mz /= 3;
-      if (Math.abs(mx - cx) > r || Math.abs(mz - cz) > r) continue;
-      if (lotCells.size && onLot(mx, (v[0].y + v[1].y + v[2].y) / 3, mz)) continue;
+      let mode = -1;
+      if (lotCells.size) {
+        e1.subVectors(v[1], v[0]);
+        e2.subVectors(v[2], v[0]);
+        e1.cross(e2);
+        const ny = Math.abs(e1.y) / (e1.length() || 1);
+        mode = lotMode(mx, (v[0].y + v[1].y + v[2].y) / 3, mz, ny);
+        if (mode === 2 || mode === 0) continue;
+      }
+      if (mode !== 1 && (Math.abs(mx - cx) > r || Math.abs(mz - cz) > r)) continue;
       // one quarter of the square only (0..3: -x-z, +x-z, -x+z, +x+z), for files small enough to copy
       if (quad !== undefined && quad !== null && (mx >= cx ? 1 : 0) + (mz >= cz ? 2 : 0) !== quad) continue;
       for (let k = 0; k < 3; k++) {
@@ -464,28 +492,56 @@ function nrExportLots(cx, cz, r) {
   return out;
 }
 
-/* The kit: unit pieces 1 m wide (x 0..1), 1 m high (y 0..1), front face at z = 0 and the wall reaching back to
-   z = -0.4, scaled by Unreal per bay (x = bay width, y = floor height). Materials are slots named kit.WALL, kit.TRIM,
-   kit.GLASS, kit.GLASS_LIT, kit.SHOP, kit.ROOF; Unreal puts the lot's own wall material (test A's) on kit.WALL. */
+/* The house kit (21 Dec, from the sketch Nicolas approved, project files unreal/house-kit/1-kit-sketch.png). Unit
+   pieces: x 0..1 along the front (scaled by Unreal to the bay or lot width), y 0..1 up (scaled to the floor height;
+   crowns and props are not scaled in y, so 1 = 1 m), front face at z = 0 (not scaled: 1 = 1 m, + out to the street)
+   and the wall reaching back to z = -0.4. Material slots are named kit.<NAME>; Unreal puts the lot's own wall
+   material (test A's) on kit.WALL. street_rules.py picks the pieces per lot from its wall, ground and top names.
+   Lit windows are a small room behind the frame (lit back wall, dimmer sides, a curtain, a dark piece of furniture)
+   in three colours, instead of the flat glowing pane that burnt out to white squares. */
 function nrExportKit() {
-  const mat = (name, color, emissive) => {
-    const m = new THREE.MeshStandardMaterial({ color, roughness: name === 'kit.GLASS' ? 0.15 : 0.85, metalness: 0 });
+  const mat = (name, color, emissive, rough) => {
+    const m = new THREE.MeshStandardMaterial({ color, roughness: rough === undefined ? 0.85 : rough, metalness: 0 });
     if (emissive) m.emissive = new THREE.Color(emissive);
-    m.name = name;
+    m.name = 'kit.' + name;
     return m;
   };
-  const M = {
-    WALL: mat('kit.WALL', 0xb5654a),
-    TRIM: mat('kit.TRIM', 0xe8e0d0),
-    GLASS: mat('kit.GLASS', 0x1a2026),
-    GLASS_LIT: mat('kit.GLASS_LIT', 0x2a2218, 0xffd9a0),
-    SHOP: mat('kit.SHOP', 0x3a2a1a, 0xffb060),
-    ROOF: mat('kit.ROOF', 0x6a5a50)
-  };
+  // [name, colour, night glow colour, night strength, roughness]
+  const DEFS = [
+    ['WALL', 0xb5654a, 0, 0],
+    ['TRIM', 0xe6ddc8, 0, 0],
+    ['GLASS', 0x1c242c, 0, 0, 0.12],
+    ['FRAME', 0x3a3028, 0, 0],
+    ['SHUTTER', 0x4f6a4a, 0, 0],
+    ['IRON', 0x222222, 0, 0, 0.5],
+    ['ROOM_A', 0x2a2018, 0xffb870, 1.0],
+    ['ROOM_B', 0x2a2620, 0xffe2b0, 1.0],
+    ['ROOM_C', 0x1c2230, 0x9cc0ff, 0.9],
+    ['ROOM_SIDE', 0x24201c, 0xd09a68, 0.3],
+    ['CURTAIN', 0x8a7458, 0xffd8a0, 0.5],
+    ['FURN', 0x1a1410, 0, 0],
+    ['SHOP', 0x5a4630, 0xffb060, 1.5],
+    ['ROLL', 0x7c7c78, 0, 0, 0.5],
+    ['AWN_A', 0xa83a32, 0, 0],
+    ['AWN_B', 0x2f7a78, 0, 0],
+    ['AWN_C', 0xc09030, 0, 0],
+    ['SIGN', 0x1e1e22, 0, 0],
+    ['NEON', 0x401030, 0xff4fc8, 3],
+    ['LAMP', 0x5a5040, 0xffd8a0, 4],
+    ['TILE', 0xa4553a, 0, 0],
+    ['ROOF', 0x6a625a, 0, 0],
+    ['PLANT', 0x4c7a40, 0, 0],
+    ['GLASSROOF', 0x6f98ae, 0, 0, 0.15]
+  ];
+  const M = {},
+    sidecar = {};
+  for (const [n, c, e, night, rough] of DEFS) {
+    M[n] = mat(n, c, e, rough);
+    sidecar['kit.' + n] = { day: 0, night: e ? night : 0, see: false };
+  }
   const order = Object.keys(M);
-  // a box from (x0, y0, z0) to (x1, y1, z1)
   const box = (x0, y0, z0, x1, y1, z1) => {
-    const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
+    const g = new THREE.BoxGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0));
     g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
     return g;
   };
@@ -495,88 +551,443 @@ function nrExportKit() {
     for (const k of order) {
       const list = parts.filter(p => p[0] === k).map(p => p[1]);
       if (!list.length) continue;
-      const g = THREE.BufferGeometryUtils.mergeBufferGeometries(list.map(q => q.toNonIndexed()));
-      geos.push(g);
+      geos.push(THREE.BufferGeometryUtils.mergeBufferGeometries(list.map(q => (q.index ? q.toNonIndexed() : q))));
       mats.push(M[k]);
     }
     const g = THREE.BufferGeometryUtils.mergeBufferGeometries(geos, true);
+    // an index is needed: for a non-indexed geometry with groups, three.js r128's GLTFExporter writes every group as a
+    // primitive over ALL the triangles, so each material slot drew the whole piece (the first kit's white glass)
+    g.setIndex([...Array(g.attributes.position.count).keys()]);
     const m = new THREE.Mesh(g, mats);
     m.name = name;
     return m;
   };
   const D = -0.4; // wall thickness behind the front face
-  // an upper-floor bay: a window 0.46 wide, sill at 0.28, head at 0.82 of the floor, set 0.15 back, with a stone sill
-  // and a head moulding
-  const window = lit => [
-    ['WALL', box(0, 0, D, 0.27, 1, 0)],
-    ['WALL', box(0.73, 0, D, 1, 1, 0)],
-    ['WALL', box(0.27, 0, D, 0.73, 0.28, 0)],
-    ['WALL', box(0.27, 0.82, D, 0.73, 1, 0)],
-    [lit ? 'GLASS_LIT' : 'GLASS', box(0.27, 0.28, D, 0.73, 0.82, -0.15)],
-    ['TRIM', box(0.24, 0.25, -0.15, 0.76, 0.28, 0.06)],
-    ['TRIM', box(0.25, 0.82, -0.02, 0.75, 0.86, 0.05)],
-    ['TRIM', box(0.27, 0.28, -0.15, 0.29, 0.82, -0.02)],
-    ['TRIM', box(0.71, 0.28, -0.15, 0.73, 0.82, -0.02)]
-  ];
-  // a ground-floor arcade bay: two piers and a round arch (a polygon of the opening cut from the front), a shopfront
-  // 0.6 m back inside it, a keystone
-  const arch = () => {
+  // a 1 x 1 wall panel 0.4 deep with a hole: pts is the hole's outline (x, y), counter-clockwise
+  const panel = pts => {
     const sh = new THREE.Shape();
     sh.moveTo(0, 0);
     sh.lineTo(1, 0);
     sh.lineTo(1, 1);
     sh.lineTo(0, 1);
     sh.lineTo(0, 0);
-    const hole = new THREE.Path(),
-      x0 = 0.14,
-      x1 = 0.86,
-      ys = 0.62,
-      rr = (x1 - x0) / 2;
-    hole.moveTo(x0, 0);
-    hole.lineTo(x1, 0);
-    hole.lineTo(x1, ys);
-    for (let i = 1; i <= 12; i++) {
-      const a = (i / 12) * Math.PI;
-      hole.lineTo(0.5 + Math.cos(a) * rr, ys + Math.sin(a) * rr * 0.75);
-    }
-    hole.lineTo(x0, 0);
-    sh.holes.push(hole);
+    const h = new THREE.Path();
+    h.moveTo(pts[0][0], pts[0][1]);
+    for (const q of pts.slice(1)) h.lineTo(q[0], q[1]);
+    h.lineTo(pts[0][0], pts[0][1]);
+    sh.holes.push(h);
     const g = new THREE.ExtrudeGeometry(sh, { depth: -D, bevelEnabled: false, curveSegments: 1 });
     g.translate(0, 0, D);
+    return g;
+  };
+  const rect = (x0, y0, x1, y1) => [
+    [x0, y0],
+    [x1, y0],
+    [x1, y1],
+    [x0, y1]
+  ];
+  // a round-headed opening: straight sides up to ys, then a half ellipse rising rh
+  const archPts = (x0, x1, y0, ys, rh) => {
+    const pts = [
+        [x0, y0],
+        [x1, y0],
+        [x1, ys]
+      ],
+      rr = (x1 - x0) / 2;
+    for (let i = 1; i < 12; i++) {
+      const a = (i / 12) * Math.PI;
+      pts.push([(x0 + x1) / 2 + Math.cos(a) * rr, ys + Math.sin(a) * rh]);
+    }
+    pts.push([x0, ys]);
+    return pts;
+  };
+  // ---- upper-floor window bays: opening x 0.3..0.7, y 0.22..0.85 (about 1.6 x 2.1 m on a 4 m bay, 3.3 m floor)
+  const WX0 = 0.3,
+    WX1 = 0.7,
+    WY0 = 0.22,
+    WY1 = 0.85;
+  const frameParts = (y0, y1) => {
+    const z0 = -0.24,
+      z1 = -0.18,
+      t = 0.012,
+      ty = 0.025;
     return [
-      ['WALL', g],
-      ['SHOP', box(0.14, 0, -1.0, 0.86, 0.9, -0.6)],
-      ['TRIM', box(0.46, ys + rr * 0.75 - 0.04, -0.05, 0.54, ys + rr * 0.75 + 0.08, 0.06)],
-      ['TRIM', box(0.1, 0.6, -0.04, 0.18, 0.64, 0.05)],
-      ['TRIM', box(0.82, 0.6, -0.04, 0.9, 0.64, 0.05)]
+      ['FRAME', box(WX0, y0, z0, WX0 + t, y1, z1)],
+      ['FRAME', box(WX1 - t, y0, z0, WX1, y1, z1)],
+      ['FRAME', box(WX0, y1 - ty, z0, WX1, y1, z1)],
+      ['FRAME', box(WX0, y0, z0, WX1, y0 + ty, z1)],
+      ['FRAME', box(0.495, y0, z0, 0.505, y1, z1)],
+      ['FRAME', box(WX0, y0 + (y1 - y0) * 0.7, z0, WX1, y0 + (y1 - y0) * 0.7 + ty * 0.6, z1)]
     ];
   };
-  const scene = new THREE.Scene();
-  scene.add(piece('KIT_BAY_UPPER', window(false)));
-  scene.add(piece('KIT_BAY_UPPER_LIT', window(true)));
-  scene.add(piece('KIT_BAY_GROUND', arch()));
-  // a cornice 1 m long: three steps out to 0.45 m over a 0.7 m height (y 0..1 is scaled to 0.7 m by Unreal = 1)
-  scene.add(
-    piece('KIT_CORNICE', [
-      ['TRIM', box(0, 0, -0.1, 1, 0.3, 0.12)],
-      ['TRIM', box(0, 0.3, -0.1, 1, 0.55, 0.25)],
-      ['TRIM', box(0, 0.55, -0.1, 1, 0.7, 0.45)]
-    ])
-  );
-  // a string course between floors, 0.18 m high, 0.08 m out
-  scene.add(piece('KIT_BAND', [['TRIM', box(0, 0, -0.05, 1, 0.18, 0.08)]]));
-  // a plain wall 1 x 1 (sides and backs), a roof slab 1 x 1 x 0.3 lying on y = 0, a corner pier 0.5 x 1 x 0.5
-  scene.add(piece('KIT_WALL', [['WALL', box(0, 0, D, 1, 1, 0)]]));
-  scene.add(piece('KIT_ROOF', [['ROOF', box(0, 0, -1, 1, 0.3, 0)]]));
-  scene.add(piece('KIT_PIER', [['TRIM', box(-0.25, 0, -0.25, 0.25, 1, 0.25)]]));
-  const sidecar = {
-    'kit.WALL': { day: 0, night: 0, see: false },
-    'kit.TRIM': { day: 0, night: 0, see: false },
-    'kit.GLASS': { day: 0, night: 0, see: false },
-    'kit.GLASS_LIT': { day: 0, night: 3.5, see: false },
-    'kit.SHOP': { day: 0, night: 3.5, see: false },
-    'kit.ROOF': { day: 0, night: 0, see: false }
+  const trimParts = (y0, y1) => [
+    ['TRIM', box(WX0 - 0.03, y0 - 0.035, -0.2, WX1 + 0.03, y0, 0.08)], // sill
+    ['TRIM', box(WX0 - 0.02, y1, -0.02, WX1 + 0.02, y1 + 0.05, 0.05)], // head
+    ['TRIM', box(WX0 - 0.035, y1 + 0.05, -0.02, WX1 + 0.035, y1 + 0.07, 0.09)], // cap
+    ['TRIM', box(WX0 - 0.02, y0, -0.02, WX0, y1, 0.03)], // jambs
+    ['TRIM', box(WX1, y0, -0.02, WX1 + 0.02, y1, 0.03)]
+  ];
+  // the room behind a lit window: back wall 1.2 m in, sides, floor and ceiling, a curtain to one side, furniture
+  const roomParts = (col, y0, y1, side) => {
+    const zb = -1.1,
+      x0 = WX0 - 0.06,
+      x1 = WX1 + 0.06;
+    const cx = side ? [WX0 + 0.01, WX0 + 0.11] : [WX1 - 0.11, WX1 - 0.01];
+    return [
+      [col, box(x0, y0 - 0.12, zb - 0.05, x1, y1 + 0.08, zb)],
+      ['ROOM_SIDE', box(x0 - 0.01, y0 - 0.12, zb, x0, y1 + 0.08, D)],
+      ['ROOM_SIDE', box(x1, y0 - 0.12, zb, x1 + 0.01, y1 + 0.08, D)],
+      ['ROOM_SIDE', box(x0, y1 + 0.08, zb, x1, y1 + 0.1, D)],
+      ['ROOM_SIDE', box(x0, y0 - 0.14, zb, x1, y0 - 0.12, D)],
+      ['CURTAIN', box(cx[0], y0 + 0.02, -0.5, cx[1], y1 - 0.02, -0.45)],
+      ['FURN', box(side ? 0.52 : 0.36, y0 - 0.12, zb + 0.05, side ? 0.66 : 0.5, y0 + 0.22, zb + 0.35)]
+    ];
   };
+  const shutterParts = (y0, y1) => {
+    const out = [];
+    for (const [a, b] of [
+      [WX0 - 0.17, WX0 - 0.035],
+      [WX1 + 0.035, WX1 + 0.17]
+    ]) {
+      out.push(['SHUTTER', box(a, y0, 0.005, b, y1, 0.04)]);
+      for (let y = y0 + 0.05; y < y1 - 0.02; y += 0.05) out.push(['SHUTTER', box(a + 0.008, y, 0.04, b - 0.008, y + 0.012, 0.05)]);
+    }
+    return out;
+  };
+  const balconyParts = () => {
+    const out = [
+      ['TRIM', box(WX0 - 0.1, WY0 - 0.06, 0, WX1 + 0.1, WY0, 0.75)],
+      ['TRIM', box(WX0 - 0.09, WY0 - 0.1, 0, WX1 + 0.09, WY0 - 0.06, 0.6)],
+      ['IRON', box(WX0 - 0.1, WY0 + 0.3, 0.72, WX1 + 0.1, WY0 + 0.315, 0.75)],
+      ['IRON', box(WX0 - 0.1, WY0 + 0.3, 0, WX0 - 0.09, WY0 + 0.315, 0.75)],
+      ['IRON', box(WX1 + 0.09, WY0 + 0.3, 0, WX1 + 0.1, WY0 + 0.315, 0.75)]
+    ];
+    for (let x = WX0 - 0.1; x <= WX1 + 0.1001; x += 0.025) out.push(['IRON', box(x, WY0, 0.73, x + 0.004, WY0 + 0.3, 0.74)]);
+    for (const x of [WX0 - 0.1, WX1 + 0.095])
+      for (let z = 0.1; z < 0.73; z += 0.12) out.push(['IRON', box(x, WY0, z, x + 0.005, WY0 + 0.3, z + 0.012)]);
+    return out;
+  };
+  const windowBay = (lit, opts) => {
+    const y0 = opts.balcony ? WY0 : WY0,
+      y1 = WY1;
+    const p = [['WALL', panel(rect(WX0, y0, WX1, y1))], ...trimParts(y0, y1), ...frameParts(y0, y1)];
+    if (lit) p.push(...roomParts(lit, y0, y1, opts.side));
+    else p.push(['GLASS', box(WX0, y0, -0.24, WX1, y1, -0.23)]);
+    if (opts.shutters) p.push(...shutterParts(y0, y1));
+    if (opts.balcony) p.push(...balconyParts());
+    return p;
+  };
+  const scene = new THREE.Scene();
+  const add = (name, parts) => scene.add(piece(name, parts));
+  add('KIT_U_WIN', windowBay(null, {}));
+  add('KIT_U_SHUT', windowBay(null, { shutters: true }));
+  add('KIT_U_BALC', windowBay(null, { balcony: true, shutters: true }));
+  ['A', 'B', 'C'].forEach((c, i) => {
+    add('KIT_U_WIN_LIT_' + c, windowBay('ROOM_' + c, { side: i % 2 }));
+    add('KIT_U_SHUT_LIT_' + c, windowBay('ROOM_' + c, { shutters: true, side: (i + 1) % 2 }));
+  });
+  add('KIT_U_BALC_LIT', windowBay('ROOM_A', { balcony: true, shutters: true, side: 1 }));
+  // a loggia: a deep round-headed opening with a balustrade, the room's back wall 1.4 m in
+  {
+    const pts = archPts(0.16, 0.84, 0.1, 0.62, 0.22);
+    add('KIT_U_LOGG', [
+      ['WALL', panel(pts)],
+      ['WALL', box(0.14, 0.08, -1.8, 0.86, 0.95, -1.75)],
+      ['WALL', box(0.14, 0.08, -1.8, 0.16, 0.95, D)],
+      ['WALL', box(0.84, 0.08, -1.8, 0.86, 0.95, D)],
+      ['TRIM', box(0.14, 0.1, -1.8, 0.86, 0.12, 0)],
+      ['TRIM', box(0.16, 0.12, -0.15, 0.84, 0.38, 0.0)],
+      ['TRIM', box(0.15, 0.38, -0.17, 0.85, 0.41, 0.03)],
+      ['FRAME', box(0.4, 0.12, -1.75, 0.6, 0.7, -1.72)],
+      ['TRIM', box(0.46, 0.8, -0.04, 0.54, 0.86, 0.05)],
+      ['TRIM', box(0.12, 0.6, -0.03, 0.18, 0.64, 0.05)],
+      ['TRIM', box(0.82, 0.6, -0.03, 0.88, 0.64, 0.05)]
+    ]);
+  }
+  // ---- ground-floor bays (scaled to the bay width and the 4.8 m ground floor)
+  // arcade shop: round arch, shopfront 0.8 m back with a half-down roller shutter and a hanging lamp
+  {
+    const pts = archPts(0.14, 0.86, 0, 0.6, 0.27);
+    const p = [
+      ['WALL', panel(pts)],
+      ['SHOP', box(0.14, 0, -1.25, 0.86, 0.87, -1.2)],
+      ['ROOM_SIDE', box(0.13, 0, -1.25, 0.14, 0.87, D)],
+      ['ROOM_SIDE', box(0.86, 0, -1.25, 0.87, 0.87, D)],
+      ['FRAME', box(0.14, 0, -0.85, 0.86, 0.03, -0.8)],
+      ['FRAME', box(0.14, 0.44, -0.85, 0.86, 0.47, -0.8)],
+      ['FRAME', box(0.14, 0, -0.85, 0.16, 0.6, -0.8)],
+      ['FRAME', box(0.84, 0, -0.85, 0.86, 0.6, -0.8)],
+      ['FRAME', box(0.49, 0.03, -0.85, 0.51, 0.44, -0.8)],
+      ['GLASS', box(0.16, 0.03, -0.83, 0.84, 0.44, -0.82)],
+      ['ROLL', box(0.14, 0.47, -0.8, 0.86, 0.6, -0.75)],
+      ['ROLL', box(0.14, 0.6, -0.8, 0.86, 0.66, -0.4)],
+      ['TRIM', box(0.46, 0.84, -0.05, 0.54, 0.9, 0.07)], // keystone
+      ['TRIM', box(0.1, 0.58, -0.04, 0.18, 0.62, 0.05)],
+      ['TRIM', box(0.82, 0.58, -0.04, 0.9, 0.62, 0.05)],
+      ['IRON', box(0.497, 0.66, -0.3, 0.503, 0.82, -0.28)],
+      ['LAMP', box(0.48, 0.62, -0.32, 0.52, 0.66, -0.26)]
+    ];
+    for (let y = 0.48; y < 0.6; y += 0.02) p.push(['ROLL', box(0.14, y, -0.75, 0.86, y + 0.004, -0.74)]);
+    add('KIT_G_ARCADE', p);
+  }
+  // taberna: a wide square opening, the shop 2 m deep, a roller shutter half up, an awning and a sign board with a
+  // neon strip; three awning colours
+  ['A', 'B', 'C'].forEach(c => {
+    const p = [
+      ['WALL', panel(rect(0.07, 0, 0.93, 0.66))],
+      ['SHOP', box(0.07, 0, -2.2, 0.93, 0.66, -2.15)],
+      ['ROOM_SIDE', box(0.06, 0, -2.2, 0.07, 0.66, D)],
+      ['ROOM_SIDE', box(0.93, 0, -2.2, 0.94, 0.66, D)],
+      ['ROOM_SIDE', box(0.07, 0.66, -2.2, 0.93, 0.67, D)],
+      ['FURN', box(0.12, 0, -1.2, 0.88, 0.2, -0.7)], // counter
+      ['ROLL', box(0.07, 0.52, -0.1, 0.93, 0.66, -0.05)],
+      ['TRIM', box(0.05, 0.66, -0.03, 0.95, 0.7, 0.06)],
+      ['SIGN', box(0.12, 0.72, 0, 0.88, 0.86, 0.06)],
+      ['NEON', box(0.16, 0.77, 0.06, 0.84, 0.8, 0.075)],
+      ['IRON', box(0.08, 0.68, 0, 0.09, 0.7, 1.1)],
+      ['IRON', box(0.91, 0.68, 0, 0.92, 0.7, 1.1)]
+    ];
+    // the awning: a sloping canvas from the wall out 1.2 m, with a hanging valance
+    const g = box(0.06, 0, 0, 0.94, 0.02, 1.25);
+    g.rotateX(0.09); // y is scaled by the 4.8 m ground floor: a small slope in the unit piece drops about 0.5 m
+    g.translate(0, 0.705, 0);
+    p.push(['AWN_' + c, g]);
+    p.push(['AWN_' + c, box(0.06, 0.57, 1.23, 0.94, 0.6, 1.25)]);
+    add('KIT_G_TABERNA_' + c, p);
+  });
+  // a door bay with a half-moon window over it (the game's thermal-window ground floors)
+  {
+    const pts = rect(0.3, 0, 0.7, 0.5);
+    const sh = new THREE.Shape();
+    sh.moveTo(0, 0);
+    sh.lineTo(1, 0);
+    sh.lineTo(1, 1);
+    sh.lineTo(0, 1);
+    sh.lineTo(0, 0);
+    const h1 = new THREE.Path();
+    h1.moveTo(pts[0][0], pts[0][1]);
+    for (const q of pts.slice(1)) h1.lineTo(q[0], q[1]);
+    sh.holes.push(h1);
+    const h2 = new THREE.Path();
+    h2.moveTo(0.18, 0.58);
+    h2.lineTo(0.82, 0.58);
+    for (let i = 1; i < 12; i++) {
+      const a = (i / 12) * Math.PI;
+      h2.lineTo(0.5 + Math.cos(a) * 0.32, 0.58 + Math.sin(a) * 0.3);
+    }
+    sh.holes.push(h2);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: -D, bevelEnabled: false, curveSegments: 1 });
+    g.translate(0, 0, D);
+    const p = [
+      ['WALL', g],
+      ['FRAME', box(0.3, 0, -0.32, 0.7, 0.5, -0.28)],
+      ['IRON', box(0.48, 0.2, -0.28, 0.52, 0.24, -0.25)],
+      ['TRIM', box(0.27, 0.5, -0.03, 0.73, 0.54, 0.06)],
+      ['TRIM', box(0.16, 0.555, -0.2, 0.84, 0.58, 0.07)],
+      ['SHOP', box(0.18, 0.58, -0.35, 0.82, 0.88, -0.34)],
+      ['LAMP', box(0.22, 0.44, 0.02, 0.26, 0.5, 0.1)],
+      ['LAMP', box(0.74, 0.44, 0.02, 0.78, 0.5, 0.1)]
+    ];
+    for (let i = 1; i < 6; i++) {
+      const a = (i / 6) * Math.PI,
+        gb = box(-0.006, 0, -0.33, 0.006, 0.3, -0.31);
+      gb.rotateZ(Math.PI / 2 - a);
+      gb.translate(0.5, 0.58, 0);
+      p.push(['FRAME', gb]);
+    }
+    add('KIT_G_THERM', p);
+  }
+  // a portico: a tall open arch, the passage 2.5 m deep with a shop door and lamp at the back
+  {
+    const pts = archPts(0.1, 0.9, 0, 0.55, 0.35);
+    add('KIT_G_LOGGIA', [
+      ['WALL', panel(pts)],
+      ['WALL', box(0.08, 0, -2.6, 0.92, 0.95, -2.55)],
+      ['WALL', box(0.08, 0, -2.6, 0.1, 0.95, D)],
+      ['WALL', box(0.9, 0, -2.6, 0.92, 0.95, D)],
+      ['TRIM', box(0.08, 0.92, -2.6, 0.92, 0.95, D)],
+      ['SHOP', box(0.32, 0, -2.55, 0.68, 0.55, -2.52)],
+      ['FRAME', box(0.3, 0.55, -2.55, 0.7, 0.58, -2.5)],
+      ['LAMP', box(0.47, 0.75, -1.5, 0.53, 0.8, -1.42)],
+      ['IRON', box(0.497, 0.8, -1.48, 0.503, 0.93, -1.45)],
+      ['TRIM', box(0.46, 0.86, -0.05, 0.54, 0.92, 0.07)],
+      ['TRIM', box(0.06, 0.53, -0.04, 0.14, 0.57, 0.05)],
+      ['TRIM', box(0.86, 0.53, -0.04, 0.94, 0.57, 0.05)]
+    ]);
+  }
+  // ---- bands, piers, cornice, walls
+  // the cornice keeps its old bounds (x 0..1, y 0..0.7, z -0.1..0.45): build_street.py reads the axis map from them
+  {
+    const p = [
+      ['TRIM', box(0, 0, -0.1, 1, 0.22, 0.1)],
+      ['TRIM', box(0, 0.22, -0.1, 1, 0.3, 0.14)],
+      ['TRIM', box(0, 0.42, -0.1, 1, 0.55, 0.3)],
+      ['TRIM', box(0, 0.55, -0.1, 1, 0.62, 0.4)],
+      ['TRIM', box(0, 0.62, -0.1, 1, 0.7, 0.45)]
+    ];
+    for (let x = 0.01; x < 0.99; x += 0.06) p.push(['TRIM', box(x, 0.3, 0.1, x + 0.03, 0.42, 0.24)]); // dentils
+    add('KIT_CORNICE', p);
+  }
+  add('KIT_BAND', [
+    ['TRIM', box(0, 0, -0.05, 1, 0.12, 0.07)],
+    ['TRIM', box(0, 0.12, -0.05, 1, 0.18, 0.1)]
+  ]);
+  // a corner pier for one upper floor (scaled in y to the floor height): quoins of alternating width
+  add('KIT_QUOIN', [
+    ['TRIM', box(-0.3, 0, -0.3, 0.3, 0.48, 0.06)],
+    ['TRIM', box(-0.22, 0.5, -0.22, 0.22, 0.98, 0.06)],
+    ['TRIM', box(-0.25, 0.48, -0.25, 0.25, 0.5, 0.03)],
+    ['TRIM', box(-0.25, 0.98, -0.25, 0.25, 1, 0.03)]
+  ]);
+  add('KIT_PIER', [
+    ['TRIM', box(-0.3, 0, -0.3, 0.3, 1, 0.08)],
+    ['TRIM', box(-0.34, 0, -0.34, 0.34, 0.08, 0.12)]
+  ]);
+  add('KIT_WALL', [['WALL', box(0, 0, D, 1, 1, 0)]]);
+  add('KIT_ROOF', [['ROOF', box(0, 0, -1, 1, 0.3, 0)]]);
+  // ---- crowns. Roofs are scaled to the lot (x = width, z = depth); parapets along each edge (x = length); props
+  // are not scaled at all
+  {
+    // a hipped tiled roof 2.6 m high with eaves; the ridge runs along x (KIT_TILE_X) or along z (KIT_TILE_Z)
+    const hip = alongX => {
+      const e = 0.04,
+        h = 2.6,
+        r0 = alongX ? [0.35, -0.5] : [0.5, -0.35],
+        r1 = alongX ? [0.65, -0.5] : [0.5, -0.65];
+      const c = [
+        [-e, 0.3, e],
+        [1 + e, 0.3, e],
+        [1 + e, 0.3, -1 - e],
+        [-e, 0.3, -1 - e]
+      ];
+      const R0 = [r0[0], 0.3 + h, r0[1]],
+        R1 = [r1[0], 0.3 + h, r1[1]];
+      const tri = [];
+      const T = (a, b, cc) => tri.push(...a, ...b, ...cc);
+      if (alongX) {
+        T(c[0], c[1], R1);
+        T(c[0], R1, R0); // front
+        T(c[2], c[3], R0);
+        T(c[2], R0, R1); // back
+        T(c[1], c[2], R1); // right hip
+        T(c[3], c[0], R0); // left hip
+      } else {
+        T(c[3], c[0], R0);
+        T(c[3], R0, R1); // left
+        T(c[1], c[2], R1);
+        T(c[1], R1, R0); // right
+        T(c[0], c[1], R0); // front hip
+        T(c[2], c[3], R1); // back hip
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3));
+      g.computeVertexNormals();
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array((tri.length / 3) * 2).fill(0), 2));
+      return [
+        ['TILE', g],
+        ['TRIM', box(-e, 0.22, e, 1 + e, 0.3, -1 - e)]
+      ];
+    };
+    add('KIT_TILE_X', hip(true));
+    add('KIT_TILE_Z', hip(false));
+    // a glass crown: a hood 3 m high over the roof, leaning in, with a neon edge along the top
+    const hood = () => {
+      const i = 0.12,
+        h = 3,
+        lo = [
+          [0.03, -0.03],
+          [0.97, -0.03],
+          [0.97, -0.97],
+          [0.03, -0.97]
+        ],
+        hi = [
+          [0.03 + i, -0.03 - i],
+          [0.97 - i, -0.03 - i],
+          [0.97 - i, -0.97 + i],
+          [0.03 + i, -0.97 + i]
+        ],
+        tri = [];
+      for (let k = 0; k < 4; k++) {
+        const a = lo[k],
+          b = lo[(k + 1) % 4],
+          c = hi[(k + 1) % 4],
+          d = hi[k];
+        tri.push(a[0], 0.3, a[1], b[0], 0.3, b[1], c[0], 0.3 + h, c[1], a[0], 0.3, a[1], c[0], 0.3 + h, c[1], d[0], 0.3 + h, d[1]);
+      }
+      tri.push(hi[0][0], 3.3, hi[0][1], hi[1][0], 3.3, hi[1][1], hi[2][0], 3.3, hi[2][1]);
+      tri.push(hi[0][0], 3.3, hi[0][1], hi[2][0], 3.3, hi[2][1], hi[3][0], 3.3, hi[3][1]);
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3));
+      g.computeVertexNormals();
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array((tri.length / 3) * 2).fill(0), 2));
+      const p = [['GLASSROOF', g]];
+      // mullions up the sloping faces, and the neon rim
+      for (let k = 0; k < 4; k++) {
+        const a = hi[k],
+          b = hi[(k + 1) % 4];
+        p.push(['NEON', box(Math.min(a[0], b[0]) - 0.003, 3.3, Math.min(a[1], b[1]) - 0.003, Math.max(a[0], b[0]) + 0.003, 3.38, Math.max(a[1], b[1]) + 0.003)]);
+      }
+      for (let k = 1; k < 6; k++) {
+        const x = 0.03 + (0.94 * k) / 6;
+        p.push(['IRON', box(x - 0.003, 0.3, -0.04, x + 0.003, 0.4, -0.02)]);
+      }
+      return p;
+    };
+    add('KIT_GLASSCROWN', hood());
+    // a lattice top: a frame of beams 2.5 m high around and across the roof
+    const lat = [];
+    for (const x of [0.02, 0.35, 0.65, 0.98]) for (const z of [-0.02, -0.5, -0.98]) lat.push(['IRON', box(x - 0.006, 0.3, z - 0.006, x + 0.006, 2.8, z + 0.006)]);
+    for (const z of [-0.02, -0.5, -0.98]) lat.push(['IRON', box(0.014, 2.7, z - 0.008, 0.986, 2.8, z + 0.008)]);
+    for (const x of [0.02, 0.35, 0.65, 0.98]) lat.push(['IRON', box(x - 0.008, 2.7, -0.986, x + 0.008, 2.8, -0.014)]);
+    lat.push(['PLANT', box(0.03, 0.3, -0.97, 0.97, 0.36, -0.03)]);
+    add('KIT_LATTICE', lat);
+  }
+  // a parapet 1 m long, 1.1 m high on the roof edge (x along the edge, the face out at z = 0): plain or balustrade
+  add('KIT_PARAPET', [
+    ['TRIM', box(0, 0, -0.3, 1, 1.0, 0)],
+    ['TRIM', box(0, 1.0, -0.34, 1, 1.1, 0.04)]
+  ]);
+  {
+    const p = [
+      ['TRIM', box(0, 0, -0.3, 1, 0.2, 0)],
+      ['TRIM', box(0, 0.95, -0.34, 1, 1.1, 0.04)]
+    ];
+    for (let x = 0.03; x < 1; x += 0.1) p.push(['TRIM', box(x, 0.2, -0.22, x + 0.045, 0.95, -0.08)]);
+    add('KIT_BALUSTRADE', p);
+  }
+  // props, 1 = 1 m: a water tank on legs, an air-conditioning box, a planter, a small tree
+  {
+    const tank = new THREE.CylinderGeometry(0.9, 0.9, 2.2, 14);
+    tank.translate(0, 2.4, 0);
+    const p = [['ROOF', tank]];
+    for (const [x, z] of [
+      [-0.6, -0.6],
+      [0.6, -0.6],
+      [-0.6, 0.6],
+      [0.6, 0.6]
+    ])
+      p.push(['IRON', box(x - 0.05, 0, z - 0.05, x + 0.05, 1.3, z + 0.05)]);
+    p.push(['IRON', box(-0.75, 1.25, -0.75, 0.75, 1.32, 0.75)]);
+    add('KIT_TANK', p);
+    add('KIT_AC', [
+      ['ROLL', box(-0.6, 0, -0.4, 0.6, 0.9, 0.4)],
+      ['IRON', box(-0.35, 0.3, 0.4, 0.35, 0.82, 0.42)],
+      ['IRON', box(-0.62, 0.9, -0.42, 0.62, 0.95, 0.42)]
+    ]);
+    add('KIT_PLANTER', [
+      ['TRIM', box(0, 0, -0.5, 1, 0.5, 0)],
+      ['PLANT', box(0.02, 0.5, -0.48, 0.98, 0.75, -0.02)]
+    ]);
+    const crown = new THREE.IcosahedronGeometry(1.3, 1);
+    crown.scale(1, 0.8, 1);
+    crown.translate(0, 3, 0);
+    const trunk = new THREE.CylinderGeometry(0.1, 0.14, 2.4, 6);
+    trunk.translate(0, 1.2, 0);
+    add('KIT_TREE', [
+      ['PLANT', crown.index ? crown.toNonIndexed() : crown],
+      ['FRAME', trunk]
+    ]);
+  }
   return new Promise(res => {
     new THREE.GLTFExporter().parse(
       scene,

@@ -23,8 +23,8 @@ import street_rules  # noqa: E402
 # with market_*.glb beside it (export_unreal.py --street R --no-lots): a whole district, the houses from data and the
 # rest (halls, gate, streets, trees, lamps, cameras) as meshes; without them: the houses alone (the first test B)
 GLBS = sorted(f for f in os.listdir(HERE) if f.startswith('market') and (f.endswith('.glb') or '.glb.part' in f))
-LEVEL = '/Game/NeoRome/DistrictB2' if GLBS else '/Game/NeoRome/StreetB'
-ROOT = '/Game/NeoRome/District2' if GLBS else '/Game/NeoRome/KitB'
+LEVEL = '/Game/NeoRome/DistrictB3' if GLBS else '/Game/NeoRome/StreetB'
+ROOT = '/Game/NeoRome/District3' if GLBS else '/Game/NeoRome/KitB'
 KIT = ROOT + '/Kit' if GLBS else ROOT
 MESHES = ROOT + '/Meshes'
 WALLS_FROM = ['/Game/NeoRome/Market4', '/Game/NeoRome/Market3']
@@ -36,7 +36,9 @@ exec(_src[: _src.index('def main():')], _g)
 log, eas, les = _g['log'], _g['eas'], _g['les']
 _g['DEST'] = ROOT  # the glow helper looks through everything under ROOT
 _g['LEVEL'] = LEVEL
-_g['MATS'].update(json.load(open(os.path.join(HERE, 'kit.json')))['sidecar'])
+_KIT = json.load(open(os.path.join(HERE, 'kit.json')))
+_g['MATS'].update(_KIT['sidecar'])
+PIECES = sorted(_KIT['pieces'], key=len, reverse=True)
 
 
 def import_kit():
@@ -49,44 +51,17 @@ def import_kit():
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
     meshes = {}
     reg = unreal.AssetRegistryHelpers.get_asset_registry()
+    # the pieces named in kit.json, longest name first so KIT_U_WIN_LIT_A is not taken for KIT_U_WIN
     for ad in reg.get_assets_by_path(KIT, recursive=True):
         a = ad.get_asset()
         if isinstance(a, unreal.StaticMesh):
             name = a.get_name()
-            for piece in ('KIT_BAY_UPPER_LIT', 'KIT_BAY_UPPER', 'KIT_BAY_GROUND', 'KIT_CORNICE', 'KIT_BAND', 'KIT_WALL', 'KIT_ROOF', 'KIT_PIER'):
-                if piece in name and piece not in meshes:
-                    meshes[piece] = a
+            for piece in PIECES:
+                if (name == piece or name.endswith('_' + piece) or name.startswith(piece + '_') or name.endswith(piece)) \
+                        and not any(len(q) > len(piece) and q in name for q in PIECES):
+                    meshes.setdefault(piece, a)
                     break
-    if len(meshes) < 8:
-        # kit.glb's meshes carry no names, so the importer may call them Mesh_0 and so on: tell the pieces apart by
-        # their material slots and bounds instead
-        for ad in reg.get_assets_by_path(KIT, recursive=True):
-            a = ad.get_asset()
-            if not isinstance(a, unreal.StaticMesh):
-                continue
-            slots = ' '.join(str(s.material_slot_name) + ' ' + (s.material_interface.get_name() if s.material_interface else '')
-                             for s in a.static_materials).upper()
-            bb = a.get_bounding_box()
-            mid = sorted([bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z])[1]
-            if 'GLASS_LIT' in slots:
-                piece = 'KIT_BAY_UPPER_LIT'
-            elif 'SHOP' in slots:
-                piece = 'KIT_BAY_GROUND'
-            elif 'GLASS' in slots:
-                piece = 'KIT_BAY_UPPER'
-            elif 'ROOF' in slots:
-                piece = 'KIT_ROOF'
-            elif 'WALL' in slots:
-                piece = 'KIT_WALL'
-            elif mid > 60:
-                piece = 'KIT_CORNICE'
-            elif mid > 35:
-                piece = 'KIT_PIER'
-            else:
-                piece = 'KIT_BAND'
-            meshes.setdefault(piece, a)
-            log('kit mesh', a.get_name(), '->', piece)
-    log('kit pieces found:', sorted(meshes), 'of 8')
+    log('kit pieces found:', len(meshes), 'of', len(PIECES), '; missing:', sorted(set(PIECES) - set(meshes)))
     return meshes
 
 

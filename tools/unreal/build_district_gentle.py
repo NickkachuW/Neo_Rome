@@ -56,8 +56,8 @@ def instanced(name, mesh):
 
 def houses(data):
     meshes = b['import_kit']()
-    if len(meshes) < 8:
-        raise RuntimeError('kit pieces missing: %s' % sorted(meshes))
+    if len(meshes) < len(b['PIECES']):
+        raise RuntimeError('kit pieces missing: %s' % sorted(set(b['PIECES']) - set(meshes)))
     m, walls = b['axis_map'](meshes), b['wall_materials']()
     slots = {k: b['wall_slot'](v) for k, v in meshes.items()}
     ex = b['to_unreal'](m, [1, 0, 0], 1)
@@ -70,10 +70,12 @@ def houses(data):
         for k, v in zip('xyz', sc):
             s[m[k][0]] = abs(v)
         yaw = math.degrees(math.atan2(a.y, a.x)) - yaw0
-        key = (piece, wall if slots[piece] >= 0 else None)
+        key = (piece, wall if slots.get(piece, -1) >= 0 else None)
         groups.setdefault(key, []).append(unreal.Transform(b['to_unreal'](m, o), unreal.Rotator(0, 0, yaw), unreal.Vector(*s)))
     total = 0
     for i, ((piece, wall), tr) in enumerate(sorted(groups.items(), key=str)):
+        if piece not in meshes:
+            continue
         comp = instanced('%s_%s' % (piece, wall or 'all'), meshes[piece])
         if wall:
             mat = walls.get(wall) or walls.get(wall.rstrip('O'))
