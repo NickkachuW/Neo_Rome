@@ -182,6 +182,32 @@ def set_moon(lux):
     log('moon lux', mc.get_editor_property('intensity'))
 
 
+# run 13: the game's night look. three.js keeps every wall readable at night with a soft blue hemisphere light
+# (W3.hemi, 0.2, colour #40507e); here five shadowless blue fill lights (four sides and one from above) do the same,
+# on walls in shadow too. Lux each; 0 turns them off. They never lead forward shading.
+NIGHT_FILL = 2.0
+FILL_DIRS = ((0, -20, 0), (0, -20, 90), (0, -20, 180), (0, -20, 270), (0, -89, 0))  # roll, pitch, yaw
+
+
+def set_fill(lux):
+    have = [a for a in eas.get_all_level_actors() if a.get_actor_label().startswith('NightFill')]
+    while len(have) < len(FILL_DIRS):
+        a = spawn(unreal.DirectionalLight, (0, 0, 3000))
+        a.set_actor_label('NightFill%d' % len(have))
+        have.append(a)
+    for a, rot in zip(sorted(have, key=lambda x: x.get_actor_label()), FILL_DIRS):
+        a.set_actor_rotation(unreal.Rotator(*rot), False)
+        c = a.get_component_by_class(unreal.DirectionalLightComponent)
+        for prop, val in (('atmosphere_sun_light', False), ('cast_shadows', False), ('intensity', float(lux)),
+                          ('forward_shading_priority', 0), ('light_color', unreal.Color(r=140, g=160, b=230, a=255))):
+            try:
+                c.set_editor_property(prop, val)
+            except Exception as e:
+                log('night fill', prop, e)
+        c.set_visibility(lux > 0)
+    log('night fill lux', lux, 'on', len(have), 'lights')
+
+
 def set_time(sun, night):
     # late afternoon sun from the south-west, or a sun well below the horizon (the sky goes dark, the neon and the
     # lit windows light the street through Lumen)
@@ -192,10 +218,11 @@ def set_time(sun, night):
     except Exception:
         pass
     set_moon(MOON if night else 0)
+    set_fill(NIGHT_FILL if night else 0)
     # one directional light leads forward shading (glass, fog, water): the sun by day, the moon at night, else Unreal
     # warns that the two compete
     for a in eas.get_all_level_actors():
-        if isinstance(a, unreal.DirectionalLight):
+        if isinstance(a, unreal.DirectionalLight) and not a.get_actor_label().startswith('NightFill'):
             is_moon = a.get_actor_label() == 'Moon'
             try:
                 a.get_component_by_class(unreal.DirectionalLightComponent).set_editor_property(

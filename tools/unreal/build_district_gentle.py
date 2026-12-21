@@ -123,7 +123,7 @@ def routine():
         if c:
             c.set_editor_property('cast_shadows', False)
     log('lamps without shadows:', sum(1 for c in lamps if c))
-    suns = [a for a in eas.get_all_level_actors() if isinstance(a, unreal.DirectionalLight) and a.get_actor_label() != 'Moon']
+    suns = [a for a in eas.get_all_level_actors() if isinstance(a, unreal.DirectionalLight) and a.get_actor_label() != 'Moon' and not a.get_actor_label().startswith('NightFill')]
     _g['set_time'](suns[0] if suns else _g['setup_sky'](), False)
     save('lights and sky')
     acts = eas.get_all_level_actors()

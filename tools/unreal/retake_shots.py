@@ -74,7 +74,7 @@ try:
 except Exception as e:
     log('scale check failed:', e)
 
-sun = [a for a in actors if isinstance(a, unreal.DirectionalLight) and a.get_actor_label() != 'Moon'][0]
+sun = [a for a in actors if isinstance(a, unreal.DirectionalLight) and a.get_actor_label() != 'Moon' and not a.get_actor_label().startswith('NightFill')][0]
 cams = [a for a in actors if isinstance(a, unreal.CameraActor) and 'CAM_' in a.get_actor_label()]
 for c in ('r.LumenScene.SurfaceCache.AtlasSize 6144', 't.MaxFPS 0', 'r.VSync 0', 'r.VSyncEditor 0', 't.IdleWhenNotForeground 0'):
     unreal.SystemLibrary.execute_console_command(world, c)
