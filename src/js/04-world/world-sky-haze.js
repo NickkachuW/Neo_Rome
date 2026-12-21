@@ -105,6 +105,7 @@ function initWorld() {
     W3.sky.add(W3.stars);
   }
   W3.mats = makeMaterials();
+  pbrTune(W3.mats);
   W3.sunDir = new THREE.Vector3();
   setSun(S.sun);
   setGfx(GFX.level);
@@ -402,6 +403,7 @@ function setSun(t) {
   W3.renderer.toneMappingExposure = 1;
   fogVolUpdate();
   gfxSun();
+  pbrEnvUpdate();
 }
 /* ================= graphics quality: Low draws straight to the screen as before; High adds post-processing ================= */
 /* High: the scene goes into a multisampled HDR target with a depth texture, then ambient occlusion worked out from that depth

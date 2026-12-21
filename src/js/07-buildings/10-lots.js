@@ -319,6 +319,27 @@
       ngLot(mid, yF); // its floors count from here (window lights by floor, 00-core/districts.js)
       // test hook: W3.lotLog = [] (with W3.towerLog) collects [shade, block, floors, inner ring, footprint] for every lot
       if (W3.lotLog) W3.lotLog.push([W3.logT, W3.logB, at.floors, o.inner ? 1 : 0, base]);
+      // export hook (tools/unreal, test B): W3.lotRec = [] collects every lot as data, for rebuilding it from pieces
+      if (W3.lotRec)
+        W3.lotRec.push({
+          kind: o.rome || (o.paris ? 'paris' : o.old ? 'old' : o.houses ? 'houses' : 'lots'),
+          inner: !!o.inner,
+          front: [F0, F1],
+          nIn,
+          depth: Dl,
+          y: yF,
+          floors: at.floors,
+          FH: o.FH,
+          GF: o.GF,
+          wall: at.wall || null,
+          ground: at.ground || null,
+          roof: at.roof || null,
+          tier: at.tier || null,
+          band: at.band || null,
+          top: at.top || null,
+          trim: [trim0, trim1],
+          stair: !!stairFront
+        });
       if (o.rome === 'villa') {
         villaLot(pt, u0, u1, at, trim0, trim1, open0, open1, Dl, yF, y0, o);
         return;

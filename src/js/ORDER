@@ -20,6 +20,7 @@
 03-editor/map-input.js
 03-editor/bounds-tool.js
 03-editor/district-tool.js
+04-world/pbr-trial.js
 04-world/textures.js
 04-world/facades-r2.js
 04-world/villa-mats.js
