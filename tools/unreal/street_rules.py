@@ -6,7 +6,7 @@ The kit (export-page.js nrExportKit) follows the sketch approved 21 Dec (project
 import math
 
 BAY = 4.0  # target bay width, metres
-LIT = 0.5  # share of upper windows lit at night (0.3 until run 8: kit houses read darker than the game's own)
+LIT = 0.7  # share of upper windows lit at night (0.3 until run 8, 0.5 in runs 9-11: kit houses read darker than the game's own)
 
 
 def _h(*v):
@@ -153,7 +153,9 @@ def placements(lots):
         # back, faces -n: a plain ground floor, window bays above (run 11: the plain back walls showed only the dark
         # painted windows of the game's facade pictures, so from above at night the kit houses read dark)
         b0 = add(add(o, t, W), n, -D)
-        out.append(('KIT_WALL', b0, mt, [W, GF, 1], wall, li))
+        # the ground floor wears the family's plain wall ('fam:' + family, see pick_wall): the game's facade picture
+        # squeezed into one floor showed rows of tiny windows (run 11)
+        out.append(('KIT_WALL', b0, mt, [W, GF, 1], 'fam:' + fam, li))
         for i in range(nb):
             p = add(b0, mt, i * bw)
             for k in range(1, F):

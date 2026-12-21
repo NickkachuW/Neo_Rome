@@ -13,7 +13,7 @@ def log(*a):
 
 def check():
     eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-    log('level', unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level('/Game/NeoRome/DistrictB11'))
+    log('level', unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level('/Game/NeoRome/DistrictB12'))
     acts = eas.get_all_level_actors()
     lots = json.load(open(os.path.join(HERE, 'street-lots.json')))['lots']
     n, nomesh, cornices, folders, plain, broken = 0, 0, [], {}, 0, 0
@@ -46,11 +46,11 @@ def check():
     log('lamps', sum(1 for c in lamps if c), 'burning by day:', sum(1 for c in lamps if c and c.get_editor_property('visible')))
     mel = unreal.MaterialEditingLibrary
     for k in ('ROOM_A', 'ROOM_B', 'ROOM_C', 'SHOP', 'NEON', 'LAMP'):
-        mi = unreal.load_asset('/Game/NeoRome/District11/Kit/kit/Materials/kit_' + k)
+        mi = unreal.load_asset('/Game/NeoRome/District12/Kit/kit/Materials/kit_' + k)
         e = mel.get_material_instance_vector_parameter_value(mi, 'EmissiveFactor')
         log('kit', k, 'strength', mel.get_material_instance_scalar_parameter_value(mi, 'EmissiveStrength'), 'colour', e.r, e.g, e.b)
     off = [c.get_path_name() for a in acts for c in a.get_components_by_class(unreal.InstancedStaticMeshComponent)
-           for m in c.get_materials() if m and '/Kit/' in m.get_path_name() and '/District11/' not in m.get_path_name()]
+           for m in c.get_materials() if m and '/Kit/' in m.get_path_name() and '/District12/' not in m.get_path_name()]
     log('grouped meshes using another kit:', len(off))
 
 
