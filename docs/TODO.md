@@ -915,6 +915,13 @@ borders may be in the wrong district (district-ids.png): fix them with the tool.
   glow (run 8 diagnosis was wrong: only 1 in 4 lit). Loggia arch mostly fixed (small hot spot left); gate darker
   (mean 61 -> 38); distant roofs view unchanged (mean 32.9 -> 32.8); front_therm pillar burnt by a street lamp.
   GPU 3.2-4.8 ms. Next: brighter room glow itself, gate lamps back up.
+- Runs 10-12 (21 Dec, under his stop rules; sheet unreal/house-kit/7-district-b12.jpg): rooms x3 of run 9 (ROOM_A 2.7),
+  LIT 0.7, wall lamps 300 cd except loggias 120, street lamps within 3 m of a front 80 cd, window bays on house backs
+  (plain family wall on their ground floor). Gate fixed (62-64), back walls now windowed, front_therm burnt 2.6 -> 0.7 %
+  (pillar by a street lamp still white; move that lamp ~1 m off the wall), GPU under 5 ms (max 4.6). Roofs view: kit
+  fronts+backs 15 -> 22 against the game's own houses 87-109: the gap is the walls (near-black under the 1 lux moon,
+  while the game's facades read bright at night), not the windows. Stopped there: a look decision, not a tweak.
+  Shot helper should close Unreal itself without saving (the save question popped up on his PC).
 and hidden life are built too (on main), next Clivus Desertus's rooftop shacks and bridges, the megastructure's sealed level 4. Some blocks near
 borders may be in the wrong district (district-ids.png): fix them with the tool. Street check (21 Dec): neglect rubble, moss,
 low bushes and the scavengers' cart kept out of the carriageway (104 new "inroad" faults down to 4: one fallen slab
