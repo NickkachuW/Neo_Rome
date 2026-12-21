@@ -1,5 +1,5 @@
 {
- "buildMs": 85952,
+ "buildMs": 76684,
  "byMaterial": {
   "LineBasicMaterial:15171b:": 54332,
   "MeshBasicMaterial:15100e:": 5376,
@@ -50,7 +50,7 @@
   "MeshLambertMaterial:0a0a09:": 347712,
   "MeshLambertMaterial:0a0c10:": 134760,
   "MeshLambertMaterial:0a0d0b:": 422,
-  "MeshLambertMaterial:0b0a09:": 21468,
+  "MeshLambertMaterial:0b0a09:": 20828,
   "MeshLambertMaterial:0b310a:": 1080,
   "MeshLambertMaterial:0b3563:": 5880,
   "MeshLambertMaterial:0c2708:": 251641,
@@ -100,7 +100,7 @@
   "MeshLambertMaterial:400602:": 2220,
   "MeshLambertMaterial:401d07:": 627088,
   "MeshLambertMaterial:40240c:": 528,
-  "MeshLambertMaterial:402610:": 31107,
+  "MeshLambertMaterial:402610:": 30907,
   "MeshLambertMaterial:41250c:": 1378,
   "MeshLambertMaterial:41484d:": 294560,
   "MeshLambertMaterial:420504:": 2576,
@@ -108,7 +108,7 @@
   "MeshLambertMaterial:43474d:": 51328,
   "MeshLambertMaterial:44260d:": 726,
   "MeshLambertMaterial:46270d:": 396,
-  "MeshLambertMaterial:464038:": 98310,
+  "MeshLambertMaterial:464038:": 90146,
   "MeshLambertMaterial:468c86:": 13014,
   "MeshLambertMaterial:47280d:": 1408,
   "MeshLambertMaterial:4e5d66:": 5026,
@@ -146,7 +146,7 @@
   "MeshLambertMaterial:b09b6e:": 1456,
   "MeshLambertMaterial:b09b72:": 480,
   "MeshLambertMaterial:b8a67e:": 2376,
-  "MeshLambertMaterial:c1b698:": 24898,
+  "MeshLambertMaterial:c1b698:": 20532,
   "MeshLambertMaterial:c1deda:": 12956,
   "MeshLambertMaterial:c99152:": 96,
   "MeshLambertMaterial:c9ab6e:": 1920,
@@ -186,7 +186,7 @@
   "MeshLambertMaterial:ffffff:256x1024": 12,
   "MeshLambertMaterial:ffffff:256x128": 10720,
   "MeshLambertMaterial:ffffff:256x192": 248,
-  "MeshLambertMaterial:ffffff:256x256": 2934246,
+  "MeshLambertMaterial:ffffff:256x256": 2934241,
   "MeshLambertMaterial:ffffff:256x384": 1864,
   "MeshLambertMaterial:ffffff:256x64": 549,
   "MeshLambertMaterial:ffffff:256x92": 88,
@@ -214,11 +214,11 @@
   "ShaderMaterial::": 760070
  },
  "drawCalls": 7311,
- "hashGeo": 2144693987,
+ "hashGeo": 1390406711,
  "hashInst": 753628675,
  "instances": 459699,
  "movers": 31,
  "objects": 7311,
  "solids": 85050,
- "triangles": 39772308
+ "triangles": 39758933
 }
