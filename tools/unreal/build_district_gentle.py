@@ -138,7 +138,22 @@ def fill_lamps(data, gap=16.0):
     if any('LIGHT_wall' in a.get_actor_label() for a in eas.get_all_level_actors()):
         log('wall lamps already placed')
         return
-    have = [a.get_actor_location() for a in eas.get_all_level_actors() if 'LIGHT_lamp' in a.get_actor_label()]
+    lamps = [a for a in eas.get_all_level_actors() if 'LIGHT_lamp' in a.get_actor_label()]
+    have = [a.get_actor_location() for a in lamps]
+    # run 11: a street lamp within 2 m of a house front burns the wall beside it white (front_therm in runs 8-10)
+    soft = 0
+    for a, v in zip(lamps, have):
+        x, z = v.x / 100, v.y / 100
+        for L in data['lots']:
+            o, t, w = L['o'], L['t'], L['width']
+            u = max(0.0, min(w, (x - o[0]) * t[0] + (z - o[2]) * t[2]))
+            if (x - o[0] - t[0] * u) ** 2 + (z - o[2] - t[2] * u) ** 2 < 4.0:
+                c = a.get_component_by_class(unreal.PointLightComponent)
+                c.set_editor_property('intensity_units', unreal.LightUnits.CANDELAS)
+                c.set_editor_property('intensity', 120.0)
+                soft += 1
+                break
+    log('street lamps softened next to house fronts:', soft)
     pts = [(v.x / 100, v.y / 100) for v in have]
     n = 0
     for i, L in enumerate(data['lots']):

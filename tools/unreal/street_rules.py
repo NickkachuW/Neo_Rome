@@ -150,7 +150,16 @@ def placements(lots):
         # sides 16 cm thick (scale 0.4 of the 40 cm wall): at 40 cm they reached into the end shops of the tabernae
         out.append(('KIT_WALL', add(o, n, -D), n, [D, H, 0.4], wall, li))  # left side, faces -t
         out.append(('KIT_WALL', add(o, t, W), mn, [D, H, 0.4], wall, li))  # right side, faces +t
-        out.append(('KIT_WALL', add(add(o, t, W), n, -D), mt, [W, H, 1], wall, li))  # back, faces -n
+        # back, faces -n: a plain ground floor, window bays above (run 11: the plain back walls showed only the dark
+        # painted windows of the game's facade pictures, so from above at night the kit houses read dark)
+        b0 = add(add(o, t, W), n, -D)
+        out.append(('KIT_WALL', b0, mt, [W, GF, 1], wall, li))
+        for i in range(nb):
+            p = add(b0, mt, i * bw)
+            for k in range(1, F):
+                q = add(p, up, GF + (k - 1) * FH)
+                out.append((upper_bay(fam, i, k, nb, p), q, mt, [bw, FH, 1], wall, li))
+                out.append(('KIT_BAND', q, mt, [bw, 1, 1], wall, li))
         crown(L, li, o, t, n, W, D, H, fam, out)
     return out
 
