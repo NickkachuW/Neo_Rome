@@ -331,7 +331,6 @@ function makeMaterials() {
   // the Roman walls weather: a little everywhere, an older version ('O') for old ground
   for (const k of ['travR', 'brickR', 'ochreR', 'terraR']) {
     walls[k].age = 0.3;
-    walls[k].brick = k === 'brickR';
     walls[k + 'O'] = Object.assign({}, walls[k], { age: 1 });
   }
   const glowing = (map, em, k) => {

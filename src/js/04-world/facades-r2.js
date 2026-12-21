@@ -96,14 +96,15 @@ const facadesR2 = (() => {
       g.fillRect(x + r() * w, y + r() * h, 1 + r() * 1.5, 1 + r() * 1.5);
     }
   }
+  // the ground of a brick wall, a little uneven; the bricks themselves are laid on by the shader (roman-brick.js)
   function bricks(g, x, y, w, h, col, mortar, r, bw = 13, bh = 5) {
-    g.fillStyle = mortar;
+    g.fillStyle = col;
     g.fillRect(x, y, w, h);
     for (let j = 0, yy = y; yy < y + h; j++, yy += bh) {
       for (let xx = x - (j % 2 ? bw / 2 : 0); xx < x + w; xx += bw) {
-        const k = (r() - 0.5) * 0.22;
+        const k = (r() - 0.5) * 0.07;
         g.fillStyle = shade(col, k);
-        g.fillRect(xx + 0.5, yy + 0.5, bw - 1, bh - 1);
+        g.fillRect(xx, yy, bw, bh);
       }
     }
   }

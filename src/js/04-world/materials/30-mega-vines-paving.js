@@ -8,15 +8,12 @@
       g => {
         g.fillStyle = base;
         g.fillRect(0, 0, 256, 256);
-        for (let r = 0; r < 32; r++) {
-          const y = r * 8;
-          for (let x = (r % 2) * 12 - 12; x < 256; x += 24) {
-            g.fillStyle = 'rgba(' + dark + ',' + (0.06 + 0.18 * hash2(x + seed, r * 3 + seed)).toFixed(3) + ')';
-            g.fillRect(x + 1, y + 1, 22, 6);
+        // an uneven ground, no two lifts of 1.2 m quite alike; the bricks are laid on by the shader (roman-brick.js)
+        for (let r = 0; r < 5; r++)
+          for (let k = 0; k < 9; k++) {
+            g.fillStyle = 'rgba(' + dark + ',' + (0.06 + 0.12 * hash2(k * 7 + seed, r * 3 + seed)).toFixed(3) + ')';
+            g.fillRect(k * 28.5, r * 51.2, 28.5, 51.2);
           }
-          g.fillStyle = 'rgba(232,218,192,.32)';
-          g.fillRect(0, y + 7, 256, 1);
-        }
         speckle(g, 256, 256, 900, 0.08);
       },
       1 / 6,

@@ -105,6 +105,7 @@ function initWorld() {
     W3.sky.add(W3.stars);
   }
   W3.mats = makeMaterials();
+  romanBrickMats(W3.mats);
   pbrTune(W3.mats);
   W3.sunDir = new THREE.Vector3();
   setSun(S.sun);

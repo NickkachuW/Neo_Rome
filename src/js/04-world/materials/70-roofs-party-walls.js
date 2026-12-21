@@ -92,8 +92,8 @@
             y = hash2(6, i) * 480;
           for (let j = 0; j < 5; j++)
             for (let b = 0; b < 3; b++) {
-              g.fillStyle = hash2(i * 5 + j, b) > 0.5 ? '#9a4f36' : '#a95c3e';
-              g.fillRect(x + b * 11 + (j % 2) * 5, y + j * 5, 9, 4);
+              g.fillStyle = '#a1553a'; // the bricks themselves: roman-brick.js
+              g.fillRect(x + b * 11 + (j % 2) * 5, y + j * 5, 11, 5);
             }
         }
         for (let i = 0; i < 26; i++) {
