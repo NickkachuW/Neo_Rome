@@ -164,6 +164,11 @@
   /* One Roman lot: an arcaded ground floor and a brick or travertine base, then whatever later ages put on top.
      pt(u, v): u along the street, v into the block. */
   const romeLot = (pt, u0, u1, at, trim0, trim1, open0, open1, D, yF, y0, o, maxT) => {
+    // how far (up to d) neglect clutter may reach out from the front at v before it would stand in the carriageway
+    const ngOut = (u, v, d) => {
+      for (let e = 0.3; e <= d + 1e-6; e += 0.3) if (inRoadStrip(...pt(u, v - e))) return e - 0.3;
+      return d;
+    };
     const FH = o.FH,
       GF = o.GF,
       len = u1 - u0,
@@ -933,9 +938,12 @@
               yS
             );
         if (g0[2] > 2.5)
-          for (let u = u0 + 0.8; u < u1 - 0.8; u += 2.6) if (hash2(u * 0.9, F0[1] * 0.3) < 0.5) bush(u, v0 - 0.6, yS);
-        if (g0[2] > 1.5)
-          flatUV('ngMoss', [pt(u0, v0 - 0.05), pt(u1, v0 - 0.05), pt(u1, v0 - 3.6), pt(u0, v0 - 3.6)], yS + 0.04);
+          for (let u = u0 + 0.8; u < u1 - 0.8; u += 2.6)
+            if (hash2(u * 0.9, F0[1] * 0.3) < 0.5 && ngOut(u, v0, 1.9) >= 1.9) bush(u, v0 - 0.6, yS);
+        // the moss stops short of the carriageway (the street check counts it as standing in the road)
+        const mD = Math.min(ngOut(u0 + 0.3, v0, 3.6), ngOut((u0 + u1) / 2, v0, 3.6), ngOut(u1 - 0.3, v0, 3.6));
+        if (g0[2] > 1.5 && mD > 0.5)
+          flatUV('ngMoss', [pt(u0, v0 - 0.05), pt(u1, v0 - 0.05), pt(u1, v0 - mD), pt(u0, v0 - mD)], yS + 0.04);
       }
       const gT = ngGrowth(nF - 1);
       if (
@@ -984,7 +992,7 @@
         if (W3.ngLog) W3.ngLog.push([...pt(u - 3.1, v0), ...pt(u + 3.1, v0), yS, 'pRope']);
         const yc = yS + (yT - yS) * (0.3 + 0.4 * hl(2, 1));
         box('scafPlank', pt, u - 0.55, u + 0.55, v0 - 1.5, v0 - 0.45, yc - 0.8, yc, 'scafPlank'); // the crate on the rope
-        if (!builtOut) {
+        if (!builtOut && ngOut(u + 0.6, v0, 2.7) >= 2.7 && ngOut(u + 2.8, v0, 2.7) >= 2.7) {
           box('scafPlank', pt, u + 0.6, u + 2.8, v0 - 2.6, v0 - 1.2, yS + 0.55, yS + 1.0, 'scafPlank'); // the cart
           box('ngCore', pt, u + 0.9, u + 2.3, v0 - 2.3, v0 - 1.5, yS + 1.0, yS + 1.6, null); // its load of scrap
           for (const [a, b] of [

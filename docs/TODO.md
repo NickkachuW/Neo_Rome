@@ -870,4 +870,7 @@ in the city file, the District tool in the editor, window lights by floor state 
 brief's order: street-level states and close-up detail by state are built too (open: water in Ima's streets, the
 villa, works and market ground floors, other building types' balconies; broken cornices only on stacked houses), then nature by age
 and hidden life are built too (on main), next Clivus Desertus's rooftop shacks and bridges, the megastructure's sealed level 4. Some blocks near
-borders may be in the wrong district (district-ids.png): fix them with the tool.
+borders may be in the wrong district (district-ids.png): fix them with the tool. Street check (21 Dec): neglect rubble, moss,
+low bushes and the scavengers' cart kept out of the carriageway (104 new "inroad" faults down to 4: one fallen slab
+971.7 826.9, one core block 652.5 2785.0, one scaffold tube 2793.4 382.2, one slab 2639.1 451.5); streets baseline not
+yet accepted.
