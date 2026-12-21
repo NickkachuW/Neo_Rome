@@ -201,7 +201,7 @@ ANIM = {}  # material name (flat, without the 'wall_' prefix) -> parameters
 for _s in range(8):
     for _v in (0, 1):
         ANIM['mos%d_%d' % (_s, _v)] = {'FlipOn': 1.0, 'FlipPhase': 2.0 * _v}
-ANIM['colBand'] = {'ScrollV': 0.1}
+ANIM['colBand'] = {'ScrollV': -0.1}  # up the column (+0.1 ran down in the first clip)
 ANIM['mosTick'] = {'ScrollU': 1.0 / 9.0}
 for _k in ('bladesA', 'fascNA', 'vsR2A'):
     for _v in (0, 1):

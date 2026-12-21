@@ -928,6 +928,11 @@ borders may be in the wrong district (district-ids.png): fix them with the tool.
   sky pure black (try very dark blue), front_therm pillar 0.76 % burnt, lane night GPU reading invalid.
 - Moving lights in Unreal (his OK 21 Dec): anim_materials.py (M_NR_Holo: additive, fresnel, scan lines, rising band,
   flicker) + clips.py (frame runs by the holograms). Next: moving signs (ticker/atlas/neon), mosaics.
+  Signs done 21 Dec: M_NR_Anim (mosaic 2x2 flip book, colBand/mosTick scroll, neon letter frames from the stacked
+  glow map, v = (v + frame) / 6). Videos unreal/moving-lights/*.mp4. Open: column band ran down (ScrollV now -0.1,
+  untested); floor flickers behind the column (two floors at one height); big FVLLONICA blade stays amber when its
+  neon is off; mosTick and vsR2A not in this district (untested); hologram weak by day; clips need 63+ frames for a
+  full neon cycle.
 and hidden life are built too (on main), next Clivus Desertus's rooftop shacks and bridges, the megastructure's sealed level 4. Some blocks near
 borders may be in the wrong district (district-ids.png): fix them with the tool. Street check (21 Dec): neglect rubble, moss,
 low bushes and the scavengers' cart kept out of the carriageway (104 new "inroad" faults down to 4: one fallen slab
