@@ -117,6 +117,7 @@ def routine():
     _g['no_nanite_for_see_through']()
     _g['DEST'] = ROOT
     _g['setup_lights']()
+    fill_lamps(data)
     lamps = [a.get_component_by_class(unreal.PointLightComponent) for a in eas.get_all_level_actors()]
     for c in lamps:
         if c:
@@ -129,6 +130,34 @@ def routine():
     log('cameras:', sorted(a.get_actor_label() for a in acts if isinstance(a, unreal.CameraActor)))
     log('GENTLE BUILD DONE, actors:', len(acts))
     yield from wait(2)
+
+
+def fill_lamps(data, gap=16.0):
+    """Run 8: a wall lamp over the middle of every house front with no street lamp within `gap` metres (the street by
+    lot 4 was black at night). Same light as the export's LIGHT_lamp (300 cd, 20 m), no shadows, no fixture mesh."""
+    if any('LIGHT_wall' in a.get_actor_label() for a in eas.get_all_level_actors()):
+        log('wall lamps already placed')
+        return
+    have = [a.get_actor_location() for a in eas.get_all_level_actors() if 'LIGHT_lamp' in a.get_actor_label()]
+    pts = [(v.x / 100, v.y / 100) for v in have]
+    n = 0
+    for i, L in enumerate(data['lots']):
+        o, t, nn, w = L['o'], L['t'], L['n'], L['width']
+        x, z = o[0] + t[0] * w / 2 + nn[0] * 0.6, o[2] + t[2] * w / 2 + nn[2] * 0.6
+        if any((x - a) ** 2 + (z - c) ** 2 < gap * gap for a, c in pts):
+            continue
+        act = eas.spawn_actor_from_class(unreal.PointLight, unreal.Vector(x * 100, z * 100, (o[1] + 4.5) * 100),
+                                         unreal.Rotator(0, 0, 0))
+        act.set_actor_label('LIGHT_wall_%d' % i)
+        act.set_folder_path('WallLamps')
+        c = act.get_component_by_class(unreal.PointLightComponent)
+        for prop, val in (('mobility', unreal.ComponentMobility.MOVABLE), ('intensity_units', unreal.LightUnits.CANDELAS),
+                          ('intensity', 300.0), ('attenuation_radius', 2000.0), ('source_radius', 30.0),
+                          ('cast_shadows', False), ('light_color', unreal.Color(r=255, g=214, b=160, a=255))):
+            c.set_editor_property(prop, val)
+        pts.append((x, z))
+        n += 1
+    log('wall lamps added:', n, 'next to', len(have), 'street lamps')
 
 
 job = routine()

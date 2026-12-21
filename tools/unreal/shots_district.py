@@ -1,4 +1,4 @@
-"""Neo Rome test B, whole district: opens /Game/NeoRome/DistrictB7 with a 4096 Lumen atlas, takes day then night shots
+"""Neo Rome test B, whole district: opens /Game/NeoRome/DistrictB8 with a 5120 Lumen atlas, takes day then night shots
 (early into shots/, settled into shots/settled/) and logs the GPU cost per camera. Two temporary overhead cameras
 (top, slant) show where the houses meet the rest. Saves nothing; ends on day with the editor open. Prefix [NeoRome]."""
 import json
@@ -13,10 +13,10 @@ os.makedirs(os.path.join(OUT, 'settled'), exist_ok=True)
 rs = os.path.join(HERE, 'retake_shots.py')
 src = open(rs, encoding='utf-8').read()
 src = src[: src.index('\ndef routine():')]
-for old, new in (("LEVEL = '/Game/NeoRome/MarketTest4'", "LEVEL = '/Game/NeoRome/DistrictB7'"),
-                 ('r.LumenScene.SurfaceCache.AtlasSize 6144', 'r.LumenScene.SurfaceCache.AtlasSize 4096'),
+for old, new in (("LEVEL = '/Game/NeoRome/MarketTest4'", "LEVEL = '/Game/NeoRome/DistrictB8'"),
+                 ('r.LumenScene.SurfaceCache.AtlasSize 6144', 'r.LumenScene.SurfaceCache.AtlasSize 5120'),
                  ("exec(_src[: _src.index('def main():')], _g)",
-                  "exec(_src[: _src.index('def main():')], _g)\n_g['DEST'] = '/Game/NeoRome/District7'\n"
+                  "exec(_src[: _src.index('def main():')], _g)\n_g['DEST'] = '/Game/NeoRome/District8'\n"
                   "_g['MATS'].update(json.load(open(os.path.join(HERE, 'kit.json')))['sidecar'])")):
     if old not in src:
         raise RuntimeError('retake_shots.py changed, not found: ' + old)
@@ -60,7 +60,8 @@ def overhead():
         c.set_actor_label('TEMP_CAM_' + name)
         out.append(c)
     # street level, in front of kit houses with open space before them: tabernae (terracotta), loggias, arcade (ochre)
-    for name, i, dist, side in (('close_taberna', 65, 13, 3), ('close_loggia', 60, 11, 3), ('close_arcade', 144, 13, 3)):
+    # (close_taberna dropped in run 8: it faced a wall; shots_extra.py finds a taberna front with line traces)
+    for name, i, dist, side in (('close_loggia', 60, 11, 3), ('close_arcade', 144, 13, 3)):
         L = json.load(open(os.path.join(HERE, 'street-lots.json')))['lots'][i]
         o, t, n, w = L['o'], L['t'], L['n'], L['width'] / 2
         at = lambda out_m, along, up: unreal.Vector(*[100 * v for v in (

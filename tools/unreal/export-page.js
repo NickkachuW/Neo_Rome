@@ -524,12 +524,13 @@ function nrExportKit() {
     ['FRAME', 0x3a3028, 0, 0],
     ['SHUTTER', 0x4f6a4a, 0, 0],
     ['IRON', 0x222222, 0, 0, 0.5],
-    // night strengths halved after the first Unreal run (21 Dec): the rooms read as flat cream panes
-    ['ROOM_A', 0x2a2018, 0xffb870, 0.45],
-    ['ROOM_B', 0x2a2620, 0xffe2b0, 0.4],
-    ['ROOM_C', 0x1c2230, 0x9cc0ff, 0.4],
+    // night strengths: halved after the first Unreal run (flat cream panes), raised again in run 8 (21 Dec) because
+    // from a distance the kit houses read darker than the game's own lit windows
+    ['ROOM_A', 0x2a2018, 0xffb870, 0.9],
+    ['ROOM_B', 0x2a2620, 0xffe2b0, 0.8],
+    ['ROOM_C', 0x1c2230, 0x9cc0ff, 0.8],
     ['ROOM_SIDE', 0x24201c, 0xb08058, 0.035],
-    ['CURTAIN', 0x8a7458, 0xe0b080, 0.1],
+    ['CURTAIN', 0x8a7458, 0xe0b080, 0.2],
     ['INNER', 0xcfc4b0, 0, 0],
     ['FURN', 0x1a1410, 0, 0],
     ['SHOP', 0x5a4630, 0xffb060, 0.8],
@@ -680,7 +681,8 @@ function nrExportKit() {
       [WX1 + 0.035, WX1 + 0.17]
     ]) {
       out.push(['SHUTTER', box(a, y0, 0.005, b, y1, 0.04)]);
-      for (let y = y0 + 0.05; y < y1 - 0.02; y += 0.05) out.push(['SHUTTER', box(a + 0.008, y, 0.04, b - 0.008, y + 0.012, 0.05)]);
+      for (let y = y0 + 0.05; y < y1 - 0.02; y += 0.05)
+        out.push(['SHUTTER', box(a + 0.008, y, 0.04, b - 0.008, y + 0.012, 0.05)]);
     }
     return out;
   };
@@ -692,7 +694,8 @@ function nrExportKit() {
       ['IRON', box(WX0 - 0.1, WY0 + 0.3, 0, WX0 - 0.09, WY0 + 0.315, 0.75)],
       ['IRON', box(WX1 + 0.09, WY0 + 0.3, 0, WX1 + 0.1, WY0 + 0.315, 0.75)]
     ];
-    for (let x = WX0 - 0.1; x <= WX1 + 0.1001; x += 0.025) out.push(['IRON', box(x, WY0, 0.73, x + 0.004, WY0 + 0.3, 0.74)]);
+    for (let x = WX0 - 0.1; x <= WX1 + 0.1001; x += 0.025)
+      out.push(['IRON', box(x, WY0, 0.73, x + 0.004, WY0 + 0.3, 0.74)]);
     for (const x of [WX0 - 0.1, WX1 + 0.095])
       for (let z = 0.1; z < 0.73; z += 0.12) out.push(['IRON', box(x, WY0, z, x + 0.005, WY0 + 0.3, z + 0.012)]);
     return out;
@@ -722,21 +725,25 @@ function nrExportKit() {
   // a loggia: a deep round-headed opening with a balustrade, the room's back wall 1.4 m in
   {
     const pts = archPts(0.16, 0.84, 0.1, 0.62, 0.22);
-    add('KIT_U_LOGG', [
-      ['WALL', panel(pts)],
-      ['INNER', box(0.14, 0.08, -1.8, 0.86, 0.95, -1.75)],
-      ['INNER', box(0.14, 0.06, -1.8, 0.86, 0.08, D)], // floor and ceiling: no view into the empty house
-      ['INNER', box(0.14, 0.95, -1.8, 0.86, 0.97, D)],
-      ['INNER', box(0.14, 0.08, -1.8, 0.16, 0.95, D)],
-      ['INNER', box(0.84, 0.08, -1.8, 0.86, 0.95, D)],
-      ['TRIM', box(0.14, 0.1, -1.8, 0.86, 0.12, 0)],
-      ['TRIM', box(0.16, 0.12, -0.15, 0.84, 0.38, 0.0)],
-      ['TRIM', box(0.15, 0.38, -0.17, 0.85, 0.41, 0.03)],
-      ['FRAME', box(0.4, 0.12, -1.75, 0.6, 0.7, -1.72)],
-      ['TRIM', box(0.46, 0.8, -0.04, 0.54, 0.86, 0.05)],
-      ['TRIM', box(0.12, 0.6, -0.03, 0.18, 0.64, 0.05)],
-      ['TRIM', box(0.82, 0.6, -0.03, 0.88, 0.64, 0.05)]
-    ], 1);
+    add(
+      'KIT_U_LOGG',
+      [
+        ['WALL', panel(pts)],
+        ['INNER', box(0.14, 0.08, -1.8, 0.86, 0.95, -1.75)],
+        ['INNER', box(0.14, 0.06, -1.8, 0.86, 0.08, D)], // floor and ceiling: no view into the empty house
+        ['INNER', box(0.14, 0.95, -1.8, 0.86, 0.97, D)],
+        ['INNER', box(0.14, 0.08, -1.8, 0.16, 0.95, D)],
+        ['INNER', box(0.84, 0.08, -1.8, 0.86, 0.95, D)],
+        ['TRIM', box(0.14, 0.1, -1.8, 0.86, 0.12, 0)],
+        ['TRIM', box(0.16, 0.12, -0.15, 0.84, 0.38, 0.0)],
+        ['TRIM', box(0.15, 0.38, -0.17, 0.85, 0.41, 0.03)],
+        ['FRAME', box(0.4, 0.12, -1.75, 0.6, 0.7, -1.72)],
+        ['TRIM', box(0.46, 0.8, -0.04, 0.54, 0.86, 0.05)],
+        ['TRIM', box(0.12, 0.6, -0.03, 0.18, 0.64, 0.05)],
+        ['TRIM', box(0.82, 0.6, -0.03, 0.88, 0.64, 0.05)]
+      ],
+      1
+    );
   }
   // ---- ground-floor bays (scaled to the bay width and the 4.8 m ground floor)
   // arcade shop: round arch, shopfront 0.8 m back with a half-down roller shutter and a hanging lamp
@@ -834,20 +841,24 @@ function nrExportKit() {
   // a portico: a tall open arch, the passage 2.5 m deep with a shop door and lamp at the back
   {
     const pts = archPts(0.1, 0.9, 0, 0.55, 0.35);
-    add('KIT_G_LOGGIA', [
-      ['WALL', panel(pts)],
-      ['INNER', box(0.08, 0, -2.6, 0.92, 0.95, -2.55)],
-      ['INNER', box(0.08, 0, -2.6, 0.1, 0.95, D)],
-      ['INNER', box(0.9, 0, -2.6, 0.92, 0.95, D)],
-      ['TRIM', box(0.08, 0.92, -2.6, 0.92, 0.95, D)],
-      ['SHOP', box(0.32, 0, -2.55, 0.68, 0.55, -2.52)],
-      ['FRAME', box(0.3, 0.55, -2.55, 0.7, 0.58, -2.5)],
-      ['LAMP', box(0.47, 0.75, -1.5, 0.53, 0.8, -1.42)],
-      ['IRON', box(0.497, 0.8, -1.48, 0.503, 0.93, -1.45)],
-      ['TRIM', box(0.46, 0.86, -0.05, 0.54, 0.92, 0.07)],
-      ['TRIM', box(0.06, 0.53, -0.04, 0.14, 0.57, 0.05)],
-      ['TRIM', box(0.86, 0.53, -0.04, 0.94, 0.57, 0.05)]
-    ], 4.8 / 3.3);
+    add(
+      'KIT_G_LOGGIA',
+      [
+        ['WALL', panel(pts)],
+        ['INNER', box(0.08, 0, -2.6, 0.92, 0.95, -2.55)],
+        ['INNER', box(0.08, 0, -2.6, 0.1, 0.95, D)],
+        ['INNER', box(0.9, 0, -2.6, 0.92, 0.95, D)],
+        ['TRIM', box(0.08, 0.92, -2.6, 0.92, 0.95, D)],
+        ['SHOP', box(0.32, 0, -2.55, 0.68, 0.55, -2.52)],
+        ['FRAME', box(0.3, 0.55, -2.55, 0.7, 0.58, -2.5)],
+        ['LAMP', box(0.47, 0.75, -1.5, 0.53, 0.8, -1.42)],
+        ['IRON', box(0.497, 0.8, -1.48, 0.503, 0.93, -1.45)],
+        ['TRIM', box(0.46, 0.86, -0.05, 0.54, 0.92, 0.07)],
+        ['TRIM', box(0.06, 0.53, -0.04, 0.14, 0.57, 0.05)],
+        ['TRIM', box(0.86, 0.53, -0.04, 0.94, 0.57, 0.05)]
+      ],
+      4.8 / 3.3
+    );
   }
   // ---- bands, piers, cornice, walls
   // the cornice keeps its old bounds (x 0..1, y 0..0.7, z -0.1..0.45): build_street.py reads the axis map from them
@@ -946,7 +957,26 @@ function nrExportKit() {
           b = lo[(k + 1) % 4],
           c = hi[(k + 1) % 4],
           d = hi[k];
-        tri.push(a[0], 0.3, a[1], b[0], 0.3, b[1], c[0], 0.3 + h, c[1], a[0], 0.3, a[1], c[0], 0.3 + h, c[1], d[0], 0.3 + h, d[1]);
+        tri.push(
+          a[0],
+          0.3,
+          a[1],
+          b[0],
+          0.3,
+          b[1],
+          c[0],
+          0.3 + h,
+          c[1],
+          a[0],
+          0.3,
+          a[1],
+          c[0],
+          0.3 + h,
+          c[1],
+          d[0],
+          0.3 + h,
+          d[1]
+        );
       }
       tri.push(hi[0][0], 3.3, hi[0][1], hi[1][0], 3.3, hi[1][1], hi[2][0], 3.3, hi[2][1]);
       tri.push(hi[0][0], 3.3, hi[0][1], hi[2][0], 3.3, hi[2][1], hi[3][0], 3.3, hi[3][1]);
@@ -959,7 +989,17 @@ function nrExportKit() {
       for (let k = 0; k < 4; k++) {
         const a = hi[k],
           b = hi[(k + 1) % 4];
-        p.push(['NEON', box(Math.min(a[0], b[0]) - 0.003, 3.3, Math.min(a[1], b[1]) - 0.003, Math.max(a[0], b[0]) + 0.003, 3.38, Math.max(a[1], b[1]) + 0.003)]);
+        p.push([
+          'NEON',
+          box(
+            Math.min(a[0], b[0]) - 0.003,
+            3.3,
+            Math.min(a[1], b[1]) - 0.003,
+            Math.max(a[0], b[0]) + 0.003,
+            3.38,
+            Math.max(a[1], b[1]) + 0.003
+          )
+        ]);
       }
       for (let k = 1; k < 6; k++) {
         const x = 0.03 + (0.94 * k) / 6;
@@ -970,7 +1010,9 @@ function nrExportKit() {
     add('KIT_GLASSCROWN', hood());
     // a lattice top: a frame of beams 2.5 m high around and across the roof
     const lat = [];
-    for (const x of [0.02, 0.35, 0.65, 0.98]) for (const z of [-0.02, -0.5, -0.98]) lat.push(['IRON', box(x - 0.006, 0.3, z - 0.006, x + 0.006, 2.8, z + 0.006)]);
+    for (const x of [0.02, 0.35, 0.65, 0.98])
+      for (const z of [-0.02, -0.5, -0.98])
+        lat.push(['IRON', box(x - 0.006, 0.3, z - 0.006, x + 0.006, 2.8, z + 0.006)]);
     for (const z of [-0.02, -0.5, -0.98]) lat.push(['IRON', box(0.014, 2.7, z - 0.008, 0.986, 2.8, z + 0.008)]);
     for (const x of [0.02, 0.35, 0.65, 0.98]) lat.push(['IRON', box(x - 0.008, 2.7, -0.986, x + 0.008, 2.8, -0.014)]);
     lat.push(['PLANT', box(0.03, 0.3, -0.97, 0.97, 0.36, -0.03)]);
@@ -1090,7 +1132,12 @@ function nrExportKit() {
           // pits and streaks in the stone
           for (let q = 0; q < 14; q++) {
             x.fillStyle = 'rgba(80,60,40,' + (0.05 + hh(k, j, q) * 0.08) + ')';
-            x.fillRect(x0 + hh(q, k, j) * (S / cols), (j * S) / rows + hh(j, q, k) * (S / rows), 3 + hh(k, q, j) * 10, 1.5);
+            x.fillRect(
+              x0 + hh(q, k, j) * (S / cols),
+              (j * S) / rows + hh(j, q, k) * (S / rows),
+              3 + hh(k, q, j) * 10,
+              1.5
+            );
           }
         }
     } else {
@@ -1104,7 +1151,8 @@ function nrExportKit() {
         const w = 80 + hh(q, 13, 14) * 220,
           ax = hh(q, 15, 16) * S,
           ay = hh(q, 17, 18) * S;
-        for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) x.fillRect(ax + ox, ay + oy, w, 6 + hh(q, 19, 20) * 14);
+        for (const ox of [-S, 0, S])
+          for (const oy of [-S, 0, S]) x.fillRect(ax + ox, ay + oy, w, 6 + hh(q, 19, 20) * 14);
       }
     }
     // grime at the foot of the tile (rising damp, soot)
@@ -1198,7 +1246,12 @@ function nrExportKit() {
       mats = [];
     let i = 0;
     for (const f in FAMS) {
-      const m = new THREE.MeshStandardMaterial({ color: 0xffffff, map: wallTex(f, FAMS[f]), roughness: 0.9, metalness: 0 });
+      const m = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: wallTex(f, FAMS[f]),
+        roughness: 0.9,
+        metalness: 0
+      });
       m.name = 'kit.W_' + f;
       sidecar[m.name] = { day: 0, night: 0, see: false };
       mats.push(m);
