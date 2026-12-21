@@ -1,4 +1,4 @@
-"""Neo Rome test B, whole district: opens /Game/NeoRome/DistrictB14 with a 5120 Lumen atlas, takes day then night shots
+"""Neo Rome test B, whole district: opens /Game/NeoRome/DistrictB16 with a 5120 Lumen atlas, takes day then night shots
 (early into shots/, settled into shots/settled/) and logs the GPU cost per camera. Two temporary overhead cameras
 (top, slant) show where the houses meet the rest. Saves nothing; ends on day with the editor open. Prefix [NeoRome]."""
 import json
@@ -13,10 +13,10 @@ os.makedirs(os.path.join(OUT, 'settled'), exist_ok=True)
 rs = os.path.join(HERE, 'retake_shots.py')
 src = open(rs, encoding='utf-8').read()
 src = src[: src.index('\ndef routine():')]
-for old, new in (("LEVEL = '/Game/NeoRome/MarketTest4'", "LEVEL = '/Game/NeoRome/DistrictB14'"),
+for old, new in (("LEVEL = '/Game/NeoRome/MarketTest4'", "LEVEL = '/Game/NeoRome/DistrictB16'"),
                  ('r.LumenScene.SurfaceCache.AtlasSize 6144', 'r.LumenScene.SurfaceCache.AtlasSize 5120'),
                  ("exec(_src[: _src.index('def main():')], _g)",
-                  "exec(_src[: _src.index('def main():')], _g)\n_g['DEST'] = '/Game/NeoRome/District14'\n"
+                  "exec(_src[: _src.index('def main():')], _g)\n_g['DEST'] = '/Game/NeoRome/District16'\n"
                   "_g['MATS'].update(json.load(open(os.path.join(HERE, 'kit.json')))['sidecar'])")):
     if old not in src:
         raise RuntimeError('retake_shots.py changed, not found: ' + old)
@@ -61,8 +61,11 @@ def overhead():
         out.append(c)
     # street level, in front of kit houses with open space before them: tabernae (terracotta), loggias, arcade (ochre)
     # (close_taberna dropped in run 8: it faced a wall; shots_extra.py finds a taberna front with line traces)
-    for name, i, dist, side in (('close_loggia', 60, 11, 3), ('close_arcade', 144, 13, 3)):
-        L = json.load(open(os.path.join(HERE, 'street-lots.json')))['lots'][i]
+    # (the houses by where their front starts, metres from the centre: lot numbers change whenever lots are joined,
+    # as at the corners in run 16, when lot 144 became another house)
+    lots = json.load(open(os.path.join(HERE, 'street-lots.json')))['lots']
+    for name, ox, oz, dist, side in (('close_loggia', 58.5, 7.1, 11, 3), ('close_arcade', -44.8, 59.3, 13, 3)):
+        L = min(lots, key=lambda q: (q['o'][0] - ox) ** 2 + (q['o'][2] - oz) ** 2)
         o, t, n, w = L['o'], L['t'], L['n'], L['width'] / 2
         at = lambda out_m, along, up: unreal.Vector(*[100 * v for v in (
             o[0] + t[0] * along + n[0] * out_m, o[2] + t[2] * along + n[2] * out_m, o[1] + up)])

@@ -65,13 +65,96 @@ def ground_bay(ground, fam, i, p):
     return 'KIT_G_ARCADE'
 
 
+def _sub(a, b):
+    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+
+
+def _len(a):
+    return math.hypot(a[0], a[2])
+
+
+def _unit(a):
+    d = _len(a) or 1.0
+    return [a[0] / d, 0, a[2] / d]
+
+
+def _dot(a, b):
+    return a[0] * b[0] + a[2] * b[2]
+
+
+def quad(L):
+    """The lot's ground plan as four (u, v) corners, v into the lot: front start, front end, back at the u = width
+    side, back at the u = 0 side. A mitred lot (the game cuts lots on the halfway line where two streets meet,
+    10-lots.js mitredBack) has its own back corners, so its back and sides may run on the slant."""
+    W, D = L['width'], max(4.0, L['depth'])
+    b = L.get('back')
+    if b:
+        return [(0.0, 0.0), (W, 0.0), (b[1][0], b[1][1]), (b[0][0], b[0][1])]
+    return [(0.0, 0.0), (W, 0.0), (W, D), (0.0, D)]
+
+
+def inner_rect(q):
+    """The largest rectangle square to the front that fits in the plan from the front back: (u0, u1, depth)."""
+    (_, _), (W, _), (u1b, v1b), (u0b, v0b) = q
+    dm = max(0.5, min(v0b, v1b))
+    ua = max(0.0, u0b * dm / v0b) if v0b > 0 else 0.0
+    ub = min(W, W + (u1b - W) * dm / v1b) if v1b > 0 else W
+    return ua, max(ua + 0.5, ub), dm
+
+
+def slab(P, q, y, wall, li, out):
+    """A flat roof slab over the four-sided plan q (corners as world points from P): KIT_ROOF when it is a rectangle,
+    else four right-angled KIT_ROOF_TRI pieces (Unreal can place pieces turned and stretched, never sheared)."""
+    def tri(a, b, c):
+        a, b, c = max([(a, b, c), (b, c, a), (c, a, b)], key=lambda k: _len(_sub(k[1], k[0])))
+        if _len(_sub(b, a)) < 0.05:
+            return
+        x = _unit(_sub(b, a))
+        h = add(a, x, _dot(_sub(c, a), x))  # the foot of c on the longest side a-b
+        hc = _len(_sub(c, h))
+        if hc < 0.02:
+            return
+        for p in (a, b):
+            hp = _len(_sub(p, h))
+            if hp < 0.02:
+                continue
+            # right angle at h, legs to p and to c; the piece's second leg runs along -z (z = x cross up)
+            x1 = _unit(_sub(p, h))
+            if _dot(_sub(c, h), [-x1[2], 0, x1[0]]) < 0:
+                out.append(('KIT_ROOF_TRI', [h[0], y, h[2]], x1, [hp, 1, hc], wall, li))
+            else:
+                out.append(('KIT_ROOF_TRI', [h[0], y, h[2]], _unit(_sub(c, h)), [hc, 1, hp], wall, li))
+
+    c = [P(u, v) for u, v in q]
+    ar = lambda a, b, d: (b[0] - a[0]) * (d[2] - a[2]) - (b[2] - a[2]) * (d[0] - a[0])
+    # split on the diagonal that stays inside (a slanted back can make the plan concave at one corner)
+    if ar(c[0], c[1], c[2]) * ar(c[0], c[2], c[3]) >= 0:
+        tri(c[0], c[1], c[2])
+        tri(c[0], c[2], c[3])
+    else:
+        tri(c[1], c[2], c[3])
+        tri(c[1], c[3], c[0])
+
+
 def crown(L, li, o, t, n, W, D, H, fam, out):
-    """The roof: a slab, then a tiled roof, a glass crown, a lattice, a roof garden or a plain parapet with plant."""
+    """The roof: a slab, then a tiled roof, a glass crown, a lattice, a roof garden or a plain parapet with plant.
+    A mitred lot keeps its slanted plan for the slab and the parapets; the tiled roof, glass crown, lattice and the
+    props go on the largest rectangle inside it."""
     up = [0, 1, 0]
     wall = L['wall']
     top = L.get('top') or ''
     r0 = add(o, up, H)
-    out.append(('KIT_ROOF', r0, t, [W, 1, D], wall, li))
+    q = quad(L)
+    P = lambda u, v: add(add(r0, t, u), n, -v)
+    mitred = bool(L.get('back'))
+    if mitred:
+        slab(P, q, r0[1], wall, li, out)
+        ua, ub, dm = inner_rect(q)
+        area = 0.5 * abs(sum(q[k][0] * q[(k + 1) % 4][1] - q[(k + 1) % 4][0] * q[k][1] for k in range(4)))
+        fits = (ub - ua) * dm >= 0.7 * area
+    else:
+        out.append(('KIT_ROOF', r0, t, [W, 1, D], wall, li))
+        ua, ub, dm, fits = 0.0, W, D, True
     if top.startswith('glass'):
         kind = 'glass'
     elif top.startswith('lat'):
@@ -82,22 +165,32 @@ def crown(L, li, o, t, n, W, D, H, fam, out):
         kind = 'tile'
     else:
         kind = 'plain'
+    if kind in ('tile', 'glass', 'lattice') and not fits:
+        kind = 'plain'  # a wedge: no square roof fits it well
+    ro = P(ua, 0)
+    Wr = ub - ua
     if kind == 'tile':
-        out.append(('KIT_TILE_X' if W >= D else 'KIT_TILE_Z', r0, t, [W, 1, D], wall, li))
-        return
+        out.append(('KIT_TILE_X' if Wr >= dm else 'KIT_TILE_Z', ro, t, [Wr, 1, dm], wall, li))
+        if not mitred:
+            return
     if kind == 'glass':
-        out.append(('KIT_GLASSCROWN', r0, t, [W, 1, D], wall, li))
+        out.append(('KIT_GLASSCROWN', ro, t, [Wr, 1, dm], wall, li))
     if kind == 'lattice':
-        out.append(('KIT_LATTICE', r0, t, [W, 1, D], wall, li))
-    # parapets along the four edges, standing on the slab, faces out
+        out.append(('KIT_LATTICE', ro, t, [Wr, 1, dm], wall, li))
+    # parapets round the plan, standing on the slab, faces out: front, right side, back, left side
     y = add(r0, up, 0.3)
-    mn, mt = [-n[0], -n[1], -n[2]], [-t[0], -t[1], -t[2]]
+    Py = lambda u, v: add(add(y, t, u), n, -v)
     edge = 'KIT_BALUSTRADE' if kind == 'garden' else 'KIT_PARAPET'
-    out.append((edge, y, t, [W, 1, 1], wall, li))
-    out.append((edge, add(y, t, W), mn, [D, 1, 1], wall, li))
-    out.append((edge, add(add(y, t, W), n, -D), mt, [W, 1, 1], wall, li))
-    out.append((edge, add(y, n, -D), n, [D, 1, 1], wall, li))
-    at = lambda u, v: add(add(y, t, u), n, -v)
+    cs = [Py(u, v) for u, v in q]
+    for k in range(4):
+        a, b = cs[k], cs[(k + 1) % 4]
+        if _len(_sub(b, a)) > 0.05:
+            out.append((edge, a, _unit(_sub(b, a)), [_len(_sub(b, a)), 1, 1], wall, li))
+    if kind == 'tile':
+        return
+    mt = [-t[0], -t[1], -t[2]]
+    W, D = Wr, dm
+    at = lambda u, v: Py(ua + u, v)
     if kind == 'garden':
         if W > 3:
             out.append(('KIT_PLANTER', at(1, 0.6), t, [W - 2, 1, 1], wall, li))
@@ -147,21 +240,29 @@ def placements(lots):
         # sides and back: plain walls (hidden between neighbours, seen at corners and from above)
         mn = [-n[0], -n[1], -n[2]]
         mt = [-t[0], -t[1], -t[2]]
+        # the plan (quad): a mitred lot's sides and back may run on the slant
+        q = quad(L)
+        P = lambda u, v: add(add(o, t, u), n, -v)
+        F0, F1, K1, K0 = (P(u, v) for u, v in q)
         # sides 16 cm thick (scale 0.4 of the 40 cm wall): at 40 cm they reached into the end shops of the tabernae
-        out.append(('KIT_WALL', add(o, n, -D), n, [D, H, 0.4], wall, li))  # left side, faces -t
-        out.append(('KIT_WALL', add(o, t, W), mn, [D, H, 0.4], wall, li))  # right side, faces +t
-        # back, faces -n: a plain ground floor, window bays above (run 11: the plain back walls showed only the dark
-        # painted windows of the game's facade pictures, so from above at night the kit houses read dark)
-        b0 = add(add(o, t, W), n, -D)
-        # the ground floor wears the family's plain wall ('fam:' + family, see pick_wall): the game's facade picture
-        # squeezed into one floor showed rows of tiny windows (run 11)
-        out.append(('KIT_WALL', b0, mt, [W, GF, 1], 'fam:' + fam, li))
-        for i in range(nb):
-            p = add(b0, mt, i * bw)
-            for k in range(1, F):
-                q = add(p, up, GF + (k - 1) * FH)
-                out.append((upper_bay(fam, i, k, nb, p), q, mt, [bw, FH, 1], wall, li))
-                out.append(('KIT_BAND', q, mt, [bw, 1, 1], wall, li))
+        out.append(('KIT_WALL', K0, _unit(_sub(F0, K0)), [_len(_sub(F0, K0)), H, 0.4], wall, li))  # left side
+        out.append(('KIT_WALL', F1, _unit(_sub(K1, F1)), [_len(_sub(K1, F1)), H, 0.4], wall, li))  # right side
+        # back, faces out of the back: a plain ground floor, window bays above (run 11: the plain back walls showed
+        # only the dark painted windows of the game's facade pictures, so from above at night the kit houses read
+        # dark); the ground floor wears the family's plain wall ('fam:' + family, see pick_wall): the game's facade
+        # picture squeezed into one floor showed rows of tiny windows (run 11)
+        bl = _len(_sub(K0, K1))
+        if bl > 0.3:
+            bx = _unit(_sub(K0, K1))
+            out.append(('KIT_WALL', K1, bx, [bl, GF, 1], 'fam:' + fam, li))
+            nbb = max(1, round(bl / BAY))
+            bwb = bl / nbb
+            for i in range(nbb):
+                p = add(K1, bx, i * bwb)
+                for k in range(1, F):
+                    qq = add(p, up, GF + (k - 1) * FH)
+                    out.append((upper_bay(fam, i, k, nbb, p), qq, bx, [bwb, FH, 1], wall, li))
+                    out.append(('KIT_BAND', qq, bx, [bwb, 1, 1], wall, li))
         crown(L, li, o, t, n, W, D, H, fam, out)
     return out
 

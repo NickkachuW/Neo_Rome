@@ -338,7 +338,8 @@
           band: at.band || null,
           top: at.top || null,
           trim: [trim0, trim1],
-          stair: !!stairFront
+          stair: !!stairFront,
+          back: back ? [K0, K1] : null // a mitred lot's back corners (x, z)
         });
       if (o.rome === 'villa') {
         villaLot(pt, u0, u1, at, trim0, trim1, open0, open1, Dl, yF, y0, o);
@@ -1178,6 +1179,11 @@
         }
       }
     const blockStyle = mitre ? mStyle() : null;
+    /* Split corners (Nicolas, 21 Dec 2026: "that's silly, it makes corner buildings small and narrow"): where no
+       corner house stands at a mitred corner, the halfway line cut the two end lots there into thin wedges. They are
+       held back here and built together as one corner house with a front on both streets and a turret at the corner
+       (joinCorners, after the edges). wedge[i] = the end lots at corner i: { prev, next } quads. */
+    const wedge = {};
     for (let i = 0; i < n; i++) {
       const ed = E[i];
       if (!ed) continue;
@@ -1325,6 +1331,24 @@
                 ? c1.at
                 : attr(hash2(i * 17 + k * 5 + ri * 53, seed + 1), false, ed.P((cuts[k] + cuts[k + 1]) / 2, 0)),
             atL = mr ? Object.assign({}, at0, mr === 'tile' ? { mRoof: true } : { mGarden: true }) : at0;
+          // an end lot at a mitred corner without a corner house: held back for joinCorners
+          // (the first lot of the edge's first run, or the last of its last: a thin tip can keep a run off the corner
+          // itself, wedgeFar checks the two fronts still meet)
+          const kFirst = k === 0 && ri === 0,
+            kLast = k === cnt - 1 && ri === runs.length - 1,
+            ci = kFirst && cnt > 1 ? i : kLast && cnt > 1 ? (i + 1) % n : -1,
+            cc = ci >= 0 ? corners[ci] : null;
+          if (back && cc && cc.convex && !cc.done && k !== gapAt && k + 1 !== gapAt) {
+            const w = wedge[ci] || (wedge[ci] = {});
+            const q = [ed.P(la, 0), ed.P(lb, 0), ed.P(...back[1]), ed.P(...back[0])];
+            w[kFirst ? 'next' : 'prev'] = {
+              q,
+              floors: atL.floors,
+              draw: () => lot(O0, t, nIn, la, lb, atL, atStart && c0.sharp, atEnd && c1.sharp, false, false, Dl, back)
+            };
+            avoid.push(shrinkPoly(q, 0.3));
+            continue;
+          }
           lot(O0, t, nIn, la, lb, atL, atStart && c0.sharp, atEnd && c1.sharp, k === gapAt, k + 1 === gapAt, Dl, back);
           built++;
           if (mr) {
@@ -1344,6 +1368,57 @@
           } // later edges keep out of this lot, so corners are not built twice
         }
       });
+    }
+    // the held-back wedges: one corner house per corner where both sides have one, else the lot as it was
+    // (both fronts must end at the corner: their ends within 3 m of each other)
+    const wedgeFar = w => Math.hypot(w.prev.q[1][0] - w.next.q[0][0], w.prev.q[1][1] - w.next.q[0][1]) > 3;
+    for (const k in wedge) {
+      const w = wedge[k],
+        ci = +k;
+      if (!(w.prev && w.next) || wedgeFar(w)) {
+        (w.prev || w.next).draw();
+        built++;
+        continue;
+      }
+      const a = w.prev.q,
+        b = w.next.q,
+        // the corner: where the two fronts' lines cross
+        d1 = [a[1][0] - a[0][0], a[1][1] - a[0][1]],
+        d2 = [b[1][0] - b[0][0], b[1][1] - b[0][1]],
+        den = d1[0] * d2[1] - d1[1] * d2[0],
+        sx = Math.abs(den) < 1e-6 ? 1 : ((b[0][0] - a[0][0]) * d2[1] - (b[0][1] - a[0][1]) * d2[0]) / den,
+        V = [a[0][0] + d1[0] * sx, a[0][1] + d1[1] * sx],
+        near = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.3;
+      // fronts: prev front start, the corner, next front end; then round the backs (next's, then prev's)
+      let poly = [a[0], V, b[1], b[2], b[3], a[2], a[3]];
+      poly = poly.filter((p, j) => !near(p, poly[(j + 1) % poly.length]));
+      // the two inner back corners lie on the halfway line: drop any that the other lot's plan already covers
+      const inQ = (p, Q) => {
+        let c = false;
+        for (let j = 0, m = Q.length; j < m; j++) {
+          const A = Q[j],
+            B = Q[(j + 1) % m];
+          if (A[1] > p[1] !== B[1] > p[1] && p[0] < ((B[0] - A[0]) * (p[1] - A[1])) / (B[1] - A[1]) + A[0]) c = !c;
+        }
+        return c;
+      };
+      poly = poly.filter(p => !(p === b[3] && inQ(p, a)) && !(p === a[2] && inQ(p, b)));
+      const ep = E[(ci + n - 1) % n],
+        en = E[ci],
+        bx = en.t[0] - ep.t[0],
+        by = en.t[1] - ep.t[1],
+        bl = Math.hypot(bx, by) || 1,
+        th = Math.PI - corners[ci].turn,
+        r = 2.5,
+        dc = (0.6 * r) / Math.max(0.3, Math.sin(th / 2));
+      // as tall as the taller of the two lots it replaces (a corner house elsewhere is base + 2 floors): no smaller
+      // corner buildings
+      const fl = Math.max(w.prev.floors || 0, w.next.floors || 0),
+        atC = fl ? Object.assign({}, corners[ci].at, { floors: fl, base: fl - 2 }) : corners[ci].at;
+      cornerHouse(poly, 2, atC, { x: V[0] + (bx / bl) * dc, y: V[1] + (by / bl) * dc, r }, false);
+      corners[ci].done = true;
+      if (o.out) o.out.push(poly);
+      if (W3.joinLog) W3.joinLog.push([Math.round(V[0]), Math.round(V[1]), poly.length]); // test hook
     }
     mitreRoofs(tileLots, boards);
     plots.forEach((p, k) => {
