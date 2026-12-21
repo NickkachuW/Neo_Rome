@@ -147,8 +147,9 @@ def placements(lots):
         # sides and back: plain walls (hidden between neighbours, seen at corners and from above)
         mn = [-n[0], -n[1], -n[2]]
         mt = [-t[0], -t[1], -t[2]]
-        out.append(('KIT_WALL', add(o, n, -D), n, [D, H, 1], wall, li))  # left side, faces -t
-        out.append(('KIT_WALL', add(o, t, W), mn, [D, H, 1], wall, li))  # right side, faces +t
+        # sides 16 cm thick (scale 0.4 of the 40 cm wall): at 40 cm they reached into the end shops of the tabernae
+        out.append(('KIT_WALL', add(o, n, -D), n, [D, H, 0.4], wall, li))  # left side, faces -t
+        out.append(('KIT_WALL', add(o, t, W), mn, [D, H, 0.4], wall, li))  # right side, faces +t
         out.append(('KIT_WALL', add(add(o, t, W), n, -D), mt, [W, H, 1], wall, li))  # back, faces -n
         crown(L, li, o, t, n, W, D, H, fam, out)
     return out
