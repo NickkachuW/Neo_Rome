@@ -905,6 +905,12 @@ borders may be in the wrong district (district-ids.png): fix them with the tool.
 - Open: lit kit rooms read too dim from a distance at night next to the game's own lit windows; side walls 16 cm
   (fixed in street_rules, not yet run); Lumen surface cache 1-5 % over at atlas 4096; dark street at night near lot 4
   (no lamps there); close_taberna camera faces a wall; setback tiers not in the kit; loggia insides dark by day.
+- Run 8 (DistrictB8, 21 Dec, sheet unreal/house-kit/5-district-b8.jpg): kit room strengths doubled (ROOM_A 0.9,
+  B/C 0.8, curtain 0.2), 39 wall lamps (fill_lamps in build_district_gentle.py) where a front has no street lamp within
+  16 m, Lumen atlas 5120, close_taberna camera dropped, 16 cm side walls. Gate and loggia streets now lit; end-taberna
+  painted wall gone; GPU 2.4-4.2 ms. Open: the wall lamp by the loggia burns the first arch white (300 cd too strong);
+  kit upper rooms still don't read as lit (taberna front and roofs views look like run 7), so brightness is not the
+  cause: check the room material in Unreal; atlas fill not logged.
 and hidden life are built too (on main), next Clivus Desertus's rooftop shacks and bridges, the megastructure's sealed level 4. Some blocks near
 borders may be in the wrong district (district-ids.png): fix them with the tool. Street check (21 Dec): neglect rubble, moss,
 low bushes and the scavengers' cart kept out of the carriageway (104 new "inroad" faults down to 4: one fallen slab
