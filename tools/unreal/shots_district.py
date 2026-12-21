@@ -1,4 +1,4 @@
-"""Neo Rome test B, whole district: opens /Game/NeoRome/DistrictB5 with a 4096 Lumen atlas, takes day then night shots
+"""Neo Rome test B, whole district: opens /Game/NeoRome/DistrictB6 with a 4096 Lumen atlas, takes day then night shots
 (early into shots/, settled into shots/settled/) and logs the GPU cost per camera. Two temporary overhead cameras
 (top, slant) show where the houses meet the rest. Saves nothing; ends on day with the editor open. Prefix [NeoRome]."""
 import json
@@ -13,10 +13,10 @@ os.makedirs(os.path.join(OUT, 'settled'), exist_ok=True)
 rs = os.path.join(HERE, 'retake_shots.py')
 src = open(rs, encoding='utf-8').read()
 src = src[: src.index('\ndef routine():')]
-for old, new in (("LEVEL = '/Game/NeoRome/MarketTest4'", "LEVEL = '/Game/NeoRome/DistrictB5'"),
+for old, new in (("LEVEL = '/Game/NeoRome/MarketTest4'", "LEVEL = '/Game/NeoRome/DistrictB6'"),
                  ('r.LumenScene.SurfaceCache.AtlasSize 6144', 'r.LumenScene.SurfaceCache.AtlasSize 4096'),
                  ("exec(_src[: _src.index('def main():')], _g)",
-                  "exec(_src[: _src.index('def main():')], _g)\n_g['DEST'] = '/Game/NeoRome/District5'\n"
+                  "exec(_src[: _src.index('def main():')], _g)\n_g['DEST'] = '/Game/NeoRome/District6'\n"
                   "_g['MATS'].update(json.load(open(os.path.join(HERE, 'kit.json')))['sidecar'])")):
     if old not in src:
         raise RuntimeError('retake_shots.py changed, not found: ' + old)

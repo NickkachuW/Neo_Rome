@@ -130,8 +130,13 @@ function nrExportScene(cx, cz, r, views, quad, opts) {
     const list = lotCells.get(Math.floor(x / LC) + ',' + Math.floor(z / LC));
     let best = -1;
     if (list)
-      for (const e of list)
-        if (e.mode > best && y > e.y && !(ny > 0.85 && y < e.y + 1.5) && pointInPoly(x, z, e.poly)) best = e.mode;
+      for (const e of list) {
+        if (!pointInPoly(x, z, e.poly)) continue;
+        const ground = ny > 0.85 && y < e.y + 1.5;
+        // ground of a house that is rebuilt or kept stays even past the square's edge (run 5: sky under an edge house)
+        if (ground && e.mode >= 1) best = Math.max(best, 1);
+        else if (!ground && e.mode > best && y > e.y) best = e.mode;
+      }
     return best;
   };
   const e1 = new THREE.Vector3(),
@@ -518,8 +523,8 @@ function nrExportKit() {
     ['ROOM_A', 0x2a2018, 0xffb870, 0.45],
     ['ROOM_B', 0x2a2620, 0xffe2b0, 0.4],
     ['ROOM_C', 0x1c2230, 0x9cc0ff, 0.4],
-    ['ROOM_SIDE', 0x24201c, 0xd09a68, 0.12],
-    ['CURTAIN', 0x8a7458, 0xffd8a0, 0.25],
+    ['ROOM_SIDE', 0x24201c, 0xb08058, 0.035],
+    ['CURTAIN', 0x8a7458, 0xe0b080, 0.1],
     ['INNER', 0xcfc4b0, 0, 0],
     ['FURN', 0x1a1410, 0, 0],
     ['SHOP', 0x5a4630, 0xffb060, 0.8],
@@ -715,6 +720,8 @@ function nrExportKit() {
     add('KIT_U_LOGG', [
       ['WALL', panel(pts)],
       ['INNER', box(0.14, 0.08, -1.8, 0.86, 0.95, -1.75)],
+      ['INNER', box(0.14, 0.06, -1.8, 0.86, 0.08, D)], // floor and ceiling: no view into the empty house
+      ['INNER', box(0.14, 0.95, -1.8, 0.86, 0.97, D)],
       ['INNER', box(0.14, 0.08, -1.8, 0.16, 0.95, D)],
       ['INNER', box(0.84, 0.08, -1.8, 0.86, 0.95, D)],
       ['TRIM', box(0.14, 0.1, -1.8, 0.86, 0.12, 0)],
@@ -1082,32 +1089,17 @@ function nrExportKit() {
           }
         }
     } else {
-      // stucco (ochre, loggia houses): soft patches and a few hairline cracks
-      for (let q = 0; q < 220; q++) {
-        x.fillStyle = 'rgba(' + (hh(q, 1, 2) < 0.5 ? '255,245,225' : '90,70,50') + ',' + (0.03 + hh(q, 3, 4) * 0.05) + ')';
-        const r = 20 + hh(q, 5, 6) * 100,
-          ax = hh(q, 7, 8) * S,
-          ay = hh(q, 9, 10) * S;
-        // drawn at the wrapped copies too, so the tile has no seam where bays meet
-        for (const ox of [-S, 0, S])
-          for (const oy of [-S, 0, S]) {
-            x.beginPath();
-            x.arc(ax + ox, ay + oy, r, 0, Math.PI * 2);
-            x.fill();
-          }
+      // stucco (ochre, loggia houses): fine grain and faint trowel streaks, wrapped so the tile has no seam
+      for (let q = 0; q < 30000; q++) {
+        x.fillStyle = hh(q, 1, 2) < 0.5 ? 'rgba(255,245,225,0.10)' : 'rgba(70,55,40,0.10)';
+        x.fillRect(hh(q, 3, 4) * S, hh(q, 5, 6) * S, 2 + hh(q, 7, 8) * 3, 2 + hh(q, 9, 10) * 3);
       }
-      x.strokeStyle = 'rgba(70,55,40,0.25)';
-      for (let q = 0; q < 0; q++) {
-        let cx = hh(q, 11, 12) * S,
-          cy = hh(q, 13, 14) * S;
-        x.beginPath();
-        x.moveTo(cx, cy);
-        for (let t = 0; t < 8; t++) {
-          cx += (hh(q, t, 15) - 0.5) * 30;
-          cy += hh(q, t, 16) * 18;
-          x.lineTo(cx, cy);
-        }
-        x.stroke();
+      for (let q = 0; q < 160; q++) {
+        x.fillStyle = 'rgba(' + (hh(q, 11, 12) < 0.5 ? '255,245,225' : '80,60,40') + ',0.035)';
+        const w = 80 + hh(q, 13, 14) * 220,
+          ax = hh(q, 15, 16) * S,
+          ay = hh(q, 17, 18) * S;
+        for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) x.fillRect(ax + ox, ay + oy, w, 6 + hh(q, 19, 20) * 14);
       }
     }
     // grime at the foot of the tile (rising damp, soot)
