@@ -432,6 +432,8 @@ def finish_mesh(path, mats, nanite, collide=True):
         sm.set_editor_property('nanite_settings', ns)
     bs = sm.get_editor_property('body_setup')
     if bs:
+        # many floors are drawn from both sides but face down: without this you fall through them from above
+        bs.set_editor_property('double_sided_geometry', True)
         bs.set_editor_property('collision_trace_flag', unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE if collide else unreal.CollisionTraceFlag.CTF_USE_DEFAULT)
     EAL.save_loaded_asset(sm, only_if_is_dirty=False)
     return sm
@@ -447,9 +449,13 @@ def stage_meshes():
     man = load(os.path.join(UE, 'manifest.json'))
     mats = load(os.path.join(OUT, 'materials.json'))['materials']
     shapes = [s for s in man['shapes'] if s['file']]
-    import_fbx([os.path.join(UE, s['file']) for s in shapes], G + '/Shapes', True)
-    for s in shapes:
-        finish_mesh('%s/Shapes/%s' % (G, s['name']), mats, True)
+    # Nanite cannot draw see-through surfaces: a shape that wears one anywhere (holograms) stays an ordinary mesh
+    clear = {r['shape'] for c in man['chunks'] for r in c['instances'] if mats[r['material']].get('transparent') or mats[r['material']].get('blending') == 2}
+    for nanite in (True, False):
+        part = [s for s in shapes if (s['name'] not in clear) == nanite]
+        import_fbx([os.path.join(UE, s['file']) for s in part], G + '/Shapes', nanite)
+        for s in part:
+            finish_mesh('%s/Shapes/%s' % (G, s['name']), mats, nanite)
     log('shapes', len(shapes))
     n = 0
     for c in chunks(man):

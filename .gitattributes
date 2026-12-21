@@ -1,0 +1,7 @@
+# the build reads its files line by line: keep plain line ends on Windows too
+*.js text eol=lf
+*.mjs text eol=lf
+*.json text eol=lf
+*.py text eol=lf
+*.html text eol=lf
+*.css text eol=lf
