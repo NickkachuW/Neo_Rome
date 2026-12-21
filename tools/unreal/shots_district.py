@@ -61,8 +61,11 @@ def overhead():
         out.append(c)
     # street level, in front of kit houses with open space before them: tabernae (terracotta), loggias, arcade (ochre)
     # (close_taberna dropped in run 8: it faced a wall; shots_extra.py finds a taberna front with line traces)
-    for name, i, dist, side in (('close_loggia', 60, 11, 3), ('close_arcade', 144, 13, 3)):
-        L = json.load(open(os.path.join(HERE, 'street-lots.json')))['lots'][i]
+    # (the houses by where their front starts, metres from the centre: lot numbers change whenever lots are joined,
+    # as at the corners in run 16, when lot 144 became another house)
+    lots = json.load(open(os.path.join(HERE, 'street-lots.json')))['lots']
+    for name, ox, oz, dist, side in (('close_loggia', 58.5, 7.1, 11, 3), ('close_arcade', -44.8, 59.3, 13, 3)):
+        L = min(lots, key=lambda q: (q['o'][0] - ox) ** 2 + (q['o'][2] - oz) ** 2)
         o, t, n, w = L['o'], L['t'], L['n'], L['width'] / 2
         at = lambda out_m, along, up: unreal.Vector(*[100 * v for v in (
             o[0] + t[0] * along + n[0] * out_m, o[2] + t[2] * along + n[2] * out_m, o[1] + up)])
