@@ -236,7 +236,7 @@ def floors_up(pos, nor, uv, col, mat, materials):
     it looks the same."""
     t = pos.reshape(-1, 3, 3).astype(np.float64)
     n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
-    both = np.array([m.get('side') == 2 and not is_fx(m) for m in materials])
+    both = np.array([m.get('side') == 2 and (is_glass(m) or not is_fx(m)) for m in materials])
     turn = both[mat] & (n[:, 2] < -0.7 * np.maximum(np.linalg.norm(n, axis=1), 1e-20))
 
     def turned(a, sign=1):
@@ -245,6 +245,11 @@ def floors_up(pos, nor, uv, col, mat, materials):
         return b.reshape(a.shape)
 
     return turned(pos), turned(nor, -1), turned(uv), turned(col), int(turn.sum())
+
+
+def is_glass(m):
+    """See-through, but you walk on it: the decks of the glass avenues and landings."""
+    return is_fx(m) and any(k in (m['name'] or '').lower() for k in ('deck', 'glass'))
 
 
 def is_fx(m):
@@ -321,18 +326,18 @@ def cmd_export(args):
             log(name, 'floors turned face up:', turned, 'triangles of', len(mat))
             used = [int(u) for u in np.unique(mat)]
             groups = []
-            for fx in (False, True):
-                ids = [i for i in used if is_fx(materials[i]) == fx]
+            for kind in ('s', 'fx', 'glass'):
+                ids = [i for i in used if (('glass' if is_glass(materials[i]) else 'fx') if is_fx(materials[i]) else 's') == kind]
                 for k in range(0, len(ids), MAXM):
-                    groups.append((fx, ids[k:k + MAXM]))
+                    groups.append((kind, ids[k:k + MAXM]))
             tri_mat = mat
-            for gi, (fx, ids) in enumerate(groups):
+            for gi, (kind, ids) in enumerate(groups):
                 sel = np.isin(tri_mat, ids)
                 selc = np.repeat(sel, 3)
                 part = Soup()
                 part.pos, part.nor, part.uv, part.col, part.mat = [pos[selc]], [nor[selc]], [uv[selc]], [col[selc]], [mat[sel]]
                 part.tris = int(sel.sum())
-                oname = 'SM_%s_%s%d' % (name, 'fx' if fx else 's', gi)
+                oname = 'SM_%s_%s%d' % (name, kind, gi)
                 me, u2 = make_mesh(oname, part)
                 for i in u2:
                     me.materials.append(stub_material(materials[i]))
@@ -340,7 +345,7 @@ def cmd_export(args):
                 bpy.context.scene.collection.objects.link(ob)
                 f = 'static/%s.fbx' % oname
                 export_fbx(os.path.join(UE, f), [ob])
-                entry['static'].append({'file': f, 'mesh': oname, 'fx': fx, 'tris': len(me.polygons), 'materials': u2})
+                entry['static'].append({'file': f, 'mesh': oname, 'fx': kind != 's', 'solid': kind != 'fx', 'tris': len(me.polygons), 'materials': u2})
                 drop_objects([ob])
             del pos, nor, uv, col, mat
         # ---- instanced meshes: each shape once, placements as binary

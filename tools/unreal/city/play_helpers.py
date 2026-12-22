@@ -139,7 +139,7 @@ def collect_pictures():
 
 
 T = {'i': 0, 'at': None, 'cam': None, 'frames': [], 'out': [], 'stops': None}
-LOOK, DROP = 9.0, 13.0                      # seconds at a stop: picture taken, then dropped and measured
+LOOK, DROP = 7.0, 9.5                      # seconds at a stop: picture taken, then dropped and measured
 
 
 def tour(c, dt):
@@ -185,6 +185,8 @@ def tour(c, dt):
         return
     if T.get('fly'):
         c.set_actor_hidden_in_game(False)
+        if S['menu'].open:                  # an open menu keeps the player still
+            S['menu'].toggle()
         flying(c, dict(dict.fromkeys(KEYS, False), SpaceBar=True), lambda n: False)
         if S['t'] - T['fly']['t'] < 2.0:
             return
@@ -194,7 +196,7 @@ def tour(c, dt):
         T['at'] = None
         return
     age = S['t'] - T['at']
-    if 5.0 < age < LOOK - 1:
+    if 3.5 < age < LOOK - 1:
         T['frames'].append(dt)
     if age > LOOK - 1 and T['step'] == 0:
         T['step'] = 1

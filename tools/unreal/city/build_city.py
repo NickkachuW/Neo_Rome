@@ -278,7 +278,12 @@ def night_sky():
     mu = X(unreal.MaterialExpressionMultiply, -200, 0)
     MEL.connect_material_expressions(t, 'RGB', mu, 'A')
     MEL.connect_material_expressions(night, '', mu, 'B')
-    MEL.connect_material_property(mu, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    k = X(unreal.MaterialExpressionConstant, -200, 200)
+    k.set_editor_property('r', 2.5)  # Unreal's film curve darkens the picture's deep colours
+    lift = X(unreal.MaterialExpressionMultiply, -50, 0)
+    MEL.connect_material_expressions(mu, '', lift, 'A')
+    MEL.connect_material_expressions(k, '', lift, 'B')
+    MEL.connect_material_property(lift, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     MEL.recompile_material(m)
     EAL.save_loaded_asset(m)
 
@@ -503,7 +508,7 @@ def stage_meshes():
             part = [s for s in c['static'] if s['fx'] == fx]
             import_fbx([os.path.join(UE, s['file']) for s in part], '%s/Static/%s' % (G, c['name']), not fx)
             for s in part:
-                finish_mesh('%s/Static/%s/%s' % (G, c['name'], s['mesh']), mats, not fx, collide=not fx)
+                finish_mesh('%s/Static/%s/%s' % (G, c['name'], s['mesh']), mats, not fx, collide=s['solid'])
                 n += 1
         log('meshes', c['name'], n)
         if n % 40 < 4:
@@ -516,7 +521,7 @@ def stage_collision():
     man = load(os.path.join(UE, 'manifest.json'))
     paths = ['%s/Shapes/%s' % (G, s['name']) for s in man['shapes'] if s['file']]
     for c in chunks(man):
-        paths += ['%s/Static/%s/%s' % (G, c['name'], s['mesh']) for s in c['static'] if not s['fx']]
+        paths += ['%s/Static/%s/%s' % (G, c['name'], s['mesh']) for s in c['static'] if s['solid']]
     n = 0
     for path in paths:
         sm = EAL.load_asset(path)
@@ -588,7 +593,8 @@ def stage_level():
             comp.set_mobility(unreal.ComponentMobility.STATIC)
             if s['fx']:
                 comp.set_cast_shadow(False)
-                comp.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+            if not s['solid']:
+                comp.set_collision_profile_name('NoCollision')  # by profile: set_collision_enabled does not last
         if c.get('instanceFile') and c['instances']:
             with open(os.path.join(UE, c['instanceFile']), 'rb') as f:
                 blob = f.read()
@@ -625,7 +631,7 @@ def stage_level():
                 if fxm:
                     comp.set_cast_shadow(False)
                 if fxm or SOFT.search(mats[r['material']]['name']):
-                    comp.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+                    comp.set_collision_profile_name('NoCollision')
                 comp.add_instances(xs, False, True)
                 if 'colors' in r:
                     cols = struct.unpack_from('<%df' % (k * 3), blob, r['colors'])
@@ -681,14 +687,14 @@ def stage_sky():
     c.set_static_mesh(unreal.load_asset('/Engine/BasicShapes/Sphere'))
     c.set_material(0, EAL.load_asset(G + '/Materials/M_NR_NightSky'))
     c.set_cast_shadow(False)
-    c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    c.set_collision_profile_name('NoCollision')  # by profile: with set_collision_enabled the ball stayed solid
     fog = spawn(unreal.ExponentialHeightFog, 'Haze', 'NR_Fog', (0, 0, 2000))
     props(fog.get_component_by_class(unreal.ExponentialHeightFogComponent), enable_volumetric_fog=True)
     spawn(unreal.VolumetricCloud, 'Clouds', 'NR_Clouds')
     post = spawn(unreal.PostProcessVolume, 'Look', 'NR_Post')
     s = post.get_editor_property('settings')
     for k, v in dict(auto_exposure_method=unreal.AutoExposureMethod.AEM_HISTOGRAM, auto_exposure_bias=0.0,
-                     auto_exposure_min_brightness=-3.0, auto_exposure_max_brightness=-1.0).items():
+                     auto_exposure_min_brightness=-2.0, auto_exposure_max_brightness=0.0).items():
         s.set_editor_property('override_' + k, True)
         s.set_editor_property(k, v)
     props(post, unbound=True, settings=s)

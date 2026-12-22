@@ -69,6 +69,7 @@ def main():
     html = re.sub(r'<script src="https://cdnjs[^"]*three[^"]*"></script>', lambda m: HEAD + '<script src="/three.js"></script>', html)
     html = html.replace('<link href="https://fonts.googleapis.com', '<link data-off="https://fonts.googleapis.com')
     html += RUN % json.dumps({'tiles': [int(t) for t in a.tiles.split(',')]} if a.tiles else {})
+    ThreadingHTTPServer.request_queue_size = 64
     said = queue.Queue(); srv = ThreadingHTTPServer(('127.0.0.1', 0), handler(html.encode(), out, said))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     prof = tempfile.mkdtemp(prefix='nr-export-')

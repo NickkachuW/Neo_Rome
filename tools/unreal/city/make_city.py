@@ -118,7 +118,9 @@ def main():
             places(d['out'], os.path.join(py, 'places.json'))
             shutil.copy(os.path.join(d['out'], 'hours.json'), py)
             script = os.path.join(HERE, 'walk_check.py' if step == 'walk' else 'build_city.py').replace(os.sep, '/')
-            code, text = run(step, [UE, proj, '-ExecutePythonScript=' + script, '-unattended', '-nosplash', '-nopause', '-stdout', '-FullStdOutLogOutput'],
+            # build steps start in an empty map (Unreal crashed remaking materials with the city open); the walk opens its own
+            first = [] if step == 'walk' else ['/Engine/Maps/Entry']
+            code, text = run(step, [UE, proj, *first, '-ExecutePythonScript=' + script, '-unattended', '-nosplash', '-nopause', '-stdout', '-FullStdOutLogOutput'],
                              dict(env, NR_STAGE=step))
             ok = '[NR] stage %s ok' % step in text and '[NR] FAILED' not in text
         else:

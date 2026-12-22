@@ -22,10 +22,29 @@
     if (window.nrSay) nrSay({ say: s });
   };
   const post = async (name, body) => {
-    const r = await fetch('/save/' + encodeURIComponent(name), { method: 'POST', body });
-    if (!r.ok) throw new Error('save failed: ' + name + ' ' + r.status);
+    for (let k = 1; ; k++) {
+      try {
+        const r = await fetch('/save/' + encodeURIComponent(name), { method: 'POST', body });
+        if (r.ok) return;
+        throw new Error('save failed: ' + name + ' ' + r.status);
+      } catch (e) {
+        if (k === 6) throw e;
+        say('again: ' + name + ' (' + e.message + ')');
+        await new Promise(r => setTimeout(r, 400 * k));
+      }
+    }
   };
-  const postJSON = (name, o) => post(name, new Blob([JSON.stringify(o)], { type: 'application/json' }));
+  // plain bytes, not Blobs: Chrome's store for those ran full on Windows after about 500 MB
+  const postJSON = (name, o) => post(name, new TextEncoder().encode(JSON.stringify(o)));
+  const postParts = (name, parts, bytes) => {
+    const all = new Uint8Array(bytes);
+    let o = 0;
+    for (const p of parts) {
+      all.set(new Uint8Array(p.buffer, p.byteOffset, p.byteLength), o);
+      o += p.byteLength;
+    }
+    return post(name, all);
+  };
 
   /* ---------- names for materials: their place in W3.mats ---------- */
   const matNames = new Map();
@@ -615,7 +634,8 @@
     };
     for (const r of roots) walk(r);
     await postJSON(name + '.json', { name, bytes: off, geos: geoList, meshes });
-    await post(name + '.bin', new Blob(parts, { type: 'application/octet-stream' }));
+    await postParts(name + '.bin', parts, off);
+    await Promise.all(pending.splice(0));
     return { meshes: meshes.length, geos: geoList.length, mb: Math.round(off / 1e5) / 10 };
   }
 

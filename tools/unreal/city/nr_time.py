@@ -11,7 +11,7 @@ import unreal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SUN, MOON, FILL = 10.0, 1.0, 0.5                     # lux
-DAY_EV, NIGHT_EV = (-3.0, -1.0), (0.0, 0.0)          # auto exposure range
+DAY_EV, NIGHT_EV = (-2.0, 0.0), (0.0, 0.0)          # auto exposure range
 COLLECTION = '/Game/NeoRome/Materials/MPC_Time'
 _hours = None
 
