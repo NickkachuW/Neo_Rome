@@ -14,15 +14,15 @@ from playwright.async_api import async_playwright
 W, H = 960, 540
 
 
-async def web(stops, folder, radius):
+async def web(stops, folder, radius, full):
     page = build_page()
     async with async_playwright() as pw:
         while stops:                         # stops close together share one small build
             s0 = stops[0]
-            near = [s for s in stops if abs(s['x'] - s0['x']) < 150 and abs(s['z'] - s0['z']) < 150]
+            near = list(stops) if full else [s for s in stops if abs(s['x'] - s0['x']) < 150 and abs(s['z'] - s0['z']) < 150]
             stops = [s for s in stops if s not in near]
-            b, pg, errs = await open_page(pw, W, H, 'low', area=True)
-            await load_city(pg, page, 'show', {'x': s0['x'], 'z': s0['z'], 'r': radius}); await enter_walk(pg)
+            b, pg, errs = await open_page(pw, W, H, 'low', area=not full)
+            await load_city(pg, page, 'show', None if full else {'x': s0['x'], 'z': s0['z'], 'r': radius}); await enter_walk(pg)
             for s in near:
                 await goto_view(pg, s['x'], s['z'], s['y'], s['yaw'], s.get('pitch', 0), s.get('hour', 12)); await capture(pg, os.path.join(folder, s['name'] + '.png'))
             print(len(near), 'views', errs[:2]); await b.close()
@@ -39,8 +39,8 @@ def sheets(stops, folder, per=4):
         im.save(os.path.join(folder, f'pairs-{n // per + 1}.jpg'), quality=88)
 
 
-ap = argparse.ArgumentParser(); ap.add_argument('--stops', required=True); ap.add_argument('--radius', type=float, default=350)
+ap = argparse.ArgumentParser(); ap.add_argument('--stops', required=True); ap.add_argument('--radius', type=float, default=350); ap.add_argument('--full', action='store_true', help='build the whole city once: for far views')
 a = ap.parse_args(); stops = json.load(open(a.stops)); folder = os.path.dirname(os.path.abspath(a.stops)); os.makedirs(os.path.join(folder, 'web'), exist_ok=True)
 todo = [s for s in stops if not os.path.exists(os.path.join(folder, 'web', s['name'] + '.png'))]
-if todo: asyncio.run(web(todo, os.path.join(folder, 'web'), a.radius))
+if todo: asyncio.run(web(todo, os.path.join(folder, 'web'), a.radius, a.full))
 sheets(stops, folder)
